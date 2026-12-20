@@ -207,6 +207,19 @@ DEST_BIN="$INSTALL_DIR/lustyx"
 chmod 755 "$STAGED_BIN"
 mv -f "$STAGED_BIN" "$DEST_BIN"
 
+if [ "$(uname -s)" = "Darwin" ]; then
+    CACHE_PARENT="$HOME/Library/Caches/Lustyx"
+else
+    CACHE_PARENT="${XDG_CACHE_HOME:-$HOME/.cache}/Lustyx"
+fi
+CACHE_DIR="$CACHE_PARENT/cache"
+if [ -d "$CACHE_DIR" ]; then
+    rm -rf "$CACHE_DIR" 2>/dev/null || true
+    if [ ! -d "$CACHE_DIR" ]; then
+        echo "[Lustyx] Cleared previous runtime cache: $CACHE_DIR"
+    fi
+fi
+
 if [ "$(uname -s)" = "Darwin" ] && command -v xattr >/dev/null 2>&1; then
     xattr -d com.apple.quarantine "$DEST_BIN" 2>/dev/null || true
 fi

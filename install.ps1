@@ -191,6 +191,16 @@ try {
 
     Move-Item -LiteralPath $stagedExe -Destination $destExe -Force
 
+    if ($env:LOCALAPPDATA) {
+        $cacheDir = Join-Path $env:LOCALAPPDATA 'Lustyx\cache'
+        if (Test-Path -LiteralPath $cacheDir) {
+            Remove-Item -LiteralPath $cacheDir -Recurse -Force -ErrorAction SilentlyContinue
+            if (-not (Test-Path -LiteralPath $cacheDir)) {
+                Write-Host "[Lustyx] Cleared previous runtime cache: $cacheDir"
+            }
+        }
+    }
+
     if (-not $NoPath) {
         Add-ToUserPath -Dir $InstallDir
     }
