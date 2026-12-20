@@ -728,26 +728,26 @@ kbd {
   color: var(--text);
 }
 
-/* Lustyx Alili Dark Static Highlighting Tokens (Vivid 5-Color Palette) */
+/* Lustyx Alili Dark Static Highlighting Tokens (Original Palette, Python-style) */
 .tok-comment { color: #73637f; font-style: italic; }
 .tok-string { color: #f2b880; }
-.tok-escape { color: #ff4d8d; }
+.tok-escape { color: #ff7aa2; }
 .tok-interp-brace { color: #ff4d8d; font-weight: 700; }
-.tok-number { color: #c77dff; }
-.tok-bool { color: #c77dff; font-weight: 700; }
-.tok-kw-struct { color: #ff4d8d; font-weight: 700; }
-.tok-kw-flow { color: #ff4d8d; }
+.tok-number { color: #d7a1f9; }
+.tok-bool { color: #ff5c8a; font-weight: 700; }
+.tok-kw-struct { color: #ff3b7f; font-weight: 700; }
+.tok-kw-flow { color: #e95c9e; }
 .tok-kw-decl { color: #c77dff; }
-.tok-kw-mod { color: #c77dff; font-style: italic; }
+.tok-kw-mod { color: #a970ff; font-style: italic; }
 .tok-func { color: #7cc6fe; }
-.tok-magic { color: #7cc6fe; font-weight: 700; }
-.tok-decorator { color: #c77dff; font-weight: 700; }
+.tok-magic { color: #56cfe1; font-weight: 700; }
+.tok-decorator { color: #ffd166; font-weight: 700; }
 .tok-type { color: #6ee7b7; font-weight: 700; }
-.tok-self { color: #ff4d8d; font-style: italic; }
+.tok-self { color: #ff85a1; font-style: italic; }
 .tok-io { color: #7cc6fe; }
 .tok-method { color: #7cc6fe; }
-.tok-prop { color: #d4c6de; }
-.tok-op { color: #d4c6de; }
+.tok-prop { color: #eae1ee; }
+.tok-op { color: #eae1ee; }
 
 .math {
   font-family: "Cambria Math", "STIX Two Math", "Times New Roman", serif;

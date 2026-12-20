@@ -1770,6 +1770,44 @@ function activate(context) {
     debounceTimers.set(key, timer);
   }
 
+function createSemanticTokensProvider() {
+  const legend = new vscode.SemanticTokensLegend(['class', 'interface'], ['declaration']);
+  const provider = {
+    provideDocumentSemanticTokens(document) {
+      const builder = new vscode.SemanticTokensBuilder(legend);
+      const docInfo = getAnalysis(document);
+      const roleNames = new Set(docInfo.roles.map((r) => r.name));
+      const contractNames = new Set(docInfo.contracts.map((c) => c.name));
+      if (roleNames.size === 0 && contractNames.size === 0) {
+        return builder.build();
+      }
+      const masked = docInfo.masked;
+      const identRe = /\b[A-Za-z_][A-Za-z0-9_]*\b/g;
+      let match;
+      while ((match = identRe.exec(masked)) !== null) {
+        const word = match[0];
+        let tokenType = -1;
+        if (roleNames.has(word)) {
+          tokenType = 0;
+        } else if (contractNames.has(word)) {
+          tokenType = 1;
+        } else {
+          continue;
+        }
+        let prevIdx = match.index - 1;
+        while (prevIdx >= 0 && /[ \t]/.test(masked[prevIdx])) prevIdx--;
+        if (prevIdx >= 0 && masked[prevIdx] === '.') {
+          continue;
+        }
+        const pos = docInfo.lineIndex.positionAt(match.index);
+        builder.push(pos.line, pos.character, word.length, tokenType, 0);
+      }
+      return builder.build();
+    },
+  };
+  return vscode.languages.registerDocumentSemanticTokensProvider(LANGUAGE_ID, provider, legend);
+}
+
   context.subscriptions.push(
     diagnosticCollection,
     createCompletionProvider(),
@@ -1777,6 +1815,7 @@ function activate(context) {
     createSignatureHelpProvider(),
     createDefinitionProvider(),
     createDocumentSymbolProvider(),
+    createSemanticTokensProvider(),
     createCodeActionProvider(),
     vscode.commands.registerCommand('lustyx.runFile', (uri) =>
       runLustyxFile(context, uri, null)

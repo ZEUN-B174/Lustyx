@@ -7,6 +7,7 @@
     { "include": "#decorators" },
     { "include": "#strings" },
     { "include": "#numbers" },
+    { "include": "#declarations" },
     { "include": "#keywords" },
     { "include": "#builtins" },
     { "include": "#types" },
@@ -158,6 +159,57 @@
         { "name": "constant.numeric.octal.lustyx", "match": "\\b0[oO][0-7_]+\\b" },
         { "name": "constant.numeric.float.lustyx", "match": "\\b\\d[\\d_]*\\.\\d[\\d_]*([eE][+-]?\\d[\\d_]*)?\\b" },
         { "name": "constant.numeric.integer.lustyx", "match": "\\b\\d[\\d_]*([eE][+-]?\\d[\\d_]*)?\\b" }
+      ]
+    },
+    "declarations": {
+      "patterns": [
+        {
+          "match": "\\b(role)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+          "captures": {
+            "1": { "name": "storage.type.class.lustyx" },
+            "2": { "name": "entity.name.type.class.lustyx" }
+          }
+        },
+        {
+          "match": "\\b(contract)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+          "captures": {
+            "1": { "name": "storage.type.interface.lustyx" },
+            "2": { "name": "entity.name.type.interface.lustyx" }
+          }
+        },
+        {
+          "match": "\\b(sub)\\s+(?:([A-Za-z_][A-Za-z0-9_]*)\\s*(\\.)\\s*)?([A-Za-z_][A-Za-z0-9_]*)",
+          "captures": {
+            "1": { "name": "storage.modifier.lustyx" },
+            "2": { "name": "entity.name.namespace.lustyx" },
+            "3": { "name": "punctuation.separator.dot.lustyx" },
+            "4": { "name": "entity.other.inherited-class.lustyx" }
+          }
+        },
+        {
+          "begin": "\\b(submits_to)\\b",
+          "beginCaptures": { "1": { "name": "storage.modifier.lustyx" } },
+          "end": "(?=\\{|\\n|$)",
+          "patterns": [
+            { "name": "punctuation.separator.comma.lustyx", "match": "," },
+            { "name": "punctuation.separator.dot.lustyx", "match": "\\." },
+            { "name": "entity.other.inherited-class.lustyx", "match": "\\b[A-Za-z_][A-Za-z0-9_]*\\b" }
+          ]
+        },
+        {
+          "match": "\\b(pose|position)\\s+(init|moan_as)\\b",
+          "captures": {
+            "1": { "name": "storage.type.function.lustyx" },
+            "2": { "name": "support.function.magic.lustyx" }
+          }
+        },
+        {
+          "match": "\\b(pose|position)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+          "captures": {
+            "1": { "name": "storage.type.function.lustyx" },
+            "2": { "name": "entity.name.function.lustyx" }
+          }
+        }
       ]
     },
     "keywords": {
