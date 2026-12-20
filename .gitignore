@@ -28,4 +28,7 @@ dist/
 *.spec
 
 # Local audit notes
-AUDIT_v1.2.md
+audits/
+
+# IDE settings
+.vscode/
