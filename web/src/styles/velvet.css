@@ -25,24 +25,24 @@
   --text-muted: #9886a5;
   --text-subtle: #786985;
 
-  --accent: #e86a92;
-  --accent-bright: #f07da2;
-  --accent-soft: #cf5c82;
-  --accent-rose: #efb3c7;
-  --accent-glow: rgba(232, 106, 146, 0.14);
+  --accent: #ff4d8d;
+  --accent-bright: #ff6aa0;
+  --accent-soft: #e63e7b;
+  --accent-rose: #ff9ec0;
+  --accent-glow: rgba(255, 77, 141, 0.16);
 
-  --purple: #c4a5e8;
-  --purple-deep: #b292dc;
-  --purple-soft: #b89ad9;
-  --purple-num: #c4a5e8;
+  --purple: #c77dff;
+  --purple-deep: #a970ff;
+  --purple-soft: #b37cff;
+  --purple-num: #c77dff;
 
-  --mint: #8ad4c4;
-  --sky: #89b4fa;
-  --cyan: #89b4fa;
-  --peach: #e5c09b;
-  --orange: #e5c09b;
-  --amber: #e5c09b;
-  --coral: #e86a7b;
+  --mint: #6ee7b7;
+  --sky: #7cc6fe;
+  --cyan: #7cc6fe;
+  --peach: #f2b880;
+  --orange: #f2b880;
+  --amber: #f2b880;
+  --coral: #ff6b81;
 
   --font-sans: "Pretendard Variable", "Pretendard", "SUIT", "Noto Sans KR",
     -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic", sans-serif;
@@ -255,15 +255,15 @@ kbd {
 }
 
 .btn-primary {
-  background: #d85a84;
-  border-color: #e86a92;
+  background: #e63e7b;
+  border-color: #ff4d8d;
   color: #fff;
   box-shadow: none;
 }
 
 .btn-primary:hover {
-  background: #e86a92;
-  border-color: #f07da2;
+  background: #ff4d8d;
+  border-color: #ff7aa8;
   box-shadow: none;
   color: #fff;
 }
@@ -728,26 +728,26 @@ kbd {
   color: var(--text);
 }
 
-/* Lustyx Alili Dark Static Highlighting Tokens */
-.tok-comment { color: #786985; font-style: italic; }
-.tok-string { color: #e5c09b; }
-.tok-escape { color: #e86a92; }
-.tok-interp-brace { color: #e86a92; font-weight: 700; }
-.tok-number { color: #c4a5e8; }
-.tok-bool { color: #c4a5e8; font-weight: 700; }
-.tok-kw-struct { color: #e86a92; font-weight: 700; }
-.tok-kw-flow { color: #e86a92; }
-.tok-kw-decl { color: #e86a92; }
-.tok-kw-mod { color: #e86a92; font-style: italic; }
-.tok-func { color: #89b4fa; }
-.tok-magic { color: #89b4fa; font-weight: 700; }
-.tok-decorator { color: #c4a5e8; font-weight: 700; }
-.tok-type { color: #8ad4c4; }
-.tok-self { color: #e86a92; font-style: italic; }
-.tok-io { color: #89b4fa; }
-.tok-method { color: #89b4fa; }
-.tok-prop { color: #c8bcd0; }
-.tok-op { color: #c8bcd0; }
+/* Lustyx Alili Dark Static Highlighting Tokens (Vivid 5-Color Palette) */
+.tok-comment { color: #73637f; font-style: italic; }
+.tok-string { color: #f2b880; }
+.tok-escape { color: #ff4d8d; }
+.tok-interp-brace { color: #ff4d8d; font-weight: 700; }
+.tok-number { color: #c77dff; }
+.tok-bool { color: #c77dff; font-weight: 700; }
+.tok-kw-struct { color: #ff4d8d; font-weight: 700; }
+.tok-kw-flow { color: #ff4d8d; }
+.tok-kw-decl { color: #c77dff; }
+.tok-kw-mod { color: #c77dff; font-style: italic; }
+.tok-func { color: #7cc6fe; }
+.tok-magic { color: #7cc6fe; font-weight: 700; }
+.tok-decorator { color: #c77dff; font-weight: 700; }
+.tok-type { color: #6ee7b7; font-weight: 700; }
+.tok-self { color: #ff4d8d; font-style: italic; }
+.tok-io { color: #7cc6fe; }
+.tok-method { color: #7cc6fe; }
+.tok-prop { color: #d4c6de; }
+.tok-op { color: #d4c6de; }
 
 .math {
   font-family: "Cambria Math", "STIX Two Math", "Times New Roman", serif;
