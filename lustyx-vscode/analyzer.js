@@ -1257,6 +1257,15 @@ function analyzeDocument(text, options = {}) {
         checkExpr(stmt.iterable);
         scopeStack.push(new Map());
         const addLoopVar = (tok) => {
+          if (RESERVED_GLOBAL_NAMES.has(tok.value)) {
+            addLocalDiag(
+              tok.start,
+              tok.end,
+              `ChastityViolationError: 내장 타입 또는 예외 타입 이름 '${tok.value}'은(는) 어떤 스코프에서도 재선언하거나 가릴 수 없습니다.`,
+              'chastity-violation',
+              'error'
+            );
+          }
           const vEntry = {
             name: tok.value,
             isConst: false,

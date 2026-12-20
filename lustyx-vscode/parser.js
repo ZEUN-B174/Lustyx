@@ -1059,6 +1059,9 @@ class Parser {
     const tok = this.expect('CARESS', "'caress'가 필요합니다.");
     const firstTok = this.expect('IDENT', '반복 변수 이름이 필요합니다.');
     const secondTok = this.match('COMMA') ? this.expect('IDENT', '두 번째 반복 변수 이름이 필요합니다.') : null;
+    if (secondTok && secondTok.value === firstTok.value) {
+      this.report(secondTok, `LustSyntaxError: caress 반복 변수 이름이 중복되었습니다: '${secondTok.value}'`);
+    }
     this.expect('IN', "'caress' 반복 변수 뒤에 'in'이 필요합니다.");
     const iterable = this.parseExpression();
     const block = this.parseLoopBlock();
@@ -1149,6 +1152,7 @@ class Parser {
     const nameTok = this.expect('IDENT', 'contract 이름이 필요합니다.');
     this.expect('LBRACE', "contract 본문을 여는 '{'가 필요합니다.");
     const methods = [];
+    const seenMethods = new Set();
     this.skipSemicolons();
     while (!this.check('RBRACE') && !this.check('EOF')) {
       const mStart = this.current().start;
@@ -1163,6 +1167,10 @@ class Parser {
       }
       const kwTok = this.previous();
       const mTok = this.expectAttrName('규약 메서드 이름이 필요합니다.');
+      if (seenMethods.has(mTok.value)) {
+        this.report(mTok, `LustSyntaxError: contract '${nameTok.value}'에 메서드 '${mTok.value}'가 중복 선언되었습니다.`);
+      }
+      seenMethods.add(mTok.value);
       const { params, rpEnd } = this.parseParams();
       methods.push({ name: mTok.value, nameTok: mTok, kwKind: kwTok.kind, kwStart: kwTok.start, kwEnd: kwTok.end, params, start: mStart, end: rpEnd });
       this.skipSemicolons();

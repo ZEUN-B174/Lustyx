@@ -88,6 +88,9 @@ class Environment:
         if scope_role is None:
             return _MISSING_ATTR, None
         if inst is not None:
+            own_locked = inst._resolve_own_locked_member(name, self.bound_class, allow_methods=allow_methods)
+            if own_locked is not _MISSING_ATTR:
+                return own_locked, None
             cell = inst.resolve_field_cell(name, self.bound_class, line, max_role=scope_role)
             if cell is not None:
                 return (cell.value if allow_methods else cell), None
@@ -100,6 +103,10 @@ class Environment:
                     method = inst.lookup_method(name, self.bound_class, line, ignore_foreign_locked=True)
                     if method is not None:
                         return BoundMethod(inst, method), None
+        else:
+            own_static_locked = scope_role._resolve_own_locked_static(name, self.bound_class, allow_methods=allow_methods)
+            if own_static_locked is not _MISSING_ATTR:
+                return own_static_locked, None
         scell = scope_role.resolve_static_field_cell(name, self.bound_class, line, ignore_foreign_locked=True)
         if scell is not None:
             return (scell.value if allow_methods else scell), None

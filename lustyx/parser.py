@@ -296,7 +296,12 @@ class Parser:
     def _parse_caress(self) -> CaressStmt:
         tok = self._expect("CARESS", "'caress'가 필요합니다.")
         first = self._expect("IDENT", "반복 변수 이름이 필요합니다.").value
-        second = self._expect("IDENT", "두 번째 반복 변수 이름이 필요합니다.").value if self._match("COMMA") else None
+        second = None
+        if self._match("COMMA"):
+            second_tok = self._expect("IDENT", "두 번째 반복 변수 이름이 필요합니다.")
+            if second_tok.value == first:
+                raise LustSyntaxError(f"caress 반복 변수 이름이 중복되었습니다: '{second_tok.value}'", second_tok.line)
+            second = second_tok.value
         self._expect("IN", "'caress' 반복 변수 뒤에 'in'이 필요합니다.")
         iterable = self._parse_expression()
         return CaressStmt(first, second, iterable, self._parse_loop_block(), tok.line)
@@ -347,6 +352,7 @@ class Parser:
         name = self._expect("IDENT", "contract 이름이 필요합니다.").value
         self._expect("LBRACE", "contract 본문을 여는 '{'가 필요합니다.")
         methods: list[ContractMethodSig] = []
+        seen_methods: set[str] = set()
         self._skip_semicolons()
         while not self._check("RBRACE") and not self._check("EOF"):
             if self._match("EXPOSED"):
@@ -354,8 +360,11 @@ class Parser:
                     raise LustSyntaxError("'exposed' 수식어는 메서드당 한 번만 지정할 수 있습니다.", self._current().line)
             if not self._match("POSE", "POSITION"):
                 raise LustSyntaxError("contract 내부에는 '[exposed] pose 이름(매개변수)' 형식의 메서드 규약만 선언할 수 있습니다.", self._current().line)
-            mname = self._expect_attr_name("규약 메서드 이름이 필요합니다.").value
-            methods.append(ContractMethodSig(mname, self._parse_params()))
+            m_tok = self._expect_attr_name("규약 메서드 이름이 필요합니다.")
+            if m_tok.value in seen_methods:
+                raise LustSyntaxError(f"contract '{name}'에 메서드 '{m_tok.value}'가 중복 선언되었습니다.", m_tok.line)
+            seen_methods.add(m_tok.value)
+            methods.append(ContractMethodSig(m_tok.value, self._parse_params()))
             self._skip_semicolons()
         self._expect("RBRACE", "contract 본문을 닫는 '}'가 필요합니다.")
         return ContractDecl(name, methods, tok.line)
@@ -416,7 +425,7 @@ class Parser:
                         raise LustSyntaxError(f"role '{name}'에 {kind_label} '{vd.name}'가 중복 선언되었습니다.", vd.line)
                 else:
                     seen_map[vd.name] = vd.is_const
-                fields.append(RoleFieldDecl(vd.name, vd.value, vd.is_const, visibility, is_static))
+                fields.append(RoleFieldDecl(vd.name, vd.value, vd.is_const, visibility, is_static, vd.line))
             elif cur.kind in ("POSE", "POSITION"):
                 if is_static and is_override:
                     raise LustSyntaxError("freeuse(정적) 메서드는 obey로 오버라이드할 수 없습니다.", cur.line)

@@ -527,6 +527,13 @@ class TestControlFlowFunctionsAndDecorators(unittest.TestCase):
             run_code("touch a = till 100", max_range=10)
         with self.assertRaises(LustSyntaxError):
             run_code("touch till = 1")
+        # E2: caress duplicate loop variable & empty-iterable reserved type name validation
+        with self.assertRaises(LustSyntaxError):
+            check_syntax("foreplay { caress x, x in [10, 20] { moan(x) } } aftercare")
+        with self.assertRaises(ChastityViolationError):
+            run_code("caress Number in [] { moan(Number) }")
+        with self.assertRaises(ChastityViolationError):
+            run_code("caress x, Number in [] { moan(x) }")
         with self.assertRaises(LustSyntaxError):
             run_code("touch a = edging")
         with self.assertRaises(LustSyntaxError):
@@ -901,6 +908,21 @@ class TestCollectionsStringsCollarAndAntiLeak(unittest.TestCase):
             run_code("touch x = [1].collar()\nx.uncollar(dry)")
         with self.assertRaises(CollarViolationError):
             run_code("touch x = [1].collar()\nx[0] = 2")
+        # E1: NaN collar key must be rejected with TabooKeyError, leaving collection unlocked
+        for setup in ("touch x = [1]", 'touch x = {"a": 1}', "touch x = harem([1])"):
+            run_code(
+                f"""
+                {setup}
+                touch n = "nan" as Number
+                touch caught = soft
+                beg {{
+                    x.collar(n)
+                }} punish (TabooKeyError as e) {{
+                    caught = hard
+                }}
+                swear(caught and not x.is_collared())
+                """
+            )
 
 
 class TestOOP(unittest.TestCase):
@@ -986,6 +1008,137 @@ class TestOOP(unittest.TestCase):
             run_code("contract C { exposed position m(a) }\nrole R submits_to C { exposed position m(a, b) {} }")
         with self.assertRaises(DisobedienceError):
             run_code("dom role A { exposed position f() {} }\nrole B sub A { freeuse exposed position f() {} }")
+
+        # E3: contract duplicate method declaration rejected at parse time
+        with self.assertRaises(LustSyntaxError):
+            check_syntax("contract C {\n    pose f(a)\n    pose f(a, b)\n}")
+
+        # E4: uninitialized role field redeclaration reports the field's own line number
+        with self.assertRaises(ChastityViolationError) as ctx_parent:
+            run_code(
+                "dom role P {\n"
+                "    exposed chastity x = 1\n"
+                "}\n"
+                "role C sub P {\n"
+                "    exposed touch a = 1\n"
+                "    exposed touch x\n"
+                "}\n"
+            )
+        self.assertEqual(ctx_parent.exception.line, 6)
+
+        with self.assertRaises(ChastityViolationError) as ctx_same:
+            run_code(
+                "role R {\n"
+                "    exposed chastity x = 1\n"
+                "    exposed touch a = 2\n"
+                "    exposed touch x\n"
+                "}\n"
+            )
+        self.assertEqual(ctx_same.exception.line, 4)
+
+    def test_locked_member_isolation_matrix(self) -> None:
+        code = """
+        // B1: Parent locked freeuse field & method vs Child exposed freeuse field/method & instance field
+        dom role P1 {
+            locked freeuse touch secret = "p_locked"
+            locked freeuse pose helper() { climax "p_helper" }
+            locked freeuse pose sm() { climax "p_sm" }
+
+            exposed pose get_bare() { climax secret }
+            exposed pose get_self() { climax self.secret }
+            exposed pose set_self(v) { self.secret = v; climax secret }
+            exposed pose call_bare() { climax helper() }
+            exposed pose call_self() { climax self.helper() }
+            exposed pose call_sm_self() { climax self.sm() }
+            exposed pose explicit_child() { climax C1.secret }
+        }
+        role C1 sub P1 {
+            exposed freeuse touch secret = "c_exposed"
+            exposed freeuse pose helper() { climax "c_helper" }
+            exposed touch sm = "c_inst_field"
+        }
+        touch c1 = C1()
+        swear(c1.get_bare() == "p_locked" and c1.get_self() == "p_locked")
+        swear(c1.set_self("p_mutated") == "p_mutated")
+        swear(C1.secret == "c_exposed" and c1.explicit_child() == "c_exposed")
+        swear(c1.call_bare() == "p_helper" and c1.call_self() == "p_helper")
+        swear(C1.helper() == "c_helper" and c1.call_sm_self() == "p_sm")
+        swear(c1.sm == "c_inst_field")
+
+        // B2: Parent locked method vs Child exposed field & Parent exposed field vs Child locked method
+        dom role P2 {
+            locked pose m() { climax "p_locked_m" }
+            exposed pose bare_call() { climax m() }
+            exposed pose self_call() { climax self.m() }
+        }
+        role C2 sub P2 {
+            exposed touch m = "c_field"
+        }
+        touch c2 = C2()
+        swear(c2.bare_call() == "p_locked_m" and c2.self_call() == "p_locked_m" and c2.m == "c_field")
+
+        dom role P2b {
+            exposed touch m = "p_field"
+            exposed pose p_get() { climax self.m }
+        }
+        role C2b sub P2b {
+            locked pose m() { climax "c_locked_m" }
+            exposed pose c_bare() { climax m() }
+            exposed pose c_self() { climax self.m() }
+        }
+        touch c2b = C2b()
+        swear(c2b.p_get() == "p_field" and c2b.c_bare() == "c_locked_m" and c2b.c_self() == "c_locked_m")
+
+        // B3: Parent exposed instance field vs Child locked freeuse field (read & write isolation)
+        dom role P3 {
+            exposed touch x = "p_inst"
+            exposed pose p_get() { climax self.x }
+        }
+        role C3 sub P3 {
+            locked freeuse touch x = "c_locked_static"
+            locked freeuse chastity k = "c_locked_const"
+            exposed pose c_bare() { climax x }
+            exposed pose c_self() { climax self.x }
+            exposed pose c_set_bare(v) { x = v }
+            exposed pose c_set_self(v) { self.x = v }
+            exposed pose c_mutate_const() { self.k = "nope" }
+            exposed pose c_explicit() { climax C3.x }
+        }
+        touch c3 = C3()
+        swear(c3.p_get() == "p_inst" and c3.c_bare() == "c_locked_static" and c3.c_self() == "c_locked_static")
+        c3.c_set_bare("b1")
+        swear(c3.p_get() == "p_inst" and c3.c_self() == "b1" and c3.c_explicit() == "b1")
+        c3.c_set_self("b2")
+        swear(c3.p_get() == "p_inst" and c3.c_bare() == "b2" and c3.c_explicit() == "b2")
+        touch const_err = soft
+        beg { c3.c_mutate_const() } punish (ChastityViolationError as e) { const_err = hard }
+        swear(const_err)
+
+        // Static-vs-static cross-type: Parent exposed freeuse field vs Child locked freeuse method
+        dom role P4 {
+            exposed freeuse touch s = "p_static_field"
+            exposed freeuse pose p_s() { climax s }
+        }
+        role C4 sub P4 {
+            locked freeuse pose s() { climax "c_locked_sm" }
+            exposed freeuse pose c_bare() { climax s() }
+            exposed freeuse pose c_cls() { climax C4.s() }
+        }
+        swear(P4.s == "p_static_field" and C4.p_s() == "p_static_field")
+        swear(C4.c_bare() == "c_locked_sm" and C4.c_cls() == "c_locked_sm")
+
+        // Intra-class precedence preserved: own exposed instance field beats own locked static field/method
+        role SameClass {
+            exposed touch x = "own_inst"
+            locked freeuse touch x = "own_locked_static"
+            exposed pose get_bare() { climax x }
+            exposed pose get_self() { climax self.x }
+            exposed pose get_cls() { climax SameClass.x }
+        }
+        touch sc = SameClass()
+        swear(sc.get_bare() == "own_inst" and sc.get_self() == "own_inst" and sc.get_cls() == "own_locked_static")
+        """
+        run_code(code)
 
 
 class TestConcurrencyAndEmscripten(unittest.TestCase):

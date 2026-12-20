@@ -47,7 +47,7 @@ class PunishClause(NamedTuple): err_types: Optional[list[str]]; err_name: str; b
 class BegPunishStmt(NamedTuple): try_body: list[Any]; punish_clauses: list[PunishClause]; soothe_body: Optional[list[Any]]; line: int
 class SpankStmt(NamedTuple): value: Optional[Any]; line: int
 class ContractDecl(NamedTuple): name: str; methods: list[ContractMethodSig]; line: int
-class RoleFieldDecl(NamedTuple): name: str; init: Optional[Any]; is_const: bool; visibility: str; is_static: bool
+class RoleFieldDecl(NamedTuple): name: str; init: Optional[Any]; is_const: bool; visibility: str; is_static: bool; line: int
 class RoleMethodDecl(NamedTuple): name: str; params: list[ParamSpec]; body: list[Any]; gag: bool; blindfold: bool; visibility: str; is_override: bool; is_static: bool; line: int
 class RoleDecl(NamedTuple): name: str; is_dom: bool; parent_name: Optional[str]; parent_expr: Optional[Any]; contracts: list[str]; contract_exprs: list[Any]; fields: list[RoleFieldDecl]; methods: list[RoleMethodDecl]; line: int
 class InviteStmt(NamedTuple): module_path: str; alias: Optional[str]; line: int

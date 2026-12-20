@@ -816,6 +816,10 @@ class Interpreter:
                 except _SafewordSignal:
                     break
         elif isinstance(stmt, CaressStmt):
+            probe_env = Environment(parent=env)
+            probe_env.check_definable(stmt.first_var, stmt.line)
+            if stmt.second_var is not None:
+                probe_env.check_definable(stmt.second_var, stmt.line)
             for entry in self._iter_caress_entries(stmt, env):
                 loop_env = Environment(parent=env)
                 loop_env.define(stmt.first_var, entry[0], line=stmt.line)
@@ -1032,7 +1036,7 @@ class Interpreter:
         static_fields = [f for f in stmt.fields if f.is_static]
         seen_inst_fields: dict[str, RoleFieldDecl] = {}
         for fd in inst_fields:
-            fd_line = getattr(fd.init, "line", stmt.line)
+            fd_line = fd.line
             prev_fd = seen_inst_fields.get(fd.name)
             if prev_fd is not None:
                 if prev_fd.is_const:
@@ -1045,7 +1049,7 @@ class Interpreter:
             seen_inst_fields[fd.name] = fd
         seen_static_fields: dict[str, RoleFieldDecl] = {}
         for fd in static_fields:
-            fd_line = getattr(fd.init, "line", stmt.line)
+            fd_line = fd.line
             prev_fd = seen_static_fields.get(fd.name)
             if prev_fd is not None:
                 if prev_fd.is_const:
@@ -2129,7 +2133,7 @@ class Interpreter:
                         try:
                             val = self.eval_expr(fd.init, init_env) if fd.init is not None else None
                         except LustRuntimeError as exc:
-                            raise self._attach_error_context(exc, exc.line if exc.line is not None else getattr(fd.init, "line", line))
+                            raise self._attach_error_context(exc, exc.line if exc.line is not None else getattr(fd.init, "line", fd.line or line))
                         prev = None if fd.visibility == "locked" else inst.fields.get(fd.name)
                         acc_owner = (prev.access_owner or prev.owner) if prev is not None else cls
                         slot = FieldSlot(VariableCell(val, fd.is_const), fd.visibility, cls, acc_owner)

@@ -234,7 +234,7 @@ foreplay {
 
 `collar`는 `List`, `Dict`, `Harem`의 모든 변이 연산(인덱스/키 대입, `slide_in`, `pull_out`, `unfasten`, `claim`, `cleanse` 등)을 차단하는 런타임 잠금입니다.
 
-- **열쇠 있는 잠금**: `col.collar("secret")`으로 잠그고, `col.uncollar("secret")`으로 해제합니다. 열쇠는 `hard`와 `1`을 엄격히 구분하며, 틀린 열쇠나 이미 잠긴 상태에서 재잠금 시 **`CollarViolationError`**가 발생합니다.
+- **열쇠 있는 잠금**: `col.collar("secret")`으로 잠그고, `col.uncollar("secret")`으로 해제합니다. 열쇠는 `hard`와 `1`을 엄격히 구분하며, `NaN`은 열쇠로 사용할 수 없습니다(`TabooKeyError`). 틀린 열쇠나 이미 잠긴 상태에서 재잠금 시 **`CollarViolationError`**가 발생합니다.
 - **영구 잠금**: `col.collar()`처럼 인자 없이 호출하면 **어떠한 열쇠로도 해제할 수 없는 영구 잠금**이 됩니다. 수정 가능한 사본이 필요하면 `col.mirror()`를 사용하세요.
 
 ```lustyx

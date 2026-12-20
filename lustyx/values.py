@@ -127,6 +127,8 @@ class _CollarMixin:
     def apply_collar(self, args: tuple[Any, ...], line: Optional[int] = None) -> Any:
         if len(args) > 1:
             raise LustTypeError("collar()는 생략하거나 열쇠 1개만 전달할 수 있습니다.", line)
+        if len(args) == 1 and isinstance(args[0], float) and math.isnan(args[0]):
+            raise TabooKeyError("NaN은 collar 열쇠로 사용할 수 없습니다.", line)
         with self._lock:
             if self._collared:
                 raise CollarViolationError("이미 collar가 채워져 있습니다.", line)
@@ -565,6 +567,7 @@ class LustRole:
         self.static_fields: dict[str, FieldSlot] = {}
         self.static_locked_fields: dict[tuple[LustRole, str], FieldSlot] = {}
         self.static_methods: dict[str, RoleMethod] = {}
+        self._own_inst_field_names: set[str] = {fd.name for fd in field_decls if fd.visibility != "locked"}
 
     def is_sub_of(self, target: LustRole) -> bool:
         cur: Optional[LustRole] = self
@@ -676,10 +679,27 @@ class LustRole:
             self, "static_methods", name, caller_class, line, ignore_foreign_locked=True,
         )
 
+    def _resolve_own_locked_static(
+        self, name: str, caller_class: Optional[LustRole], *, allow_methods: bool
+    ) -> Any:
+        if caller_class is not self:
+            return _MISSING_ATTR
+        own_sf = self.static_locked_fields.get((self, name))
+        if own_sf is not None:
+            return own_sf.cell.value if allow_methods else own_sf.cell
+        if allow_methods and name not in self.static_fields:
+            own_sm = self.static_methods.get(name)
+            if own_sm is not None and own_sm.visibility == "locked":
+                return StaticMethodRef(self, own_sm)
+        return _MISSING_ATTR
+
     def get_static_attr(
         self, name: str, caller_class: Optional[LustRole], line: Optional[int] = None,
         optional: bool = False, ignore_foreign_locked: bool = False,
     ) -> Any:
+        own_locked = self._resolve_own_locked_static(name, caller_class, allow_methods=True)
+        if own_locked is not _MISSING_ATTR:
+            return own_locked
         cell = self.resolve_static_field_cell(name, caller_class, line, ignore_foreign_locked=True)
         if cell is not None:
             return cell.value
@@ -800,7 +820,37 @@ class LustInstance:
             self.role, "methods", name, caller_class, line, ignore_foreign_locked=ignore_foreign_locked,
         )
 
+    def _resolve_own_locked_member(
+        self, name: str, caller_class: Optional[LustRole], *, allow_methods: bool
+    ) -> Any:
+        if caller_class is None or not self.role.is_sub_of(caller_class):
+            return _MISSING_ATTR
+        own_lf = self.locked_fields.get((caller_class, name))
+        if own_lf is not None:
+            return own_lf.cell.value if allow_methods else own_lf.cell
+        if name in caller_class._own_inst_field_names:
+            return _MISSING_ATTR
+        own_m = caller_class.methods.get(name)
+        if allow_methods and own_m is not None:
+            if own_m.visibility == "locked":
+                return BoundMethod(self, own_m)
+            if name not in self.fields:
+                return _MISSING_ATTR
+        own_lsf = caller_class.static_locked_fields.get((caller_class, name))
+        if own_lsf is not None:
+            return own_lsf.cell.value if allow_methods else own_lsf.cell
+        if name in caller_class.static_fields:
+            return _MISSING_ATTR
+        if allow_methods:
+            own_lsm = caller_class.static_methods.get(name)
+            if own_lsm is not None and own_lsm.visibility == "locked":
+                return StaticMethodRef(caller_class, own_lsm)
+        return _MISSING_ATTR
+
     def get_attr(self, name: str, caller_class: Optional[LustRole], line: Optional[int] = None) -> Any:
+        own_locked = self._resolve_own_locked_member(name, caller_class, allow_methods=True)
+        if own_locked is not _MISSING_ATTR:
+            return own_locked
         cell = self.resolve_field_cell(name, caller_class, line)
         if cell is not None:
             return cell.value
@@ -816,7 +866,8 @@ class LustInstance:
         raise LustRuntimeError(f"'{self.role.name}' 인스턴스에 속성 또는 메서드 '{name}'가 없습니다.", line)
 
     def _resolve_writable_cell(self, name: str, caller_class: Optional[LustRole], line: Optional[int] = None) -> VariableCell:
-        cell = self.resolve_field_cell(name, caller_class, line)
+        own_locked = self._resolve_own_locked_member(name, caller_class, allow_methods=False)
+        cell = own_locked if own_locked is not _MISSING_ATTR else self.resolve_field_cell(name, caller_class, line)
         if cell is None:
             cell = self.role.resolve_static_field_cell(name, caller_class, line, ignore_foreign_locked=True)
         if cell is None:

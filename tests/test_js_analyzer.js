@@ -565,6 +565,14 @@ for (const lxFile of ['hello.lx', 'hello_world.lx', 'demo.lx', 'velvet_trial.lx'
   assert.strictEqual(oldBranchDepDiags.length, 5, 'Expected 5 deprecated-keyword diagnostics for tease/rough');
   assert.ok(oldBranchDepDiags.some((d) => d.quickFix && d.quickFix.replaceText === 'probe'), 'tease should quick-fix to probe');
   assert.ok(oldBranchDepDiags.some((d) => d.quickFix && d.quickFix.replaceText === 'deny'), 'rough should quick-fix to deny');
+
+  // E2 & E3: caress duplicate/reserved loop vars and duplicate contract methods
+  const dupCaress = analyzer.analyzeDocument('foreplay { caress x, x in [1, 2] { moan(x) } } aftercare\n');
+  assert.ok(dupCaress.diagnostics.some((d) => d.code === 'syntax-error'), 'Duplicate caress loop variables must be a syntax error');
+  const reservedCaress = analyzer.analyzeDocument('foreplay { caress Number in [] { moan(Number) } } aftercare\n');
+  assert.ok(reservedCaress.diagnostics.some((d) => d.code === 'chastity-violation'), 'Reserved type name in caress must be a chastity violation');
+  const dupContract = analyzer.analyzeDocument('contract C {\n  pose f(a)\n  pose f(a, b)\n}\n');
+  assert.ok(dupContract.diagnostics.some((d) => d.code === 'syntax-error'), 'Duplicate contract method must be a syntax error');
 }
 
 // 7. Browser bundle (web/dist/playground/vendor/lustyx-lang.js) load check if built
