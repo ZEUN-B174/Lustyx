@@ -674,8 +674,8 @@ def is_table_separator(line: str) -> bool:
     s = line.strip()
     if "|" not in s:
         return False
-    cells = split_table_row(s)
-    return all(bool(re.match(r"^:?-{3,}:?$", c.strip())) for c in cells if c.strip())
+    cells = [c.strip() for c in split_table_row(s)]
+    return bool(cells) and all(bool(re.match(r"^:?-{3,}:?$", c)) for c in cells)
 
 
 def convert_markdown(md_text: str, doc: DocSpec) -> Tuple[str, List[Dict[str, object]]]:
@@ -746,7 +746,7 @@ def convert_markdown(md_text: str, doc: DocSpec) -> Tuple[str, List[Dict[str, ob
             continue
 
         # Heading
-        h_m = re.match(r"^(#{1,4})\s+(.+?)\s*$", line)
+        h_m = re.match(r"^(#{1,6})\s+(.+?)\s*$", line)
         if h_m:
             level = len(h_m.group(1))
             raw_title = h_m.group(2)
@@ -809,13 +809,17 @@ def convert_markdown(md_text: str, doc: DocSpec) -> Tuple[str, List[Dict[str, ob
             cur_s = cur.strip()
             if (
                 not cur_s
-                or cur_s.startswith(("```", ">", "#"))
+                or cur_s.startswith(("```", ">"))
+                or bool(re.match(r"^#{1,6}\s+.+$", cur))
                 or re.match(r"^(?:---|___|\*\*\*)$", cur_s)
                 or re.match(r"^(\s*)([-*]|\d+\.)\s+", cur)
                 or ("|" in cur and i + 1 < n and is_table_separator(lines[i + 1]))
             ):
                 break
             para_lines.append(cur_s)
+            i += 1
+        if not para_lines:
+            para_lines.append(stripped)
             i += 1
         out.append(f"<p>{render_inline(' '.join(para_lines), doc)}</p>")
 

@@ -374,6 +374,70 @@ class TestWebRuntime(unittest.TestCase):
             for lm in lastmods:
                 self.assertRegex(lm, r"^\d{4}-\d{2}-\d{2}$")
 
+    def test_audit_v122_web_regressions(self) -> None:
+        # W2 & W8: convert_markdown handles H5/H6/#tag without hanging, and is_table_separator rejects pipe-only lines
+        self.assertFalse(web_build.is_table_separator("|"))
+        self.assertFalse(web_build.is_table_separator("|   |"))
+        self.assertTrue(web_build.is_table_separator("| --- | --- |"))
+
+        dummy_doc = web_build.DocSpec(
+            slug="test",
+            src_path=REPO_ROOT / "README.md",
+            out_rel="docs/test.html",
+            nav_num="99",
+            nav_title="Test",
+            page_title="Test",
+            description="Test",
+        )
+        for sample in (
+            "##### Subheading\n",
+            "###### Deep heading\n",
+            "#tag line\n",
+            "#1 item\n",
+            "#\n",
+            "  # indented\n",
+        ):
+            html_out, _ = web_build.convert_markdown(sample, dummy_doc)
+            self.assertTrue(html_out.strip(), sample)
+
+        # W3: get_inspector_state() must not invoke user moan_as() (no LustExit crash or side effects)
+        events: list[dict] = []
+        with tempfile.TemporaryDirectory() as tmp:
+            rt = web_runner.WebRuntime(workspace_root=tmp, emit_fn=events.append, single_thread=True)
+            code = (
+                'invite "std/chamber" as ch\n'
+                'role Evil {\n'
+                '  exposed pose moan_as() {\n'
+                '    moan("SIDE_EFFECT")\n'
+                '    ch.retreat(7)\n'
+                '  }\n'
+                '}\n'
+                'foreplay { touch e = Evil(); moan("done") } aftercare\n'
+            )
+            res = json.loads(rt.run_workspace(json.dumps({"main.lx": code}), "main.lx"))
+            self.assertTrue(res["ok"])
+            moans = [e["text"] for e in events if e["kind"] == "moan"]
+            self.assertEqual(moans, ["done"])
+            evil_global = next(g for g in res["inspector"]["globals"] if g["name"] == "e")
+            self.assertEqual(evil_global["value"], "<Evil instance>")
+
+        # W5: swallow_fn raising non-LustError must be wrapped into LustRuntimeError and catchable by beg/punish
+        events_w5: list[dict] = []
+        with tempfile.TemporaryDirectory() as tmp:
+            def _boom_swallow(_prompt: str) -> str:
+                raise RuntimeError("fake JsException")
+
+            rt = web_runner.WebRuntime(
+                workspace_root=tmp,
+                emit_fn=events_w5.append,
+                swallow_fn=_boom_swallow,
+                single_thread=True,
+            )
+            code_w5 = 'foreplay { beg { swallow() } punish (LustRuntimeError as e) { moan("CAUGHT") } } aftercare\n'
+            res_w5 = json.loads(rt.run_workspace(json.dumps({"main.lx": code_w5}), "main.lx"))
+            self.assertTrue(res_w5["ok"], res_w5.get("fullError"))
+            self.assertEqual([e["text"] for e in events_w5 if e["kind"] == "moan"], ["CAUGHT"])
+
 
 if __name__ == "__main__":
     unittest.main()

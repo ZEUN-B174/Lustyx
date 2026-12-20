@@ -535,21 +535,40 @@ function tokenize(source, baseOffset = 0, baseLine = 1) {
       tokens.push({ kind: 'OR', value: 'or', line: startLine, endLine: line, start: baseOffset + startPos, end: baseOffset + pos });
       continue;
     }
-    if (source.startsWith('++', pos)) {
-      advance(); advance();
-      addDiag(diagnostics, baseOffset + startPos, baseOffset + pos, "LustSyntaxError: '++' 대신 'harder' 문장을 사용하세요.", 'foreign-op', 'error', {
-        title: "'++'를 ' harder'로 변경", replaceStart: baseOffset + startPos, replaceEnd: baseOffset + pos, replaceText: ' harder',
-      });
-      tokens.push({ kind: 'HARDER', value: 'harder', line: startLine, endLine: line, start: baseOffset + startPos, end: baseOffset + pos });
-      continue;
-    }
-    if (source.startsWith('--', pos)) {
-      advance(); advance();
-      addDiag(diagnostics, baseOffset + startPos, baseOffset + pos, "LustSyntaxError: '--' 대신 'gentler' 문장을 사용하세요.", 'foreign-op', 'error', {
-        title: "'--'를 ' gentler'로 변경", replaceStart: baseOffset + startPos, replaceEnd: baseOffset + pos, replaceText: ' gentler',
-      });
-      tokens.push({ kind: 'GENTLER', value: 'gentler', line: startLine, endLine: line, start: baseOffset + startPos, end: baseOffset + pos });
-      continue;
+    if (source.startsWith('++', pos) || source.startsWith('--', pos)) {
+      const op = source.slice(pos, pos + 2);
+      const prev = tokens.length > 0 ? tokens[tokens.length - 1] : null;
+      const prevValid =
+        prev &&
+        prev.endLine === startLine &&
+        (prev.kind === 'IDENT' || prev.kind === 'RBRACKET' || prev.kind === 'RPAREN');
+      let q = pos + 2;
+      while (q < n && (source[q] === ' ' || source[q] === '\t')) q++;
+      const nextBoundary =
+        q >= n ||
+        source[q] === '\n' ||
+        source[q] === '\r' ||
+        source[q] === ';' ||
+        source[q] === '}' ||
+        source[q] === ')' ||
+        source[q] === ',' ||
+        source.startsWith('//', q) ||
+        source.startsWith('/*', q);
+      if (prevValid && nextBoundary) {
+        advance(); advance();
+        if (op === '++') {
+          addDiag(diagnostics, baseOffset + startPos, baseOffset + pos, "LustSyntaxError: '++' 대신 'harder' 문장을 사용하세요.", 'foreign-op', 'error', {
+            title: "'++'를 ' harder'로 변경", replaceStart: baseOffset + startPos, replaceEnd: baseOffset + pos, replaceText: ' harder',
+          });
+          tokens.push({ kind: 'HARDER', value: 'harder', line: startLine, endLine: line, start: baseOffset + startPos, end: baseOffset + pos });
+        } else {
+          addDiag(diagnostics, baseOffset + startPos, baseOffset + pos, "LustSyntaxError: '--' 대신 'gentler' 문장을 사용하세요.", 'foreign-op', 'error', {
+            title: "'--'를 ' gentler'로 변경", replaceStart: baseOffset + startPos, replaceEnd: baseOffset + pos, replaceText: ' gentler',
+          });
+          tokens.push({ kind: 'GENTLER', value: 'gentler', line: startLine, endLine: line, start: baseOffset + startPos, end: baseOffset + pos });
+        }
+        continue;
+      }
     }
     if (ch === '!' && nxt !== '=') {
       advance();
@@ -963,6 +982,8 @@ class Parser {
     let elseKwKind = null;
     let elseKwStart = null;
     let elseKwEnd = null;
+    let elseStart = null;
+    let elseEnd = null;
     let end = thenBlock.end;
     if (this.match('DENY', 'ROUGH')) {
       const elseTok = this.previous();
@@ -972,10 +993,14 @@ class Parser {
       if (this.check('PROBE') || this.check('TEASE')) {
         const nextTease = this.parseTease();
         elseBody = [nextTease];
+        elseStart = nextTease.start;
+        elseEnd = nextTease.end;
         end = nextTease.end;
       } else {
         const eb = this.parseBlock();
         elseBody = eb.stmts;
+        elseStart = eb.start;
+        elseEnd = eb.end;
         end = eb.end;
       }
     }
@@ -989,7 +1014,11 @@ class Parser {
       elseKwEnd,
       condition,
       thenBody: thenBlock.stmts,
+      thenStart: thenBlock.start,
+      thenEnd: thenBlock.end,
       elseBody,
+      elseStart,
+      elseEnd,
       start: tok.start,
       end,
       line: tok.line,
@@ -1002,6 +1031,8 @@ class Parser {
     this.expect('LBRACE', "fantasy 본문을 여는 '{'가 필요합니다.");
     const scenes = [];
     let defaultBody = null;
+    let defaultStart = null;
+    let defaultEnd = null;
     let defaultKwKind = null;
     let defaultKwStart = null;
     let defaultKwEnd = null;
@@ -1017,7 +1048,7 @@ class Parser {
           values.push(this.parseExpression());
         }
         const b = this.parseBlock();
-        scenes.push({ values, body: b.stmts });
+        scenes.push({ values, body: b.stmts, start: b.start, end: b.end });
       } else if (this.match('DENY', 'ROUGH')) {
         const rTok = this.previous();
         if (defaultBody !== null) {
@@ -1026,7 +1057,10 @@ class Parser {
         defaultKwKind = rTok.kind;
         defaultKwStart = rTok.start;
         defaultKwEnd = rTok.end;
-        defaultBody = this.parseBlock().stmts;
+        const db = this.parseBlock();
+        defaultBody = db.stmts;
+        defaultStart = db.start;
+        defaultEnd = db.end;
       } else {
         this.report(this.current(), "LustSyntaxError: fantasy 블록 내부에는 'scene' 또는 'deny'(rough)만 올 수 있습니다.");
         throw new ParseBailout();
@@ -1039,6 +1073,8 @@ class Parser {
       subject,
       scenes,
       defaultBody,
+      defaultStart,
+      defaultEnd,
       defaultKwKind,
       defaultKwStart,
       defaultKwEnd,
@@ -1052,7 +1088,7 @@ class Parser {
     const tok = this.expect('THRUST', "'thrust'가 필요합니다.");
     const condition = this.parseExpression();
     const block = this.parseLoopBlock();
-    return { type: 'ThrustStmt', condition, body: block.stmts, start: tok.start, end: block.end, line: tok.line };
+    return { type: 'ThrustStmt', condition, body: block.stmts, bodyStart: block.start, bodyEnd: block.end, start: tok.start, end: block.end, line: tok.line };
   }
 
   parseCaress() {
@@ -1387,9 +1423,13 @@ class Parser {
     }
 
     let sootheBody = null;
+    let sootheStart = null;
+    let sootheEnd = null;
     if (this.match('SOOTHE')) {
       const sBlock = this.parseBlock();
       sootheBody = sBlock.stmts;
+      sootheStart = sBlock.start;
+      sootheEnd = sBlock.end;
       end = sBlock.end;
       this.validateSootheStmts(sootheBody, false);
     }
@@ -1397,7 +1437,19 @@ class Parser {
     if (punishClauses.length === 0 && sootheBody === null) {
       this.report(this.current(), "LustSyntaxError: 'beg' 블록 뒤에는 'punish' 또는 'soothe'가 필요합니다.");
     }
-    return { type: 'BegPunishStmt', tryBody: tryBlock.stmts, punishClauses, sootheBody, start: tok.start, end, line: tok.line };
+    return {
+      type: 'BegPunishStmt',
+      tryBody: tryBlock.stmts,
+      tryStart: tryBlock.start,
+      tryEnd: tryBlock.end,
+      punishClauses,
+      sootheBody,
+      sootheStart,
+      sootheEnd,
+      start: tok.start,
+      end,
+      line: tok.line,
+    };
   }
 
   parseSpank() {
@@ -1783,7 +1835,23 @@ function parseLustyx(source) {
   return { ast, tokens, diagnostics };
 }
 
+function parseExpression(source) {
+  if (!source || typeof source !== 'string') return null;
+  const { tokens, diagnostics } = tokenize(source, 0, 1);
+  if (tokens.length === 0 || (tokens.length === 1 && tokens[0].kind === 'EOF')) return null;
+  const parser = new Parser(tokens, diagnostics);
+  try {
+    const expr = parser.parseExpression();
+    if (!parser.check('EOF')) return null;
+    return { expr, diagnostics };
+  } catch (err) {
+    if (err instanceof ParseBailout) return null;
+    throw err;
+  }
+}
+
 module.exports = {
   tokenize,
   parseLustyx,
+  parseExpression,
 };

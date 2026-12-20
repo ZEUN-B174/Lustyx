@@ -578,9 +578,23 @@
         elapsedLabel.textContent = typeof res.elapsedMs === 'number' ? `${res.elapsedMs} ms` : '';
         if (res.inspector) renderInspector(res.inspector);
         if (res.ok) {
-          setRuntimeUiState('ready', `실행 완료 (${res.elapsedMs} ms)`);
-          if (logCount === 0) {
-            appendLogEvent(consoleOutput, { kind: 'system', text: '출력 없이 정상 종료되었습니다.' }, true);
+          const exitCode = typeof res.exitCode === 'number' ? res.exitCode : 0;
+          if (exitCode !== 0) {
+            setRuntimeUiState('error', `종료 코드 ${exitCode} (${res.elapsedMs} ms)`);
+            appendLogEvent(
+              consoleOutput,
+              {
+                kind: 'warning',
+                name: 'ExitCode',
+                text: `프로그램이 종료 코드 ${exitCode}(으)로 종료되었습니다.`,
+              },
+              true
+            );
+          } else {
+            setRuntimeUiState('ready', `실행 완료 (${res.elapsedMs} ms)`);
+            if (logCount === 0) {
+              appendLogEvent(consoleOutput, { kind: 'system', text: '출력 없이 정상 종료되었습니다.' }, true);
+            }
           }
         } else {
           setRuntimeUiState('error', `${res.errorType || 'LustError'} 발생`);
@@ -605,6 +619,17 @@
             row.textContent = `=> ${res.value} (${res.valueType})`;
             replOutput.appendChild(row);
             replOutput.scrollTop = replOutput.scrollHeight;
+          }
+          if (res.ok && typeof res.exitCode === 'number' && res.exitCode !== 0) {
+            appendLogEvent(
+              replOutput,
+              {
+                kind: 'warning',
+                name: 'ExitCode',
+                text: `종료 코드 ${res.exitCode}(으)로 종료되었습니다.`,
+              },
+              false
+            );
           }
         }
         setRuntimeUiState('ready', 'Lustyx v1.2 준비 완료');

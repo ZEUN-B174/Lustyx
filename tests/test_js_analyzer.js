@@ -600,6 +600,139 @@ for (const lxFile of ['hello.lx', 'hello_world.lx', 'demo.lx', 'velvet_trial.lx'
   assert.ok(!extStatic.fields.some((f) => f.name === 'secret') && !extStatic.methods.some((m) => m.name === 'helper'), 'External static access must hide locked freeuse members');
 }
 
+// 6c. AUDIT v1.2.2 regression checks (V1-V4, V6-V9)
+{
+  // V1: offset-0 pose/foreplay params and locals must not be marked isTopLevel
+  const v1Pose = analyzer.analyzeDocument('pose greet(who) {\n  touch local_msg = "hi"\n  climax local_msg\n}');
+  assert.strictEqual(v1Pose.variables.find((v) => v.name === 'who').isTopLevel, false);
+  assert.strictEqual(v1Pose.variables.find((v) => v.name === 'local_msg').isTopLevel, false);
+
+  const v1Fp = analyzer.analyzeDocument('foreplay {\n  touch fp_local = 1\n} aftercare');
+  assert.strictEqual(v1Fp.variables.find((v) => v.name === 'fp_local').isTopLevel, false);
+
+  const v1Top = analyzer.analyzeDocument('touch real_top = 1\nforeplay { moan(real_top) } aftercare');
+  assert.strictEqual(v1Top.variables.find((v) => v.name === 'real_top').isTopLevel, true);
+
+  // V2: foreplay runs after all top-level decls and reuses root scope
+  const v2Fp = analyzer.analyzeDocument(
+    'foreplay {\n  moan(APP_NAME)\n  moan(pleasure.PI)\n} aftercare\nchastity APP_NAME = "Lustyx"\ninvite "std/pleasure" as pleasure'
+  );
+  assert.strictEqual(
+    v2Fp.diagnostics.filter((d) => d.code === 'undefined-identifier').length,
+    0,
+    `Declarations after foreplay must be visible inside foreplay: ${JSON.stringify(v2Fp.diagnostics)}`
+  );
+
+  const v2Fn = analyzer.analyzeDocument('chastity X = 1\nforeplay {\n  touch X = 2\n} aftercare');
+  assert.ok(
+    v2Fn.diagnostics.some((d) => d.code === 'chastity-violation'),
+    'Redeclaring top-level chastity inside foreplay must report chastity-violation'
+  );
+
+  // V3: valid v1.2.2 code must produce 0 diagnostics
+  for (const [label, src] of [
+    ['unary --5 & 1--2', 'foreplay {\n  touch a = --5\n  touch b = 1--2\n  moan(a, b)\n} aftercare'],
+    ['foreign keyword as var', 'foreplay {\n  touch class = 10\n  touch var = 20\n  touch null = 30\n  class\n  moan(class + var + null)\n} aftercare'],
+    ['non-root builtin shadowing', 'pose foo() {\n  touch moan = 1\n  climax moan\n}\nrole R {\n  exposed touch taste = 1\n  exposed pose bump() { taste = 2 }\n}\nforeplay { moan(foo(), R(1).taste) } aftercare'],
+    ['user-defined print/len', 'pose print(x) { moan(x) }\npose len(x) { climax x.depth() }\nforeplay {\n  print(len([1, 2]))\n} aftercare'],
+    ['unknown receiver .get()/.clear()', 'role Box {\n  exposed pose get() { climax 1 }\n  exposed pose clear() { climax 0 }\n}\npose use_box(b) {\n  moan(b.get(), b.clear())\n}\nforeplay { use_box(Box()) } aftercare'],
+  ]) {
+    const r = analyzer.analyzeDocument(src);
+    assert.strictEqual(r.diagnostics.length, 0, `V3 (${label}) expected 0 diags, got: ${JSON.stringify(r.diagnostics)}`);
+  }
+
+  // V4: WindowsApps stub skipped in favor of py.exe, and POSIX PYTHONPATH separator on win32 vs linux
+  const tmpWin = fs.mkdtempSync(path.join(os.tmpdir(), 'lust-win-stub-'));
+  try {
+    const stubDir = path.join(tmpWin, 'Microsoft', 'WindowsApps');
+    const realDir = path.join(tmpWin, 'Launcher');
+    const pkgDir = path.join(tmpWin, 'lustyx');
+    fs.mkdirSync(stubDir, { recursive: true });
+    fs.mkdirSync(realDir, { recursive: true });
+    fs.mkdirSync(pkgDir, { recursive: true });
+    fs.writeFileSync(path.join(pkgDir, '__init__.py'), '__version__ = "1.2.2"\n', 'utf8');
+    fs.writeFileSync(path.join(pkgDir, '__main__.py'), 'from lustyx.cli import main\n', 'utf8');
+    fs.writeFileSync(path.join(stubDir, 'python.exe'), '', 'utf8');
+    fs.writeFileSync(path.join(realDir, 'py.exe'), '', 'utf8');
+    const scriptFile = path.join(tmpWin, 'a.lx');
+    fs.writeFileSync(scriptFile, 'foreplay {} aftercare\n', 'utf8');
+    const resWin = runner.resolvePythonRuntime({
+      platform: 'win32',
+      env: { PATH: `${stubDir};${realDir}` },
+      workspaceFolders: [tmpWin],
+      targetFile: scriptFile,
+    });
+    assert.strictEqual(resWin.ok, true);
+    assert.ok(
+      resWin.executable.toLowerCase().endsWith('py.exe'),
+      `Expected py.exe instead of WindowsApps stub, got: ${resWin.executable}`
+    );
+
+    const posixWin = runner.formatTerminalCommand(['python', '-m', 'lustyx'], 'posix', {
+      platform: 'win32',
+      pythonPath: 'C:\\Lustyx',
+    });
+    assert.ok(posixWin.includes('${PYTHONPATH:+;$PYTHONPATH}'), `Expected ';' separator on win32 Git Bash: ${posixWin}`);
+
+    const posixLinux = runner.formatTerminalCommand(['python3', '-m', 'lustyx'], 'posix', {
+      platform: 'linux',
+      pythonPath: '/opt/lustyx',
+    });
+    assert.ok(posixLinux.includes('${PYTHONPATH:+:$PYTHONPATH}'), `Expected ':' separator on linux: ${posixLinux}`);
+  } finally {
+    fs.rmSync(tmpWin, { recursive: true, force: true });
+  }
+
+  // V6: inferExpressionType handles type calls and chained calls
+  const emptyInfo = analyzer.analyzeDocument('');
+  assert.strictEqual(analyzer.inferExpressionType('String(123)', emptyInfo, 0), 'String');
+  assert.strictEqual(analyzer.inferExpressionType('harem([1, 2]).lineup()', emptyInfo, 0), 'List');
+  assert.strictEqual(analyzer.inferExpressionType('orgy(2).finish()', emptyInfo, 0), 'List');
+  assert.strictEqual(analyzer.inferExpressionType('m"a,b".tear(",")', emptyInfo, 0), 'List');
+
+  // V7: reserved names rejected in pose/contract/from invite as/punish/params; intimate override hides parent exposed
+  const v7a = analyzer.analyzeDocument(
+    'pose String(List) {}\ncontract Dict {}\nfrom "std/pleasure" invite PI as Number\nforeplay {\n  beg { spank 1 } punish (Bool) {}\n} aftercare'
+  );
+  assert.strictEqual(
+    v7a.diagnostics.filter((d) => d.code === 'chastity-violation').length,
+    5,
+    `Expected 5 chastity-violation diags for reserved names, got: ${JSON.stringify(v7a.diagnostics)}`
+  );
+
+  const v7b = analyzer.analyzeDocument([
+    'contract Greeter { exposed pose hi() }',
+    'dom role Base { exposed pose hi() { moan("hi") } }',
+    'role Child sub Base submits_to Greeter {',
+    '  intimate obey pose hi() { moan("secret") }',
+    '}',
+    'foreplay { touch c = Child() } aftercare',
+  ].join('\n'));
+  assert.ok(v7b.diagnostics.some((d) => d.code === 'contract-breach'), 'intimate override must trigger contract-breach');
+  assert.strictEqual(
+    analyzer.getRoleMembers(v7b, 'Child', 'external').methods.length,
+    0,
+    'intimate override must hide parent exposed method externally'
+  );
+
+  // V8: nested moan-string masking
+  const v8 = analyzer.analyzeDocument('foreplay {\n  touch s = m"outer: {m"inner: {"if"}"}"\n  moan(s)\n} aftercare');
+  assert.strictEqual(v8.diagnostics.length, 0, `Nested moan-string must not emit false diag: ${JSON.stringify(v8.diagnostics)}`);
+
+  // V9: sibling branch variable scope isolation
+  const v9Probe = 'foreplay {\n  probe hard {\n    touch a = 1\n  } deny {\n    moan(a)\n  }\n} aftercare';
+  const v9ProbeInfo = analyzer.analyzeDocument(v9Probe);
+  assert.strictEqual(analyzer.resolveVariableAt(v9ProbeInfo, 'a', v9Probe.indexOf('moan(a)') + 5), null);
+
+  const v9Fantasy = 'foreplay {\n  fantasy 1 {\n    scene 1 { touch f = 1 }\n    deny { moan(f) }\n  }\n} aftercare';
+  const v9FantasyInfo = analyzer.analyzeDocument(v9Fantasy);
+  assert.strictEqual(analyzer.resolveVariableAt(v9FantasyInfo, 'f', v9Fantasy.indexOf('moan(f)') + 5), null);
+
+  const v9Beg = 'foreplay {\n  beg {\n    touch b = 1\n  } soothe {\n    moan(b)\n  }\n} aftercare';
+  const v9BegInfo = analyzer.analyzeDocument(v9Beg);
+  assert.strictEqual(analyzer.resolveVariableAt(v9BegInfo, 'b', v9Beg.indexOf('moan(b)') + 5), null);
+}
+
 // 7. Browser bundle (web/dist/playground/vendor/lustyx-lang.js) load check if built
 const bundlePath = path.join(REPO_ROOT, 'web', 'dist', 'playground', 'vendor', 'lustyx-lang.js');
 if (fs.existsSync(bundlePath)) {

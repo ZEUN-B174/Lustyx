@@ -34,7 +34,8 @@ function isWindowsAppsStub(filePath) {
  * Searches PATH for one of the candidate binary names.
  * On Windows, prefers real executables over Microsoft\WindowsApps stubs.
  */
-function findOnPath(candidates, envPath, platform = process.platform) {
+function findOnPath(candidates, envPath, platform = process.platform, options = {}) {
+  const allowStub = options.allowStub !== false;
   const pathStr = envPath !== undefined ? envPath : process.env.PATH || process.env.Path || '';
   if (!pathStr) return null;
   const sep = platform === 'win32' ? ';' : ':';
@@ -53,7 +54,7 @@ function findOnPath(candidates, envPath, platform = process.platform) {
         const full = path.join(dir, name + ext);
         if (!isFile(full)) continue;
         if (platform === 'win32' && isWindowsAppsStub(full)) {
-          if (!fallbackStub) fallbackStub = full;
+          if (allowStub && !fallbackStub) fallbackStub = full;
           continue;
         }
         return full;
@@ -61,7 +62,7 @@ function findOnPath(candidates, envPath, platform = process.platform) {
     }
   }
 
-  return fallbackStub;
+  return allowStub ? fallbackStub : null;
 }
 
 /**
@@ -300,8 +301,9 @@ function resolvePythonRuntime(options = {}) {
     const pathVal = env.PATH || env.Path;
     if (platform === 'win32') {
       pyBin =
-        findOnPath(['python', 'python3'], pathVal, platform) ||
-        findOnPath(['py'], pathVal, platform);
+        findOnPath(['python', 'python3'], pathVal, platform, { allowStub: false }) ||
+        findOnPath(['py'], pathVal, platform, { allowStub: false }) ||
+        findOnPath(['python', 'python3'], pathVal, platform, { allowStub: true });
     } else {
       pyBin = findOnPath(['python3', 'python'], pathVal, platform);
     }
@@ -474,11 +476,13 @@ function formatTerminalCommand(commandParts, shellKind, options = {}) {
     return segments.join('; and ');
   }
   // posix (bash / zsh / sh / git-bash)
+  const platform = options.platform || process.platform;
+  const pathSep = platform === 'win32' ? ';' : ':';
   if (options.clear) segments.push('clear');
   if (options.cwd) segments.push(`cd ${quotePosix(options.cwd)}`);
   const cmdStr = commandParts.map(quotePosix).join(' ');
   if (options.pythonPath) {
-    segments.push(`PYTHONPATH=${quotePosix(options.pythonPath)}\${PYTHONPATH:+:$PYTHONPATH} ${cmdStr}`);
+    segments.push(`PYTHONPATH=${quotePosix(options.pythonPath)}\${PYTHONPATH:+${pathSep}$PYTHONPATH} ${cmdStr}`);
   } else {
     segments.push(cmdStr);
   }

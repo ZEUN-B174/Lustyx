@@ -15,7 +15,7 @@ const {
   FORBIDDEN_METHODS,
   FORBIDDEN_BUILTINS,
 } = require('./languageData');
-const { parseLustyx } = require('./parser');
+const { parseLustyx, parseExpression } = require('./parser');
 
 const RESERVED_GLOBAL_NAMES = new Set([
   ...Object.keys(FITS_TYPES),
@@ -158,6 +158,46 @@ function maskCode(text) {
 
   const blankChar = (ch) => (ch === '\n' ? '\n' : ' ');
 
+  function maskMoanString(startIdx) {
+    let p = startIdx;
+    let segStart = p;
+    let closed = false;
+    const quote = text[p + 1];
+    out[p++] = ' ';
+    out[p++] = ' ';
+    while (p < n) {
+      const c = text[p];
+      if (c === '\\' && p + 1 < n) {
+        out[p] = blankChar(text[p]); p++;
+        out[p] = blankChar(text[p]); p++;
+        continue;
+      }
+      if (c === quote) {
+        out[p++] = ' ';
+        closed = true;
+        break;
+      }
+      if (c === '{') {
+        if (p + 1 < n && text[p + 1] === '{') {
+          out[p++] = ' ';
+          out[p++] = ' ';
+          continue;
+        }
+        out[p++] = '{';
+        stringRanges.push({ start: segStart, end: p, closed: true });
+        p = maskMoanInterpolation(p);
+        segStart = p;
+        continue;
+      }
+      out[p] = blankChar(c);
+      p++;
+    }
+    if (p > segStart) {
+      stringRanges.push({ start: segStart, end: p, closed });
+    }
+    return p;
+  }
+
   function maskMoanInterpolation(startIdx) {
     let p = startIdx;
     let depth = 1;
@@ -186,6 +226,10 @@ function maskCode(text) {
           closed = true;
         }
         commentRanges.push({ start: cStart, end: p, kind: 'block', closed });
+        continue;
+      }
+      if (prevOk && ch === 'm' && (nxt === '"' || nxt === "'")) {
+        p = maskMoanString(p);
         continue;
       }
       if (ch === '"' || ch === "'" || (prevOk && (ch === 'r' || ch === 'R') && (nxt === '"' || nxt === "'"))) {
@@ -249,41 +293,7 @@ function maskCode(text) {
       continue;
     }
     if (prevOk && ch === 'm' && (nxt === '"' || nxt === "'")) {
-      let segStart = i;
-      let closed = false;
-      const quote = nxt;
-      out[i++] = ' ';
-      out[i++] = ' ';
-      while (i < n) {
-        const c = text[i];
-        if (c === '\\' && i + 1 < n) {
-          out[i] = blankChar(text[i]); i++;
-          out[i] = blankChar(text[i]); i++;
-          continue;
-        }
-        if (c === quote) {
-          out[i++] = ' ';
-          closed = true;
-          break;
-        }
-        if (c === '{') {
-          if (i + 1 < n && text[i + 1] === '{') {
-            out[i++] = ' ';
-            out[i++] = ' ';
-            continue;
-          }
-          out[i++] = '{';
-          stringRanges.push({ start: segStart, end: i, closed: true });
-          i = maskMoanInterpolation(i);
-          segStart = i;
-          continue;
-        }
-        out[i] = blankChar(c);
-        i++;
-      }
-      if (i > segStart) {
-        stringRanges.push({ start: segStart, end: i, closed });
-      }
+      i = maskMoanString(i);
       continue;
     }
     if (ch === '"' || ch === "'" || (prevOk && (ch === 'r' || ch === 'R') && (nxt === '"' || nxt === "'"))) {
@@ -407,7 +417,8 @@ function inferAstType(node, ctx) {
       }
       if (rt.startsWith('role:') || rt.startsWith('role-static:') || rt.startsWith('master:')) {
         const rn = rt.slice(rt.indexOf(':') + 1);
-        const mode = rt.startsWith('role-static:') ? 'static' : rt.startsWith('master:') ? 'master' : 'self';
+        const isSelfRef = node.obj.type === 'VarExpr' && node.obj.name === 'self';
+        const mode = rt.startsWith('role-static:') ? 'static' : rt.startsWith('master:') ? 'master' : isSelfRef ? 'self' : 'external';
         const members = getRoleMembersFromMaps(ctx.rolesByName, rn, mode, ctx.currentRole);
         const f = members.fields.find((x) => x.name === node.attr);
         if (f) return f.inferredType;
@@ -482,7 +493,10 @@ function getRoleMembersFromMaps(rolesByName, roleName, accessMode = 'external', 
       if (accessMode === 'static' && !f.isStatic) continue;
       if (accessMode === 'master') continue;
       if (f.visibility === 'locked' && cls.name !== effectiveCaller) continue;
-      if (f.visibility === 'intimate' && !allowIntimate) continue;
+      if (f.visibility === 'intimate' && !allowIntimate) {
+        fieldMap.delete(f.name);
+        continue;
+      }
       fieldMap.set(f.name, f);
     }
 
@@ -490,7 +504,10 @@ function getRoleMembersFromMaps(rolesByName, roleName, accessMode = 'external', 
       if (accessMode === 'static' && !m.isStatic) continue;
       if (accessMode === 'master' && m.isStatic) continue;
       if (m.visibility === 'locked' && cls.name !== effectiveCaller) continue;
-      if (m.visibility === 'intimate' && !allowIntimate) continue;
+      if (m.visibility === 'intimate' && !allowIntimate) {
+        methodMap.delete(m.name);
+        continue;
+      }
       methodMap.set(m.name, m);
     }
   }
@@ -522,6 +539,8 @@ function analyzeDocument(text, options = {}) {
 
   const scopeStack = [new Map()];
   const currentScope = () => scopeStack[scopeStack.length - 1];
+  const declaredNameOffsets = new Set();
+  let inForeplay = false;
 
   const lookupSymbol = (name) => {
     for (let i = scopeStack.length - 1; i >= 0; i--) {
@@ -532,6 +551,42 @@ function analyzeDocument(text, options = {}) {
 
   const defineSymbol = (name, entry) => {
     currentScope().set(name, entry);
+  };
+
+  const checkDefinableName = (name, start, end, kindLabel = '이름', ownPredeclared = null) => {
+    declaredNameOffsets.add(start);
+    if (RESERVED_GLOBAL_NAMES.has(name)) {
+      addLocalDiag(
+        start,
+        end,
+        `ChastityViolationError: 내장 타입 또는 예외 타입 이름 '${name}'은(는) 어떤 스코프에서도 재선언하거나 가릴 수 없습니다.`,
+        'chastity-violation',
+        'error'
+      );
+      return false;
+    }
+    if (scopeStack.length === 1 && Object.prototype.hasOwnProperty.call(BUILTINS, name)) {
+      addLocalDiag(
+        start,
+        end,
+        `ChastityViolationError: 전역 내장 함수 '${name}'은(는) ${kindLabel}(으)로 가릴 수 없습니다.`,
+        'chastity-violation',
+        'error'
+      );
+      return false;
+    }
+    const existing = currentScope().get(name);
+    if (existing && existing !== ownPredeclared && existing.isConst) {
+      addLocalDiag(
+        start,
+        end,
+        `ChastityViolationError: chastity 상수 '${name}'을(를) 다시 선언하여 덮어쓸 수 없습니다.`,
+        'chastity-violation',
+        'error'
+      );
+      return false;
+    }
+    return true;
   };
 
   const resolveVar = (name, offset) => {
@@ -667,14 +722,14 @@ function analyzeDocument(text, options = {}) {
         if (Object.prototype.hasOwnProperty.call(FORBIDDEN_METHODS, expr.attr)) {
           const fm = FORBIDDEN_METHODS[expr.attr];
           const recvType = inferAstType(expr.obj, ctx);
-          const isUserOrModule =
+          const isKnownBuiltinType =
             recvType &&
-            (recvType.startsWith('role:') ||
-              recvType.startsWith('role-static:') ||
-              recvType.startsWith('master:') ||
-              recvType.startsWith('module:'));
-          if (!isUserOrModule) {
-            const rep = (recvType && fm.byType[recvType]) || fm.defaultReplacement;
+            (Object.prototype.hasOwnProperty.call(METHODS_BY_TYPE, recvType) ||
+              recvType === 'Number' ||
+              recvType === 'Bool' ||
+              recvType === 'Dry');
+          if (isKnownBuiltinType) {
+            const rep = fm.byType[recvType] || fm.defaultReplacement;
             addLocalDiag(
               expr.attrTok.start,
               expr.attrTok.end,
@@ -690,7 +745,17 @@ function analyzeDocument(text, options = {}) {
       case 'CallExpr': {
         if (expr.callee.type === 'VarExpr') {
           const cname = expr.callee.name;
-          if (Object.prototype.hasOwnProperty.call(FORBIDDEN_BUILTINS, cname)) {
+          const isUserRoleMember =
+            ctx.currentRole &&
+            (() => {
+              const members = getRoleMembersFromMaps(rolesByName, ctx.currentRole, 'self');
+              return members.fields.some((f) => f.name === cname) || members.methods.some((m) => m.name === cname);
+            })();
+          if (
+            !lookupSymbol(cname) &&
+            !isUserRoleMember &&
+            Object.prototype.hasOwnProperty.call(FORBIDDEN_BUILTINS, cname)
+          ) {
             const fb = FORBIDDEN_BUILTINS[cname];
             addLocalDiag(
               expr.callee.start,
@@ -733,9 +798,11 @@ function analyzeDocument(text, options = {}) {
         scopeStack.push(new Map());
         for (const p of expr.params) {
           if (p.defaultExpr) checkExpr(p.defaultExpr);
+          checkDefinableName(p.name, p.tok.start, p.tok.end, '매개변수');
           const vEntry = {
             name: p.name,
             isConst: false,
+            isTopLevel: false,
             isParam: true,
             isLoopVar: false,
             scopeStart: expr.start,
@@ -758,7 +825,13 @@ function analyzeDocument(text, options = {}) {
       case 'VarExpr': {
         const name = expr.name;
         if (name === 'self' || name === 'master') return;
-        if (Object.prototype.hasOwnProperty.call(FOREIGN_EXPR_MAP, name)) {
+        const isImplicitRoleMember =
+          ctx.currentRole &&
+          (() => {
+            const members = getRoleMembersFromMaps(rolesByName, ctx.currentRole, 'self');
+            return members.fields.some((f) => f.name === name) || members.methods.some((m) => m.name === name);
+          })();
+        if (!lookupSymbol(name) && !isImplicitRoleMember && Object.prototype.hasOwnProperty.call(FOREIGN_EXPR_MAP, name)) {
           const fe = FOREIGN_EXPR_MAP[name];
           addLocalDiag(
             expr.start,
@@ -770,12 +843,6 @@ function analyzeDocument(text, options = {}) {
           );
           return;
         }
-        const isImplicitRoleMember =
-          ctx.currentRole &&
-          (() => {
-            const members = getRoleMembersFromMaps(rolesByName, ctx.currentRole, 'self');
-            return members.fields.some((f) => f.name === name) || members.methods.some((m) => m.name === name);
-          })();
         if (!lookupSymbol(name) && !isImplicitRoleMember && Object.prototype.hasOwnProperty.call(FOREIGN_STMT_MAP, name)) {
           const fs = FOREIGN_STMT_MAP[name];
           addLocalDiag(
@@ -993,33 +1060,23 @@ function analyzeDocument(text, options = {}) {
             { title: 'aftercare 키워드 추가', insertOffset: stmt.blockEnd, insertText: ' aftercare' }
           );
         }
-        scopeStack.push(new Map());
-        checkBlock(stmt.body, stmt.start, stmt.end);
-        scopeStack.pop();
+        const reuseRoot = scopeStack.length === 1;
+        const prevInForeplay = inForeplay;
+        if (!reuseRoot) scopeStack.push(new Map());
+        inForeplay = true;
+        try {
+          checkBlock(stmt.body, stmt.start, stmt.end);
+        } finally {
+          inForeplay = prevInForeplay;
+          if (!reuseRoot) scopeStack.pop();
+        }
         return;
       }
       case 'InviteStmt': {
         const alias = stmt.alias || defaultModuleAlias(stmt.modulePath);
         const aliasStart = (stmt.aliasTok || { start: stmt.pathStart }).start;
         const aliasEnd = (stmt.aliasTok || { end: stmt.pathEnd }).end;
-        const existingAlias = currentScope().get(alias);
-        if (RESERVED_GLOBAL_NAMES.has(alias) || Object.prototype.hasOwnProperty.call(BUILTINS, alias)) {
-          addLocalDiag(
-            aliasStart,
-            aliasEnd,
-            `ChastityViolationError: 전역 예약 이름 또는 내장 함수 '${alias}'은(는) 모듈 별칭으로 가릴 수 없습니다.`,
-            'chastity-violation',
-            'error'
-          );
-        } else if (existingAlias && existingAlias.isConst) {
-          addLocalDiag(
-            aliasStart,
-            aliasEnd,
-            `ChastityViolationError: chastity 상수 '${alias}'을(를) 모듈 별칭으로 덮어쓸 수 없습니다.`,
-            'chastity-violation',
-            'error'
-          );
-        }
+        checkDefinableName(alias, aliasStart, aliasEnd, '모듈 별칭');
         const imp = {
           modulePath: stmt.modulePath,
           alias,
@@ -1064,9 +1121,11 @@ function analyzeDocument(text, options = {}) {
               inferred = mem.isProperty ? mem.returnType : 'Position';
             }
           }
+          checkDefinableName(item.bind, item.bindTok.start, item.bindTok.end, 'invite 멤버');
           const vEntry = {
             name: item.bind,
             isConst: false,
+            isTopLevel: scopeStack.length === 1 && !inForeplay,
             isParam: false,
             isLoopVar: false,
             scopeStart,
@@ -1084,32 +1143,14 @@ function analyzeDocument(text, options = {}) {
         return;
       }
       case 'VarDeclStmt': {
-        if (RESERVED_GLOBAL_NAMES.has(stmt.name) || Object.prototype.hasOwnProperty.call(BUILTINS, stmt.name)) {
-          addLocalDiag(
-            stmt.nameTok.start,
-            stmt.nameTok.end,
-            `ChastityViolationError: 전역 예약 이름 또는 내장 함수 '${stmt.name}'은(는) 재선언할 수 없습니다.`,
-            'chastity-violation',
-            'error'
-          );
-        } else {
-          const existing = currentScope().get(stmt.name);
-          if (existing && existing.isConst) {
-            addLocalDiag(
-              stmt.nameTok.start,
-              stmt.nameTok.end,
-              `ChastityViolationError: chastity 상수 '${stmt.name}'을(를) 다시 선언할 수 없습니다.`,
-              'chastity-violation',
-              'error'
-            );
-          }
-        }
+        checkDefinableName(stmt.name, stmt.nameTok.start, stmt.nameTok.end, '변수');
         if (stmt.value) checkExpr(stmt.value);
         const inferredType = stmt.value ? inferAstType(stmt.value, ctx) : 'Dry';
         const vEntry = {
           name: stmt.name,
           isConst: stmt.isConst,
           isLocked: Boolean(isLocked),
+          isTopLevel: scopeStack.length === 1 && !inForeplay,
           isParam: false,
           isLoopVar: false,
           scopeStart,
@@ -1131,9 +1172,16 @@ function analyzeDocument(text, options = {}) {
         if (stmt.target.type === 'VarExpr') {
           const tName = stmt.target.name;
           const existing = lookupSymbol(tName);
+          const roleField =
+            !existing && ctx.currentRole
+              ? getRoleMembersFromMaps(rolesByName, ctx.currentRole, 'self').fields.find((f) => f.name === tName)
+              : null;
           if (
             (existing && existing.isConst) ||
-            (!existing && (RESERVED_GLOBAL_NAMES.has(tName) || Object.prototype.hasOwnProperty.call(BUILTINS, tName)))
+            (roleField && roleField.isConst) ||
+            (!existing &&
+              !roleField &&
+              (RESERVED_GLOBAL_NAMES.has(tName) || Object.prototype.hasOwnProperty.call(BUILTINS, tName)))
           ) {
             addLocalDiag(
               stmt.target.start,
@@ -1142,27 +1190,24 @@ function analyzeDocument(text, options = {}) {
               'chastity-violation',
               'error'
             );
-          } else if (checkUndefined && !existing && !knownGlobals.has(tName)) {
-            const isRoleField = ctx.currentRole && getRoleMembersFromMaps(rolesByName, ctx.currentRole, 'self').fields.some((f) => f.name === tName);
-            if (!isRoleField) {
-              if (stmt.type === 'AssignStmt') {
-                addLocalDiag(
-                  stmt.target.start,
-                  stmt.target.end,
-                  `선언되지 않은 변수 '${tName}'에 대입했습니다. 'touch ${tName} = ...'로 먼저 선언하세요.`,
-                  'undeclared-assign',
-                  'error',
-                  { title: `'touch ' 추가하여 변수 선언`, insertOffset: stmt.start, insertText: 'touch ' }
-                );
-              } else {
-                addLocalDiag(
-                  stmt.target.start,
-                  stmt.target.end,
-                  `정의되지 않은 변수 '${tName}'를 변경하려고 했습니다.`,
-                  'undefined-identifier',
-                  'error'
-                );
-              }
+          } else if (checkUndefined && !existing && !roleField && !knownGlobals.has(tName)) {
+            if (stmt.type === 'AssignStmt') {
+              addLocalDiag(
+                stmt.target.start,
+                stmt.target.end,
+                `선언되지 않은 변수 '${tName}'에 대입했습니다. 'touch ${tName} = ...'로 먼저 선언하세요.`,
+                'undeclared-assign',
+                'error',
+                { title: `'touch ' 추가하여 변수 선언`, insertOffset: stmt.start, insertText: 'touch ' }
+              );
+            } else {
+              addLocalDiag(
+                stmt.target.start,
+                stmt.target.end,
+                `정의되지 않은 변수 '${tName}'를 변경하려고 했습니다.`,
+                'undefined-identifier',
+                'error'
+              );
             }
           }
         } else {
@@ -1172,19 +1217,6 @@ function analyzeDocument(text, options = {}) {
         return;
       }
       case 'ExprStmt': {
-        // Detect foreign statement keywords tokenized as IDENT followed by something
-        if (stmt.expr.type === 'VarExpr' && Object.prototype.hasOwnProperty.call(FOREIGN_STMT_MAP, stmt.expr.name)) {
-          const fs = FOREIGN_STMT_MAP[stmt.expr.name];
-          addLocalDiag(
-            stmt.expr.start,
-            stmt.expr.end,
-            fs.msg,
-            'foreign-keyword',
-            'error',
-            { title: `'${stmt.expr.name}'을(를) '${fs.rep}'로 변경`, replaceStart: stmt.expr.start, replaceEnd: stmt.expr.end, replaceText: fs.rep }
-          );
-          return;
-        }
         checkExpr(stmt.expr);
         return;
       }
@@ -1223,11 +1255,11 @@ function analyzeDocument(text, options = {}) {
         }
         checkExpr(stmt.condition);
         scopeStack.push(new Map());
-        checkBlock(stmt.thenBody, stmt.start, stmt.end);
+        checkBlock(stmt.thenBody, stmt.thenStart ?? stmt.start, stmt.thenEnd ?? stmt.end);
         scopeStack.pop();
         if (stmt.elseBody) {
           scopeStack.push(new Map());
-          checkBlock(stmt.elseBody, stmt.start, stmt.end);
+          checkBlock(stmt.elseBody, stmt.elseStart ?? stmt.start, stmt.elseEnd ?? stmt.end);
           scopeStack.pop();
         }
         return;
@@ -1236,7 +1268,7 @@ function analyzeDocument(text, options = {}) {
         for (const sc of stmt.scenes) {
           for (const v of sc.values) checkExpr(v);
           scopeStack.push(new Map());
-          checkBlock(sc.body, stmt.start, stmt.end);
+          checkBlock(sc.body, sc.start ?? stmt.start, sc.end ?? stmt.end);
           scopeStack.pop();
         }
         if (stmt.defaultBody) {
@@ -1257,32 +1289,25 @@ function analyzeDocument(text, options = {}) {
             );
           }
           scopeStack.push(new Map());
-          checkBlock(stmt.defaultBody, stmt.start, stmt.end);
+          checkBlock(stmt.defaultBody, stmt.defaultStart ?? stmt.start, stmt.defaultEnd ?? stmt.end);
           scopeStack.pop();
         }
         return;
       case 'ThrustStmt':
         checkExpr(stmt.condition);
         scopeStack.push(new Map());
-        checkBlock(stmt.body, stmt.start, stmt.end);
+        checkBlock(stmt.body, stmt.bodyStart ?? stmt.start, stmt.bodyEnd ?? stmt.end);
         scopeStack.pop();
         return;
       case 'CaressStmt': {
         checkExpr(stmt.iterable);
         scopeStack.push(new Map());
         const addLoopVar = (tok) => {
-          if (RESERVED_GLOBAL_NAMES.has(tok.value)) {
-            addLocalDiag(
-              tok.start,
-              tok.end,
-              `ChastityViolationError: 내장 타입 또는 예외 타입 이름 '${tok.value}'은(는) 어떤 스코프에서도 재선언하거나 가릴 수 없습니다.`,
-              'chastity-violation',
-              'error'
-            );
-          }
+          checkDefinableName(tok.value, tok.start, tok.end, '반복 변수');
           const vEntry = {
             name: tok.value,
             isConst: false,
+            isTopLevel: false,
             isParam: false,
             isLoopVar: true,
             scopeStart: stmt.bodyStart,
@@ -1321,6 +1346,7 @@ function analyzeDocument(text, options = {}) {
           );
         }
         const fnObj = predeclared.get(stmt) || buildPositionObj(stmt, isLocked);
+        checkDefinableName(stmt.name, stmt.nameTok.start, stmt.nameTok.end, '함수', fnObj);
         functions.push(fnObj);
         functionsByName.set(stmt.name, fnObj);
         defineSymbol(stmt.name, fnObj);
@@ -1328,9 +1354,11 @@ function analyzeDocument(text, options = {}) {
         scopeStack.push(new Map());
         for (const p of stmt.params) {
           if (p.defaultExpr) checkExpr(p.defaultExpr);
+          checkDefinableName(p.name, p.tok.start, p.tok.end, '매개변수');
           const vEntry = {
             name: p.name,
             isConst: false,
+            isTopLevel: false,
             isParam: true,
             isLoopVar: false,
             scopeStart: stmt.start,
@@ -1369,15 +1397,15 @@ function analyzeDocument(text, options = {}) {
           }
         }
         const cObj = predeclared.get(stmt) || buildContractObj(stmt, isLocked);
+        checkDefinableName(stmt.name, stmt.nameTok.start, stmt.nameTok.end, 'contract', cObj);
         contracts.push(cObj);
         contractsByName.set(stmt.name, cObj);
         defineSymbol(stmt.name, cObj);
         return;
       }
       case 'RoleDecl': {
-        if (RESERVED_GLOBAL_NAMES.has(stmt.name)) {
-          addLocalDiag(stmt.nameTok.start, stmt.nameTok.end, `ChastityViolationError: 예약 이름 '${stmt.name}'은(는) role 이름으로 사용할 수 없습니다.`, 'chastity-violation', 'error');
-        }
+        const rolePre = predeclared.get(stmt) || null;
+        checkDefinableName(stmt.name, stmt.nameTok.start, stmt.nameTok.end, 'role', rolePre);
         if (stmt.parentName && rolesByName.has(stmt.parentName)) {
           const parentRole = rolesByName.get(stmt.parentName);
           if (!parentRole.isDom) {
@@ -1456,9 +1484,11 @@ function analyzeDocument(text, options = {}) {
           scopeStack.push(new Map());
           for (const p of m.params) {
             if (p.defaultExpr) checkExpr(p.defaultExpr);
+            checkDefinableName(p.name, p.tok.start, p.tok.end, '매개변수');
             const vEntry = {
               name: p.name,
               isConst: false,
+              isTopLevel: false,
               isParam: true,
               isLoopVar: false,
               scopeStart: m.start,
@@ -1533,7 +1563,7 @@ function analyzeDocument(text, options = {}) {
         return;
       case 'BegPunishStmt':
         scopeStack.push(new Map());
-        checkBlock(stmt.tryBody, stmt.start, stmt.end);
+        checkBlock(stmt.tryBody, stmt.tryStart ?? stmt.start, stmt.tryEnd ?? stmt.end);
         scopeStack.pop();
         for (const pc of stmt.punishClauses) {
           if (pc.errTypes) {
@@ -1545,9 +1575,11 @@ function analyzeDocument(text, options = {}) {
             }
           }
           scopeStack.push(new Map());
+          checkDefinableName(pc.errName, pc.errNameTok.start, pc.errNameTok.end, '예외 변수');
           const vEntry = {
             name: pc.errName,
             isConst: false,
+            isTopLevel: false,
             isParam: false,
             isLoopVar: false,
             scopeStart: pc.start,
@@ -1566,7 +1598,7 @@ function analyzeDocument(text, options = {}) {
         }
         if (stmt.sootheBody) {
           scopeStack.push(new Map());
-          checkBlock(stmt.sootheBody, stmt.start, stmt.end);
+          checkBlock(stmt.sootheBody, stmt.sootheStart ?? stmt.start, stmt.sootheEnd ?? stmt.end);
           scopeStack.pop();
         }
         return;
@@ -1580,38 +1612,58 @@ function analyzeDocument(text, options = {}) {
 
   predeclareBlock(ast.body, true);
 
+  // Match interpreter execution order: execute all top-level declarations first, then foreplay
+  const deferredForeplays = [];
   for (const stmt of ast.body) {
+    if (stmt && stmt.type === 'ForeplayStmt') {
+      deferredForeplays.push(stmt);
+      continue;
+    }
     checkStmt(stmt, 0, text.length);
   }
+  for (const fp of deferredForeplays) {
+    checkStmt(fp, 0, text.length);
+  }
 
-  // Scan masked text for standalone foreign keywords like `def foo()`, `if (x)`, `class Bar`
-  // that parser synchronization might have skipped past without emitting a foreign-keyword diag
-  const existingForeignOffsets = new Set(
-    diagnostics
-      .filter((d) => d.code === 'foreign-keyword' || d.code === 'foreign-literal' || d.code === 'foreign-console')
-      .map((d) => d.start)
-  );
-  const foreignRegex = /\b(def|function|let|var|const|if|elif|else|while|for|return|break|continue|try|catch|except|finally|throw|raise|class|extends|implements|interface|public|private|protected|static|override|this|super|true|True|false|False|None|null|undefined)\b/g;
-  let fm;
-  while ((fm = foreignRegex.exec(masked)) !== null) {
-    const start = fm.index;
-    const word = fm[1];
-    if (existingForeignOffsets.has(start)) continue;
-    // Do not flag member names right after '.'
-    let prevIdx = start - 1;
-    while (prevIdx >= 0 && /\s/.test(masked[prevIdx])) prevIdx--;
-    if (prevIdx >= 0 && masked[prevIdx] === '.') continue;
-    const info = FOREIGN_STMT_MAP[word] || FOREIGN_EXPR_MAP[word];
-    if (info) {
-      addLocalDiag(
-        start,
-        start + word.length,
-        info.msg,
-        'foreign-keyword',
-        'error',
-        { title: `'${word}'을(를) '${info.rep}'로 변경`, replaceStart: start, replaceEnd: start + word.length, replaceText: info.rep }
-      );
-      existingForeignOffsets.add(start);
+  // Scan masked text only when parsing had syntax errors so valid identifiers are never falsely flagged
+  if (parsed.diagnostics.length > 0) {
+    const existingForeignOffsets = new Set(
+      diagnostics
+        .filter((d) => d.code === 'foreign-keyword' || d.code === 'foreign-literal' || d.code === 'foreign-console')
+        .map((d) => d.start)
+    );
+    const foreignRegex = /\b(def|function|let|var|const|if|elif|else|while|for|return|break|continue|try|catch|except|finally|throw|raise|class|extends|implements|interface|public|private|protected|static|override|this|super|true|True|false|False|None|null|undefined)\b/g;
+    let fm;
+    while ((fm = foreignRegex.exec(masked)) !== null) {
+      const start = fm.index;
+      const word = fm[1];
+      if (existingForeignOffsets.has(start) || declaredNameOffsets.has(start)) continue;
+      // Do not flag member names right after '.'
+      let prevIdx = start - 1;
+      while (prevIdx >= 0 && /\s/.test(masked[prevIdx])) prevIdx--;
+      if (prevIdx >= 0 && masked[prevIdx] === '.') continue;
+      // Do not flag words that resolve to declared symbols at this offset
+      if (
+        resolveVar(word, start) ||
+        functionsByName.has(word) ||
+        rolesByName.has(word) ||
+        contractsByName.has(word) ||
+        importsByAlias.has(word)
+      ) {
+        continue;
+      }
+      const info = FOREIGN_STMT_MAP[word] || FOREIGN_EXPR_MAP[word];
+      if (info) {
+        addLocalDiag(
+          start,
+          start + word.length,
+          info.msg,
+          'foreign-keyword',
+          'error',
+          { title: `'${word}'을(를) '${info.rep}'로 변경`, replaceStart: start, replaceEnd: start + word.length, replaceText: info.rep }
+        );
+        existingForeignOffsets.add(start);
+      }
     }
   }
 
@@ -1737,14 +1789,6 @@ function inferExpressionType(exprText, docInfo, offset) {
   if (!exprText) return null;
   const s = exprText.trim();
   if (!s) return null;
-  if ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'")) || /^m["']/.test(s) || /^[rR]["']/.test(s)) {
-    return 'String';
-  }
-  if (s.startsWith('[') && s.endsWith(']')) return 'List';
-  if (s.startsWith('{') && s.endsWith('}')) return 'Dict';
-  if (/^\d/.test(s)) return 'Number';
-  if (s === 'hard' || s === 'soft') return 'Bool';
-  if (s === 'dry') return 'Dry';
   if (s === 'self') {
     const r = findEnclosingRole(docInfo, offset);
     return r ? `role:${r.name}` : null;
@@ -1753,26 +1797,33 @@ function inferExpressionType(exprText, docInfo, offset) {
     const r = findEnclosingRole(docInfo, offset);
     return r && r.parentName ? `master:${r.parentName}` : null;
   }
+  const parsedExpr = parseExpression(s);
+  if (parsedExpr && parsedExpr.expr) {
+    const encRole = findEnclosingRole(docInfo, offset);
+    const exprCtx = {
+      currentRole: encRole ? encRole.name : null,
+      importsByAlias: docInfo.importsByAlias || new Map(),
+      rolesByName: docInfo.rolesByName || new Map(),
+      functionsByName: docInfo.functionsByName || new Map(),
+      resolveVar: (name) => resolveVariableAt(docInfo, name, offset),
+    };
+    const inferred = inferAstType(parsedExpr.expr, exprCtx);
+    if (inferred !== null) return inferred;
+  }
+  if ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'")) || /^m["']/.test(s) || /^[rR]["']/.test(s)) {
+    return 'String';
+  }
+  if (s.startsWith('[') && s.endsWith(']')) return 'List';
+  if (s.startsWith('{') && s.endsWith('}')) return 'Dict';
+  if (/^\d/.test(s)) return 'Number';
+  if (s === 'hard' || s === 'soft') return 'Bool';
+  if (s === 'dry') return 'Dry';
   if (/^[A-Za-z_]\w*$/.test(s)) {
     const imp = docInfo.imports.find((im) => im.alias === s);
     if (imp) return `module:${imp.modulePath}`;
     if (docInfo.rolesByName.has(s)) return `role-static:${s}`;
     const v = resolveVariableAt(docInfo, s, offset);
     if (v && v.inferredType) return v.inferredType;
-  }
-  const callMatch = s.match(/^([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)?)\s*\(/);
-  if (callMatch) {
-    const head = callMatch[1];
-    if (BUILTINS[head] && BUILTINS[head].returnType) return BUILTINS[head].returnType;
-    if (docInfo.rolesByName.has(head)) return `role:${head}`;
-    if (head.includes('.')) {
-      const [modAlias, mem] = head.split('.');
-      const imp = docInfo.imports.find((im) => im.alias === modAlias);
-      if (imp && STDLIB[imp.modulePath]) {
-        const m = STDLIB[imp.modulePath].members.find((x) => x.label === mem);
-        if (m && m.returnType) return m.returnType;
-      }
-    }
   }
   return null;
 }

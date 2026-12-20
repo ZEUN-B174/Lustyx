@@ -50,6 +50,21 @@ from .values import (
 _PLAIN_INT_RE = re.compile(r"[0-9]+(?:_[0-9]+)*")
 
 
+def _safe_error_repr(val: Any) -> str:
+    if isinstance(val, int) and not isinstance(val, bool) and val.bit_length() >= 14000:
+        return "(초대형 정수)"
+    if isinstance(val, bool):
+        return "hard" if val else "soft"
+    if val is None:
+        return "dry"
+    if isinstance(val, str):
+        return val
+    try:
+        return format_lust_value(val)
+    except Exception:
+        return f"<{lust_type_name(val)}>"
+
+
 class _TlsState(threading.local):
     def __init__(self) -> None:
         super().__init__()
@@ -432,9 +447,14 @@ class Interpreter:
             try:
                 epoch = dt.timestamp()
             except (OSError, OverflowError, ValueError):
-                offset = datetime.datetime.now().astimezone().utcoffset() or datetime.timedelta(0)
-                aware = dt.replace(tzinfo=datetime.timezone(offset)) if dt.tzinfo is None else dt
-                epoch = (aware.astimezone(datetime.timezone.utc) - datetime.datetime(1970, 1, 1, tzinfo=datetime.timezone.utc)).total_seconds()
+                offset = (
+                    dt.utcoffset()
+                    if dt.tzinfo is not None
+                    else (datetime.datetime.now().astimezone().utcoffset() or datetime.timedelta(0))
+                )
+                if offset is None:
+                    offset = datetime.timedelta(0)
+                epoch = (dt.replace(tzinfo=None) - datetime.datetime(1970, 1, 1) - offset).total_seconds()
             return LustDict({
                 "year": dt.year, "month": dt.month, "day": dt.day,
                 "hour": dt.hour, "minute": dt.minute, "second": dt.second,
@@ -481,7 +501,7 @@ class Interpreter:
             kw: dict[str, float] = {}
             for k, v in delta.items():
                 if not isinstance(k, str) or k not in allowed:
-                    raise LustTypeError(f"afterglow.drift(): 지원하지 않는 시간 단위 '{k}'입니다.")
+                    raise LustTypeError(f"afterglow.drift(): 지원하지 않는 시간 단위 '{_safe_error_repr(k)}'입니다.")
                 if not _is_number(v) or (isinstance(v, float) and not math.isfinite(v)):
                     raise LustTypeError(f"afterglow.drift(): '{k}' 값은 유한한 숫자여야 합니다.")
                 try: fv = float(v)
@@ -640,7 +660,7 @@ class Interpreter:
                     if _is_int(v) and 1 <= v <= self.MAX_ALLOWED_CALL_DEPTH: nd = v
                     else: raise LustTypeError(f"max_depth는 1 이상 {self.MAX_ALLOWED_CALL_DEPTH} 이하의 정수여야 합니다.")
                 else:
-                    raise LustTypeError(f"알 수 없는 실행 상한 설정 키입니다: '{k}' (max_thrust, max_depth, max_range 지원).")
+                    raise LustTypeError(f"알 수 없는 실행 상한 설정 키입니다: '{_safe_error_repr(k)}' (max_thrust, max_depth, max_range 지원).")
             if nt is not None: self.max_thrust = nt
             if nr is not None: self.max_range = nr
             if nd is not None:
@@ -995,14 +1015,14 @@ class Interpreter:
         try:
             return container[idx]
         except (IndexError, OverflowError):
-            raise TooDeepError(f"너무 깊게 찔러서 인덱스를 벗어났습니다: {idx} (현재 깊이: {len(container)})", line)
+            raise TooDeepError(f"너무 깊게 찔러서 인덱스를 벗어났습니다: {_safe_error_repr(idx)} (현재 깊이: {len(container)})", line)
 
     @staticmethod
     def _list_set(container: LustList, idx: int, val: Any, line: int) -> None:
         try:
             container[idx] = val
         except (IndexError, OverflowError):
-            raise TooDeepError(f"너무 깊게 찔러서 인덱스를 벗어났습니다: {idx} (현재 깊이: {len(container)})", line)
+            raise TooDeepError(f"너무 깊게 찔러서 인덱스를 벗어났습니다: {_safe_error_repr(idx)} (현재 깊이: {len(container)})", line)
 
     @staticmethod
     def _param_arity(params: list[ParamSpec]) -> tuple[int, int]:
@@ -1634,7 +1654,7 @@ class Interpreter:
                     try:
                         return obj.pop(args[0])
                     except (IndexError, OverflowError):
-                        raise TooDeepError(f"너무 깊게 찔러서 인덱스를 벗어났습니다: {args[0]} (현재 깊이: {len(obj)})")
+                        raise TooDeepError(f"너무 깊게 찔러서 인덱스를 벗어났습니다: {_safe_error_repr(args[0])} (현재 깊이: {len(obj)})")
             fn = _pull_out
         elif attr == "banish":
             def _banish(item: Any) -> Any:

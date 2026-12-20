@@ -28,19 +28,64 @@ from lustyx.errors import (
 )
 from lustyx.values import (
     LustBuiltin,
+    LustDict,
+    LustErrorType,
+    LustHarem,
+    LustInstance,
     LustOrgy,
     LustPartner,
+    LustScar,
+    LustType,
     _to_valid_timeout_secs,
     format_lust_value,
     lust_type_name,
 )
 
 
+def _preview_value(val: Any, _seen: set[int]) -> str:
+    if val is None:
+        return "dry"
+    if isinstance(val, bool):
+        return "hard" if val else "soft"
+    if isinstance(val, int) and val.bit_length() >= 14000:
+        return "(초대형 정수)"
+    if isinstance(val, LustInstance):
+        return f"<{val.role.name} instance>"
+    if isinstance(val, LustScar):
+        return val.summary
+    if isinstance(val, LustType):
+        return f"<Type {val.name}>"
+    if isinstance(val, LustErrorType):
+        return f"<ErrorType {val.name}>"
+    if isinstance(val, LustHarem):
+        obj_id = id(val)
+        if obj_id in _seen:
+            return "harem([...])"
+        _seen.add(obj_id)
+        try:
+            return "harem([" + ", ".join(_preview_value(v, _seen) for v in val.to_list()) + "])"
+        finally:
+            _seen.discard(obj_id)
+    if isinstance(val, (list, LustDict)):
+        obj_id = id(val)
+        if obj_id in _seen:
+            return "[...]" if isinstance(val, list) else "{...}"
+        _seen.add(obj_id)
+        try:
+            if isinstance(val, list):
+                return "[" + ", ".join(_preview_value(v, _seen) for v in list(val)) + "]"
+            items = [f"{_preview_value(k, _seen)}: {_preview_value(v, _seen)}" for k, v in val.items()]
+            return "{" + ", ".join(items) + "}"
+        finally:
+            _seen.discard(obj_id)
+    return str(val)
+
+
 def _safe_preview(val: Any, max_len: int = 120) -> str:
     try:
-        text = format_lust_value(val)
-    except Exception:
-        text = repr(val)
+        text = _preview_value(val, set())
+    except (Exception, LustExit):
+        text = f"<{lust_type_name(val)}>"
     if len(text) > max_len:
         return text[: max_len - 1] + "…"
     return text
@@ -115,7 +160,12 @@ class WebInterpreter(lustyx.Interpreter):
                     "현재 환경에서는 대화형 swallow() 입력 브리지가 연결되어 있지 않습니다."
                 )
             with self._stdin_lock:
-                return str(self._swallow_fn(prompt_text))
+                try:
+                    return str(self._swallow_fn(prompt_text))
+                except LustError:
+                    raise
+                except Exception as err:
+                    raise LustRuntimeError(f"swallow() 입력 오류: {err}") from None
 
         def web_refractory(ms: Any) -> None:
             secs = _to_valid_timeout_secs(

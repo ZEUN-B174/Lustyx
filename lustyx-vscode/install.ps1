@@ -81,10 +81,28 @@ function Resolve-PythonCommand {
         @{ Exe = 'py'; Prefix = @('-3') },
         @{ Exe = 'python3'; Prefix = @() }
     )
+    $stubFallback = $null
     foreach ($cand in $candidates) {
-        $found = Get-Command $cand.Exe -ErrorAction SilentlyContinue
-        if ($found) {
-            return @{ Exe = $found.Source; Prefix = $cand.Prefix }
+        $all = @(Get-Command $cand.Exe -All -ErrorAction SilentlyContinue)
+        foreach ($found in $all) {
+            if (-not $found.Source) { continue }
+            $isStub = $found.Source -match '[/\\]Microsoft[/\\]WindowsApps[/\\]'
+            if ($isStub) {
+                if (-not $stubFallback) {
+                    $stubFallback = @{ Exe = $found.Source; Prefix = $cand.Prefix }
+                }
+                continue
+            }
+            & $found.Source @($cand.Prefix) -c "import sys" 2>$null | Out-Null
+            if ($LASTEXITCODE -eq 0) {
+                return @{ Exe = $found.Source; Prefix = $cand.Prefix }
+            }
+        }
+    }
+    if ($stubFallback) {
+        & $stubFallback.Exe @($stubFallback.Prefix) -c "import sys" 2>$null | Out-Null
+        if ($LASTEXITCODE -eq 0) {
+            return $stubFallback
         }
     }
     return $null

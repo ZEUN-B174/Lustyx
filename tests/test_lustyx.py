@@ -1480,6 +1480,48 @@ class TestCLIReplAndExamples(unittest.TestCase):
         self.assertNotIn("[WARNING]", r_trial.stderr)
         self.assertIn("시련 결과 및 결산", r_trial.stdout)
 
+    def test_audit_v122_interpreter_regressions(self) -> None:
+        # I1: afterglow boundary dates (0001-01-01 and 9999-12-31 with UTC offset)
+        run_code(
+            """
+            invite "std/afterglow"
+            touch d1 = afterglow.read_time("0001-01-01")
+            touch d2 = afterglow.read_time("0001-01-01", "%Y-%m-%d")
+            touch d3 = afterglow.mark_date(1, 1, 1)
+            touch d4 = afterglow.read_time("9999-12-31T23:59:59-05:00")
+            swear(d1["year"] == 1 and d1["month"] == 1 and d1["day"] == 1)
+            swear(d2["year"] == 1 and d3["year"] == 1)
+            swear(d4["year"] == 9999 and d4["month"] == 12 and d4["day"] == 31)
+            """
+        )
+
+        # I2: huge (>4300 digits) integer error formatting must raise LustError, not raw ValueError
+        run_code(
+            """
+            invite "std/afterglow"
+            invite "std/chamber"
+            touch huge = 1 << 20000
+            touch caught = 0
+            beg { touch _ = [1][huge] } punish (TooDeepError as e) { caught harder }
+            beg { touch a = [1]; a[huge] = 2 } punish (TooDeepError as e) { caught harder }
+            beg { [1].pull_out(huge) } punish (TooDeepError as e) { caught harder }
+            beg { afterglow.drift("2025-01-01", {huge: 1}) } punish (LustTypeError as e) { caught harder }
+            beg { chamber.set_safewords({huge: 1}) } punish (LustTypeError as e) { caught harder }
+            swear(caught == 5)
+            """
+        )
+
+        # I3: LustFunction identity equality (no structural True == 1 / False == 0 leak)
+        run_code(
+            """
+            touch f = x -> hard
+            swear(f == f)
+            swear(not ((x -> hard) == (x -> 1)))
+            swear(not ((x -> soft) == (x -> 0)))
+            swear((x -> hard) != (x -> 1))
+            """
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

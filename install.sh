@@ -230,27 +230,31 @@ if [ "$PATH_CONFIGURED" -eq 0 ] && [ "$NO_PATH" != "1" ] && [ "$NO_PATH" != "tru
         zsh)
             PROFILE_FILE="$HOME/.zshrc"
             EXPORT_LINE="export PATH=\"$SAFE_INSTALL_DIR:\$PATH\" # Lustyx"
+            PATH_MATCH_TOKEN="\"$SAFE_INSTALL_DIR:"
             ;;
         bash)
-            if [ "$(uname -s)" = "Darwin" ] && [ ! -f "$HOME/.bashrc" ]; then
+            if [ "$(uname -s)" = "Darwin" ]; then
                 PROFILE_FILE="$HOME/.bash_profile"
             else
                 PROFILE_FILE="$HOME/.bashrc"
             fi
             EXPORT_LINE="export PATH=\"$SAFE_INSTALL_DIR:\$PATH\" # Lustyx"
+            PATH_MATCH_TOKEN="\"$SAFE_INSTALL_DIR:"
             ;;
         fish)
             PROFILE_FILE="$HOME/.config/fish/config.fish"
             mkdir -p "$(dirname "$PROFILE_FILE")"
             EXPORT_LINE="fish_add_path \"$SAFE_INSTALL_DIR\" # Lustyx"
+            PATH_MATCH_TOKEN="\"$SAFE_INSTALL_DIR\""
             ;;
         *)
             PROFILE_FILE="$HOME/.profile"
             EXPORT_LINE="export PATH=\"$SAFE_INSTALL_DIR:\$PATH\" # Lustyx"
+            PATH_MATCH_TOKEN="\"$SAFE_INSTALL_DIR:"
             ;;
     esac
 
-    if [ ! -f "$PROFILE_FILE" ] || ! grep -Fq "$INSTALL_DIR" "$PROFILE_FILE"; then
+    if [ ! -f "$PROFILE_FILE" ] || { ! grep -Fq -- "$EXPORT_LINE" "$PROFILE_FILE" && ! grep -Fq -- "$PATH_MATCH_TOKEN" "$PROFILE_FILE"; }; then
         printf '\n%s\n' "$EXPORT_LINE" >> "$PROFILE_FILE"
         PROFILE_UPDATED="$PROFILE_FILE"
     fi

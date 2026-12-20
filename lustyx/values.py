@@ -1335,7 +1335,7 @@ class ParamSpec:
     default: Optional[Any] = None
 
 
-@dataclass
+@dataclass(eq=False)
 class LustFunction:
     name: str
     params: list[ParamSpec]

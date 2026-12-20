@@ -29,6 +29,16 @@ function postStatus(stage, message) {
 }
 
 function swallowBridge(prompt) {
+  // Consume queued preloaded stdin lines first (even when SharedArrayBuffer is active)
+  if (preloadedStdin.length > 0) {
+    const nextLine = preloadedStdin.shift();
+    self.postMessage({
+      type: 'event',
+      event: { kind: 'stdin_echo', prompt: String(prompt || ''), text: nextLine },
+    });
+    return nextLine;
+  }
+
   // Interactive SharedArrayBuffer + Atomics.wait path
   if (ctrl && dataBuf) {
     Atomics.store(ctrl, 0, 0);
@@ -43,16 +53,6 @@ function swallowBridge(prompt) {
     const bytes = new Uint8Array(byteLen);
     bytes.set(dataBuf.subarray(0, byteLen));
     return textDecoder.decode(bytes);
-  }
-
-  // Fallback path when SharedArrayBuffer is unavailable: consume queued stdin lines
-  if (preloadedStdin.length > 0) {
-    const nextLine = preloadedStdin.shift();
-    self.postMessage({
-      type: 'event',
-      event: { kind: 'stdin_echo', prompt: String(prompt || ''), text: nextLine },
-    });
-    return nextLine;
   }
 
   throw new Error(

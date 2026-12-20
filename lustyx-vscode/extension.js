@@ -214,7 +214,7 @@ function makeExternalModuleCompletions(modInfo, modulePath, textAfterCursor) {
     items.push(item);
   }
   for (const v of modInfo.variables) {
-    if (v.scopeStart !== 0 || v.isLocked) continue; // Only top-level public exports
+    if (!v.isTopLevel || v.isLocked) continue; // Only top-level public exports
     const item = new vscode.CompletionItem(
       v.name,
       v.isConst ? vscode.CompletionItemKind.Constant : vscode.CompletionItemKind.Variable
@@ -287,11 +287,30 @@ function createCompletionProvider() {
           });
         }
 
-        // 3. Cast type completion after `as ` (excluding invite/punish alias) or `roleplay_as `
+        // 3. Cast type completion after `as ` (excluding invite/punish alias, including multiline parens) or `roleplay_as `
+        const isInsideAliasParens = (masked, curOffset) => {
+          let pDepth = 0;
+          for (let k = curOffset - 1; k >= 0; k--) {
+            const ch = masked[k];
+            if (ch === ')') pDepth++;
+            else if (ch === '(') {
+              if (pDepth > 0) {
+                pDepth--;
+              } else {
+                const head = masked.slice(Math.max(0, k - 32), k);
+                return /\b(invite|punish)\s*$/.test(head);
+              }
+            } else if ((ch === '{' || ch === '}' || ch === ';') && pDepth === 0) {
+              return false;
+            }
+          }
+          return false;
+        };
         if (
           /\broleplay_as\s+[A-Za-z0-9_]*$/.test(beforeCursor) ||
           (/\bas\s+[A-Za-z0-9_]*$/.test(beforeCursor) &&
-            !/\b(invite|punish)\b/.test(beforeCursor))
+            !/\b(invite|punish)\b/.test(beforeCursor) &&
+            !isInsideAliasParens(docInfo.masked, offset))
         ) {
           return Object.values(CAST_TYPES).map((t) => {
             const item = new vscode.CompletionItem(t.label, vscode.CompletionItemKind.TypeParameter);
@@ -301,7 +320,7 @@ function createCompletionProvider() {
           });
         }
 
-        // 3b. Type / Role / Contract completion after `fits `
+        // 3b. Type / ErrorType / Role / Contract completion after `fits `
         if (/\bfits\s+[A-Za-z0-9_]*$/.test(beforeCursor)) {
           const items = Object.values(FITS_TYPES).map((t) => {
             const item = new vscode.CompletionItem(t.label, vscode.CompletionItemKind.TypeParameter);
@@ -310,6 +329,17 @@ function createCompletionProvider() {
             item.sortText = `1_${t.label}`;
             return item;
           });
+          for (const e of Object.values(ERROR_TYPES).filter((x) => x.catchable)) {
+            const item = new vscode.CompletionItem(e.label, vscode.CompletionItemKind.Class);
+            item.detail = e.parent ? `${e.detail} (< ${e.parent})` : e.detail;
+            item.documentation = buildMarkdownDoc(
+              e.parent ? `${e.label} < ${e.parent}` : e.label,
+              e.detail,
+              e.doc
+            );
+            item.sortText = `2_${e.label}`;
+            items.push(item);
+          }
           for (const r of docInfo.roles) {
             const item = new vscode.CompletionItem(r.name, vscode.CompletionItemKind.Class);
             item.detail = `${r.isDom ? 'dom ' : ''}role ${r.name}`;
@@ -377,7 +407,8 @@ function createCompletionProvider() {
           if (receiverType && receiverType.startsWith('role:')) {
             const roleName = receiverType.slice('role:'.length);
             const accessMode = receiverExpr === 'self' ? 'self' : 'external';
-            const { fields, methods } = getRoleMembers(docInfo, roleName, accessMode);
+            const encInstRole = docInfo.roles.find((r) => offset >= r.start && offset <= r.end);
+            const { fields, methods } = getRoleMembers(docInfo, roleName, accessMode, encInstRole ? encInstRole.name : null);
             return [
               ...fields.map((f) => makeRoleFieldCompletion(f, '0')),
               ...methods.map((m) => makeRoleMethodCompletion(m, afterCursor, '0')),
@@ -722,7 +753,7 @@ function createHoverProvider() {
                     wordRange
                   );
                 }
-                const extVar = extInfo.variables.find((v) => v.name === word && v.scopeStart === 0 && !v.isLocked);
+                const extVar = extInfo.variables.find((v) => v.name === word && v.isTopLevel && !v.isLocked);
                 if (extVar) {
                   const sig = `${extVar.isConst ? 'chastity' : 'touch'} ${extVar.name}${extVar.inferredType ? `: ${extVar.inferredType}` : ''}`;
                   return new vscode.Hover(
@@ -1206,7 +1237,7 @@ function createDefinitionProvider() {
               if (extContract && !extContract.isLocked) {
                 return new vscode.Location(extUri, toVscodeRange(extInfo.lineIndex, extContract.nameStart, extContract.nameEnd));
               }
-              const extVar = extInfo.variables.find((v) => v.name === word && v.scopeStart === 0 && !v.isLocked);
+              const extVar = extInfo.variables.find((v) => v.name === word && v.isTopLevel && !v.isLocked);
               if (extVar) {
                 return new vscode.Location(extUri, toVscodeRange(extInfo.lineIndex, extVar.start, extVar.end));
               }
@@ -1331,7 +1362,7 @@ function createDocumentSymbolProvider() {
 
       // Top-level variables & constants
       for (const v of docInfo.variables) {
-        if (v.scopeStart !== 0 || v.declStart === undefined) continue;
+        if (!v.isTopLevel || v.declStart === undefined) continue;
         const range = toVscodeRange(lineIndex, v.declStart, v.declEnd);
         const selRange = toVscodeRange(lineIndex, v.start, v.end);
         symbols.push(

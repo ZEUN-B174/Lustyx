@@ -362,7 +362,14 @@
 
         // Inside string literal (outside moan-string interpolation): only allow module paths for invite/from
         if (Lang.isOffsetInString(info.stringRanges, offset)) {
-          if (/\b(?:invite|from)\s+["'][^"']*$/.test(linePrefix)) {
+          const strMatch = linePrefix.match(/\b(?:invite|from)\s+["']([^"']*)$/);
+          if (strMatch) {
+            const modRange = {
+              startLineNumber: position.lineNumber,
+              endLineNumber: position.lineNumber,
+              startColumn: position.column - strMatch[1].length,
+              endColumn: position.column,
+            };
             return {
               suggestions: Object.entries(Lang.STDLIB).map(([modPath, spec]) => ({
                 label: modPath,
@@ -370,7 +377,7 @@
                 detail: `표준 모듈 (기본 별칭: ${spec.defaultAlias})`,
                 documentation: { value: spec.doc },
                 insertText: modPath,
-                range,
+                range: modRange,
               })),
             };
           }
@@ -392,8 +399,28 @@
         }
 
         // Type completion after as / roleplay_as / fits
+        const isInsideAliasParens = (masked, curOffset) => {
+          let pDepth = 0;
+          for (let k = curOffset - 1; k >= 0; k--) {
+            const ch = masked[k];
+            if (ch === ')') pDepth++;
+            else if (ch === '(') {
+              if (pDepth > 0) {
+                pDepth--;
+              } else {
+                const head = masked.slice(Math.max(0, k - 32), k);
+                return /\b(invite|punish)\s*$/.test(head);
+              }
+            } else if ((ch === '{' || ch === '}' || ch === ';') && pDepth === 0) {
+              return false;
+            }
+          }
+          return false;
+        };
         const isAsCast =
-          /\bas\s+[A-Za-z_]*$/.test(linePrefix) && !/\b(invite|punish)\b/.test(linePrefix);
+          /\bas\s+[A-Za-z_]*$/.test(linePrefix) &&
+          !/\b(invite|punish)\b/.test(linePrefix) &&
+          !isInsideAliasParens(info.masked, offset);
         if (isAsCast || /\b(roleplay_as|fits)\s+[A-Za-z_]*$/.test(linePrefix)) {
           const isCast = isAsCast || /\broleplay_as\s+[A-Za-z_]*$/.test(linePrefix);
           const typeMap = isCast ? Lang.CAST_TYPES : Lang.FITS_TYPES;
@@ -406,6 +433,18 @@
             range,
           }));
           if (!isCast) {
+            if (Lang.ERROR_TYPES) {
+              for (const e of Object.values(Lang.ERROR_TYPES).filter((x) => x.catchable)) {
+                items.push({
+                  label: e.label,
+                  kind: monaco.languages.CompletionItemKind.Class,
+                  detail: e.parent ? `${e.detail} (< ${e.parent})` : e.detail,
+                  documentation: { value: buildDocMarkdown(e.parent ? `${e.label} < ${e.parent}` : e.label, e.detail, e.doc) },
+                  insertText: e.label,
+                  range,
+                });
+              }
+            }
             for (const r of info.roles.values()) {
               items.push({
                 label: r.name,
@@ -726,7 +765,7 @@
                   : receiverExpr === 'self'
                     ? 'self'
                     : 'external';
-            const encHoverRole = info.roles.find((r) => offset >= r.start && offset <= r.end);
+            const encHoverRole = info.roles.find((r) => dotOffset >= r.start && dotOffset <= r.end);
             const members = Lang.getRoleMembers(info, roleName, accessMode, encHoverRole ? encHoverRole.name : null);
             const mMatch = members.methods.find((m) => m.name === word);
             if (mMatch) {
