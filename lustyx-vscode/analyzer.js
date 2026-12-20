@@ -408,7 +408,7 @@ function inferAstType(node, ctx) {
       if (rt.startsWith('role:') || rt.startsWith('role-static:') || rt.startsWith('master:')) {
         const rn = rt.slice(rt.indexOf(':') + 1);
         const mode = rt.startsWith('role-static:') ? 'static' : rt.startsWith('master:') ? 'master' : 'self';
-        const members = getRoleMembersFromMaps(ctx.rolesByName, rn, mode);
+        const members = getRoleMembersFromMaps(ctx.rolesByName, rn, mode, ctx.currentRole);
         const f = members.fields.find((x) => x.name === node.attr);
         if (f) return f.inferredType;
         if (members.methods.some((x) => x.name === node.attr)) return 'Position';
@@ -446,7 +446,7 @@ function inferAstType(node, ctx) {
   }
 }
 
-function getRoleMembersFromMaps(rolesByName, roleName, accessMode = 'external') {
+function getRoleMembersFromMaps(rolesByName, roleName, accessMode = 'external', callerRoleName = null) {
   const target = rolesByName.get(roleName);
   if (!target) return { fields: [], methods: [] };
   const lineage = [];
@@ -459,28 +459,38 @@ function getRoleMembersFromMaps(rolesByName, roleName, accessMode = 'external') 
   }
   lineage.reverse();
 
+  const effectiveCaller = accessMode === 'self' ? (callerRoleName || roleName) : callerRoleName;
+  function callerIsSubOf(ancestorName) {
+    if (!effectiveCaller) return false;
+    let c = rolesByName.get(effectiveCaller);
+    const seen = new Set();
+    while (c && !seen.has(c.name)) {
+      if (c.name === ancestorName) return true;
+      seen.add(c.name);
+      c = c.parentName ? rolesByName.get(c.parentName) : null;
+    }
+    return false;
+  }
+
   const fieldMap = new Map();
   const methodMap = new Map();
 
   for (const cls of lineage) {
-    const isOwner = cls.name === roleName;
-    const isParent = cls.name !== roleName;
+    const allowIntimate = accessMode === 'master' || accessMode === 'self' || callerIsSubOf(cls.name);
 
     for (const f of cls.fields) {
       if (accessMode === 'static' && !f.isStatic) continue;
       if (accessMode === 'master') continue;
-      if (f.visibility === 'locked' && !(accessMode === 'self' && isOwner)) continue;
-      if (f.visibility === 'intimate' && accessMode === 'external') continue;
-      if (accessMode === 'self' && isParent && f.visibility === 'locked') continue;
+      if (f.visibility === 'locked' && cls.name !== effectiveCaller) continue;
+      if (f.visibility === 'intimate' && !allowIntimate) continue;
       fieldMap.set(f.name, f);
     }
 
     for (const m of cls.methods) {
       if (accessMode === 'static' && !m.isStatic) continue;
       if (accessMode === 'master' && m.isStatic) continue;
-      if (m.visibility === 'locked' && !(accessMode === 'self' && isOwner)) continue;
-      if (m.visibility === 'intimate' && accessMode === 'external') continue;
-      if (accessMode === 'self' && isParent && m.visibility === 'locked') continue;
+      if (m.visibility === 'locked' && cls.name !== effectiveCaller) continue;
+      if (m.visibility === 'intimate' && !allowIntimate) continue;
       methodMap.set(m.name, m);
     }
   }
@@ -836,6 +846,8 @@ function analyzeDocument(text, options = {}) {
       methods: stmt.methods.map((m) => ({
         name: m.name,
         params: m.params.map((p) => p.name),
+        minParams: m.params.filter((p) => !p.defaultExpr).length,
+        maxParams: m.params.length,
         start: m.start,
         end: m.end,
         nameStart: m.nameTok.start,
@@ -863,6 +875,8 @@ function analyzeDocument(text, options = {}) {
     const methodsList = stmt.methods.map((m) => ({
       name: m.name,
       params: m.params.map((p) => p.name),
+      minParams: m.params.filter((p) => !p.defaultExpr).length,
+      maxParams: m.params.length,
       visibility: m.visibility,
       isOverride: m.isOverride,
       isStatic: m.isStatic,
@@ -1409,10 +1423,34 @@ function analyzeDocument(text, options = {}) {
               ['deprecated']
             );
           }
-          if (m.isOverride && stmt.parentName && rolesByName.has(stmt.parentName)) {
-            const parentMembers = getRoleMembersFromMaps(rolesByName, stmt.parentName, 'master');
-            if (!parentMembers.methods.some((pm) => pm.name === m.name)) {
-              addLocalDiag(m.nameTok.start, m.nameTok.end, `DisobedienceError: 상위 dom '${stmt.parentName}'에 오버라이드 가능한 '${m.name}' 메서드가 없습니다.`, 'disobedience', 'error');
+          if (m.isOverride) {
+            if (m.visibility === 'locked') {
+              addLocalDiag(
+                m.nameTok.start,
+                m.nameTok.end,
+                `DisobedienceError: locked(비공개) 메서드 '${stmt.name}.${m.name}'에는 obey를 사용할 수 없습니다.`,
+                'disobedience',
+                'error'
+              );
+            } else if (!stmt.parentName) {
+              addLocalDiag(
+                m.nameTok.start,
+                m.nameTok.end,
+                `DisobedienceError: '${stmt.name}.${m.name}'에 obey를 선언했지만 상속받은 상위 dom 클래스가 없습니다.`,
+                'disobedience',
+                'error'
+              );
+            } else if (rolesByName.has(stmt.parentName)) {
+              const parentMembers = getRoleMembersFromMaps(rolesByName, stmt.parentName, 'master');
+              if (!parentMembers.methods.some((pm) => pm.name === m.name)) {
+                addLocalDiag(
+                  m.nameTok.start,
+                  m.nameTok.end,
+                  `DisobedienceError: 상위 dom '${stmt.parentName}'에 오버라이드 가능한 '${m.name}' 메서드가 없습니다.`,
+                  'disobedience',
+                  'error'
+                );
+              }
             }
           }
           scopeStack.push(new Map());
@@ -1440,17 +1478,48 @@ function analyzeDocument(text, options = {}) {
         }
         ctx.currentRole = prevRole;
 
-        for (const cname of stmt.contracts) {
+        const allContractNames = [];
+        const seenContracts = new Set();
+        const roleLineage = [];
+        const seenRoles = new Set();
+        let curRoleObj = rolesByName.get(stmt.name);
+        while (curRoleObj && !seenRoles.has(curRoleObj.name)) {
+          seenRoles.add(curRoleObj.name);
+          roleLineage.push(curRoleObj);
+          curRoleObj = curRoleObj.parentName ? rolesByName.get(curRoleObj.parentName) : null;
+        }
+        roleLineage.reverse();
+        for (const rObj of roleLineage) {
+          for (const cname of rObj.contracts || []) {
+            if (!seenContracts.has(cname)) {
+              seenContracts.add(cname);
+              allContractNames.push(cname);
+            }
+          }
+        }
+        const exposedInstMethods = getRoleMembersFromMaps(rolesByName, stmt.name, 'external').methods.filter((m) => !m.isStatic);
+        for (const cname of allContractNames) {
           const cObj = contractsByName.get(cname);
           if (!cObj) continue;
-          const exposedMethods = getRoleMembersFromMaps(rolesByName, stmt.name, 'external').methods;
           for (const sig of cObj.methods) {
-            const impl = exposedMethods.find((m) => m.name === sig.name);
+            const impl = exposedInstMethods.find((m) => m.name === sig.name);
             if (!impl) {
               addLocalDiag(
                 stmt.nameTok.start,
                 stmt.nameTok.end,
                 `ContractBreachError: role '${stmt.name}'이(가) contract '${cname}'의 exposed 메서드 '${sig.name}'를 구현하지 않았습니다.`,
+                'contract-breach',
+                'error'
+              );
+            } else if (
+              typeof impl.minParams === 'number' &&
+              typeof sig.minParams === 'number' &&
+              !(impl.minParams <= sig.minParams && impl.maxParams >= sig.maxParams)
+            ) {
+              addLocalDiag(
+                stmt.nameTok.start,
+                stmt.nameTok.end,
+                `ContractBreachError: contract '${cname}'의 '${sig.name}'은(는) 매개변수 ${sig.maxParams}개 규약과 호환되지 않습니다 (구현: ${impl.maxParams}개).`,
                 'contract-breach',
                 'error'
               );
@@ -1618,8 +1687,8 @@ function resolveVariableAt(docInfo, name, offset) {
   return null;
 }
 
-function getRoleMembers(docInfo, roleName, accessMode = 'external') {
-  return getRoleMembersFromMaps(docInfo.rolesByName, roleName, accessMode);
+function getRoleMembers(docInfo, roleName, accessMode = 'external', callerRoleName = null) {
+  return getRoleMembersFromMaps(docInfo.rolesByName, roleName, accessMode, callerRoleName);
 }
 
 function findRoleInit(docInfo, roleName) {

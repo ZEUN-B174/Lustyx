@@ -508,7 +508,8 @@
                   : receiverExpr === 'self'
                     ? 'self'
                     : 'external';
-            const members = Lang.getRoleMembers(info, roleName, accessMode);
+            const encCompRole = info.roles.find((r) => offset >= r.start && offset <= r.end);
+            const members = Lang.getRoleMembers(info, roleName, accessMode, encCompRole ? encCompRole.name : null);
             for (const f of members.fields) {
               if (seen.has(f.name)) continue;
               seen.add(f.name);
@@ -725,7 +726,8 @@
                   : receiverExpr === 'self'
                     ? 'self'
                     : 'external';
-            const members = Lang.getRoleMembers(info, roleName, accessMode);
+            const encHoverRole = info.roles.find((r) => offset >= r.start && offset <= r.end);
+            const members = Lang.getRoleMembers(info, roleName, accessMode, encHoverRole ? encHoverRole.name : null);
             const mMatch = members.methods.find((m) => m.name === word);
             if (mMatch) {
               const sig = `${mMatch.visibility}${mMatch.isStatic ? ' freeuse' : ''} pose ${mMatch.name}(${(mMatch.params || []).join(', ')})`;
@@ -848,7 +850,8 @@
                 : ctx.receiverExpr === 'self'
                   ? 'self'
                   : 'external';
-          const members = Lang.getRoleMembers(info, roleName, accessMode);
+          const encSigRole = info.roles.find((r) => offset >= r.start && offset <= r.end);
+          const members = Lang.getRoleMembers(info, roleName, accessMode, encSigRole ? encSigRole.name : null);
           const rm = members.methods.find((m) => m.name === ctx.calleeName);
           if (rm) {
             spec = {

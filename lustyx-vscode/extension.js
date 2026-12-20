@@ -366,7 +366,8 @@ function createCompletionProvider() {
 
           if (receiverType && receiverType.startsWith('role-static:')) {
             const roleName = receiverType.slice('role-static:'.length);
-            const { fields, methods } = getRoleMembers(docInfo, roleName, 'static');
+            const encStaticRole = docInfo.roles.find((r) => offset >= r.start && offset <= r.end);
+            const { fields, methods } = getRoleMembers(docInfo, roleName, 'static', encStaticRole ? encStaticRole.name : null);
             return [
               ...fields.map((f) => makeRoleFieldCompletion(f, '0')),
               ...methods.map((m) => makeRoleMethodCompletion(m, afterCursor, '0')),
@@ -745,7 +746,8 @@ function createHoverProvider() {
           const isStatic = receiverType.startsWith('role-static:');
           const roleName = receiverType.slice(receiverType.indexOf(':') + 1);
           const accessMode = isMaster ? 'master' : isStatic ? 'static' : receiverExpr === 'self' ? 'self' : 'external';
-          const { fields, methods } = getRoleMembers(docInfo, roleName, accessMode);
+          const encHoverRole = docInfo.roles.find((r) => offset >= r.start && offset <= r.end);
+          const { fields, methods } = getRoleMembers(docInfo, roleName, accessMode, encHoverRole ? encHoverRole.name : null);
 
           const method = methods.find((m) => m.name === word);
           if (method) {
@@ -1047,7 +1049,8 @@ function createSignatureHelpProvider() {
             const isStatic = receiverType.startsWith('role-static:');
             const roleName = receiverType.slice(receiverType.indexOf(':') + 1);
             const accessMode = isMaster ? 'master' : isStatic ? 'static' : receiverExpr === 'self' ? 'self' : 'external';
-            const { methods } = getRoleMembers(docInfo, roleName, accessMode);
+            const encSigRole = docInfo.roles.find((r) => offset >= r.start && offset <= r.end);
+            const { methods } = getRoleMembers(docInfo, roleName, accessMode, encSigRole ? encSigRole.name : null);
             const m = methods.find((x) => x.name === calleeName);
             if (m) {
               signatures.push(
@@ -1171,7 +1174,8 @@ function createDefinitionProvider() {
           const isStatic = receiverType.startsWith('role-static:');
           const roleName = receiverType.slice(receiverType.indexOf(':') + 1);
           const accessMode = isMaster ? 'master' : isStatic ? 'static' : receiverExpr === 'self' ? 'self' : 'external';
-          const { fields, methods } = getRoleMembers(docInfo, roleName, accessMode);
+          const encDefRole = docInfo.roles.find((r) => offset >= r.start && offset <= r.end);
+          const { fields, methods } = getRoleMembers(docInfo, roleName, accessMode, encDefRole ? encDefRole.name : null);
 
           const m = methods.find((x) => x.name === word);
           if (m) {

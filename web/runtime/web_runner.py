@@ -47,7 +47,7 @@ def _safe_preview(val: Any, max_len: int = 120) -> str:
 
 
 class WebInterpreter(lustyx.Interpreter):
-    """브라우저 Web Worker와 구조화 이벤트로 통신하는 Lustyx v1.2 인터프리터."""
+    """브라우저 Web Worker와 구조화 이벤트로 통신하는 Lustyx v1.2.1 인터프리터."""
 
     def __init__(
         self,
@@ -434,7 +434,7 @@ class WebRuntime:
             result["exitCode"] = sig.code
         except _ClimaxSignal:
             result = self._error_payload(
-                LustRuntimeError("'climax'는 position, one_night 또는 foreplay 블록 내부에서만 사용할 수 있습니다."),
+                LustRuntimeError("'climax'는 pose(position), 화살표 함수(->) 또는 foreplay 블록 내부에서만 사용할 수 있습니다."),
                 needs_more=False,
             )
         except (_SafewordSignal, _DeeperSignal):

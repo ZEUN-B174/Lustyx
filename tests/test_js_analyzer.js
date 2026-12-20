@@ -573,6 +573,31 @@ for (const lxFile of ['hello.lx', 'hello_world.lx', 'demo.lx', 'velvet_trial.lx'
   assert.ok(reservedCaress.diagnostics.some((d) => d.code === 'chastity-violation'), 'Reserved type name in caress must be a chastity violation');
   const dupContract = analyzer.analyzeDocument('contract C {\n  pose f(a)\n  pose f(a, b)\n}\n');
   assert.ok(dupContract.diagnostics.some((d) => d.code === 'syntax-error'), 'Duplicate contract method must be a syntax error');
+
+  // obey & contract diagnostics + caller-scoped static locked visibility
+  const obeyNoParent = analyzer.analyzeDocument('role R { obey exposed pose f() {} }\n');
+  assert.ok(obeyNoParent.diagnostics.some((d) => d.code === 'disobedience'), 'obey without parent must report disobedience');
+  const obeyLocked = analyzer.analyzeDocument('dom role P { exposed pose f() {} }\nrole C sub P { locked obey pose f() {} }\n');
+  assert.ok(obeyLocked.diagnostics.some((d) => d.code === 'disobedience'), 'locked obey must report disobedience');
+
+  const inheritedContractOk = analyzer.analyzeDocument('contract C { pose m(a) }\ndom role P submits_to C { exposed pose m(a) {} }\nrole Child sub P {}\n');
+  assert.strictEqual(inheritedContractOk.diagnostics.length, 0, 'Inherited contract satisfied by parent should have zero diagnostics');
+  const inheritedContractFail = analyzer.analyzeDocument('contract C { pose m(a) }\ndom role P submits_to C {}\nrole Child sub P {}\n');
+  assert.strictEqual(inheritedContractFail.diagnostics.filter((d) => d.code === 'contract-breach').length, 2, 'Both P and Child must report contract-breach');
+
+  const staticContractFail = analyzer.analyzeDocument('contract C { pose m(a) }\nrole R submits_to C { freeuse exposed pose m(a) {} }\n');
+  assert.ok(staticContractFail.diagnostics.some((d) => d.code === 'contract-breach'), 'freeuse method must not satisfy instance contract');
+
+  const arityFail = analyzer.analyzeDocument('contract C { pose m(a) }\nrole R submits_to C { exposed pose m(a, b) {} }\n');
+  assert.ok(arityFail.diagnostics.some((d) => d.code === 'contract-breach'), 'Arity mismatch must report contract-breach');
+  const arityOk = analyzer.analyzeDocument('contract C { pose m(a) }\nrole R submits_to C { exposed pose m(a, b = 1) {} }\n');
+  assert.strictEqual(arityOk.diagnostics.length, 0, 'Optional extra param must satisfy contract');
+
+  const staticLockedInfo = analyzer.analyzeDocument('role MyRole {\n  locked freeuse touch secret = 1\n  locked freeuse pose helper() { climax secret }\n}\n');
+  const ownStatic = analyzer.getRoleMembers(staticLockedInfo, 'MyRole', 'static', 'MyRole');
+  assert.ok(ownStatic.fields.some((f) => f.name === 'secret') && ownStatic.methods.some((m) => m.name === 'helper'), 'Caller class static access must include own locked freeuse members');
+  const extStatic = analyzer.getRoleMembers(staticLockedInfo, 'MyRole', 'static', null);
+  assert.ok(!extStatic.fields.some((f) => f.name === 'secret') && !extStatic.methods.some((m) => m.name === 'helper'), 'External static access must hide locked freeuse members');
 }
 
 // 7. Browser bundle (web/dist/playground/vendor/lustyx-lang.js) load check if built

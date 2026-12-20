@@ -143,7 +143,7 @@ const ERROR_TYPES = {
   LustRuntimeError: err('LustRuntimeError', 'LustError', true, '일반 런타임 오류 기반 클래스', '모든 런타임 예외의 부모입니다.'),
   LustNameError: err('LustNameError', 'LustRuntimeError', true, '미정의 식별자/모듈 멤버 오류', '정의되지 않은 변수, 함수, 모듈 멤버 또는 `master` 메서드를 참조할 때 발생합니다.'),
   LustTypeError: err('LustTypeError', 'LustRuntimeError', true, '타입·호출 규약 불일치 오류', '연산자 타입 불일치, 인자 개수/키워드 오류, 잘못된 `as`/`fits` 대상 시 발생합니다.'),
-  TabooKeyError: err('TabooKeyError', 'LustTypeError', true, '금기된 Dict 키 / Harem 요소 타입', '`String`, `Number`(NaN 제외), `Bool`, `dry` 외의 값을 키나 `Harem` 원소로 쓰면 발생합니다.'),
+  TabooKeyError: err('TabooKeyError', 'LustTypeError', true, '금기된 Dict 키 / Harem 요소 / collar 열쇠 타입', '`String`, `Number`(NaN 제외), `Bool`, `dry` 외의 값을 키나 `Harem` 원소로 쓰거나 `collar(NaN)`을 호출하면 발생합니다.'),
   TooDeepError: err('TooDeepError', 'LustRuntimeError', true, '인덱스 범위 초과 오류', '`List`/`String` 인덱싱 또는 `List.pull_out(idx)`가 범위를 벗어나면 발생합니다.'),
   OverstimulatedError: err('OverstimulatedError', 'LustRuntimeError', true, '호출/표현식 중첩 깊이 초과', '함수 재귀 깊이(`max_depth`, 기본 150) 또는 중첩 한도를 초과하면 발생합니다.'),
   RangeLimitError: err('RangeLimitError', 'LustRuntimeError', true, '범위 리스트 생성 상한 초과', '`edging`/`till` 리스트 원소 수가 `max_range`(기본 100,000)를 초과하면 발생합니다.'),
@@ -217,7 +217,7 @@ const mth = (label, signature, params, detail, doc, example = '', returnType = n
 });
 
 const COLLAR_METHODS = (owner) => [
-  mth('collar', 'collar([key])', ['key?'], '컬렉션 쓰기 잠금', '인자를 생략하면 절대 풀 수 없는 영구 잠금이 됩니다. 열쇠를 주면 `uncollar(key)`로만 풀 수 있습니다.', 'arr.collar("key")', owner),
+  mth('collar', 'collar([key])', ['key?'], '컬렉션 쓰기 잠금', '인자를 생략하면 절대 풀 수 없는 영구 잠금이 됩니다. 열쇠를 주면 `uncollar(key)`로만 풀 수 있습니다(`NaN`은 열쇠로 사용할 수 없으며 `TabooKeyError` 발생).', 'arr.collar("key")', owner),
   mth('uncollar', 'uncollar(key)', ['key'], '컬렉션 잠금 해제', '`collar(key)`와 일치하는 열쇠로 잠금을 풉니다(`hard`와 `1` 구분).', 'arr.uncollar("key")', owner),
   mth('is_collared', 'is_collared()', [], '잠금 상태 확인', '현재 `collar` 잠금 상태인지 `Bool`로 반환합니다.', 'arr.is_collared()', 'Bool'),
   mth('mirror', 'mirror()', [], '잠금 없는 얕은 복제본 반환', '잠금 상태와 무관하게 잠금이 풀린 새 복제본을 반환합니다.', 'touch cp = arr.mirror()', owner),
@@ -381,7 +381,7 @@ const STDLIB = {
       mth('clear_scent', 'clear_scent(name)', ['name'], '환경 변수 삭제', '환경 변수 `name`을 삭제하고 존재했으면 `hard`를 반환합니다.', 'chamber.clear_scent("APP_ENV")', 'Bool'),
       mth('bed', 'bed()', [], '실행 플랫폼 문자열', '`"windows"`, `"linux"`, `"macos"`, 웹에서는 `"web"`을 반환합니다.', 'chamber.bed()', 'String'),
       mth('edition', 'edition()', [], '인터프리터 버전 문자열', '현재 Lustyx 버전(`"1.2.1"`)을 반환합니다.', 'chamber.edition()', 'String'),
-      mth('is_host', 'is_host()', [], '메인 실행 여부 확인', '직접 실행된 스크립트면 `hard`, `invite`된 모듈이면 `soft`를 반환합니다.', 'tease chamber.is_host() { ... }', 'Bool'),
+      mth('is_host', 'is_host()', [], '메인 실행 여부 확인', '직접 실행된 스크립트면 `hard`, `invite`된 모듈이면 `soft`를 반환합니다.', 'probe chamber.is_host() { ... }', 'Bool'),
       mth('retreat', 'retreat(code = 0)', ['code = 0'], '종료 코드로 즉시 종료', '0~255 종료 코드로 `LustExit`를 발생시킵니다(`punish`로 포착 불가).', 'chamber.retreat(0)', 'Dry'),
       mth('safewords', 'safewords()', [], '현재 실행 상한 조회', '`{"max_thrust", "max_depth", "max_range"}` 딕셔너리를 반환합니다.', 'chamber.safewords()', 'Dict'),
       mth('set_safewords', 'set_safewords(cfg)', ['cfg'], '실행 상한 동적 변경', '`max_thrust`, `max_depth`, `max_range`를 갱신합니다.', 'chamber.set_safewords({"max_thrust": 200000})', 'Dict'),
