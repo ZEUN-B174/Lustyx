@@ -3,19 +3,11 @@
   "displayName": "Lustyx (.lx) Language Support",
   "description": "Full language support for Lustyx (.lx) v1.2.1: syntax highlighting, IntelliSense autocomplete, hover docs, signature help, strict parser-backed diagnostics with Quick Fix, one-click exe/Python file runner, Go to Definition, Outline, snippets, icon, and Velvet Manor dark theme.",
   "version": "1.2.1",
-  "publisher": "lustyx",
+  "publisher": "ZEUN",
   "license": "MIT",
   "engines": {
-    "vscode": "^1.70.0"
+    "vscode": "^1.93.0"
   },
-  "activationEvents": [
-    "onLanguage:lustyx",
-    "onCommand:lustyx.runFile",
-    "onCommand:lustyx.runFileExecutable",
-    "onCommand:lustyx.runFilePython",
-    "onCommand:lustyx.checkFile",
-    "onCommand:lustyx.syncCodeRunner"
-  ],
   "main": "./extension.js",
   "categories": [
     "Programming Languages",
@@ -55,6 +47,11 @@
         "path": "./snippets/lustyx.code-snippets"
       }
     ],
+    "configurationDefaults": {
+      "[lustyx]": {
+        "editor.snippetSuggestions": "top"
+      }
+    },
     "themes": [
       {
         "label": "Velvet Manor Dark (Lustyx)",

@@ -57,25 +57,25 @@
       inherit: true,
       rules: [
         { token: '', foreground: 'EAE1EE', background: '151118' },
-        { token: 'comment', foreground: '73637F', fontStyle: 'italic' },
-        { token: 'string', foreground: 'F2B880' },
-        { token: 'string.escape', foreground: 'FF7AA2' },
-        { token: 'delimiter.interpolation', foreground: 'FF4D8D', fontStyle: 'bold' },
-        { token: 'number', foreground: 'D7A1F9' },
-        { token: 'constant.language', foreground: 'FF5C8A', fontStyle: 'bold' },
-        { token: 'keyword.structure', foreground: 'FF3B7F', fontStyle: 'bold' },
-        { token: 'keyword.flow', foreground: 'E95C9E' },
-        { token: 'keyword.decl', foreground: 'C77DFF' },
-        { token: 'keyword.modifier', foreground: 'A970FF', fontStyle: 'italic' },
-        { token: 'keyword.operator', foreground: 'F48FB1' },
-        { token: 'decorator', foreground: 'FFD166', fontStyle: 'bold' },
-        { token: 'type', foreground: '6EE7B7', fontStyle: 'bold' },
-        { token: 'variable.self', foreground: 'FF85A1', fontStyle: 'italic' },
-        { token: 'support.io', foreground: '56CFE1' },
-        { token: 'support.method', foreground: 'F79D65' },
-        { token: 'support.magic', foreground: '56CFE1', fontStyle: 'bold' },
-        { token: 'entity.function', foreground: '7CC6FE' },
-        { token: 'operator', foreground: 'F48FB1' },
+        { token: 'comment', foreground: '786985', fontStyle: 'italic' },
+        { token: 'string', foreground: 'E5C09B' },
+        { token: 'string.escape', foreground: 'E86A92' },
+        { token: 'delimiter.interpolation', foreground: 'E86A92', fontStyle: 'bold' },
+        { token: 'number', foreground: 'C4A5E8' },
+        { token: 'constant.language', foreground: 'C4A5E8', fontStyle: 'bold' },
+        { token: 'keyword.structure', foreground: 'E86A92', fontStyle: 'bold' },
+        { token: 'keyword.flow', foreground: 'E86A92' },
+        { token: 'keyword.decl', foreground: 'E86A92' },
+        { token: 'keyword.modifier', foreground: 'E86A92', fontStyle: 'italic' },
+        { token: 'keyword.operator', foreground: 'C8BCD0' },
+        { token: 'decorator', foreground: 'C4A5E8', fontStyle: 'bold' },
+        { token: 'type', foreground: '8AD4C4' },
+        { token: 'variable.self', foreground: 'E86A92', fontStyle: 'italic' },
+        { token: 'support.io', foreground: '89B4FA' },
+        { token: 'support.method', foreground: '89B4FA' },
+        { token: 'support.magic', foreground: '89B4FA', fontStyle: 'bold' },
+        { token: 'entity.function', foreground: '89B4FA' },
+        { token: 'operator', foreground: 'C8BCD0' },
       ],
       colors: {
         'editor.background': '#151118',
@@ -126,8 +126,14 @@
         { open: '{', close: '}' },
         { open: '[', close: ']' },
         { open: '(', close: ')' },
-        { open: '"', close: '"', notIn: ['string'] },
-        { open: "'", close: "'", notIn: ['string'] },
+        { open: '"', close: '"', notIn: ['string', 'comment'] },
+        { open: "'", close: "'", notIn: ['string', 'comment'] },
+        { open: 'm"', close: '"', notIn: ['string', 'comment'] },
+        { open: "m'", close: "'", notIn: ['string', 'comment'] },
+        { open: 'r"', close: '"', notIn: ['string', 'comment'] },
+        { open: "r'", close: "'", notIn: ['string', 'comment'] },
+        { open: 'R"', close: '"', notIn: ['string', 'comment'] },
+        { open: "R'", close: "'", notIn: ['string', 'comment'] },
       ],
       surroundingPairs: [
         { open: '{', close: '}' },
@@ -520,7 +526,7 @@
               suggestions.push({
                 label: m.name,
                 kind: monaco.languages.CompletionItemKind.Method,
-                detail: `${m.visibility}${m.isStatic ? ' freeuse' : ''} position ${m.name}(${(m.params || []).join(', ')})`,
+                detail: `${m.visibility}${m.isStatic ? ' freeuse' : ''} pose ${m.name}(${(m.params || []).join(', ')})`,
                 insertText: m.name + '($0)',
                 insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
                 sortText: '0_' + m.name,
@@ -547,6 +553,7 @@
         const seen = new Set();
 
         for (const kw of Object.values(Lang.KEYWORDS)) {
+          if (kw.deprecated) continue;
           seen.add(kw.label);
           const item = {
             label: kw.label,
@@ -554,12 +561,9 @@
             detail: `[${kw.category}] ${kw.detail}`,
             documentation: { value: buildDocMarkdown(kw.label, kw.detail, kw.doc, kw.example) },
             insertText: kw.label,
-            sortText: (kw.deprecated ? '9_' : '1_') + kw.label,
+            sortText: '1_' + kw.label,
             range,
           };
-          if (kw.deprecated && monaco.languages.CompletionItemTag) {
-            item.tags = [monaco.languages.CompletionItemTag.Deprecated];
-          }
           suggestions.push(item);
         }
 
@@ -600,7 +604,7 @@
           suggestions.push({
             label: fn.name,
             kind: monaco.languages.CompletionItemKind.Function,
-            detail: `position ${fn.name}(${(fn.params || []).join(', ')})`,
+            detail: `pose ${fn.name}(${(fn.params || []).join(', ')})`,
             insertText: fn.name + '($0)',
             insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
             sortText: '0_' + fn.name,
@@ -719,7 +723,7 @@
             const members = Lang.getRoleMembers(info, roleName, accessMode);
             const mMatch = members.methods.find((m) => m.name === word);
             if (mMatch) {
-              const sig = `${mMatch.visibility}${mMatch.isStatic ? ' freeuse' : ''} position ${mMatch.name}(${(mMatch.params || []).join(', ')})`;
+              const sig = `${mMatch.visibility}${mMatch.isStatic ? ' freeuse' : ''} pose ${mMatch.name}(${(mMatch.params || []).join(', ')})`;
               return { contents: [{ value: buildDocMarkdown(sig, `${mMatch.declaredIn} 메서드`, '') }] };
             }
             const fMatch = members.fields.find((f) => f.name === word);
@@ -796,7 +800,7 @@
           const userFn = info.functions.find((f) => f.name === ctx.calleeName);
           if (userFn) {
             spec = {
-              signature: `position ${userFn.name}(${(userFn.params || []).join(', ')})`,
+              signature: `pose ${userFn.name}(${(userFn.params || []).join(', ')})`,
               detail: '사용자 정의 함수',
               params: (userFn.params || []).map((p) => ({ label: p, doc: '' })),
             };
@@ -843,7 +847,7 @@
           const rm = members.methods.find((m) => m.name === ctx.calleeName);
           if (rm) {
             spec = {
-              signature: `${rm.visibility}${rm.isStatic ? ' freeuse' : ''} position ${rm.name}(${(rm.params || []).join(', ')})`,
+              signature: `${rm.visibility}${rm.isStatic ? ' freeuse' : ''} pose ${rm.name}(${(rm.params || []).join(', ')})`,
               detail: `${rm.declaredIn} 메서드`,
               params: (rm.params || []).map((p) => ({ label: p, doc: '' })),
             };

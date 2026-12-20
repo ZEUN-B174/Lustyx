@@ -45,9 +45,15 @@
       "patterns": [
         {
           "name": "string.quoted.double.moan.lustyx",
-          "begin": "\\bm\"",
-          "beginCaptures": { "0": { "name": "storage.type.string.lustyx" } },
+          "begin": "\\b(m)(\")",
+          "beginCaptures": {
+            "1": { "name": "storage.type.string.lustyx" },
+            "2": { "name": "punctuation.definition.string.begin.lustyx" }
+          },
           "end": "\"",
+          "endCaptures": {
+            "0": { "name": "punctuation.definition.string.end.lustyx" }
+          },
           "patterns": [
             { "name": "constant.character.escape.lustyx", "match": "\\{\\{|\\}\\}" },
             { "name": "constant.character.escape.lustyx", "match": "\\\\([ntr\"'\\\\0]|x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4})" },
@@ -63,9 +69,15 @@
         },
         {
           "name": "string.quoted.single.moan.lustyx",
-          "begin": "\\bm'",
-          "beginCaptures": { "0": { "name": "storage.type.string.lustyx" } },
+          "begin": "\\b(m)(')",
+          "beginCaptures": {
+            "1": { "name": "storage.type.string.lustyx" },
+            "2": { "name": "punctuation.definition.string.begin.lustyx" }
+          },
           "end": "'",
+          "endCaptures": {
+            "0": { "name": "punctuation.definition.string.end.lustyx" }
+          },
           "patterns": [
             { "name": "constant.character.escape.lustyx", "match": "\\{\\{|\\}\\}" },
             { "name": "constant.character.escape.lustyx", "match": "\\\\([ntr\"'\\\\0]|x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4})" },
@@ -81,18 +93,30 @@
         },
         {
           "name": "string.quoted.double.raw.lustyx",
-          "begin": "\\b[rR]\"",
-          "beginCaptures": { "0": { "name": "storage.type.string.lustyx" } },
+          "begin": "\\b([rR])(\")",
+          "beginCaptures": {
+            "1": { "name": "storage.type.string.lustyx" },
+            "2": { "name": "punctuation.definition.string.begin.lustyx" }
+          },
           "end": "\"",
+          "endCaptures": {
+            "0": { "name": "punctuation.definition.string.end.lustyx" }
+          },
           "patterns": [
             { "name": "string.quoted.double.raw.lustyx", "match": "\\\\." }
           ]
         },
         {
           "name": "string.quoted.single.raw.lustyx",
-          "begin": "\\b[rR]'",
-          "beginCaptures": { "0": { "name": "storage.type.string.lustyx" } },
+          "begin": "\\b([rR])(')",
+          "beginCaptures": {
+            "1": { "name": "storage.type.string.lustyx" },
+            "2": { "name": "punctuation.definition.string.begin.lustyx" }
+          },
           "end": "'",
+          "endCaptures": {
+            "0": { "name": "punctuation.definition.string.end.lustyx" }
+          },
           "patterns": [
             { "name": "string.quoted.single.raw.lustyx", "match": "\\\\." }
           ]
@@ -100,7 +124,13 @@
         {
           "name": "string.quoted.double.lustyx",
           "begin": "\"",
+          "beginCaptures": {
+            "0": { "name": "punctuation.definition.string.begin.lustyx" }
+          },
           "end": "\"",
+          "endCaptures": {
+            "0": { "name": "punctuation.definition.string.end.lustyx" }
+          },
           "patterns": [
             { "name": "constant.character.escape.lustyx", "match": "\\\\([ntr\"'\\\\0]|x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4})" }
           ]
@@ -108,7 +138,13 @@
         {
           "name": "string.quoted.single.lustyx",
           "begin": "'",
+          "beginCaptures": {
+            "0": { "name": "punctuation.definition.string.begin.lustyx" }
+          },
           "end": "'",
+          "endCaptures": {
+            "0": { "name": "punctuation.definition.string.end.lustyx" }
+          },
           "patterns": [
             { "name": "constant.character.escape.lustyx", "match": "\\\\([ntr\"'\\\\0]|x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4})" }
           ]

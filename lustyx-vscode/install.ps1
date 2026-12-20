@@ -40,7 +40,8 @@ if (-not $Uninstall -and $env:LUSTYX_UNINSTALL -match '^(1|true|yes)$') {
     $Uninstall = $true
 }
 
-$ExtensionId = 'lustyx.lustyx-lang'
+$ExtensionId = 'ZEUN.lustyx-lang'
+$LegacyExtensionIds = @('lustyx.lustyx-lang', 'ZEUN-B174.lustyx-lang')
 $AssetName = 'lustyx-vscode.vsix'
 
 function Resolve-EditorCli {
@@ -132,6 +133,12 @@ if ($Uninstall) {
     if ($exitCode -ne 0) {
         Write-Host "[Lustyx VS Code] Extension '$ExtensionId' was not installed (or already removed)."
     }
+    $prevPref = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    foreach ($legacyId in $LegacyExtensionIds) {
+        & $editorCli --uninstall-extension $legacyId 2>$null | Out-Null
+    }
+    $ErrorActionPreference = $prevPref
     Remove-LegacyUnpackedFolder -ResolvedEditorCli $editorCli
     Write-Host '[Lustyx VS Code] Uninstall complete.'
     return
@@ -234,6 +241,13 @@ try {
     if ($LASTEXITCODE -ne 0) {
         throw "Editor CLI failed to install extension (exit code $LASTEXITCODE)."
     }
+
+    $prevPref = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    foreach ($legacyId in $LegacyExtensionIds) {
+        & $editorCli --uninstall-extension $legacyId 2>$null | Out-Null
+    }
+    $ErrorActionPreference = $prevPref
 
     Remove-LegacyUnpackedFolder -ResolvedEditorCli $editorCli
 

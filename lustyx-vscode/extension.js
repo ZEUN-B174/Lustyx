@@ -180,7 +180,7 @@ function makeRoleFieldCompletion(f, sortPrefix = '0') {
 function makeRoleMethodCompletion(m, textAfterCursor, sortPrefix = '0') {
   const item = new vscode.CompletionItem(m.name, vscode.CompletionItemKind.Method);
   const staticPrefix = m.isStatic ? 'freeuse ' : '';
-  const sig = `${staticPrefix}position ${m.name}(${m.params.join(', ')})`;
+  const sig = `${staticPrefix}pose ${m.name}(${m.params.join(', ')})`;
   item.detail = `(${m.declaredIn}) ${m.visibility} ${sig}`;
   item.documentation = buildMarkdownDoc(sig, `${m.declaredIn} ${m.isStatic ? 'freeuse 정적 메서드' : '메서드'}`, '');
   item.sortText = `${sortPrefix}_1_${m.name}`;
@@ -193,7 +193,7 @@ function makeExternalModuleCompletions(modInfo, modulePath, textAfterCursor) {
   for (const fn of modInfo.functions) {
     if (fn.isLocked) continue;
     const item = new vscode.CompletionItem(fn.name, vscode.CompletionItemKind.Function);
-    const sig = `position ${fn.name}(${fn.params.join(', ')})`;
+    const sig = `pose ${fn.name}(${fn.params.join(', ')})`;
     item.detail = `[${modulePath}] ${sig}`;
     item.documentation = buildMarkdownDoc(sig, `모듈 '${modulePath}' 함수`, '');
     item.insertText = makeCallableSnippet(fn.name, fn.params, textAfterCursor);
@@ -503,7 +503,7 @@ function createCompletionProvider() {
           if (seen.has(fn.name)) continue;
           seen.add(fn.name);
           const item = new vscode.CompletionItem(fn.name, vscode.CompletionItemKind.Function);
-          const sig = `position ${fn.name}(${fn.params.join(', ')})`;
+          const sig = `pose ${fn.name}(${fn.params.join(', ')})`;
           item.detail = sig;
           item.documentation = buildMarkdownDoc(sig, '사용자 정의 함수', '');
           item.insertText = makeCallableSnippet(fn.name, fn.params, afterCursor);
@@ -600,7 +600,7 @@ function createCompletionProvider() {
 
         // 5h. Keywords
         for (const kw of Object.values(KEYWORDS)) {
-          if (seen.has(kw.label)) continue;
+          if (kw.deprecated || seen.has(kw.label)) continue;
           seen.add(kw.label);
           const isLit = kw.label === 'hard' || kw.label === 'soft' || kw.label === 'dry';
           const item = new vscode.CompletionItem(
@@ -609,12 +609,7 @@ function createCompletionProvider() {
           );
           item.detail = `[${kw.category}] ${kw.detail}`;
           item.documentation = buildMarkdownDoc(kw.label, kw.detail, kw.doc, kw.example);
-          if (kw.deprecated && vscode.CompletionItemTag) {
-            item.tags = [vscode.CompletionItemTag.Deprecated];
-            item.sortText = `9_${kw.label}`;
-          } else {
-            item.sortText = `3_${kw.label}`;
-          }
+          item.sortText = `3_${kw.label}`;
           items.push(item);
         }
 
@@ -712,7 +707,7 @@ function createHoverProvider() {
               if (extInfo) {
                 const extFn = extInfo.functions.find((f) => f.name === word && !f.isLocked);
                 if (extFn) {
-                  const sig = `position ${extFn.name}(${extFn.params.join(', ')})`;
+                  const sig = `pose ${extFn.name}(${extFn.params.join(', ')})`;
                   return new vscode.Hover(
                     buildMarkdownDoc(sig, `모듈 "${modPath}" 함수`, ''),
                     wordRange
@@ -754,7 +749,7 @@ function createHoverProvider() {
 
           const method = methods.find((m) => m.name === word);
           if (method) {
-            const sig = `${method.isStatic ? 'freeuse ' : ''}${method.visibility} position ${method.name}(${method.params.join(', ')})`;
+            const sig = `${method.isStatic ? 'freeuse ' : ''}${method.visibility} pose ${method.name}(${method.params.join(', ')})`;
             const specialMeta = !method.isStatic ? SPECIAL_METHODS[method.name] : null;
             return new vscode.Hover(
               buildMarkdownDoc(
@@ -900,7 +895,7 @@ function createHoverProvider() {
       const contract = docInfo.contractsByName.get(word);
       if (contract) {
         const sigs = contract.methods
-          .map((m) => `- \`position ${m.name}(${m.params.join(', ')})\``)
+          .map((m) => `- \`pose ${m.name}(${m.params.join(', ')})\``)
           .join('\n');
         return new vscode.Hover(
           buildMarkdownDoc(`contract ${contract.name}`, '계약 인터페이스 (contract)', sigs || '선언된 메서드 없음'),
@@ -910,7 +905,7 @@ function createHoverProvider() {
 
       const fn = docInfo.functions.find((f) => f.name === word);
       if (fn) {
-        const sig = `position ${fn.name}(${fn.params.join(', ')})`;
+        const sig = `pose ${fn.name}(${fn.params.join(', ')})`;
         return new vscode.Hover(
           buildMarkdownDoc(sig, '사용자 정의 함수', ''),
           wordRange
@@ -924,7 +919,7 @@ function createHoverProvider() {
           (mt) => mt.name === word && offset >= mt.nameStart && offset <= mt.nameEnd
         );
         if (declaredMethod) {
-          const sig = `${declaredMethod.isStatic ? 'freeuse ' : ''}${declaredMethod.visibility} position ${declaredMethod.name}(${declaredMethod.params.join(', ')})`;
+          const sig = `${declaredMethod.isStatic ? 'freeuse ' : ''}${declaredMethod.visibility} pose ${declaredMethod.name}(${declaredMethod.params.join(', ')})`;
           const specialMeta = !declaredMethod.isStatic ? SPECIAL_METHODS[declaredMethod.name] : null;
           return new vscode.Hover(
             buildMarkdownDoc(
@@ -980,7 +975,7 @@ function createHoverProvider() {
         }
         const method = methods.find((mt) => mt.name === word);
         if (method) {
-          const sig = `${method.isStatic ? 'freeuse ' : ''}${method.visibility} position ${method.name}(${method.params.join(', ')})`;
+          const sig = `${method.isStatic ? 'freeuse ' : ''}${method.visibility} pose ${method.name}(${method.params.join(', ')})`;
           return new vscode.Hover(
             buildMarkdownDoc(sig, `${method.declaredIn} ${method.isStatic ? 'freeuse 정적 메서드' : '메서드'}`, ''),
             wordRange
@@ -1084,7 +1079,7 @@ function createSignatureHelpProvider() {
             if (fn) {
               signatures.push(
                 toSignatureInfo(
-                  `position ${fn.name}(${fn.params.join(', ')})`,
+                  `pose ${fn.name}(${fn.params.join(', ')})`,
                   '사용자 정의 함수',
                   fn.params
                 )

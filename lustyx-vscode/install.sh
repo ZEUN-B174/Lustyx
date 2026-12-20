@@ -18,7 +18,8 @@ BUILD_ONLY=0
 KEEP_LEGACY_FOLDER=0
 UNINSTALL="${LUSTYX_UNINSTALL:-0}"
 
-EXTENSION_ID="lustyx.lustyx-lang"
+EXTENSION_ID="ZEUN.lustyx-lang"
+LEGACY_EXTENSION_IDS="lustyx.lustyx-lang ZEUN-B174.lustyx-lang"
 ASSET_NAME="lustyx-vscode.vsix"
 
 print_usage() {
@@ -33,7 +34,7 @@ Options:
   --from-release        Download lustyx-vscode.vsix from GitHub Releases even in a local repo
   --build-only          Only build lustyx-lang-<version>.vsix in lustyx-vscode/
   --keep-legacy-folder  Do not remove ~/.vscode/extensions/lustyx-vscode
-  --uninstall           Uninstall lustyx.lustyx-lang from the editor
+  --uninstall           Uninstall ZEUN.lustyx-lang from the editor
   -h, --help            Show this help message
 EOF
 }
@@ -175,6 +176,9 @@ if [ "$UNINSTALL" = "1" ] || [ "$UNINSTALL" = "true" ] || [ "$UNINSTALL" = "yes"
     RESOLVED_EDITOR="$(resolve_editor_cli "$EDITOR_CLI")"
     echo "[Lustyx VS Code] Uninstalling $EXTENSION_ID via $RESOLVED_EDITOR..."
     "$RESOLVED_EDITOR" --uninstall-extension "$EXTENSION_ID" || true
+    for legacy_id in $LEGACY_EXTENSION_IDS; do
+        "$RESOLVED_EDITOR" --uninstall-extension "$legacy_id" >/dev/null 2>&1 || true
+    done
     remove_legacy_folder "$RESOLVED_EDITOR"
     echo "[Lustyx VS Code] Uninstall complete."
     exit 0
@@ -255,6 +259,9 @@ fi
 
 echo "[Lustyx VS Code] Installing extension via $RESOLVED_EDITOR..."
 "$RESOLVED_EDITOR" --install-extension "$STAGED_VSIX" --force
+for legacy_id in $LEGACY_EXTENSION_IDS; do
+    "$RESOLVED_EDITOR" --uninstall-extension "$legacy_id" >/dev/null 2>&1 || true
+done
 
 remove_legacy_folder "$RESOLVED_EDITOR"
 

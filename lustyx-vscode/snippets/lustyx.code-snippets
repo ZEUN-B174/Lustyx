@@ -70,7 +70,7 @@
     "description": "caress 인덱스/값 (또는 키/값) 쌍 반복문"
   },
   "Pose Function": {
-    "prefix": ["pose", "position"],
+    "prefix": "pose",
     "body": [
       "pose ${1:name}(${2:params}) {",
       "    $0",
@@ -80,7 +80,7 @@
     "description": "pose 함수(포지션) 선언"
   },
   "Arrow Lambda": {
-    "prefix": ["arrow", "lambda", "one_night"],
+    "prefix": ["arrow", "lambda"],
     "body": [
       "(${1:x}) -> ${0:x}"
     ],

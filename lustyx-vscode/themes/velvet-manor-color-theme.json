@@ -22,7 +22,7 @@
         "comment.block"
       ],
       "settings": {
-        "foreground": "#73637F",
+        "foreground": "#786985",
         "fontStyle": "italic"
       }
     },
@@ -32,7 +32,7 @@
         "string.quoted"
       ],
       "settings": {
-        "foreground": "#F2B880"
+        "foreground": "#E5C09B"
       }
     },
     {
@@ -49,7 +49,7 @@
         "punctuation.section.interpolation.end.lustyx"
       ],
       "settings": {
-        "foreground": "#FF4D8D",
+        "foreground": "#E86A92",
         "fontStyle": "bold"
       }
     },
@@ -58,7 +58,7 @@
         "constant.character.escape"
       ],
       "settings": {
-        "foreground": "#FF7AA2"
+        "foreground": "#E86A92"
       }
     },
     {
@@ -66,7 +66,7 @@
         "constant.numeric"
       ],
       "settings": {
-        "foreground": "#D7A1F9"
+        "foreground": "#C4A5E8"
       }
     },
     {
@@ -76,7 +76,7 @@
         "constant.language.null"
       ],
       "settings": {
-        "foreground": "#FF5C8A",
+        "foreground": "#C4A5E8",
         "fontStyle": "bold"
       }
     },
@@ -85,44 +85,44 @@
         "keyword.control.structure"
       ],
       "settings": {
-        "foreground": "#FF3B7F",
+        "foreground": "#E86A92",
         "fontStyle": "bold"
       }
     },
     {
       "scope": [
-        "keyword.control.flow"
-      ],
-      "settings": {
-        "foreground": "#E95C9E"
-      }
-    },
-    {
-      "scope": [
+        "keyword.control.flow",
         "storage.type",
         "storage.type.string",
         "storage.type.declaration"
       ],
       "settings": {
-        "foreground": "#C77DFF"
+        "foreground": "#E86A92"
       }
     },
     {
       "scope": [
-        "storage.modifier"
+        "storage.modifier",
+        "variable.language",
+        "variable.language.self"
       ],
       "settings": {
-        "foreground": "#A970FF",
+        "foreground": "#E86A92",
         "fontStyle": "italic"
       }
     },
     {
       "scope": [
         "entity.name.function",
-        "entity.name.function.call"
+        "entity.name.function.call",
+        "support.function.builtin.io",
+        "support.function.io",
+        "support.function.builtin.concurrency",
+        "support.function.concurrency",
+        "support.function.method"
       ],
       "settings": {
-        "foreground": "#7CC6FE"
+        "foreground": "#89B4FA"
       }
     },
     {
@@ -130,7 +130,7 @@
         "support.function.magic"
       ],
       "settings": {
-        "foreground": "#56CFE1",
+        "foreground": "#89B4FA",
         "fontStyle": "bold"
       }
     },
@@ -142,7 +142,7 @@
         "punctuation.definition.decorator"
       ],
       "settings": {
-        "foreground": "#FFD166",
+        "foreground": "#C4A5E8",
         "fontStyle": "bold"
       }
     },
@@ -157,56 +157,19 @@
         "support.type.primitive"
       ],
       "settings": {
-        "foreground": "#6EE7B7",
-        "fontStyle": "bold"
+        "foreground": "#8AD4C4"
       }
     },
     {
       "scope": [
-        "variable.language",
-        "variable.language.self"
-      ],
-      "settings": {
-        "foreground": "#FF85A1",
-        "fontStyle": "italic"
-      }
-    },
-    {
-      "scope": [
-        "support.function.builtin.io",
-        "support.function.io"
-      ],
-      "settings": {
-        "foreground": "#56CFE1"
-      }
-    },
-    {
-      "scope": [
-        "support.function.builtin.concurrency",
-        "support.function.concurrency",
-        "support.function.method"
-      ],
-      "settings": {
-        "foreground": "#F79D65"
-      }
-    },
-    {
-      "scope": [
-        "support.variable.property"
-      ],
-      "settings": {
-        "foreground": "#D7A1F9"
-      }
-    },
-    {
-      "scope": [
+        "support.variable.property",
         "keyword.operator",
         "keyword.operator.word",
         "keyword.operator.cast",
         "keyword.operator.arrow"
       ],
       "settings": {
-        "foreground": "#F48FB1"
+        "foreground": "#C8BCD0"
       }
     }
   ]

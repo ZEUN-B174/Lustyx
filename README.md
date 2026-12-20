@@ -73,7 +73,7 @@ foreplay {
     chastity TITLE = "Velvet Manor"
 
     contract Greeter {
-        exposed position greet(target)
+        exposed pose greet(target)
     }
 
     dom role Host submits_to Greeter {

@@ -283,7 +283,7 @@
         return;
       }
       if (editor) files[activeFile] = editor.getValue();
-      files[raw] = `// ${raw} — invite "./${raw}" 로 불러올 수 있습니다.\nchastity GREETING = "Velvet"\n\nposition greet(name) {\n    climax m"{GREETING}, {name}!"\n}\n`;
+      files[raw] = `// ${raw} — invite "./${raw}" 로 불러올 수 있습니다.\nchastity GREETING = "Velvet"\n\npose greet(name) {\n    climax m"{GREETING}, {name}!"\n}\n`;
       activeFile = raw;
       renderFileTabs();
       if (editor) {
