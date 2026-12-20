@@ -20,7 +20,7 @@ pose silent_helper(tag) {
 
 @blindfold
 pose secret_gate(allow) {
-    tease not allow {
+    probe not allow {
         spank "내부 비밀 오류 메시지"
     }
     climax "통과"
@@ -95,7 +95,7 @@ foreplay {
     swear(hard != 1 and (hard fits Bool) and (dry fits Dry), "엄격한 타입 분리 검증")
     moan(m"hex={hex_val}, bin={bin_val}, 17~/5={quo}, bits={bits}, path={raw_path}")
 
-    moan("\n=== [2] 제어문: tease / fantasy / thrust / caress ===")
+    moan("\n=== [2] 제어문: probe / fantasy / thrust / caress ===")
     touch tier = 2
     fantasy tier {
         scene 1 {
@@ -104,7 +104,7 @@ foreplay {
         scene 2, 3 {
             moan("티어: Gold/Platinum")
         }
-        rough {
+        deny {
             moan("티어: Guest")
         }
     }
@@ -117,7 +117,7 @@ foreplay {
     }
     touch odds = []
     caress _, n in 1 till 9 pace 2 {
-        tease n == 5 { deeper }
+        probe n == 5 { deeper }
         odds.slide_in(n)
     }
     moan("countdown:", ticks, "| odds(5 제외):", odds)

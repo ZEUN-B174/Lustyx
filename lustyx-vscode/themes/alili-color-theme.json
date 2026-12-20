@@ -1,18 +1,18 @@
 {
-  "name": "Velvet Manor Dark (Lustyx)",
+  "name": "Alili Dark (Lustyx)",
   "type": "dark",
   "colors": {
-    "editor.background": "#151118",
+    "editor.background": "#141117",
     "editor.foreground": "#EAE1EE",
-    "editorCursor.foreground": "#FF4D8D",
-    "editor.lineHighlightBackground": "#211A27",
-    "editor.selectionBackground": "#4A2545",
-    "editorLineNumber.foreground": "#675773",
-    "editorLineNumber.activeForeground": "#E087B5",
-    "activityBar.background": "#110D14",
-    "sideBar.background": "#120E16",
-    "statusBar.background": "#2A152B",
-    "statusBar.foreground": "#F3D7E8"
+    "editorCursor.foreground": "#E86A92",
+    "editor.lineHighlightBackground": "#1E1924",
+    "editor.selectionBackground": "#45243D",
+    "editorLineNumber.foreground": "#665872",
+    "editorLineNumber.activeForeground": "#D89AB3",
+    "activityBar.background": "#100D13",
+    "sideBar.background": "#110E14",
+    "statusBar.background": "#1D1522",
+    "statusBar.foreground": "#EAE1EE"
   },
   "tokenColors": [
     {

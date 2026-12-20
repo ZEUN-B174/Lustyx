@@ -1,48 +1,48 @@
 /* ==========================================================================
-   Lustyx (.lx) — Velvet Manor Design System
+   Lustyx (.lx) — Alili Editorial Dark Design System
    Shared tokens and layout styles for Documentation & Playground
    ========================================================================== */
 
 :root {
-  /* Palette derived directly from lustyx-vscode/themes/velvet-manor-color-theme.json */
-  --bg-void: #0d0a10;
-  --bg-activity: #110d14;
-  --bg-sidebar: #120e16;
-  --bg-editor: #151118;
-  --bg-surface: #1b1521;
-  --bg-elevated: #211a27;
-  --bg-hover: #2a2033;
-  --bg-status: #2a152b;
-  --bg-selection: #4a2545;
+  /* Matte dark palette aligned with lustyx-vscode/themes/alili-color-theme.json */
+  --bg-void: #0e0b10;
+  --bg-activity: #100d13;
+  --bg-sidebar: #110e14;
+  --bg-editor: #141117;
+  --bg-surface: #19151d;
+  --bg-elevated: #201b25;
+  --bg-hover: #28222e;
+  --bg-status: #1d1522;
+  --bg-selection: #45243d;
 
-  --border: #2c2135;
-  --border-subtle: #22192a;
-  --border-strong: #4a2545;
-  --border-accent: rgba(255, 77, 141, 0.42);
+  --border: rgba(234, 225, 238, 0.09);
+  --border-subtle: rgba(234, 225, 238, 0.055);
+  --border-strong: rgba(234, 225, 238, 0.17);
+  --border-accent: rgba(232, 106, 146, 0.45);
 
   --text: #eae1ee;
   --text-secondary: #c9bad4;
   --text-muted: #9886a5;
-  --text-subtle: #73637f;
+  --text-subtle: #786985;
 
-  --accent: #ff4d8d;
-  --accent-bright: #ff3b7f;
-  --accent-soft: #e95c9e;
-  --accent-rose: #ff85a1;
-  --accent-glow: rgba(255, 77, 141, 0.22);
+  --accent: #e86a92;
+  --accent-bright: #f07da2;
+  --accent-soft: #cf5c82;
+  --accent-rose: #efb3c7;
+  --accent-glow: rgba(232, 106, 146, 0.14);
 
-  --purple: #c77dff;
-  --purple-deep: #a970ff;
-  --purple-soft: #b37cff;
-  --purple-num: #d7a1f9;
+  --purple: #c4a5e8;
+  --purple-deep: #b292dc;
+  --purple-soft: #b89ad9;
+  --purple-num: #c4a5e8;
 
-  --mint: #6ee7b7;
-  --sky: #7cc6fe;
-  --cyan: #56cfe1;
-  --peach: #f2b880;
-  --orange: #f79d65;
-  --amber: #ffd166;
-  --coral: #ff6b6b;
+  --mint: #8ad4c4;
+  --sky: #89b4fa;
+  --cyan: #89b4fa;
+  --peach: #e5c09b;
+  --orange: #e5c09b;
+  --amber: #e5c09b;
+  --coral: #e86a7b;
 
   --font-sans: "Pretendard Variable", "Pretendard", "SUIT", "Noto Sans KR",
     -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic", sans-serif;
@@ -77,13 +77,23 @@ body {
   margin: 0;
   min-height: 100vh;
   overflow-x: clip;
-  background:
-    radial-gradient(900px 420px at 14% -8%, rgba(199, 125, 255, 0.11), transparent 62%),
-    radial-gradient(760px 380px at 88% 0%, rgba(255, 77, 141, 0.11), transparent 60%),
-    var(--bg-editor);
+  background: var(--bg-editor);
   color: var(--text);
   line-height: 1.72;
   -webkit-font-smoothing: antialiased;
+}
+
+.ui-icon {
+  width: 14px;
+  height: 14px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+  display: inline-block;
+  vertical-align: middle;
 }
 
 a {
@@ -139,8 +149,8 @@ kbd {
   justify-content: space-between;
   gap: 16px;
   padding: 0 20px;
-  background: rgba(17, 13, 20, 0.86);
-  backdrop-filter: blur(14px);
+  background: rgba(16, 13, 19, 0.9);
+  backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border);
 }
 
@@ -173,20 +183,21 @@ kbd {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 8px;
-  background: linear-gradient(135deg, rgba(179, 124, 255, 0.2), rgba(255, 77, 141, 0.22));
-  border: 1px solid rgba(179, 124, 255, 0.38);
-  box-shadow: 0 0 18px rgba(255, 77, 141, 0.16);
+  border-radius: 7px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  box-shadow: none;
 }
 
 .brand-badge {
+  font-family: var(--font-mono);
   font-size: 0.7rem;
-  font-weight: 600;
+  font-weight: 500;
   padding: 2px 7px;
   border-radius: 999px;
-  background: rgba(199, 125, 255, 0.15);
-  color: var(--purple-num);
-  border: 1px solid rgba(199, 125, 255, 0.34);
+  background: var(--bg-surface);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
   letter-spacing: 0.01em;
 }
 
@@ -244,16 +255,16 @@ kbd {
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, #ff3b7f 0%, #c83e98 100%);
-  border-color: rgba(255, 133, 161, 0.55);
+  background: #d85a84;
+  border-color: #e86a92;
   color: #fff;
-  box-shadow: 0 4px 18px rgba(255, 59, 127, 0.28);
+  box-shadow: none;
 }
 
 .btn-primary:hover {
-  background: linear-gradient(135deg, #ff508e 0%, #d84ca8 100%);
-  border-color: #ff99b8;
-  box-shadow: 0 6px 22px rgba(255, 59, 127, 0.42);
+  background: #e86a92;
+  border-color: #f07da2;
+  box-shadow: none;
   color: #fff;
 }
 
@@ -376,8 +387,8 @@ kbd {
 }
 
 .sidebar-link.active {
-  background: linear-gradient(90deg, rgba(255, 77, 141, 0.16), rgba(199, 125, 255, 0.08));
-  border-color: rgba(255, 77, 141, 0.34);
+  background: rgba(232, 106, 146, 0.11);
+  border-color: rgba(232, 106, 146, 0.28);
   color: #fff;
   font-weight: 600;
 }
@@ -385,9 +396,12 @@ kbd {
 .sidebar-num {
   font-family: var(--font-mono);
   font-size: 0.74rem;
-  color: var(--purple-soft);
-  opacity: 0.85;
+  color: var(--text-subtle);
   flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
 }
 
 .sidebar-link.active .sidebar-num {
@@ -402,55 +416,48 @@ kbd {
 /* Home Hero Banner */
 .hero-banner {
   position: relative;
-  overflow: hidden;
-  padding: 34px 32px 30px;
+  padding: 30px 28px 24px;
   margin-bottom: 34px;
-  border-radius: var(--radius-lg);
-  background:
-    radial-gradient(500px 240px at 90% 10%, rgba(255, 77, 141, 0.2), transparent 65%),
-    radial-gradient(420px 220px at 10% 100%, rgba(169, 112, 255, 0.18), transparent 65%),
-    linear-gradient(145deg, #1b1322 0%, #140f19 100%);
-  border: 1px solid var(--border-strong);
-  box-shadow: var(--shadow-lg);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  box-shadow: none;
 }
 
 .hero-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: var(--purple-num);
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: rgba(199, 125, 255, 0.13);
-  border: 1px solid rgba(199, 125, 255, 0.32);
-  margin-bottom: 14px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--accent);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 0;
+  background: none;
+  border: 0;
+  margin-bottom: 12px;
 }
 
 .hero-title {
   margin: 0 0 10px;
-  font-size: clamp(1.75rem, 3.2vw, 2.35rem);
-  line-height: 1.2;
+  font-size: clamp(1.8rem, 3.2vw, 2.35rem);
+  font-weight: 700;
+  line-height: 1.18;
   letter-spacing: -0.03em;
-  background: linear-gradient(110deg, #fff 10%, #f7b2d9 56%, #c77dff 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: #f7f3f9;
 }
 
 .hero-desc {
   margin: 0 0 22px;
-  max-width: 660px;
+  max-width: 640px;
   color: var(--text-secondary);
-  font-size: 0.97rem;
+  font-size: 0.96rem;
 }
 
 .hero-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  margin-bottom: 22px;
+  margin-bottom: 20px;
 }
 
 .hero-actions .btn {
@@ -458,24 +465,20 @@ kbd {
   font-size: 0.9rem;
 }
 
-.hero-chips {
+.hero-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-}
-
-.hero-chip {
-  font-size: 0.77rem;
+  align-items: center;
+  gap: 6px 14px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-subtle);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
   color: var(--text-muted);
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--border);
 }
 
-.hero-chip strong {
-  color: var(--mint);
-  font-weight: 600;
+.hero-meta-sep {
+  color: var(--text-subtle);
 }
 
 /* ==========================================================================
@@ -576,18 +579,18 @@ kbd {
   font-size: 0.86em;
   padding: 2px 6px;
   border-radius: 5px;
-  background: rgba(199, 125, 255, 0.12);
-  border: 1px solid rgba(199, 125, 255, 0.22);
-  color: #f3d7ff;
+  background: rgba(234, 225, 238, 0.07);
+  border: 1px solid var(--border);
+  color: #f0d5e2;
   word-break: break-word;
 }
 
 .markdown-body blockquote {
   margin: 18px 0;
   padding: 13px 16px;
-  border-left: 3px solid var(--accent);
-  border-radius: 0 var(--radius-md) var(--radius-md) 0;
-  background: rgba(255, 77, 141, 0.07);
+  border-left: 2px solid var(--accent);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: rgba(232, 106, 146, 0.06);
   color: var(--text-secondary);
 }
 
@@ -622,8 +625,8 @@ kbd {
 }
 
 .markdown-body thead th {
-  background: rgba(42, 21, 43, 0.65);
-  color: #f6dff1;
+  background: rgba(255, 255, 255, 0.035);
+  color: #f5eef8;
   font-weight: 650;
   white-space: nowrap;
 }
@@ -641,13 +644,13 @@ kbd {
   margin: 18px 0 22px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border);
-  background: #120d16;
+  background: #110d14;
   overflow: hidden;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.26);
+  box-shadow: none;
 }
 
 .code-block.is-lustyx {
-  border-color: rgba(199, 125, 255, 0.28);
+  border-color: var(--border-strong);
 }
 
 .code-header {
@@ -656,7 +659,7 @@ kbd {
   justify-content: space-between;
   gap: 10px;
   padding: 7px 12px;
-  background: rgba(33, 26, 39, 0.88);
+  background: #1a1520;
   border-bottom: 1px solid var(--border-subtle);
 }
 
@@ -672,7 +675,7 @@ kbd {
 }
 
 .code-block.is-lustyx .code-lang {
-  color: var(--purple-num);
+  color: var(--accent-rose);
 }
 
 .code-actions {
@@ -704,13 +707,13 @@ kbd {
 }
 
 .code-btn-run {
-  background: rgba(255, 77, 141, 0.16);
-  border-color: rgba(255, 77, 141, 0.42);
-  color: #ffb0cb;
+  background: rgba(232, 106, 146, 0.14);
+  border-color: rgba(232, 106, 146, 0.36);
+  color: #f3b3c8;
 }
 
 .code-btn-run:hover {
-  background: rgba(255, 77, 141, 0.3);
+  background: rgba(232, 106, 146, 0.26);
   border-color: var(--accent);
   color: #fff;
 }
@@ -725,26 +728,26 @@ kbd {
   color: var(--text);
 }
 
-/* Lustyx Velvet Manor Static Highlighting Tokens */
-.tok-comment { color: #73637f; font-style: italic; }
-.tok-string { color: #f2b880; }
-.tok-escape { color: #ff7aa2; }
-.tok-interp-brace { color: #ff4d8d; font-weight: 700; }
-.tok-number { color: #d7a1f9; }
-.tok-bool { color: #ff5c8a; font-weight: 700; }
-.tok-kw-struct { color: #ff3b7f; font-weight: 700; }
-.tok-kw-flow { color: #e95c9e; }
-.tok-kw-decl { color: #c77dff; }
-.tok-kw-mod { color: #a970ff; font-style: italic; }
-.tok-func { color: #7cc6fe; }
-.tok-magic { color: #56cfe1; font-weight: 700; }
-.tok-decorator { color: #ffd166; font-weight: 700; }
-.tok-type { color: #6ee7b7; font-weight: 700; }
-.tok-self { color: #ff85a1; font-style: italic; }
-.tok-io { color: #56cfe1; }
-.tok-method { color: #f79d65; }
-.tok-prop { color: #d7a1f9; }
-.tok-op { color: #f48fb1; }
+/* Lustyx Alili Dark Static Highlighting Tokens */
+.tok-comment { color: #786985; font-style: italic; }
+.tok-string { color: #e5c09b; }
+.tok-escape { color: #e86a92; }
+.tok-interp-brace { color: #e86a92; font-weight: 700; }
+.tok-number { color: #c4a5e8; }
+.tok-bool { color: #c4a5e8; font-weight: 700; }
+.tok-kw-struct { color: #e86a92; font-weight: 700; }
+.tok-kw-flow { color: #e86a92; }
+.tok-kw-decl { color: #e86a92; }
+.tok-kw-mod { color: #e86a92; font-style: italic; }
+.tok-func { color: #89b4fa; }
+.tok-magic { color: #89b4fa; font-weight: 700; }
+.tok-decorator { color: #c4a5e8; font-weight: 700; }
+.tok-type { color: #8ad4c4; }
+.tok-self { color: #e86a92; font-style: italic; }
+.tok-io { color: #89b4fa; }
+.tok-method { color: #89b4fa; }
+.tok-prop { color: #c8bcd0; }
+.tok-op { color: #c8bcd0; }
 
 .math {
   font-family: "Cambria Math", "STIX Two Math", "Times New Roman", serif;
@@ -978,9 +981,9 @@ kbd {
   font-weight: 600;
   padding: 1px 7px;
   border-radius: 999px;
-  background: rgba(199, 125, 255, 0.16);
-  border: 1px solid rgba(199, 125, 255, 0.34);
-  color: var(--purple-num);
+  background: rgba(232, 106, 146, 0.14);
+  border: 1px solid rgba(232, 106, 146, 0.32);
+  color: var(--accent-rose);
 }
 
 .search-item-meta {
@@ -1160,12 +1163,9 @@ kbd {
     padding: 9px 12px;
     font-size: 0.86rem;
   }
-  .hero-chips {
-    gap: 6px;
-  }
-  .hero-chip {
+  .hero-meta {
+    gap: 4px 10px;
     font-size: 0.72rem;
-    padding: 3px 8px;
   }
   .markdown-body {
     font-size: 0.92rem;

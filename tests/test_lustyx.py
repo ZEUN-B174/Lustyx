@@ -66,7 +66,7 @@ def run_code(code: str, *, interactive: bool = True, **interp_kwargs) -> tuple[I
 class TestMetadataAndSyntax(unittest.TestCase):
     def test_package_constants(self) -> None:
         self.assertEqual(__version__, "1.2.1")
-        self.assertEqual(len(KEYWORDS), 50)
+        self.assertEqual(len(KEYWORDS), 52)
         self.assertEqual(len(BUILTIN_TYPE_NAMES), 17)
         self.assertEqual(len(RUNTIME_ERROR_TYPES), 24)
         self.assertEqual(len(RESERVED_GLOBAL_TYPE_NAMES), 41)
@@ -441,6 +441,37 @@ class TestControlFlowFunctionsAndDecorators(unittest.TestCase):
             }
         }
         swear(res == ["low", "low", "mid", "high"])
+
+        touch res2 = []
+        caress n in 1 till 4 {
+            fantasy n {
+                scene 1, 2 { res2.slide_in("low") }
+                scene 3 { res2.slide_in("mid") }
+                deny { res2.slide_in("high") }
+            }
+        }
+        swear(res2 == ["low", "low", "mid", "high"])
+
+        touch grade = ""
+        touch score = 75
+        probe score >= 90 {
+            grade = "S"
+        } deny probe score >= 70 {
+            grade = "A"
+        } deny {
+            grade = "B"
+        }
+        swear(grade == "A")
+
+        touch old_grade = ""
+        tease score >= 90 {
+            old_grade = "S"
+        } rough tease score >= 70 {
+            old_grade = "A"
+        } rough {
+            old_grade = "B"
+        }
+        swear(old_grade == "A")
 
         touch count = 0
         caress x in 0 edging 50 {

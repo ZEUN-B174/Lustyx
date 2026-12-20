@@ -31,7 +31,7 @@ foreplay {
     from "std/pleasure" invite (PI, smooth)
     invite "std/chamber" as ch
 
-    tease ch.is_host() {
+    probe ch.is_host() {
         moan("직접 실행 중! PI =", smooth(PI, 3))
     }
 } aftercare

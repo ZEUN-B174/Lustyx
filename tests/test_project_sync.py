@@ -265,7 +265,7 @@ class TestProjectSync(unittest.TestCase):
                     "extension/language-configuration.json",
                     "extension/syntaxes/lustyx.tmLanguage.json",
                     "extension/snippets/lustyx.code-snippets",
-                    "extension/themes/velvet-manor-color-theme.json",
+                    "extension/themes/alili-color-theme.json",
                     "extension/icons/lustyx-dark.svg",
                     "extension/icons/lustyx-light.svg",
                     "extension/README.md",

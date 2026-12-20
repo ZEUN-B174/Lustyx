@@ -142,7 +142,7 @@ class Parser:
         if kind == "FROM": return self._parse_from_invite()
         if kind == "LOCKED": return self._parse_locked_decl()
         if kind in ("TOUCH", "CHASTITY"): return self._parse_var_decl()
-        if kind == "TEASE": return self._parse_tease()
+        if kind in ("PROBE", "TEASE"): return self._parse_tease()
         if kind == "FANTASY": return self._parse_fantasy()
         if kind == "THRUST": return self._parse_thrust()
         if kind == "CARESS": return self._parse_caress()
@@ -251,12 +251,14 @@ class Parser:
         return VarDeclStmt(var_name, value, is_const, tok.line)
 
     def _parse_tease(self) -> TeaseStmt:
-        tok = self._expect("TEASE", "'tease'가 필요합니다.")
+        if not self._match("PROBE", "TEASE"):
+            raise LustSyntaxError("'probe'가 필요합니다.", self._current().line)
+        tok = self._previous()
         cond = self._parse_expression()
         then_body = self._parse_block()
         else_body = None
-        if self._match("ROUGH"):
-            else_body = [self._parse_tease()] if self._check("TEASE") else self._parse_block()
+        if self._match("DENY", "ROUGH"):
+            else_body = [self._parse_tease()] if self._check("PROBE") or self._check("TEASE") else self._parse_block()
         return TeaseStmt(cond, then_body, else_body, tok.line)
 
     def _parse_fantasy(self) -> FantasyStmt:
@@ -270,18 +272,18 @@ class Parser:
             if self._match("SCENE"):
                 s_tok = self._previous()
                 if default_body is not None:
-                    raise LustSyntaxError("'rough' 기본 분기 뒤에 추가 'scene' 분기를 둘 수 없습니다.", s_tok.line)
+                    raise LustSyntaxError("'deny'(rough) 기본 분기 뒤에 추가 'scene' 분기를 둘 수 없습니다.", s_tok.line)
                 values = [self._parse_expression()]
                 while self._match("COMMA"):
                     values.append(self._parse_expression())
                 scenes.append(SceneBranch(values, self._parse_block()))
-            elif self._match("ROUGH"):
+            elif self._match("DENY", "ROUGH"):
                 r_tok = self._previous()
                 if default_body is not None:
-                    raise LustSyntaxError("fantasy 블록에 'rough' 기본 분기는 한 번만 둘 수 있습니다.", r_tok.line)
+                    raise LustSyntaxError("fantasy 블록에 'deny'(rough) 기본 분기는 한 번만 둘 수 있습니다.", r_tok.line)
                 default_body = self._parse_block()
             else:
-                raise LustSyntaxError("fantasy 블록 내부에는 'scene' 또는 'rough'만 올 수 있습니다.", self._current().line)
+                raise LustSyntaxError("fantasy 블록 내부에는 'scene' 또는 'deny'(rough)만 올 수 있습니다.", self._current().line)
             self._skip_semicolons()
         self._expect("RBRACE", "fantasy 블록을 닫는 '}'가 필요합니다.")
         return FantasyStmt(subject, scenes, default_body, tok.line)
@@ -672,7 +674,7 @@ class Parser:
         if self.tokens[i].kind == "RBRACE":
             return False
         stmt_starters = {
-            "FOREPLAY", "TOUCH", "CHASTITY", "TEASE", "FANTASY", "THRUST", "CARESS",
+            "FOREPLAY", "TOUCH", "CHASTITY", "PROBE", "TEASE", "FANTASY", "THRUST", "CARESS",
             "DEEPER", "SAFEWORD", "POSE", "POSITION", "CLIMAX", "BEG", "SPANK", "CONTRACT",
             "DOM", "ROLE", "LOCKED", "FROM", "INVITE", "AT",
         }

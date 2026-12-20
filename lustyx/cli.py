@@ -30,7 +30,7 @@ REPL 명령어:
   x in arr / x not in d   포함 검사      7 ~/ 2 / (a & b)        정수 몫 · 비트 연산
   harem([1, 2, 2])        하렘(Harem)    swear(cond, "msg")      단언(assert)
   moan(x)                 표준 출력      whisper(x) / whimper(x) 디버그 / 에러 출력
-  tease cond { ... }      조건문         fantasy x { scene ... } 값 분기 매칭
+  probe cond { ... }      조건문         fantasy x { scene ... } 값 분기 매칭
   caress x in 1 till 5 { ... }           반복문 (범위: edging / till / pace, 시작 생략=0)
   pose f(a, b = 1) { climax a + b }      함수(포지션) · 키워드 인자 · 람다(x -> x * 2)
   dom role / role / sub / contract       객체지향 (obey, freeuse, master, moan_as)

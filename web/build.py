@@ -77,7 +77,7 @@ DOC_SPECS: List[DocSpec] = [
         nav_num="02",
         nav_title="제어문 · 함수 · 예외",
         page_title="02. 제어문 · 포지션(함수) · 예외 처리 — Lustyx",
-        description="Lustyx (.lx) v1.2 제어문(tease/fantasy/thrust/caress), 함수(pose), 화살표 람다(->), 데코레이터 및 beg/punish/soothe 예외 처리.",
+        description="Lustyx (.lx) v1.2 제어문(probe/fantasy/thrust/caress), 함수(pose), 화살표 람다(->), 데코레이터 및 beg/punish/soothe 예외 처리.",
     ),
     DocSpec(
         slug="03-data-structures-and-strings",
@@ -143,7 +143,7 @@ DOC_SPECS: List[DocSpec] = [
 _KW_STRUCT = frozenset({"foreplay", "aftercare", "from", "invite"})
 _KW_FLOW = frozenset(
     {
-        "tease", "rough", "fantasy", "scene", "thrust", "caress", "in",
+        "probe", "deny", "tease", "rough", "fantasy", "scene", "thrust", "caress", "in",
         "edging", "till", "all_the_way", "pace", "deeper", "safeword", "climax",
         "beg", "punish", "soothe", "spank", "as",
     }
@@ -701,7 +701,8 @@ def convert_markdown(md_text: str, doc: DocSpec) -> Tuple[str, List[Dict[str, ob
             lang_label = "lustyx (.lx)" if is_lust else (lang or "text")
             run_btn_html = (
                 '<button class="code-btn code-btn-run" type="button" data-action="run-code">'
-                '▶ 실행</button>'
+                '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>'
+                '실행</button>'
                 if is_lust
                 else ""
             )
@@ -902,26 +903,36 @@ def render_doc_page(
         toc_html = f'<div class="toc-title">이 페이지 목차</div><ul class="toc-list">{lis}</ul>'
 
     # Home Hero Banner
+    svg_play = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>'
+    svg_search = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>'
+    svg_menu = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>'
+    svg_close = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>'
+    svg_file = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><polyline points="14 3 14 8 19 8"/></svg>'
+    svg_layers = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 3 3 8 12 13 21 8 12 3"/><polyline points="3 13 12 18 21 13"/></svg>'
+    svg_external = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="8 7 17 7 17 16"/></svg>'
+
     hero_html = ""
     if doc.is_home:
         hero_html = f"""
         <section class="hero-banner">
-          <div class="hero-eyebrow">Velvet Manor Edition · Python 무의존성 + 브라우저 Pyodide WASM</div>
-          <h1 class="hero-title">Lustyx (.lx) v1.2</h1>
+          <div class="hero-eyebrow">Alili Edition · Python 표준 라이브러리 &amp; 브라우저 WASM</div>
+          <h1 class="hero-title">Lustyx (.lx)</h1>
           <p class="hero-desc">
             순수 Python 표준 라이브러리 기반 인터프리터와 브라우저 내장 웹 IDE를 한곳에서 만나보세요.
-            문서의 모든 예제 코드 블록에서 <strong>▶ 실행</strong> 버튼을 누르면 즉시 웹 플레이그라운드에서 실행됩니다.
+            문서의 모든 예제 코드 블록에서 <strong>실행</strong> 버튼을 누르면 즉시 웹 플레이그라운드에서 실행됩니다.
           </p>
           <div class="hero-actions">
-            <a class="btn btn-primary" href="./playground/index.html">▶ 웹 플레이그라운드 열기</a>
-            <a class="btn" href="./playground/index.html?example=velvet_trial">🎮 velvet_trial.lx 바로 플레이</a>
+            <a class="btn btn-primary" href="./playground/index.html">{svg_play}<span>웹 플레이그라운드 열기</span></a>
             <a class="btn btn-ghost" href="./docs/01-basics.html">기초 문법 시작하기 →</a>
           </div>
-          <div class="hero-chips">
-            <span class="hero-chip"><strong>50</strong>개 전용 키워드</span>
-            <span class="hero-chip"><strong>26</strong>종 커스텀 예외</span>
-            <span class="hero-chip"><strong>OOP · 동시성 · collar · invite</strong></span>
-            <span class="hero-chip"><strong>서버 0대</strong> · 브라우저 WASM 실행</span>
+          <div class="hero-meta">
+            <span>52 키워드</span>
+            <span class="hero-meta-sep">·</span>
+            <span>26 커스텀 예외</span>
+            <span class="hero-meta-sep">·</span>
+            <span>OOP · 동시성 · 모듈</span>
+            <span class="hero-meta-sep">·</span>
+            <span>서버 0대 WASM</span>
           </div>
         </section>
         """
@@ -965,7 +976,7 @@ def render_doc_page(
   <title>{html.escape(doc.page_title)}</title>
   <link rel="icon" type="image/svg+xml" href="{root_prefix}assets/lustyx-dark.svg" />
   <meta name="description" content="{esc_desc}" />
-  <meta name="theme-color" content="#ff4d8d" />
+  <meta name="theme-color" content="#e86a92" />
   <link rel="canonical" href="{esc_url}" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Lustyx (.lx)" />
@@ -988,7 +999,7 @@ def render_doc_page(
 <body>
   <header class="site-header">
     <div class="header-left">
-      <button id="menu-toggle" class="menu-toggle" type="button" aria-label="사이드바 메뉴 열기">☰</button>
+      <button id="menu-toggle" class="menu-toggle" type="button" aria-label="사이드바 메뉴 열기">{svg_menu}</button>
       <a class="brand-link" href="{root_prefix}index.html">
         <span class="brand-icon" aria-hidden="true">
           <img src="{root_prefix}assets/lustyx-dark.svg" width="18" height="18" alt="" />
@@ -1005,13 +1016,13 @@ def render_doc_page(
 
     <div class="header-right">
       <button id="search-trigger" class="search-trigger" type="button" aria-label="문서 검색">
-        <span aria-hidden="true">🔍</span>
+        {svg_search}
         <span class="search-label">문서 검색</span>
         <kbd>Ctrl K</kbd>
       </button>
       <a class="btn btn-primary header-pg-btn" href="{root_prefix}playground/index.html" aria-label="웹 플레이그라운드 열기">
-        <span class="header-pg-full">▶ 플레이그라운드</span>
-        <span class="header-pg-short" aria-hidden="true">▶ IDE</span>
+        <span class="header-pg-full">{svg_play}<span>플레이그라운드</span></span>
+        <span class="header-pg-short" aria-hidden="true">IDE</span>
       </a>
       <a class="btn btn-ghost header-github-btn" href="{GITHUB_REPO_URL}" target="_blank" rel="noopener">GitHub</a>
     </div>
@@ -1030,11 +1041,11 @@ def render_doc_page(
       <div class="sidebar-group">
         <div class="sidebar-title">바로 실행</div>
         <ul class="sidebar-list">
-          <li><a class="sidebar-link" href="{root_prefix}playground/index.html"><span class="sidebar-num">▶</span><span>웹 인터프리터 IDE</span></a></li>
-          <li><a class="sidebar-link" href="{root_prefix}playground/index.html?example=hello_world"><span class="sidebar-num">★</span><span>hello_world.lx</span></a></li>
-          <li><a class="sidebar-link" href="{root_prefix}playground/index.html?example=velvet_trial"><span class="sidebar-num">🎮</span><span>velvet_trial.lx</span></a></li>
-          <li><a class="sidebar-link" href="{root_prefix}playground/index.html?example=multifile"><span class="sidebar-num">⧉</span><span>멀티파일 invite 데모</span></a></li>
-          <li><a class="sidebar-link" href="{GITHUB_REPO_URL}" target="_blank" rel="noopener"><span class="sidebar-num">↗</span><span>GitHub 저장소</span></a></li>
+          <li><a class="sidebar-link" href="{root_prefix}playground/index.html"><span class="sidebar-num">{svg_play}</span><span>웹 인터프리터 IDE</span></a></li>
+          <li><a class="sidebar-link" href="{root_prefix}playground/index.html?example=hello_world"><span class="sidebar-num">{svg_file}</span><span>hello_world.lx</span></a></li>
+          <li><a class="sidebar-link" href="{root_prefix}playground/index.html?example=velvet_trial"><span class="sidebar-num">{svg_file}</span><span>velvet_trial.lx</span></a></li>
+          <li><a class="sidebar-link" href="{root_prefix}playground/index.html?example=multifile"><span class="sidebar-num">{svg_layers}</span><span>멀티파일 invite 데모</span></a></li>
+          <li><a class="sidebar-link" href="{GITHUB_REPO_URL}" target="_blank" rel="noopener"><span class="sidebar-num">{svg_external}</span><span>GitHub 저장소</span></a></li>
         </ul>
       </div>
     </aside>
@@ -1058,10 +1069,10 @@ def render_doc_page(
   <div id="search-backdrop" class="search-backdrop" role="dialog" aria-modal="true" aria-label="문서 빠른 검색">
     <div class="search-modal">
       <div class="search-input-wrap">
-        <span aria-hidden="true">🔍</span>
+        {svg_search}
         <input id="search-input" class="search-input" type="text" placeholder="제목, 본문 내용, 메서드, 에러명으로 검색... (예: collar, 영구 잠금, NoAftercareWarning)" autocomplete="off" />
         <kbd class="search-esc-kbd">ESC</kbd>
-        <button id="search-close" class="search-close-btn" type="button" aria-label="검색 닫기">✕</button>
+        <button id="search-close" class="search-close-btn" type="button" aria-label="검색 닫기">{svg_close}</button>
       </div>
       <div id="search-status" class="search-status" aria-live="polite"></div>
       <div id="search-results" class="search-results"></div>

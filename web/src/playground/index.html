@@ -4,27 +4,27 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="google-site-verification" content="SQCMf-94-kRSaZ7CA9lF3iP7HyTflYq62Da4VXypwgw" />
-  <title>Lustyx (.lx) Web Playground — Velvet Manor IDE</title>
+  <title>Lustyx (.lx) Web Playground — Alili IDE</title>
   <link rel="icon" type="image/svg+xml" href="../assets/lustyx-dark.svg" />
   <meta name="description" content="설치 없이 브라우저(Pyodide WASM)에서 바로 Lustyx (.lx) v1.2 코드를 작성·실행할 수 있는 멀티파일 웹 플레이그라운드, 대화형 REPL, 런타임 인스펙터." />
-  <meta name="theme-color" content="#ff4d8d" />
+  <meta name="theme-color" content="#e86a92" />
   <link rel="canonical" href="https://zeun-b174.github.io/Lustyx/playground/" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Lustyx (.lx)" />
   <meta property="og:locale" content="ko_KR" />
   <meta property="og:url" content="https://zeun-b174.github.io/Lustyx/playground/" />
-  <meta property="og:title" content="Lustyx (.lx) Web Playground — Velvet Manor IDE" />
+  <meta property="og:title" content="Lustyx (.lx) Web Playground — Alili IDE" />
   <meta property="og:description" content="설치 없이 브라우저(Pyodide WASM)에서 바로 Lustyx (.lx) v1.2 코드를 작성·실행할 수 있는 멀티파일 웹 플레이그라운드, 대화형 REPL, 런타임 인스펙터." />
   <meta property="og:image" content="https://zeun-b174.github.io/Lustyx/assets/og-playground.png" />
   <meta property="og:image:type" content="image/png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="Lustyx (.lx) v1.2 Web Playground — Velvet Manor IDE 미리보기" />
+  <meta property="og:image:alt" content="Lustyx (.lx) v1.2 Web Playground — Alili IDE 미리보기" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Lustyx (.lx) Web Playground — Velvet Manor IDE" />
+  <meta name="twitter:title" content="Lustyx (.lx) Web Playground — Alili IDE" />
   <meta name="twitter:description" content="설치 없이 브라우저(Pyodide WASM)에서 바로 Lustyx (.lx) v1.2 코드를 작성·실행할 수 있는 멀티파일 웹 플레이그라운드, 대화형 REPL, 런타임 인스펙터." />
   <meta name="twitter:image" content="https://zeun-b174.github.io/Lustyx/assets/og-playground.png" />
-  <meta name="twitter:image:alt" content="Lustyx (.lx) v1.2 Web Playground — Velvet Manor IDE 미리보기" />
+  <meta name="twitter:image:alt" content="Lustyx (.lx) v1.2 Web Playground — Alili IDE 미리보기" />
   <script src="./coi-serviceworker.js"></script>
   <link rel="stylesheet" href="../assets/velvet.css" />
   <link rel="stylesheet" href="./playground.css" />
@@ -55,10 +55,14 @@
         <option value="concurrency_inspector">예제: 동시성 &amp; 인스펙터 체험</option>
       </select>
       <button id="run-btn" class="btn btn-primary" type="button" disabled>
-        <span>▶ 실행</span>
+        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+        <span>실행</span>
         <span class="run-kbd-hint" style="opacity:.78;font-size:.73rem;">Ctrl+Enter</span>
       </button>
-      <button id="stop-btn" class="btn btn-stop" type="button" disabled>■ 중지</button>
+      <button id="stop-btn" class="btn btn-stop" type="button" disabled>
+        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1"/></svg>
+        <span>중지</span>
+      </button>
     </div>
 
     <div class="pg-header-right">
@@ -67,7 +71,7 @@
         <span>Quiet</span>
       </label>
       <button id="save-btn" class="btn btn-ghost" type="button" title="현재 파일을 컴퓨터에 저장 (Ctrl+S)">
-        <span aria-hidden="true">💾</span>
+        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><polyline points="7 10 12 15 17 10"/><path d="M5 20h14"/></svg>
         <span class="pg-btn-label">저장</span>
       </button>
       <button id="share-btn" class="btn btn-ghost" type="button" title="현재 코드를 URL로 공유">
@@ -94,7 +98,7 @@
     <section class="pg-editor-pane" id="editor-pane">
       <div class="file-tabs-bar" id="file-tabs-bar"></div>
       <div class="editor-host" id="editor-host">
-        <div class="editor-loading">Velvet Manor 에디터를 불러오는 중...</div>
+        <div class="editor-loading">Alili 에디터를 불러오는 중...</div>
       </div>
       <footer class="editor-statusbar">
         <div class="status-group">
@@ -140,7 +144,7 @@
       <div class="panel-view active" id="panel-console">
         <div class="console-output" id="console-output">
           <div class="console-placeholder">
-            <strong>▶ 실행</strong> 버튼 또는 <code>Ctrl + Enter</code>로 Lustyx 코드를 브라우저에서 바로 실행하세요.<br />
+            <strong>실행</strong> 버튼 또는 <code>Ctrl + Enter</code>로 Lustyx 코드를 브라우저에서 바로 실행하세요.<br />
             <code>moan</code>, <code>whisper</code>, <code>whimper</code>, <code>WARNING</code>, <code>LustError</code>가 채널별로 실시간 표시됩니다.
           </div>
         </div>

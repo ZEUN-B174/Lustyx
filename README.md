@@ -111,8 +111,8 @@ foreplay {
 | 컬렉션 | `[1, 2]`, `{"a": 1}`, `harem([1, 2])` | `hard`와 `1`은 다른 키/요소로 구분 |
 | 연산자 | `and`, `or`, `not`, `in`, `not in`, `fits`, `~/`, `**`, `? :` | 정수 나눗셈은 `~/`, 형변환은 `as` 또는 `Number(x)`·`String(x)` 등 타입 호출 (`roleplay_as`는 deprecated) |
 | 증감 / 대입 | `x += 2`, `x harder`, `x gentler` | `harder`/`gentler`는 같은 줄 필수 |
-| 조건문 | `tease cond { ... } rough tease cond2 { ... } rough { ... }` | `if / elif / else` 대응 |
-| 값 분기 | `fantasy x { scene 1, 2 { ... } rough { ... } }` | 자동 탈출, 다중 값 쉼표 나열 가능 |
+| 조건문 | `probe cond { ... } deny probe cond2 { ... } deny { ... }` | `if / elif / else` 대응 (`tease`/`rough`는 deprecated 별칭) |
+| 값 분기 | `fantasy x { scene 1, 2 { ... } deny { ... } }` | 자동 탈출, 다중 값 쉼표 나열 가능 (`rough`는 deprecated 별칭) |
 | 반복문 | `thrust cond { ... }`, `caress a, b in iter { ... }` | 제어: `deeper`(continue), `safeword`(break) |
 | 범위 | `edging 5`, `0 edging 5`, `1 till 5 pace 2` | `edging`: 끝 제외, `till`: 끝 포함, 시작 생략 시 `0` (`all_the_way`는 deprecated 별칭) |
 | 함수 / 람다 | `pose f(a, b = 1) { climax a + b }`, `x -> x * 2`, `(a, b) -> a + b` | 키워드 인자 지원, 기본 반환 `dry`, `() -> {}`는 빈 블록 (`position`/`one_night`는 deprecated 별칭) |
@@ -129,7 +129,7 @@ foreplay {
 | 문서 | 다루는 내용 |
 | --- | --- |
 | [01. 기초 문법 & 용어](docs/01-basics.md) | 용어 대조표(Glossary), 전희·애프터케어(`foreplay`/`aftercare`), 변수·상수, 리터럴(`r""`/`m""`), 연산자, `fits`/롤플레이(`as`), 입출력 |
-| [02. 제어문 · 함수 · 예외](docs/02-control-and-functions.md) | `tease`, `fantasy`, `thrust`, `caress`, 범위(`edging`/`till`), 포지션(`pose`), 원나잇(`->`), 재갈·안대(`@gag`/`@blindfold`), `beg`/`punish`/`soothe`/`spank` |
+| [02. 제어문 · 함수 · 예외](docs/02-control-and-functions.md) | `probe`, `fantasy`, `thrust`, `caress`, 범위(`edging`/`till`), 포지션(`pose`), 원나잇(`->`), 재갈·안대(`@gag`/`@blindfold`), `beg`/`punish`/`soothe`/`spank` |
 | [03. 자료구조 & 문자열](docs/03-data-structures-and-strings.md) | `List`·`Dict`·하렘(`Harem`)·`String` 기본 조작(인덱싱/대입/순회), 전용 메서드 68종, 칼라(`collar`) 잠금 |
 | [04. 객체지향 (Role · Contract)](docs/04-oop.md) | 주인·하인 역할(`dom role`/`role`/`sub`), 자동 생성자 vs `init`, `moan_as`, 접근 제어, `freeuse`, `obey`, `master`, `contract` |
 | [05. 동시성 & 안전장치](docs/05-concurrency-and-safety.md) | 수갑(`cuffs`), 파트너(`partner`), 오지(`orgy`), Pyodide 지연 실행 폴백, 실행 상한 및 `chamber.safewords()` |
@@ -137,7 +137,7 @@ foreplay {
 | [07. 예외 사전 & CLI / REPL](docs/07-errors-and-repl.md) | 26종 예외(흉터 `Scar`) 계층, `LustExit`, `NoAftercareWarning`, CLI 옵션 및 REPL 가이드 |
 | [AI 에이전트 가이드 (사용자용)](docs/AGENTS-users.md) | 전역 CLI(`lustyx`) 기반 `.lx` 스크립트 작성용 AI 규칙서 |
 | [AI 에이전트 가이드 (저장소용)](AGENTS.md) | 인터프리터 개발 및 저장소 유지보수용 AI 규칙서 |
-| [VS Code 확장 안내](lustyx-vscode/README.md) | `.vsix` 원클릭 설치, 문법 강조, 스니펫, Velvet Manor 테마, 파일 아이콘 안내 |
+| [VS Code 확장 안내](lustyx-vscode/README.md) | `.vsix` 원클릭 설치, 문법 강조, 스니펫, Alili Dark 테마, 파일 아이콘 안내 |
 
 ---
 

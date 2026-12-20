@@ -1,7 +1,7 @@
 {
   "name": "lustyx-lang",
   "displayName": "Lustyx (.lx) Language Support",
-  "description": "Full language support for Lustyx (.lx) v1.2.1: syntax highlighting, IntelliSense autocomplete, hover docs, signature help, strict parser-backed diagnostics with Quick Fix, one-click exe/Python file runner, Go to Definition, Outline, snippets, icon, and Velvet Manor dark theme.",
+  "description": "Full language support for Lustyx (.lx) v1.2.1: syntax highlighting, IntelliSense autocomplete, hover docs, signature help, strict parser-backed diagnostics with Quick Fix, one-click exe/Python file runner, Go to Definition, Outline, snippets, icon, and Alili Dark theme.",
   "version": "1.2.1",
   "publisher": "ZEUN",
   "license": "MIT",
@@ -54,9 +54,9 @@
     },
     "themes": [
       {
-        "label": "Velvet Manor Dark (Lustyx)",
+        "label": "Alili Dark (Lustyx)",
         "uiTheme": "vs-dark",
-        "path": "./themes/velvet-manor-color-theme.json"
+        "path": "./themes/alili-color-theme.json"
       }
     ],
     "commands": [

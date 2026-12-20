@@ -661,7 +661,7 @@ class Parser {
 
   synchronize(startPos = -1) {
     const starters = new Set([
-      'FOREPLAY', 'TOUCH', 'CHASTITY', 'TEASE', 'FANTASY', 'THRUST', 'CARESS',
+      'FOREPLAY', 'TOUCH', 'CHASTITY', 'PROBE', 'TEASE', 'FANTASY', 'THRUST', 'CARESS',
       'POSE', 'POSITION', 'CONTRACT', 'DOM', 'ROLE', 'LOCKED', 'INVITE', 'FROM', 'BEG', 'RBRACE', 'EOF',
     ]);
     if (startPos >= 0 && this.pos <= startPos && !this.check('EOF')) {
@@ -771,6 +771,7 @@ class Parser {
       case 'LOCKED': return this.parseLockedDecl();
       case 'TOUCH':
       case 'CHASTITY': return this.parseVarDecl();
+      case 'PROBE':
       case 'TEASE': return this.parseTease();
       case 'FANTASY': return this.parseFantasy();
       case 'THRUST': return this.parseThrust();
@@ -951,13 +952,24 @@ class Parser {
   }
 
   parseTease() {
-    const tok = this.expect('TEASE', "'tease'가 필요합니다.");
+    if (!this.match('PROBE', 'TEASE')) {
+      this.report(this.current(), "LustSyntaxError: 'probe'가 필요합니다.");
+      throw new ParseBailout();
+    }
+    const tok = this.previous();
     const condition = this.parseExpression();
     const thenBlock = this.parseBlock();
     let elseBody = null;
+    let elseKwKind = null;
+    let elseKwStart = null;
+    let elseKwEnd = null;
     let end = thenBlock.end;
-    if (this.match('ROUGH')) {
-      if (this.check('TEASE')) {
+    if (this.match('DENY', 'ROUGH')) {
+      const elseTok = this.previous();
+      elseKwKind = elseTok.kind;
+      elseKwStart = elseTok.start;
+      elseKwEnd = elseTok.end;
+      if (this.check('PROBE') || this.check('TEASE')) {
         const nextTease = this.parseTease();
         elseBody = [nextTease];
         end = nextTease.end;
@@ -969,6 +981,12 @@ class Parser {
     }
     return {
       type: 'TeaseStmt',
+      kwKind: tok.kind,
+      kwStart: tok.start,
+      kwEnd: tok.end,
+      elseKwKind,
+      elseKwStart,
+      elseKwEnd,
       condition,
       thenBody: thenBlock.stmts,
       elseBody,
@@ -984,12 +1002,15 @@ class Parser {
     this.expect('LBRACE', "fantasy 본문을 여는 '{'가 필요합니다.");
     const scenes = [];
     let defaultBody = null;
+    let defaultKwKind = null;
+    let defaultKwStart = null;
+    let defaultKwEnd = null;
     this.skipSemicolons();
     while (!this.check('RBRACE') && !this.check('EOF')) {
       if (this.match('SCENE')) {
         const sTok = this.previous();
         if (defaultBody !== null) {
-          this.report(sTok, "LustSyntaxError: 'rough' 기본 분기 뒤에 추가 'scene' 분기를 둘 수 없습니다.");
+          this.report(sTok, "LustSyntaxError: 'deny'(rough) 기본 분기 뒤에 추가 'scene' 분기를 둘 수 없습니다.");
         }
         const values = [this.parseExpression()];
         while (this.match('COMMA')) {
@@ -997,20 +1018,34 @@ class Parser {
         }
         const b = this.parseBlock();
         scenes.push({ values, body: b.stmts });
-      } else if (this.match('ROUGH')) {
+      } else if (this.match('DENY', 'ROUGH')) {
         const rTok = this.previous();
         if (defaultBody !== null) {
-          this.report(rTok, "LustSyntaxError: fantasy 블록에 'rough' 기본 분기는 한 번만 둘 수 있습니다.");
+          this.report(rTok, "LustSyntaxError: fantasy 블록에 'deny'(rough) 기본 분기는 한 번만 둘 수 있습니다.");
         }
+        defaultKwKind = rTok.kind;
+        defaultKwStart = rTok.start;
+        defaultKwEnd = rTok.end;
         defaultBody = this.parseBlock().stmts;
       } else {
-        this.report(this.current(), "LustSyntaxError: fantasy 블록 내부에는 'scene' 또는 'rough'만 올 수 있습니다.");
+        this.report(this.current(), "LustSyntaxError: fantasy 블록 내부에는 'scene' 또는 'deny'(rough)만 올 수 있습니다.");
         throw new ParseBailout();
       }
       this.skipSemicolons();
     }
     const rb = this.expect('RBRACE', "fantasy 블록을 닫는 '}'가 필요합니다.");
-    return { type: 'FantasyStmt', subject, scenes, defaultBody, start: tok.start, end: rb.end, line: tok.line };
+    return {
+      type: 'FantasyStmt',
+      subject,
+      scenes,
+      defaultBody,
+      defaultKwKind,
+      defaultKwStart,
+      defaultKwEnd,
+      start: tok.start,
+      end: rb.end,
+      line: tok.line,
+    };
   }
 
   parseThrust() {
@@ -1613,7 +1648,7 @@ class Parser {
     if (i >= this.tokens.length) return false;
     if (this.tokens[i].kind === 'RBRACE') return false;
     const stmtStarters = new Set([
-      'FOREPLAY', 'TOUCH', 'CHASTITY', 'TEASE', 'FANTASY', 'THRUST', 'CARESS',
+      'FOREPLAY', 'TOUCH', 'CHASTITY', 'PROBE', 'TEASE', 'FANTASY', 'THRUST', 'CARESS',
       'DEEPER', 'SAFEWORD', 'POSE', 'POSITION', 'CLIMAX', 'BEG', 'SPANK', 'CONTRACT',
       'DOM', 'ROLE', 'LOCKED', 'FROM', 'INVITE', 'AT',
     ]);

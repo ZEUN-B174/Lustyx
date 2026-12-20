@@ -28,9 +28,9 @@ const FOREIGN_STMT_MAP = {
   let: { rep: 'touch', msg: "'let' 대신 'touch'로 변수를 선언하세요." },
   var: { rep: 'touch', msg: "'var' 대신 'touch'로 변수를 선언하세요." },
   const: { rep: 'chastity', msg: "'const' 대신 'chastity'로 상수를 선언하세요." },
-  if: { rep: 'tease', msg: "'if' 대신 'tease'를 사용하세요." },
-  elif: { rep: 'rough tease', msg: "'elif' 대신 'rough tease'를 사용하세요." },
-  else: { rep: 'rough', msg: "'else' 대신 'rough'를 사용하세요." },
+  if: { rep: 'probe', msg: "'if' 대신 'probe'를 사용하세요." },
+  elif: { rep: 'deny probe', msg: "'elif' 대신 'deny probe'를 사용하세요." },
+  else: { rep: 'deny', msg: "'else' 대신 'deny'를 사용하세요." },
   while: { rep: 'thrust', msg: "'while' 대신 'thrust'를 사용하세요." },
   for: { rep: 'caress', msg: "'for' 대신 'caress'를 사용하세요." },
   return: { rep: 'climax', msg: "'return' 대신 'climax'를 사용하세요." },
@@ -1175,6 +1175,38 @@ function analyzeDocument(text, options = {}) {
         return;
       }
       case 'TeaseStmt':
+        if (stmt.kwKind === 'TEASE' && typeof stmt.kwStart === 'number') {
+          addLocalDiag(
+            stmt.kwStart,
+            stmt.kwEnd,
+            "'tease'는 향후 메이저 버전에서 지원이 중단될 수 있는 구 문법입니다. 대신 'probe'를 사용하세요.",
+            'deprecated-keyword',
+            'warning',
+            {
+              title: "'tease'를 'probe'로 치환",
+              replaceStart: stmt.kwStart,
+              replaceEnd: stmt.kwEnd,
+              replaceText: 'probe',
+            },
+            ['deprecated']
+          );
+        }
+        if (stmt.elseKwKind === 'ROUGH' && typeof stmt.elseKwStart === 'number') {
+          addLocalDiag(
+            stmt.elseKwStart,
+            stmt.elseKwEnd,
+            "'rough'는 향후 메이저 버전에서 지원이 중단될 수 있는 구 문법입니다. 대신 'deny'를 사용하세요.",
+            'deprecated-keyword',
+            'warning',
+            {
+              title: "'rough'를 'deny'로 치환",
+              replaceStart: stmt.elseKwStart,
+              replaceEnd: stmt.elseKwEnd,
+              replaceText: 'deny',
+            },
+            ['deprecated']
+          );
+        }
         checkExpr(stmt.condition);
         scopeStack.push(new Map());
         checkBlock(stmt.thenBody, stmt.start, stmt.end);
@@ -1194,6 +1226,22 @@ function analyzeDocument(text, options = {}) {
           scopeStack.pop();
         }
         if (stmt.defaultBody) {
+          if (stmt.defaultKwKind === 'ROUGH' && typeof stmt.defaultKwStart === 'number') {
+            addLocalDiag(
+              stmt.defaultKwStart,
+              stmt.defaultKwEnd,
+              "'rough'는 향후 메이저 버전에서 지원이 중단될 수 있는 구 문법입니다. 대신 'deny'를 사용하세요.",
+              'deprecated-keyword',
+              'warning',
+              {
+                title: "'rough'를 'deny'로 치환",
+                replaceStart: stmt.defaultKwStart,
+                replaceEnd: stmt.defaultKwEnd,
+                replaceText: 'deny',
+              },
+              ['deprecated']
+            );
+          }
           scopeStack.push(new Map());
           checkBlock(stmt.defaultBody, stmt.start, stmt.end);
           scopeStack.pop();

@@ -1,10 +1,10 @@
-/* Monaco Editor + Velvet Manor Dark Theme + lustyx-vscode analyzer.js integration */
+/* Monaco Editor + Alili Dark Theme + lustyx-vscode analyzer.js integration */
 (function (global) {
   'use strict';
 
   const MONACO_CDN = 'https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs';
   const LANG_ID = 'lustyx';
-  const THEME_ID = 'velvet-manor-dark';
+  const THEME_ID = 'alili-dark';
 
   function loadScript(src) {
     return new Promise((resolve, reject) => {
@@ -51,12 +51,12 @@
     );
   }
 
-  function registerVelvetTheme(monaco) {
+  function registerAliliTheme(monaco) {
     monaco.editor.defineTheme(THEME_ID, {
       base: 'vs-dark',
       inherit: true,
       rules: [
-        { token: '', foreground: 'EAE1EE', background: '151118' },
+        { token: '', foreground: 'EAE1EE', background: '141117' },
         { token: 'comment', foreground: '786985', fontStyle: 'italic' },
         { token: 'string', foreground: 'E5C09B' },
         { token: 'string.escape', foreground: 'E86A92' },
@@ -78,25 +78,25 @@
         { token: 'operator', foreground: 'C8BCD0' },
       ],
       colors: {
-        'editor.background': '#151118',
+        'editor.background': '#141117',
         'editor.foreground': '#EAE1EE',
-        'editorCursor.foreground': '#FF4D8D',
-        'editor.lineHighlightBackground': '#211A27',
-        'editor.selectionBackground': '#4A2545',
-        'editor.inactiveSelectionBackground': '#351D38',
-        'editorLineNumber.foreground': '#675773',
-        'editorLineNumber.activeForeground': '#E087B5',
-        'editorIndentGuide.background1': '#251C2D',
-        'editorIndentGuide.activeBackground1': '#4A2545',
-        'editorWidget.background': '#18121F',
-        'editorWidget.border': '#4A2545',
-        'editorSuggestWidget.background': '#18121F',
-        'editorSuggestWidget.border': '#4A2545',
-        'editorSuggestWidget.selectedBackground': '#3B1E40',
-        'editorHoverWidget.background': '#18121F',
-        'editorHoverWidget.border': '#4A2545',
-        'editorBracketMatch.background': '#4A254580',
-        'editorBracketMatch.border': '#FF4D8D',
+        'editorCursor.foreground': '#E86A92',
+        'editor.lineHighlightBackground': '#1E1924',
+        'editor.selectionBackground': '#45243D',
+        'editor.inactiveSelectionBackground': '#311B2E',
+        'editorLineNumber.foreground': '#665872',
+        'editorLineNumber.activeForeground': '#D89AB3',
+        'editorIndentGuide.background1': '#221C29',
+        'editorIndentGuide.activeBackground1': '#45243D',
+        'editorWidget.background': '#17121C',
+        'editorWidget.border': '#3B2C42',
+        'editorSuggestWidget.background': '#17121C',
+        'editorSuggestWidget.border': '#3B2C42',
+        'editorSuggestWidget.selectedBackground': '#331D30',
+        'editorHoverWidget.background': '#17121C',
+        'editorHoverWidget.border': '#3B2C42',
+        'editorBracketMatch.background': '#45243D80',
+        'editorBracketMatch.border': '#E86A92',
       },
     });
   }
@@ -152,7 +152,7 @@
       defaultToken: '',
       structKeywords: ['foreplay', 'aftercare', 'from', 'invite'],
       flowKeywords: [
-        'tease', 'rough', 'fantasy', 'scene', 'thrust', 'caress', 'in',
+        'probe', 'deny', 'tease', 'rough', 'fantasy', 'scene', 'thrust', 'caress', 'in',
         'edging', 'till', 'all_the_way', 'pace', 'deeper', 'safeword', 'climax',
         'beg', 'punish', 'soothe', 'spank', 'as',
       ],
@@ -928,7 +928,7 @@
 
     try {
       const monaco = await loadMonaco();
-      registerVelvetTheme(monaco);
+      registerAliliTheme(monaco);
       registerLustyxLanguage(monaco);
       registerLanguageIntelligence(monaco);
 

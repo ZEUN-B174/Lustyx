@@ -8,25 +8,25 @@
     ],
     "description": "Lustyx v1.2 메인 의식(foreplay ... aftercare) 블록"
   },
-  "Tease Condition": {
-    "prefix": "tease",
+  "Probe Condition": {
+    "prefix": "probe",
     "body": [
-      "tease ${1:condition} {",
+      "probe ${1:condition} {",
       "    $0",
       "}"
     ],
-    "description": "tease 조건문 블록"
+    "description": "probe 조건문 블록"
   },
-  "Tease Rough Branch": {
-    "prefix": "tease-rough",
+  "Probe Deny Branch": {
+    "prefix": "probe-deny",
     "body": [
-      "tease ${1:condition} {",
+      "probe ${1:condition} {",
       "    ${2}",
-      "} rough {",
+      "} deny {",
       "    $0",
       "}"
     ],
-    "description": "tease ... rough 분기 조건문"
+    "description": "probe ... deny 분기 조건문"
   },
   "Fantasy Switch": {
     "prefix": "fantasy",
@@ -35,12 +35,12 @@
       "    scene ${2:1} {",
       "        ${3}",
       "    }",
-      "    rough {",
+      "    deny {",
       "        $0",
       "    }",
       "}"
     ],
-    "description": "fantasy / scene / rough 값 분기문"
+    "description": "fantasy / scene / deny 값 분기문"
   },
   "Thrust Loop": {
     "prefix": "thrust",

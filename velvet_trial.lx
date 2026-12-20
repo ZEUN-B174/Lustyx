@@ -69,7 +69,7 @@ role VelvetDom sub ManorDom submits_to TrialMaster {
     // @blindfold: 실패 시 에러 위치와 상세 원인이 은폐됨
     @blindfold
     exposed pose blind_roulette(roll) {
-        tease roll < 45 {
+        probe roll < 45 {
             spank "어둠 속에서 예기치 못한 채찍이 날아들었다!"
         }
         climax "어둠 속에서 의외의 부드러운 손길과 포상이 돌아왔다! (+35 순응도)"
@@ -88,7 +88,7 @@ foreplay {
     moan("============================================================")
 
     touch player = swallow("도전자의 이름을 입력하세요 (엔터 시 '아리하'): ").undress()
-    tease player.depth() == 0 {
+    probe player.depth() == 0 {
         player = "아리하"
     }
 
@@ -185,7 +185,7 @@ foreplay {
                         moan("  -> 깊게 숨을 들이쉬며 체력(+18)과 이성(+16)을 회복했다. (순응도 -5)")
                         valid_choice = hard
                     }
-                    rough {
+                    deny {
                         spank "허용되지 않은 입력입니다. 1-4 또는 safeword를 입력하세요."
                     }
                 }
@@ -194,17 +194,17 @@ foreplay {
             }
         }
 
-        tease used_safeword {
+        probe used_safeword {
             safeword
         }
 
         stamina = pleasure.restrain(stamina, 0, 100)
         composure = pleasure.restrain(composure, 0, 100)
-        tease obedience < 0 {
+        probe obedience < 0 {
             obedience = 0
         }
 
-        tease obedience >= target_obedience {
+        probe obedience >= target_obedience {
             moan("\n  ★ 목표 순응도 100 달성! 마스터가 만족스럽게 고개를 끄덕입니다.")
             safeword
         }
@@ -244,16 +244,16 @@ foreplay {
     maids.finish(5.0)
     touch total_score = score_box[0]
 
-    tease used_safeword {
+    probe used_safeword {
         moan("  [엔딩: 안전한 휴식] 세이프워드가 존중되어 즉시 시련을 마쳤습니다.")
         moan(m"  따뜻한 담요와 캐모마일 티가 준비되어 있습니다, {player} 님.")
-    } rough tease obedience >= target_obedience {
+    } deny probe obedience >= target_obedience {
         moan(m"  [엔딩: 완벽한 복종] 축하합니다, {player} 님! 모든 시련을 훌륭히 통과했습니다.")
         moan(m"  마스터의 비밀 쪽지 -> \"{dom_master.share_note()}\"")
-    } rough tease stamina <= 0 or composure <= 0 {
+    } deny probe stamina <= 0 or composure <= 0 {
         moan("  [엔딩: 한계 돌파] 체력이나 이성이 바닥나 그 자리에 주저앉고 말았습니다.")
         moan("  마스터가 조용히 시련을 멈추고 부축해 일으킵니다.")
-    } rough {
+    } deny {
         moan("  [엔딩: 미완의 밤] 5라운드가 모두 지났지만 순응도가 조금 모자랐습니다.")
         moan("  다음 밤에는 조금 더 대담한 선택이 필요할지도 모릅니다.")
     }

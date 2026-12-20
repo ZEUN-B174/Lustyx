@@ -13,7 +13,7 @@ lustyx/                # Lustyx v1.2.1 패키지 (외부 의존성 0개, 표준 
   __main__.py          # `python -m lustyx` CLI 진입점
   errors.py            # __version__("1.2.1"), 26종 LustError 계층, LustExit, 예약 타입/예외명
   values.py            # 런타임 값(LustList/Dict/Harem/Role/Instance/Scar/Cuffs/Partner/Orgy 등)
-  lexer.py             # 토크나이저, 50개 키워드, r"..." raw string 및 m"..." moan-string 스캔
+  lexer.py             # 토크나이저, 52개 키워드, r"..." raw string 및 m"..." moan-string 스캔
   ast_nodes.py         # AST 노드 정의
   parser.py            # 재귀 하강 파서 및 check_syntax()
   environment.py       # 렉시컬 스코프 및 스레드 안전 VariableCell
@@ -61,7 +61,7 @@ python -m unittest discover -s tests -v    # 전체 회귀 테스트 스위트 �
 1. **파이썬/JS 내장 메서드 호출 금지**: `.append()`, `.pop()`, `.push()`, `.sort()`, `.insert()`, `.remove()`, `.clear()`, `.map()`, `.filter()`, `.strip()`, `.split()`, `.upper()`, `.lower()`, `.replace()`, `.join()`, `.keys()`, `.values()`, `.items()`, `.get()`, `.copy()`, `.reverse()`, `len()`, `typeof` 등은 **전부 차단되어 `LustRuntimeError`**(또는 `LustNameError`)가 발생합니다. 반드시 4절의 Lustyx 전용 메서드(`.depth()`, `.tame()`, `.slip_in()`, `.banish()`, `.cleanse()` 등)와 `taste(x)` / `fits`만 쓰세요.
 2. **`+` 이종 타입 결합 및 딕셔너리 `+` 금지**: `"점수: " + 10`이나 `d1 + d2`는 `LustTypeError`입니다. 문자열 결합은 Moan-string `m"점수: {10}"` 또는 `"점수: " + 10 as String`, 딕셔너리 비파괴 병합은 `d1.entangle(d2)`를 사용하세요. (`+`는 숫자+숫자, 문자열+문자열, `Scar`+문자열, 리스트+리스트만 허용)
 3. **불리언 산술/비트/비교 금지**: `hard`/`soft`는 `+`, `-`, `*`, `/`, `~/`, `%`, `**`, `&`, `|`, `^`, `~`, `<<`, `>>`, `<`, `<=`, `>`, `>=`, 단항 `+`/`-`, `harder`/`gentler`에 사용할 수 없습니다(`LustTypeError`). 또한 정수 나눗셈은 `//`(한 줄 주석)가 아니라 **`~/`**입니다.
-4. **같은 블록 내 `climax` 뒤 코드 금지**: `climax` 실행 시 같은 블록에 후속 문장이 남아 있으면 **`PrematureClimaxError`**가 발생합니다. 조기 반환은 반드시 `tease (...) { climax x }`처럼 하위 블록의 마지막 문장으로 작성하세요.
+4. **같은 블록 내 `climax` 뒤 코드 금지**: `climax` 실행 시 같은 블록에 후속 문장이 남아 있으면 **`PrematureClimaxError`**가 발생합니다. 조기 반환은 반드시 `probe (...) { climax x }`처럼 하위 블록의 마지막 문장으로 작성하세요.
 5. **줄바꿈 규칙 준수**:
    - 함수 호출 `fn(a)`, 인덱싱 `arr[0]`, 증감 `x harder`/`x gentler`, 반환값 있는 `climax expr` 및 `spank expr`는 **반드시 같은 줄**에 이어 써야 합니다. (`climax` 뒤 줄바꿈 시 `dry` 반환, `spank` 뒤 줄바꿈 시 재발생)
    - `.` 메서드 체이닝은 여러 줄에 걸쳐 쓸 수 있습니다.
@@ -69,10 +69,10 @@ python -m unittest discover -s tests -v    # 전체 회귀 테스트 스위트 �
    - 일반 `.lx` 프로그램/표준 입력(`-`)은 C의 `main()`처럼 최상위에 선언문(`invite`, `from ... invite`, `touch`, `chastity`, `pose`, `dom role`/`role`, `contract`, `locked ...`)과 **최대 1개의 `foreplay { ... } aftercare`**만 허용합니다(일반 실행문을 `foreplay` 밖에 쓰거나, 중첩·중복 `foreplay`를 쓰면 `LustSyntaxError`). 직접 실행 시 `foreplay`가 없으면 `LustRuntimeError`가 발생하며, 모듈(`invite`)로 불러올 때는 `foreplay`가 없어도 되고 있어도 실행·경고 없이 자동 건너뜁니다(REPL만 예외적으로 `foreplay` 없이 최상위 실행 허용).
    - `foreplay { ... } aftercare` 끝의 `aftercare`를 생략하지 마세요(`NoAftercareWarning`). `foreplay` 내부에서 `climax`(종료 코드 `0`) 또는 `climax 0..255`로 종료할 수 있습니다(`1..255`는 `LustExit`).
    - 예외 정리용 `beg { ... } [punish (...) { ... }...] [soothe { ... }]`에서는 `punish`와 `soothe` 중 하나 이상이 필수이며, `soothe { ... }` 내부에서 바깥으로 탈출하는 `climax`/`safeword`/`deeper`는 금지됩니다(`LustSyntaxError`).
-7. **키워드(50개) 및 전역 예약 타입/예외명(41개) 사용 금지**:
-   - **키워드 50개** (`.attr`, `role` 필드/메서드명, `contract` 메서드명, `from ... invite` 원본 멤버명 제외):
-     > `foreplay`, `aftercare`, `touch`, `chastity`, `hard`, `soft`, `dry`, `or`, `and`, `not`, `in`, `fits`, `edging`, `till`, `all_the_way`, `pace`, `roleplay_as`, `tease`, `rough`, `fantasy`, `scene`, `thrust`, `caress`, `deeper`, `safeword`, `pose`, `position`, `one_night`, `climax`, `beg`, `punish`, `soothe`, `as`, `spank`, `harder`, `gentler`, `dom`, `role`, `sub`, `submits_to`, `contract`, `exposed`, `intimate`, `locked`, `obey`, `freeuse`, `self`, `master`, `invite`, `from`
-   - **Deprecated 구 문법 키워드 4종** (하위 호환 별칭으로 동작하나 향후 메이저 버전에서 제거될 수 있으므로 신규 코드에서는 새 문법 사용): `all_the_way` → `till`, `roleplay_as` → `as`, `position` → `pose`, `one_night(...) -> ...` → `(...) -> ...` / `x -> ...` (단, `Position` 타입명 및 포지션·원나잇·롤플레이 개념 용어는 유지)
+7. **키워드(52개) 및 전역 예약 타입/예외명(41개) 사용 금지**:
+   - **키워드 52개** (`.attr`, `role` 필드/메서드명, `contract` 메서드명, `from ... invite` 원본 멤버명 제외):
+     > `foreplay`, `aftercare`, `touch`, `chastity`, `hard`, `soft`, `dry`, `or`, `and`, `not`, `in`, `fits`, `edging`, `till`, `all_the_way`, `pace`, `roleplay_as`, `probe`, `deny`, `tease`, `rough`, `fantasy`, `scene`, `thrust`, `caress`, `deeper`, `safeword`, `pose`, `position`, `one_night`, `climax`, `beg`, `punish`, `soothe`, `as`, `spank`, `harder`, `gentler`, `dom`, `role`, `sub`, `submits_to`, `contract`, `exposed`, `intimate`, `locked`, `obey`, `freeuse`, `self`, `master`, `invite`, `from`
+   - **Deprecated 구 문법 키워드 6종** (하위 호환 별칭으로 동작하나 향후 메이저 버전에서 제거될 수 있으므로 신규 코드에서는 새 문법 사용): `all_the_way` → `till`, `roleplay_as` → `as`, `position` → `pose`, `one_night(...) -> ...` → `(...) -> ...` / `x -> ...`, `tease` → `probe`, `rough` → `deny` (단, `Position` 타입명 및 포지션·원나잇·롤플레이 개념 용어는 유지)
    - **전역 예약 타입/예외명 41개** (어떤 스코프에서도 변수·함수·`role` 이름으로 재선언/가리기 금지 — `ChastityViolationError`):
      > `Dry`, `Bool`, `Number`, `String`, `List`, `Dict`, `Harem`, `Position`, `Role`, `Contract`, `Scar`, `Module`, `Cuffs`, `Partner`, `Orgy`, `Type`, `ErrorType`, `LustRuntimeError`, `LustNameError`, `LustTypeError`, `TabooKeyError`, `TooDeepError`, `OverstimulatedError`, `RangeLimitError`, `DryCollectionError`, `DryPullOutError`, `HardLimitError`, `ChastityViolationError`, `CollarViolationError`, `PrematureClimaxError`, `IgnoredSafewordError`, `TangledBondageError`, `SpankError`, `BoundaryViolationError`, `ContractBreachError`, `DisobedienceError`, `ModuleInviteError`, `CircularInviteError`, `BlindfoldedError`, `PillowtalkError`, `SwearError`
 8. **딕셔너리 안전 규칙**: 없는 키에 `d[k]` 접근/복합 대입/증감/`unfasten(k)` 시 `HardLimitError`가 발생합니다(안전 조회는 `d.peek(k, default)` 또는 `d.holds(k)`). 키는 `String`/`Number`(NaN 제외)/`Bool`/`dry`만 허용됩니다(그 외 `TabooKeyError`).
@@ -99,8 +99,8 @@ python -m unittest discover -s tests -v    # 전체 회귀 테스트 스위트 �
   - 형변환(롤플레이) `expr as String|Number|Bool|List|Harem` 또는 직접 타입 호출 `String(x)`/`Number(x)`/`Bool(x)`/`List(x)`/`Harem(x)` (고차함수 콜백 전달 가능, `roleplay_as`는 deprecated 별칭)
   - 복합 대입 `+=`, `-=`, `*=`, `/=`, `~/=`, `%=`, `**=`, `&=`, `|=`, `^=`, `<<=`, `>>=` / 증감 문장 `target harder`(+1) / `target gentler`(-1)
 - **제어문**:
-  - `tease cond { ... } rough tease cond2 { ... } rough { ... }`
-  - `fantasy expr { scene v1, v2 { ... } ... [rough { ... }] }` (자동 탈출, 값 동등 비교 분기)
+  - `probe cond { ... } deny probe cond2 { ... } deny { ... }` (`tease`/`rough`는 deprecated 별칭)
+  - `fantasy expr { scene v1, v2 { ... } ... [deny { ... }] }` (자동 탈출, 값 동등 비교 분기; `rough`는 deprecated 별칭)
   - `thrust cond { ... }` (기본 최대 100,000회 초과 시 `IgnoredSafewordError`; `--no-limits`/`chamber.set_safewords()`로 조절 가능)
   - `caress x in iter { ... }` / `caress a, b in iter { ... }` (`List`/`Harem`/`String`/`RangeExpr`: `(idx, val)`, `Dict`: `(key, val)`; `RangeExpr` 직결 시 $O(1)$ 지연 순회)
   - 정수 범위 표현식(`LustList` 생성, 기본 최대 100,000개 초과 시 `RangeLimitError`, `caress` 직결 시 지연 순회): `[start] edging end` (`[start, end)`), `[start] till end` (`[start, end]`, 시작값 생략 시 `0`; 구 별칭 `all_the_way`는 향후 메이저 버전에서 제거될 수 있는 deprecated 문법이므로 신규 코드에서는 `till` 사용), 선택 보폭 `... pace step` (정수 전용, `step == 0` 불가)

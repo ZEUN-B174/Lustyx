@@ -1,21 +1,23 @@
 # 02. 제어문 · 포지션(함수) · 예외 처리
 
-이 문서는 Lustyx v1.2.1의 흐름 제어(티즈 `tease`, 판타지 `fantasy`, 스러스트 `thrust`, 애무 `caress`), 정수 범위 표현식, 포지션 함수(`pose`)·원나잇 람다(`->`), 내장 데코레이터(재갈 `@gag`, 안대 `@blindfold`), 그리고 구조화 예외 처리(애원 `beg` / 처벌 `punish` / 달래기 `soothe` / 스팽크 `spank`)를 다룹니다.
+이 문서는 Lustyx v1.2.1의 흐름 제어(프로브 `probe`, 판타지 `fantasy`, 스러스트 `thrust`, 애무 `caress`), 정수 범위 표현식, 포지션 함수(`pose`)·원나잇 람다(`->`), 내장 데코레이터(재갈 `@gag`, 안대 `@blindfold`), 그리고 구조화 예외 처리(애원 `beg` / 처벌 `punish` / 달래기 `soothe` / 스팽크 `spank`)를 다룹니다.
 
 ---
 
-## 1. 티즈 조건문 (`tease` / `rough tease` / `rough`, if / elif / else)
+## 1. 프로브 조건문 (`probe` / `deny probe` / `deny`, if / elif / else)
 
-`tease`는 `if`, `rough tease`는 `elif`, `rough`는 `else`에 해당합니다. 조건식 주변의 괄호는 선택 사항이며 본문은 반드시 중괄호 `{ ... }`로 감싸야 합니다.
+`probe`는 `if`, `deny probe`는 `elif`, `deny`는 `else`에 해당합니다. 조건식 주변의 괄호는 선택 사항이며 본문은 반드시 중괄호 `{ ... }`로 감싸야 합니다.
+
+> **지원 중단 예정 (Deprecated):** 기존 `tease` / `rough` 키워드는 하위 호환을 위해 `probe` / `deny`와 동일한 별칭으로 당분간 계속 동작하지만, **향후 메이저 버전에서 지원이 중단(제거)될 수 있습니다.** 신규 코드에서는 `probe` / `deny`를 사용하세요.
 
 ```lustyx
 foreplay {
     touch score = 85
-    tease score >= 90 {
+    probe score >= 90 {
         moan("등급: S")
-    } rough tease score >= 75 {
+    } deny probe score >= 75 {
         moan("등급: A")
-    } rough {
+    } deny {
         moan("등급: B")
     }
 } aftercare
@@ -23,12 +25,12 @@ foreplay {
 
 ---
 
-## 2. 판타지 값 분기 (`fantasy` / `scene` / `rough`, switch / match)
+## 2. 판타지 값 분기 (`fantasy` / `scene` / `deny`, switch / match)
 
 `fantasy`는 대상 식의 값을 각 `scene` 분기의 후보 값들과 동등 비교(`==`)하여 처음 일치하는 블록만 실행합니다(자동 탈출, fall-through 없음).
 
 - `scene` 하나에 쉼표(`,`)로 여러 값을 나열할 수 있습니다.
-- 기본 분기 `rough { ... }`는 선택 사항이며 마지막에 한 번만 둘 수 있습니다.
+- 기본 분기 `deny { ... }`는 선택 사항이며 마지막에 한 번만 둘 수 있습니다. (기존 `rough { ... }`는 deprecated 별칭)
 
 ```lustyx
 foreplay {
@@ -40,7 +42,7 @@ foreplay {
         scene 404 {
             moan("찾을 수 없음")
         }
-        rough {
+        deny {
             moan("기타 상태:", code)
         }
     }
@@ -95,10 +97,10 @@ foreplay {
 ```lustyx
 foreplay {
     caress idx, ch in "velvet" {
-        tease ch == "e" {
+        probe ch == "e" {
             deeper
         }
-        tease idx >= 4 {
+        probe idx >= 4 {
             safeword
         }
         moan(m"[{idx}] {ch}")
@@ -116,7 +118,7 @@ foreplay {
 - 호출 시 위치 인자와 키워드 인자(`fn(b=20, a=5)`)를 모두 지원합니다.
 - `climax`를 만나지 않고 함수 끝에 도달하면 자동으로 `dry`를 반환합니다.
 - **`foreplay` 내부 `climax` (종료 코드 반환)**: `foreplay { ... } aftercare` 안에서 `climax`를 사용하면 C의 `main()` `return`처럼 프로그램을 종료할 수 있습니다. 식을 생략하거나 `climax 0`이면 종료 코드 `0`으로 정상 종료하고, `1..255` 정수를 넘기면 해당 종료 코드(`LustExit`)로 종료합니다(범위 밖 값이나 비정수는 `LustTypeError`).
-- **조기 반환과 `PrematureClimaxError`**: 같은 블록 안에서 `climax` 바로 뒤에 다른 문장이 남아 있으면 실행 시 `PrematureClimaxError`가 발생합니다. 조기 반환은 반드시 `tease cond { climax val }`처럼 하위 블록의 마지막 문장으로 작성하세요.
+- **조기 반환과 `PrematureClimaxError`**: 같은 블록 안에서 `climax` 바로 뒤에 다른 문장이 남아 있으면 실행 시 `PrematureClimaxError`가 발생합니다. 조기 반환은 반드시 `probe cond { climax val }`처럼 하위 블록의 마지막 문장으로 작성하세요.
 - `climax expr`는 **같은 줄**에 써야 합니다. `climax` 뒤에서 줄을 바꾸면 `dry`를 반환합니다(`foreplay`에서는 종료 코드 `0`).
 - 기본 최대 호출 깊이(`150`)를 초과하면 **`OverstimulatedError`**가 발생합니다.
 
@@ -125,7 +127,7 @@ foreplay {
 ```lustyx
 foreplay {
     pose power(base, exp = 2) {
-        tease exp < 0 {
+        probe exp < 0 {
             climax dry
         }
         climax base ** exp

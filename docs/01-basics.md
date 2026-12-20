@@ -14,7 +14,7 @@ Lustyx는 언어 전반에 고유한 세계관 용어를 사용합니다. 문서
 | 선언 | **터치 / 정조** (`touch` / `chastity`) | 가변 변수 (`let`) / 불변 상수 (`const`) |
 | 함수 · 람다 | **포지션** (`pose`, 타입 `Position`) / **원나잇** (`->`) | 함수·메서드 (`def`/`fn`) / 익명 화살표 함수 (`lambda`/`=>`) |
 | 형변환 | **롤플레이** (`as`) | 명시적 형변환 (타입 캐스팅) |
-| 조건 · 분기 | **티즈 / 러프** (`tease` / `rough`) · **판타지 / 씬** (`fantasy` / `scene`) | 조건문 (`if`/`elif`/`else`) · 값 분기 (`switch`/`match`) |
+| 조건 · 분기 | **프로브 / 디나이** (`probe` / `deny`) · **판타지 / 씬** (`fantasy` / `scene`) | 조건문 (`if`/`elif`/`else`) · 값 분기 (`switch`/`match`) |
 | 반복 · 범위 | **스러스트 / 애무** (`thrust` / `caress`) · **에징 / 틸 / 페이스** (`edging` / `till` / `pace`) | `while` / `for` · 반개구간·폐구간 범위 (`range`) |
 | 흐름 제어 | **디퍼 / 세이프워드 / 클라이맥스** (`deeper` / `safeword` / `climax`) | `continue` / `break` / `return` (및 종료 코드 반환) |
 | 예외 처리 | **애원 / 처벌 / 달래기 / 스팽크** (`beg` / `punish` / `soothe` / `spank`) · **흉터** (`Scar`) | `try` / `catch` / `finally` / `throw` · 예외 객체 |
@@ -44,7 +44,7 @@ foreplay {
 } aftercare
 ```
 
-- **최상위 선언부 전용 규칙**: 파일 최상위(`foreplay` 바깥)에는 선언문(`invite`, `from ... invite`, `touch`, `chastity`, `pose`, `dom role`/`role`, `contract`, `locked ...`)과 최대 1개의 `foreplay { ... } aftercare`만 작성할 수 있습니다. `moan(...)`, 대입문, 조건문(`tease`), 반복문(`thrust`/`caress`) 같은 실행문을 `foreplay` 밖에 쓰거나, `foreplay`를 중첩·중복 작성하면 **`LustSyntaxError`**가 발생합니다. (단, 대화형 REPL에서는 실험 편의를 위해 최상위 실행문을 바로 입력할 수 있습니다.)
+- **최상위 선언부 전용 규칙**: 파일 최상위(`foreplay` 바깥)에는 선언문(`invite`, `from ... invite`, `touch`, `chastity`, `pose`, `dom role`/`role`, `contract`, `locked ...`)과 최대 1개의 `foreplay { ... } aftercare`만 작성할 수 있습니다. `moan(...)`, 대입문, 조건문(`probe`), 반복문(`thrust`/`caress`) 같은 실행문을 `foreplay` 밖에 쓰거나, `foreplay`를 중첩·중복 작성하면 **`LustSyntaxError`**가 발생합니다. (단, 대화형 REPL에서는 실험 편의를 위해 최상위 실행문을 바로 입력할 수 있습니다.)
 - **직접 실행 시 `foreplay` 필수**: `.lx` 스크립트나 표준 입력(`-`)을 직접 실행할 때는 `foreplay` 블록이 반드시 1개 있어야 합니다(없으면 최상위 선언을 실행하기 전에 **`LustRuntimeError`** 발생). 먼저 최상위 선언문을 순서대로 평가한 뒤 `foreplay` 본문을 실행하므로, `foreplay` 아래에 정의한 `pose`나 `role`도 참조할 수 있습니다.
 - **모듈(`invite`) 로딩 시 동작**: 라이브러리 모듈 파일에는 `foreplay`를 생략할 수 있고, 모듈 파일 안에 테스트/데모용 `foreplay`가 있더라도 `invite`로 불러올 때는 **실행 및 경고 없이 자동으로 건너뜁니다**.
 - **종료 코드 반환 (`climax`)**: `foreplay` 내부에서 `climax`(종료 코드 `0`) 또는 `climax 0..255`를 실행하면 즉시 프로그램을 종료합니다(`1..255`는 `LustExit` 발생, 정수 범위 밖이면 `LustTypeError`).
@@ -108,12 +108,12 @@ foreplay {
 
 ## 4. 키워드 및 전역 예약 이름
 
-### 예약 키워드 (50개)
-아래 50개 키워드는 일반 변수·함수·`role`·매개변수 이름으로 사용할 수 없습니다(`LustSyntaxError`).
+### 예약 키워드 (52개)
+아래 52개 키워드는 일반 변수·함수·`role`·매개변수 이름으로 사용할 수 없습니다(`LustSyntaxError`).
 
-> `foreplay`, `aftercare`, `touch`, `chastity`, `hard`, `soft`, `dry`, `or`, `and`, `not`, `in`, `fits`, `edging`, `till`, `all_the_way`, `pace`, `roleplay_as`, `tease`, `rough`, `fantasy`, `scene`, `thrust`, `caress`, `deeper`, `safeword`, `pose`, `position`, `one_night`, `climax`, `beg`, `punish`, `soothe`, `as`, `spank`, `harder`, `gentler`, `dom`, `role`, `sub`, `submits_to`, `contract`, `exposed`, `intimate`, `locked`, `obey`, `freeuse`, `self`, `master`, `invite`, `from`
+> `foreplay`, `aftercare`, `touch`, `chastity`, `hard`, `soft`, `dry`, `or`, `and`, `not`, `in`, `fits`, `edging`, `till`, `all_the_way`, `pace`, `roleplay_as`, `probe`, `deny`, `tease`, `rough`, `fantasy`, `scene`, `thrust`, `caress`, `deeper`, `safeword`, `pose`, `position`, `one_night`, `climax`, `beg`, `punish`, `soothe`, `as`, `spank`, `harder`, `gentler`, `dom`, `role`, `sub`, `submits_to`, `contract`, `exposed`, `intimate`, `locked`, `obey`, `freeuse`, `self`, `master`, `invite`, `from`
 
-- **지원 중단 예정(Deprecated) 키워드 4종**: `all_the_way`(→ `till`), `roleplay_as`(→ `as`), `position`(→ `pose`), `one_night`(→ `(x) -> ...` / `x -> ...`)는 하위 호환을 위해 계속 동작하지만 향후 메이저 버전에서 제거될 수 있습니다. 신규 코드에서는 짧은 새 문법을 사용하세요(`Position` 타입명과 포지션·원나잇·롤플레이 개념 용어는 유지됩니다).
+- **지원 중단 예정(Deprecated) 키워드 6종**: `all_the_way`(→ `till`), `roleplay_as`(→ `as`), `position`(→ `pose`), `one_night`(→ `(x) -> ...` / `x -> ...`), `tease`(→ `probe`), `rough`(→ `deny`)는 하위 호환을 위해 계속 동작하지만 향후 메이저 버전에서 제거될 수 있습니다. 신규 코드에서는 새 문법을 사용하세요(`Position` 타입명과 포지션·원나잇·롤플레이 개념 용어는 유지됩니다).
 
 - 예외: `.` 뒤 속성명, `role` 내부의 필드/메서드명, `contract` 내부 메서드명, `from "..." invite`의 원본 멤버명 자리에는 키워드를 쓸 수 있습니다. 단, `from "..." invite`로 예약어 멤버를 가져올 때는 `as 별칭`을 반드시 지정해야 합니다.
 - `master`는 `role` 메서드 내부에서 `master.메서드(...)` 형태로만 사용할 수 있습니다.
@@ -168,7 +168,7 @@ foreplay {
 - 리스트·딕셔너리·하렘·문자열의 인덱싱, 수정, 전용 메서드(68종), `collar` 잠금은 [03. 자료구조 (List · Dict · Harem) & 문자열](03-data-structures-and-strings.md)에서 자세히 다룹니다.
 
 ### 참/거짓 (Truthy / Falsy) 판별 규칙
-조건식(`tease`, `thrust`, `and`, `or`, `not`, `? :`, `swear`)에서 **Falsy**로 취급되는 값은 아래 8가지만 해당하며, 나머지 모든 값은 Truthy입니다.
+조건식(`probe`, `thrust`, `and`, `or`, `not`, `? :`, `swear`)에서 **Falsy**로 취급되는 값은 아래 8가지만 해당하며, 나머지 모든 값은 Truthy입니다.
 - `dry`, `soft`, `0`, `0.0`, `""`, `[]`, `{}`, 빈 `harem()`
 
 ---

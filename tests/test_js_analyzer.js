@@ -14,7 +14,7 @@ const analyzer = require(path.join(VSCODE_DIR, 'analyzer.js'));
 const runner = require(path.join(VSCODE_DIR, 'runner.js'));
 
 // 1. Language spec counts & metadata sync (v1.2.1)
-assert.strictEqual(Object.keys(lang.KEYWORDS).length, 50, 'Expected 50 keywords');
+assert.strictEqual(Object.keys(lang.KEYWORDS).length, 52, 'Expected 52 keywords');
 assert.strictEqual(Object.keys(lang.BUILTINS).length, 11, 'Expected 11 global builtins');
 assert.strictEqual(Object.keys(lang.CAST_TYPES).length, 5, 'Expected 5 roleplay_as types');
 assert.strictEqual(Object.keys(lang.FITS_TYPES).length, 17, 'Expected 17 fits types');
@@ -242,16 +242,16 @@ for (const lxFile of ['hello.lx', 'hello_world.lx', 'demo.lx', 'velvet_trial.lx'
   assert.ok(byFix('touch'), 'let should suggest touch');
   assert.ok(byFix('chastity'), 'const should suggest chastity');
   assert.ok(byFix('//'), '# should suggest //');
-  assert.ok(byFix('tease'), 'if should suggest tease');
+  assert.ok(byFix('probe'), 'if should suggest probe');
   assert.ok(byFix('not'), '! should suggest not');
   assert.ok(byFix('and'), '&& should suggest and');
   assert.ok(byFix('=='), '=== should suggest ==');
   assert.ok(byFix('harder'), '++ should suggest harder');
-  assert.ok(byFix('rough tease'), 'elif should suggest rough tease');
+  assert.ok(byFix('deny probe'), 'elif should suggest deny probe');
   assert.ok(byFix('!='), '!== should suggest !=');
   assert.ok(byFix('or'), '|| should suggest or');
   assert.ok(byFix('climax'), 'return should suggest climax');
-  assert.ok(byFix('rough'), 'else should suggest rough');
+  assert.ok(byFix('deny'), 'else should suggest deny');
 }
 
 {
@@ -526,6 +526,45 @@ for (const lxFile of ['hello.lx', 'hello_world.lx', 'demo.lx', 'velvet_trial.lx'
 
   const badLambdaPostfix = parser.parseLustyx('foreplay { moan(x -> { climax x + 1 }(5)) } aftercare\n');
   assert.ok(badLambdaPostfix.diagnostics.some((d) => d.code === 'syntax-error'), 'Unparenthesized lambda block call must be a syntax error');
+
+  const newBranchRes = analyzer.analyzeDocument([
+    'foreplay {',
+    '  touch x = 1',
+    '  probe x == 1 {',
+    '    moan(1)',
+    '  } deny probe x == 2 {',
+    '    moan(2)',
+    '  } deny {',
+    '    moan(3)',
+    '  }',
+    '  fantasy x {',
+    '    scene 1 { moan(1) }',
+    '    deny { moan(2) }',
+    '  }',
+    '} aftercare',
+  ].join('\n'));
+  assert.strictEqual(newBranchRes.diagnostics.length, 0, 'probe/deny should produce zero diagnostics');
+
+  const oldBranchRes = analyzer.analyzeDocument([
+    'foreplay {',
+    '  touch x = 1',
+    '  tease x == 1 {',
+    '    moan(1)',
+    '  } rough tease x == 2 {',
+    '    moan(2)',
+    '  } rough {',
+    '    moan(3)',
+    '  }',
+    '  fantasy x {',
+    '    scene 1 { moan(1) }',
+    '    rough { moan(2) }',
+    '  }',
+    '} aftercare',
+  ].join('\n'));
+  const oldBranchDepDiags = oldBranchRes.diagnostics.filter((d) => d.code === 'deprecated-keyword');
+  assert.strictEqual(oldBranchDepDiags.length, 5, 'Expected 5 deprecated-keyword diagnostics for tease/rough');
+  assert.ok(oldBranchDepDiags.some((d) => d.quickFix && d.quickFix.replaceText === 'probe'), 'tease should quick-fix to probe');
+  assert.ok(oldBranchDepDiags.some((d) => d.quickFix && d.quickFix.replaceText === 'deny'), 'rough should quick-fix to deny');
 }
 
 // 7. Browser bundle (web/dist/playground/vendor/lustyx-lang.js) load check if built
@@ -535,7 +574,7 @@ if (fs.existsSync(bundlePath)) {
   const sandbox = { window: {} };
   vm.runInNewContext(bundleSrc, sandbox);
   assert.ok(sandbox.window.LustyxLang, 'Browser bundle must attach window.LustyxLang');
-  assert.strictEqual(Object.keys(sandbox.window.LustyxLang.KEYWORDS).length, 50);
+  assert.strictEqual(Object.keys(sandbox.window.LustyxLang.KEYWORDS).length, 52);
   const bRes = sandbox.window.LustyxLang.analyzeDocument('foreplay { moan(1) } aftercare');
   assert.strictEqual(bRes.diagnostics.length, 0);
 }
