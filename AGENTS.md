@@ -1,6 +1,6 @@
 # AGENTS.md — Lustyx (`.lx`) AI 에이전트 작업 가이드
 
-이 저장소는 순수 Python 표준 라이브러리 기반 패키지 `lustyx/`로 실행되는 커스텀 언어 **Lustyx (`.lx`) v1.2.1** 프로젝트입니다.
+이 저장소는 순수 Python 표준 라이브러리 기반 패키지 `lustyx/`로 실행되는 커스텀 언어 **Lustyx (`.lx`) v1.2.2** 프로젝트입니다.
 `.lx` 스크립트를 작성하거나 `lustyx/` 인터프리터를 수정할 때, **파이썬/JS 문법을 섞어 쓰지 말고 반드시 아래 규칙을 준수**하세요.
 
 ---
@@ -8,10 +8,10 @@
 ## 1. 저장소 구조 및 실행·검증 명령
 
 ```text
-lustyx/                # Lustyx v1.2.1 패키지 (외부 의존성 0개, 표준 라이브러리 전용)
+lustyx/                # Lustyx v1.2.2 패키지 (외부 의존성 0개, 표준 라이브러리 전용)
   __init__.py          # 공개 심볼 익스포트
   __main__.py          # `python -m lustyx` CLI 진입점
-  errors.py            # __version__("1.2.1"), 26종 LustError 계층, LustExit, 예약 타입/예외명
+  errors.py            # __version__("1.2.2"), 26종 LustError 계층, LustExit, 예약 타입/예외명
   values.py            # 런타임 값(LustList/Dict/Harem/Role/Instance/Scar/Cuffs/Partner/Orgy 등)
   lexer.py             # 토크나이저, 52개 키워드, r"..." raw string 및 m"..." moan-string 스캔
   ast_nodes.py         # AST 노드 정의

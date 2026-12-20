@@ -3,7 +3,7 @@
 #
 # Usage:
 #   curl -fsSL https://raw.githubusercontent.com/ZEUN-B174/Lustyx/main/install.sh | sh
-#   curl -fsSL https://raw.githubusercontent.com/ZEUN-B174/Lustyx/main/install.sh | LUSTYX_VERSION=v1.2.1 sh
+#   curl -fsSL https://raw.githubusercontent.com/ZEUN-B174/Lustyx/main/install.sh | LUSTYX_VERSION=v1.2.2 sh
 #   sh install.sh --from-local ./dist/lustyx
 #   sh install.sh --uninstall
 
