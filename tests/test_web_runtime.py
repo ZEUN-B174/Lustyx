@@ -353,7 +353,7 @@ class TestWebRuntime(unittest.TestCase):
             root = ET.fromstring(sitemap_path.read_text(encoding="utf-8"))
             ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
             url_elems = root.findall("sm:url", ns)
-            self.assertEqual(len(url_elems), 10)
+            self.assertEqual(len(url_elems), 11)
 
             locs = [u.findtext("sm:loc", default="", namespaces=ns) for u in url_elems]
             lastmods = [u.findtext("sm:lastmod", default="", namespaces=ns) for u in url_elems]
@@ -366,6 +366,7 @@ class TestWebRuntime(unittest.TestCase):
                 "https://zeun-b174.github.io/Lustyx/docs/05-concurrency-and-safety.html",
                 "https://zeun-b174.github.io/Lustyx/docs/06-modules-and-stdlib.html",
                 "https://zeun-b174.github.io/Lustyx/docs/07-errors-and-repl.html",
+                "https://zeun-b174.github.io/Lustyx/docs/mascot.html",
                 "https://zeun-b174.github.io/Lustyx/docs/vscode-extension.html",
                 "https://zeun-b174.github.io/Lustyx/playground/",
             ]

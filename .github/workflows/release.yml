@@ -108,8 +108,13 @@ jobs:
               f"--output-filename={os.environ['BINARY_NAME']}",
               "--update-check=never",
               "--assume-yes-for-downloads",
-              "lustyx/__main__.py",
           ]
+          if sys.platform == "win32":
+              ico_path = os.path.join("assets", "lustyx.ico")
+              if not os.path.isfile(ico_path):
+                  raise FileNotFoundError(f"Windows icon not found: {ico_path}")
+              cmd.append(f"--windows-icon-from-ico={ico_path}")
+          cmd.append("lustyx/__main__.py")
           subprocess.run(cmd, check=True)
           PY
 

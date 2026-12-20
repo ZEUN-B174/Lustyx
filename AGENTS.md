@@ -23,9 +23,11 @@ AGENTS.md              # AI 에이전트용 압축 규칙서 (본 파일 — 저
 README.md              # 프로젝트 소개 및 치트시트
 docs/01~07-*.md        # 주제별 상세 문법 레퍼런스
 docs/AGENTS-users.md   # 사용자 .lx 프로젝트용 AI 에이전트 가이드 (전역 CLI lustyx 기준)
+assets/                # 프로젝트 아이콘·마스코트 자산 (lustyx.ico, erxe-alili-profile.png)
 lustyx-vscode/         # VS Code 확장 (문법 강조, 스니펫, 테마, build_vsix.py, install.ps1/.sh)
 web/                   # 공식 문서 정적 사이트 빌더 및 Pyodide 웹 플레이그라운드
 tests/                 # 회귀 테스트 스위트
+logo.png               # 공식 마스코트 에르헤 알릴리(Erxe Alili) 원본 이미지 (4096x4096)
 install.ps1 / .sh      # 전역 실행 파일(lustyx) 설치·제거 스크립트
 ```
 
@@ -185,4 +187,4 @@ python -m unittest discover -s tests -v    # 전체 회귀 테스트 스위트 �
 ## 7. 상세 문서 레퍼런스
 
 세부 규칙·예제·전체 에러 사전은 [README.md](README.md)와 [docs/](docs/01-basics.md)를 참고하세요:
-- [01-basics.md](docs/01-basics.md) · [02-control-and-functions.md](docs/02-control-and-functions.md) · [03-data-structures-and-strings.md](docs/03-data-structures-and-strings.md) · [04-oop.md](docs/04-oop.md) · [05-concurrency-and-safety.md](docs/05-concurrency-and-safety.md) · [06-modules-and-stdlib.md](docs/06-modules-and-stdlib.md) · [07-errors-and-repl.md](docs/07-errors-and-repl.md) · [AGENTS-users.md](docs/AGENTS-users.md)
+- [01-basics.md](docs/01-basics.md) · [02-control-and-functions.md](docs/02-control-and-functions.md) · [03-data-structures-and-strings.md](docs/03-data-structures-and-strings.md) · [04-oop.md](docs/04-oop.md) · [05-concurrency-and-safety.md](docs/05-concurrency-and-safety.md) · [06-modules-and-stdlib.md](docs/06-modules-and-stdlib.md) · [07-errors-and-repl.md](docs/07-errors-and-repl.md) · [mascot.md](docs/mascot.md) · [AGENTS-users.md](docs/AGENTS-users.md)

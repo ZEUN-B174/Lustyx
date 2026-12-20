@@ -125,6 +125,15 @@ DOC_SPECS: List[DocSpec] = [
         description="Lustyx (.lx) v1.2 26종 커스텀 예외 계층, NoAftercareWarning 경고, CLI 옵션 및 대화형 REPL 사용 가이드.",
     ),
     DocSpec(
+        slug="mascot",
+        src_path=REPO_ROOT / "docs" / "mascot.md",
+        out_rel="docs/mascot.html",
+        nav_num="★",
+        nav_title="공식 마스코트 (에르헤 알릴리)",
+        page_title="공식 마스코트 — 에르헤 알릴리 (Erxe Alili) — Lustyx",
+        description="Lustyx (.lx) 공식 마스코트 에르헤 알릴리(Erxe Alili) 프로필, 외형 특징 및 향후 설정 안내.",
+    ),
+    DocSpec(
         slug="vscode-extension",
         src_path=REPO_ROOT / "lustyx-vscode" / "README.md",
         out_rel="docs/vscode-extension.html",
@@ -435,6 +444,10 @@ def rewrite_href(href: str, doc: DocSpec) -> str:
     if clean_name in example_map and path_part.endswith(".lx"):
         return f"{root_prefix}playground/index.html?example={example_map[clean_name]}"
 
+    if path_part.startswith(("assets/", "../assets/")):
+        return f"{root_prefix}assets/{Path(path_part).name}{anchor}"
+    if path_part in ("logo.png", "../logo.png"):
+        return f"{root_prefix}assets/erxe-alili-profile.png{anchor}"
     if path_part in ("../README.md", "README.md"):
         return f"{root_prefix}index.html{anchor}"
     if path_part == "lustyx-vscode/README.md":
@@ -591,6 +604,14 @@ def render_inline(text: str, doc: DocSpec) -> str:
 
     s = re.sub(r"`` ?(.+?) ?``", repl_code, text)
     s = re.sub(r"`([^`]+)`", repl_code, s)
+
+    # 1b. Markdown images ![alt](url) (before links so ! is not left dangling)
+    def repl_image(m: re.Match[str]) -> str:
+        alt = html.escape(m.group(1), quote=True)
+        url = rewrite_href(m.group(2), doc)
+        return stash(f'<img class="doc-img" src="{html.escape(url, quote=True)}" alt="{alt}" loading="lazy" />')
+
+    s = re.sub(r"!\[([^\]]*)\]\(([^)]+)\)", repl_image, s)
 
     # 2. Markdown links [label](url)
     def repl_link(m: re.Match[str]) -> str:
@@ -1437,6 +1458,11 @@ def build_site(out_dir: Optional[Path] = None, *, quiet: bool = False) -> Path:
     if src_assets_dir.is_dir():
         for asset_file in src_assets_dir.iterdir():
             if asset_file.is_file():
+                shutil.copy2(asset_file, dist_root / "assets" / asset_file.name)
+    repo_assets_dir = REPO_ROOT / "assets"
+    if repo_assets_dir.is_dir():
+        for asset_file in repo_assets_dir.iterdir():
+            if asset_file.is_file() and asset_file.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp", ".svg"}:
                 shutil.copy2(asset_file, dist_root / "assets" / asset_file.name)
 
     # Copy playground frontend + runtime Python files

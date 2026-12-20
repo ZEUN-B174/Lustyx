@@ -137,7 +137,8 @@ foreplay {
 | [07. 예외 사전 & CLI / REPL](docs/07-errors-and-repl.md) | 26종 예외(흉터 `Scar`) 계층, `LustExit`, `NoAftercareWarning`, CLI 옵션 및 REPL 가이드 |
 | [AI 에이전트 가이드 (사용자용)](docs/AGENTS-users.md) | 전역 CLI(`lustyx`) 기반 `.lx` 스크립트 작성용 AI 규칙서 |
 | [AI 에이전트 가이드 (저장소용)](AGENTS.md) | 인터프리터 개발 및 저장소 유지보수용 AI 규칙서 |
-| [VS Code 확장 안내](lustyx-vscode/README.md) | `.vsix` 원클릭 설치, 문법 강조, 스니펫, Alili Dark 테마, 파일 아이콘 안내 |
+| [공식 마스코트 (에르헤 알릴리)](docs/mascot.md) | Lustyx 공식 마스코트 에르헤 알릴리(Erxe Alili) 프로필, 외형 특징 및 전신·상세 설정 자리 |
+| [VS Code 확장 안내](lustyx-vscode/README.md) | `.vsix` 원클릭 설치, 문법 강조, 스니펫, Alili Dark 테마, 마스코트 확장 아이콘 및 보라색 하트 `.lx` 파일 아이콘 안내 |
 
 ---
 

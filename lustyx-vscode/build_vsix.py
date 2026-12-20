@@ -149,7 +149,9 @@ def _render_vsix_manifest(pkg: dict, rel_paths: list[str]) -> str:
         (rel for rel in rel_paths if "/" not in rel and rel.lower() in {"license", "license.md", "license.txt"}),
         None,
     )
-    icon_rel = pkg.get("icon") if isinstance(pkg.get("icon"), str) and pkg.get("icon") in rel_set else None
+    raw_icon = pkg.get("icon")
+    norm_icon = raw_icon.replace("\\", "/").lstrip("./") if isinstance(raw_icon, str) else ""
+    icon_rel = norm_icon if norm_icon and norm_icon in rel_set else None
 
     metadata_lines = [
         f'    <Identity Language="en-US" Id="{_xml_escape(name)}" Version="{_xml_escape(version)}" Publisher="{_xml_escape(publisher)}"/>',

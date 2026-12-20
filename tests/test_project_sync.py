@@ -173,7 +173,9 @@ class TestProjectSync(unittest.TestCase):
                 json.loads(jf.read_text(encoding="utf-8-sig"))
 
         pkg = json.loads((VSCODE_DIR / "package.json").read_text(encoding="utf-8"))
-        pkg_paths = [pkg["main"]]
+        self.assertIsInstance(pkg.get("icon"), str)
+        self.assertTrue(pkg["icon"].strip())
+        pkg_paths = [pkg["main"], pkg["icon"]]
         for lang in pkg["contributes"]["languages"]:
             pkg_paths.append(lang["configuration"])
             pkg_paths.extend(lang.get("icon", {}).values())
@@ -268,6 +270,7 @@ class TestProjectSync(unittest.TestCase):
                     "extension/themes/alili-color-theme.json",
                     "extension/icons/lustyx-dark.svg",
                     "extension/icons/lustyx-light.svg",
+                    "extension/icons/lustyx-icon.png",
                     "extension/README.md",
                     "extension/LICENSE",
                 }
@@ -287,7 +290,7 @@ class TestProjectSync(unittest.TestCase):
                     el.attrib["Extension"]: el.attrib["ContentType"]
                     for el in ct_root.findall(f"{{{ct_ns}}}Default")
                 }
-                for ext in ("vsixmanifest", "json", "js", "md", "svg", "code-snippets"):
+                for ext in ("vsixmanifest", "json", "js", "md", "svg", "png", "code-snippets"):
                     self.assertIn(ext, ct_exts)
                     self.assertFalse(ext.startswith("."))
                 self.assertNotIn("", ct_exts)
@@ -314,11 +317,54 @@ class TestProjectSync(unittest.TestCase):
                 assert manifest_asset is not None
                 self.assertEqual(manifest_asset.attrib["Path"], "extension/package.json")
 
+                icon_asset = mf_root.find(
+                    f".//{{{vsx_ns}}}Asset[@Type='Microsoft.VisualStudio.Services.Icons.Default']"
+                )
+                self.assertIsNotNone(icon_asset)
+                assert icon_asset is not None
+                self.assertEqual(icon_asset.attrib["Path"], "extension/icons/lustyx-icon.png")
+                self.assertEqual(icon_asset.attrib.get("Addressable"), "true")
+
         ps1_path = VSCODE_DIR / "install.ps1"
         sh_path = VSCODE_DIR / "install.sh"
         self.assertTrue(ps1_path.is_file())
         self.assertTrue(sh_path.is_file())
         self.assertNotIn(b"\r\n", sh_path.read_bytes())
+
+    def test_executable_and_mascot_icon_assets(self) -> None:
+        import struct
+
+        ico_path = REPO_ROOT / "assets" / "lustyx.ico"
+        self.assertTrue(ico_path.is_file())
+        ico_data = ico_path.read_bytes()
+        self.assertGreaterEqual(len(ico_data), 22)
+        reserved, ico_type, count = struct.unpack_from("<HHH", ico_data, 0)
+        self.assertEqual(reserved, 0)
+        self.assertEqual(ico_type, 1)
+        self.assertGreaterEqual(count, 4)
+
+        png_sig = b"\x89PNG\r\n\x1a\n"
+        has_256 = False
+        for i in range(count):
+            entry_off = 6 + i * 16
+            w, h, _colors, _res, _planes, _bpp, size, offset = struct.unpack_from("<BBBBHHII", ico_data, entry_off)
+            self.assertGreater(size, 0)
+            self.assertLessEqual(offset + size, len(ico_data))
+            self.assertTrue(ico_data[offset : offset + 8] == png_sig, f"ICO frame {i} is not a PNG")
+            if w == 0 and h == 0:
+                has_256 = True
+        self.assertTrue(has_256, "assets/lustyx.ico must include a 256x256 frame")
+
+        release_yml = (REPO_ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+        self.assertIn("--windows-icon-from-ico", release_yml)
+        self.assertIn("lustyx.ico", release_yml)
+
+        for png_path in (
+            REPO_ROOT / "assets" / "erxe-alili-profile.png",
+            VSCODE_DIR / "icons" / "lustyx-icon.png",
+        ):
+            self.assertTrue(png_path.is_file(), str(png_path))
+            self.assertTrue(png_path.read_bytes().startswith(png_sig), str(png_path))
 
     def test_web_playground_dom_worker_and_markdown_links(self) -> None:
         pg_html = (WEB_DIR / "src" / "playground" / "index.html").read_text(encoding="utf-8")

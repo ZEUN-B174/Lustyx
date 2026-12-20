@@ -21,7 +21,7 @@ Lustyx **v1.2.2** 전용 VS Code 확장 패키지입니다. 외부 의존성(`no
   - 선언되지 않은 변수 대입(`x = 1` → `touch x = 1`), 미선언 식별자, `chastity`/내장 함수/전역 예약 타입(41종) 재선언, `.append()`/`.pop()`/`.sort()`/`.split()`/`len()` 등 차단된 파이썬/JS 메서드·함수 감지 및 원클릭 치환
   - `foreplay` 뒤 `aftercare` 누락 경고 및 원클릭 추가, `climax` 뒤 도달 불가 코드(`PrematureClimaxError`), `beg`/`soothe` 탈출문 오류, 일반 `role` 상속·`obey`·`contract` 위반, 표준 모듈 미존재 멤버 검사
 - **정의로 이동 (`Ctrl+클릭` / `F12`) & 아웃라인 (`Ctrl+Shift+O`)**: 파일 내 변수·함수·`role`·`contract` 및 `invite` 로컬 `.lx` 파일로 이동
-- **코드 스니펫 21종, 보라색 하트 아이콘, Alili Dark 전용 테마**
+- **코드 스니펫 21종, 에르헤 알릴리(마스코트) 확장 메인 아이콘, 보라색 하트 `.lx` 파일 아이콘, Alili Dark 전용 테마**
 
 ## 설치 / 업데이트 방법
 
