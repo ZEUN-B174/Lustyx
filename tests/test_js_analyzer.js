@@ -13,7 +13,7 @@ const parser = require(path.join(VSCODE_DIR, 'parser.js'));
 const analyzer = require(path.join(VSCODE_DIR, 'analyzer.js'));
 const runner = require(path.join(VSCODE_DIR, 'runner.js'));
 
-// 1. Language spec counts & metadata sync (v1.2.2)
+// 1. Language spec counts & metadata sync (v1.2.3)
 assert.strictEqual(Object.keys(lang.KEYWORDS).length, 52, 'Expected 52 keywords');
 assert.strictEqual(Object.keys(lang.BUILTINS).length, 11, 'Expected 11 global builtins');
 assert.strictEqual(Object.keys(lang.CAST_TYPES).length, 5, 'Expected 5 roleplay_as types');
@@ -277,7 +277,7 @@ for (const lxFile of ['hello.lx', 'hello_world.lx', 'demo.lx', 'velvet_trial.lx'
   try {
     const pkgDir = path.join(tmpDir, 'lustyx');
     fs.mkdirSync(pkgDir);
-    fs.writeFileSync(path.join(pkgDir, '__init__.py'), '__version__ = "1.2.2"\n', 'utf8');
+    fs.writeFileSync(path.join(pkgDir, '__init__.py'), '__version__ = "1.2.3"\n', 'utf8');
     fs.writeFileSync(path.join(pkgDir, '__main__.py'), 'from lustyx.cli import main\n', 'utf8');
     const scriptFile = path.join(tmpDir, 'test.lx');
     fs.writeFileSync(scriptFile, 'moan(1)\n', 'utf8');
@@ -650,7 +650,7 @@ for (const lxFile of ['hello.lx', 'hello_world.lx', 'demo.lx', 'velvet_trial.lx'
     fs.mkdirSync(stubDir, { recursive: true });
     fs.mkdirSync(realDir, { recursive: true });
     fs.mkdirSync(pkgDir, { recursive: true });
-    fs.writeFileSync(path.join(pkgDir, '__init__.py'), '__version__ = "1.2.2"\n', 'utf8');
+    fs.writeFileSync(path.join(pkgDir, '__init__.py'), '__version__ = "1.2.3"\n', 'utf8');
     fs.writeFileSync(path.join(pkgDir, '__main__.py'), 'from lustyx.cli import main\n', 'utf8');
     fs.writeFileSync(path.join(stubDir, 'python.exe'), '', 'utf8');
     fs.writeFileSync(path.join(realDir, 'py.exe'), '', 'utf8');
@@ -745,4 +745,4 @@ if (fs.existsSync(bundlePath)) {
   assert.strictEqual(bRes.diagnostics.length, 0);
 }
 
-console.log('test_js_analyzer.js: ALL v1.2.2 CHECKS PASSED');
+console.log('test_js_analyzer.js: ALL v1.2.3 CHECKS PASSED');

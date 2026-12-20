@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from typing import Any, Optional
 
 
-__version__ = "1.2.2"
+__version__ = "1.2.3"
 
 
 # =============================================================================

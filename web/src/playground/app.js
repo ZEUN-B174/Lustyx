@@ -456,7 +456,7 @@
       safewordsSummary.textContent = 'v1.2';
       safewordsBody.innerHTML = '<div class="inspector-empty">아직 실행 기록이 없습니다.</div>';
     } else {
-      safewordsSummary.textContent = `v${safewords.version || '1.2.2'} · ${safewords.platform || 'web'}`;
+      safewordsSummary.textContent = `v${safewords.version || '1.2.3'} · ${safewords.platform || 'web'}`;
       const rows = [
         ['max_thrust', safewords.max_thrust === 0 ? '무제한 (0)' : String(safewords.max_thrust)],
         ['max_depth', String(safewords.max_depth)],

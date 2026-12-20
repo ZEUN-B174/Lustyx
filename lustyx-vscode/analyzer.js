@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Lustyx (.lx) v1.2.2 Static Analyzer, Type Inferencer & Quick Fix Provider
+ * Lustyx (.lx) v1.2.3 Static Analyzer, Type Inferencer & Quick Fix Provider
  */
 
 const {
