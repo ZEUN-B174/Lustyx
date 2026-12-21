@@ -59,7 +59,7 @@ class _TlsState(threading.local):
 
 
 class Interpreter:
-    """Lustyx v1.2 AST 인터프리터."""
+    """Lustyx v1.3 AST 인터프리터."""
 
     MAX_THRUST_ITERATIONS = 100_000
     MAX_RANGE_SIZE = 100_000

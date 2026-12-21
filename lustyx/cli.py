@@ -18,7 +18,7 @@ from .parser import check_syntax
 
 
 REPL_HELP_TEXT = """\
-Lustyx (.lx) v1.2 REPL 도움말
+Lustyx (.lx) v1.3 REPL 도움말
 ----------------------------------
 REPL 명령어:
   help            이 도움말 표시

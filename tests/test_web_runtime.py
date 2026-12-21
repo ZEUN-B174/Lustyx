@@ -1,4 +1,4 @@
-"""Regression tests for web/runtime/web_runner.py and web/build.py (v1.2.3)."""
+"""Regression tests for web/runtime/web_runner.py and web/build.py (v1.3.0)."""
 
 from __future__ import annotations
 
@@ -414,8 +414,8 @@ class TestWebRuntime(unittest.TestCase):
                 self.assertIsNotNone(title_m, rel)
                 self.assertIsNotNone(desc_m, rel)
                 assert title_m is not None and desc_m is not None
-                self.assertNotIn("v1.2", title_m.group(1), rel)
-                self.assertNotIn("v1.2", desc_m.group(1), rel)
+                self.assertNotIn(f"v{web_build.LUSTYX_SHORT_VERSION}", title_m.group(1), rel)
+                self.assertNotIn(f"v{web_build.LUSTYX_SHORT_VERSION}", desc_m.group(1), rel)
                 if rel == "index.html":
                     app_node = next(n for n in graph if n.get("@type") == "SoftwareApplication")
                     self.assertEqual(app_node.get("softwareVersion"), lustyx.__version__)
@@ -542,11 +542,14 @@ class TestWebRuntime(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             dist = web_build.build_site(Path(tmp) / "dist", quiet=True)
             mascot_html = (dist / "docs" / "mascot.html").read_text(encoding="utf-8")
-            self.assertIn('<span class="doc-censor" role="button" tabindex="0" aria-expanded="false" title="열람 주의 (클릭)">', mascot_html)
+            self.assertIn('<span class="doc-censor" role="button" tabindex="0" aria-expanded="false"', mascot_html)
             self.assertIn('<span class="doc-censor-text">', mascot_html)
             self.assertNotIn("&lt;details&gt;", mascot_html)
 
         dummy_doc = next(d for d in web_build.DOC_SPECS if d.slug == "mascot")
+        censor_html = web_build.render_inline('<details><summary>열람 주의</summary>내용</details>', dummy_doc)
+        self.assertIn('title="열람 주의"', censor_html)
+        self.assertIn('<span class="doc-censor-text">내용</span>', censor_html)
         escaped_code = web_build.render_inline("`<details><summary>a</summary>b</details>`", dummy_doc)
         self.assertIn("<code>&lt;details&gt;&lt;summary&gt;a&lt;/summary&gt;b&lt;/details&gt;</code>", escaped_code)
         self.assertNotIn('class="doc-censor"', escaped_code)

@@ -112,7 +112,7 @@ async function initEngine(sharedBuffer) {
   importScripts(PYODIDE_BASE + 'pyodide.js');
   pyodide = await loadPyodide({ indexURL: PYODIDE_BASE });
 
-  let manifest = { version: '1.2.3', files: LUSTYX_FILES };
+  let manifest = { version: '1.3.0', files: LUSTYX_FILES };
   try {
     const manifestResp = await fetch('./runtime/manifest.json', { cache: 'no-cache' });
     if (manifestResp.ok) {

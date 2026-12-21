@@ -1,4 +1,4 @@
-# Lustyx (`.lx`) v1.2.3
+# Lustyx (`.lx`) v1.3.0
 
 공식 홈페이지: https://zeun-b174.github.io/Lustyx/
 
@@ -67,7 +67,7 @@ python -m lustyx -i hello.lx               # 실행 후 상태 유지한 채 REP
 
 ---
 
-## 한눈에 보는 Lustyx v1.2.3 맛보기
+## 한눈에 보는 Lustyx v1.3.0 맛보기
 
 ```lustyx
 foreplay {
