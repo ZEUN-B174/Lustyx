@@ -27,7 +27,6 @@ from lustyx.errors import (
     _SafewordSignal,
 )
 from lustyx.values import (
-    LustBuiltin,
     LustDict,
     LustErrorType,
     LustHarem,
@@ -36,7 +35,6 @@ from lustyx.values import (
     LustPartner,
     LustScar,
     LustType,
-    _to_valid_timeout_secs,
     format_lust_value,
     lust_type_name,
 )
@@ -128,6 +126,37 @@ class WebInterpreter(lustyx.Interpreter):
         with self._io_lock:
             self._emit_event({"kind": "warning", "name": name, "text": message})
 
+    def _emit_moan(self, text: str) -> None:
+        with self._io_lock:
+            self._emit_event({"kind": "moan", "text": text})
+
+    def _emit_whimper(self, text: str) -> None:
+        with self._io_lock:
+            self._emit_event({"kind": "whimper", "text": text})
+
+    def _emit_whisper(self, text: str) -> None:
+        with self._io_lock:
+            self._emit_event({"kind": "whisper", "text": text})
+
+    def _read_stdin(self, prompt_text: str) -> str:
+        if self._swallow_fn is None:
+            raise LustRuntimeError(
+                "현재 환경에서는 대화형 swallow() 입력 브리지가 연결되어 있지 않습니다."
+            )
+        with self._stdin_lock:
+            try:
+                return str(self._swallow_fn(prompt_text))
+            except LustError:
+                raise
+            except Exception as err:
+                raise LustRuntimeError(f"swallow() 입력 오류: {err}") from None
+
+    def _sleep(self, secs: float) -> None:
+        if self._sleep_fn is not None:
+            self._sleep_fn(secs)
+        else:
+            super()._sleep(secs)
+
     def _create_partner(self, raw_args: tuple[Any, ...], call_kwargs: dict[str, Any]) -> LustPartner:
         p = LustPartner(raw_args, self, call_kwargs=call_kwargs)
         self._tracked_partners.append(p)
@@ -137,59 +166,6 @@ class WebInterpreter(lustyx.Interpreter):
         o = LustOrgy(n_or_names, self)
         self._tracked_orgies.append(o)
         return o
-
-    def _register_globals(self) -> None:
-        super()._register_globals()
-
-        def web_whimper(*args: Any) -> None:
-            msg = " ".join(format_lust_value(a) for a in args)
-            with self._io_lock:
-                self._emit_event({"kind": "whimper", "text": msg})
-
-        def web_whisper(*args: Any) -> None:
-            if not self.debug:
-                return
-            msg = " ".join(format_lust_value(a) for a in args)
-            with self._io_lock:
-                self._emit_event({"kind": "whisper", "text": msg})
-
-        def web_swallow(prompt: Any = "") -> str:
-            prompt_text = "" if prompt is None else format_lust_value(prompt)
-            if self._swallow_fn is None:
-                raise LustRuntimeError(
-                    "현재 환경에서는 대화형 swallow() 입력 브리지가 연결되어 있지 않습니다."
-                )
-            with self._stdin_lock:
-                try:
-                    return str(self._swallow_fn(prompt_text))
-                except LustError:
-                    raise
-                except Exception as err:
-                    raise LustRuntimeError(f"swallow() 입력 오류: {err}") from None
-
-        def web_refractory(ms: Any) -> None:
-            secs = _to_valid_timeout_secs(
-                ms,
-                "refractory(ms)에는 0 이상의 유한한 밀리초 숫자가 필요합니다.",
-                "refractory(ms) 값이 허용 가능한 대기 시간 범위를 초과했습니다.",
-                divisor=1000.0,
-            )
-            if self._sleep_fn is not None:
-                self._sleep_fn(secs)
-            else:
-                time.sleep(secs)
-
-        overrides = {
-            "whimper": web_whimper,
-            "whisper": web_whisper,
-            "swallow": web_swallow,
-            "refractory": web_refractory,
-            "partner": lambda *args, **kwargs: self._create_partner(args, kwargs),
-            "orgy": lambda n_or_names=2: self._create_orgy(n_or_names),
-        }
-        for name, fn in overrides.items():
-            if name in self.builtins_env.cells:
-                self.builtins_env.cells[name].value = LustBuiltin(name, fn)
 
     def _platform_label(self) -> str:
         if self.single_thread or sys.platform == "emscripten":

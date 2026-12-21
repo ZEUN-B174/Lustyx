@@ -4,9 +4,6 @@ from dataclasses import dataclass
 from typing import Any, Optional
 
 
-__version__ = "1.2.3"
-
-
 # =============================================================================
 # 1. Stack Frames, Control-Flow Signals & Exception Hierarchy (26 Classes)
 # =============================================================================

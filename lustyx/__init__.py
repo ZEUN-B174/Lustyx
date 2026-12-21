@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+__version__ = "1.2.3"
+
 from .ast_nodes import (
     AssignStmt,
     BegPunishStmt,
@@ -85,7 +87,6 @@ from .errors import (
     TabooKeyError,
     TangledBondageError,
     TooDeepError,
-    __version__,
 )
 from .interpreter import Interpreter
 from .lexer import (

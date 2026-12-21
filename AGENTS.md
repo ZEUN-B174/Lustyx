@@ -9,10 +9,13 @@
 
 ```text
 lustyx/                # Lustyx v1.2.3 패키지 (외부 의존성 0개, 표준 라이브러리 전용)
-  __init__.py          # 공개 심볼 익스포트
+  __init__.py          # __version__("1.2.3") 및 공개 심볼 익스포트
   __main__.py          # `python -m lustyx` CLI 진입점
-  errors.py            # __version__("1.2.3"), 26종 LustError 계층, LustExit, 예약 타입/예외명
-  values.py            # 런타임 값(LustList/Dict/Harem/Role/Instance/Scar/Cuffs/Partner/Orgy 등)
+  errors.py            # 26종 LustError 계층, LustExit, 예약 타입/예외명
+  oop.py               # OOP 런타임(LustRole/Instance/Contract/MasterProxy 및 접근 제어)
+  containers.py        # 컬렉션(LustList/Dict/Harem/collar)·핵심 값 래퍼·동등 비교·포맷팅
+  concurrency.py       # 동시성 런타임(LustCuffs/Partner/Orgy 및 타임아웃 검증)
+  values.py            # 하위 호환 런타임 값 재익스포트 파사드
   lexer.py             # 토크나이저, 52개 키워드, r"..." raw string 및 m"..." moan-string 스캔
   ast_nodes.py         # AST 노드 정의
   parser.py            # 재귀 하강 파서 및 check_syntax()

@@ -230,16 +230,19 @@ class TestWebRuntime(unittest.TestCase):
             self.assertTrue((dist / "playground" / "runtime" / "manifest.json").is_file())
             manifest = json.loads((dist / "playground" / "runtime" / "manifest.json").read_text(encoding="utf-8"))
             self.assertEqual(manifest["version"], lustyx.__version__)
-            self.assertEqual(len(manifest["files"]), 12)
+            self.assertEqual(len(manifest["files"]), 15)
             self.assertFalse((dist / "playground" / "runtime" / "lustscript").exists())
 
             pkg_dir = dist / "playground" / "runtime" / "lustyx"
             self.assertTrue(pkg_dir.is_dir())
             py_files = sorted(p.name for p in pkg_dir.glob("*.py"))
-            self.assertEqual(len(py_files), 12)
+            self.assertEqual(len(py_files), 15)
             self.assertIn("interpreter.py", py_files)
             self.assertIn("methods.py", py_files)
             self.assertIn("stdlib.py", py_files)
+            self.assertIn("oop.py", py_files)
+            self.assertIn("containers.py", py_files)
+            self.assertIn("concurrency.py", py_files)
 
             for slug in (
                 "01-basics",

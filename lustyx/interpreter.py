@@ -256,6 +256,35 @@ class Interpreter:
     def _emit_warning(self, name: str, message: str) -> None:
         self._emit_stderr(f"[WARNING] {name}: {message}")
 
+    def _emit_moan(self, text: str) -> None:
+        self._emit_stdout(text)
+
+    def _emit_whimper(self, text: str) -> None:
+        self._emit_stderr(f"[whimper] {text}")
+
+    def _emit_whisper(self, text: str) -> None:
+        self._emit_stdout(f"[whisper] {text}")
+
+    def _read_stdin(self, prompt_text: str) -> str:
+        with self._stdin_lock:
+            self._write_io(prompt_text, end="")
+            try:
+                return input()
+            except EOFError:
+                raise LustRuntimeError("표준 입력(EOF)이 종료되어 swallow()로 더 이상 읽을 수 없습니다.") from None
+
+    def _sleep(self, secs: float) -> None:
+        try:
+            time.sleep(secs)
+        except OverflowError:
+            raise LustRuntimeError("refractory(ms) 값이 허용 가능한 대기 시간 범위를 초과했습니다.") from None
+
+    def _create_partner(self, raw_args: tuple[Any, ...], call_kwargs: dict[str, Any]) -> LustPartner:
+        return LustPartner(raw_args, self, call_kwargs=call_kwargs)
+
+    def _create_orgy(self, n_or_names: Any) -> LustOrgy:
+        return LustOrgy(n_or_names, self)
+
     def _register_globals(self) -> None:
         for type_name in BUILTIN_TYPE_NAMES:
             self.builtins_env.define(type_name, LustType(type_name), is_const=True)
@@ -264,23 +293,18 @@ class Interpreter:
 
         def builtin_moan(*args: Any) -> None:
             if self._tls.gag_depth <= 0:
-                self._emit_stdout(" ".join(format_lust_value(a) for a in args))
+                self._emit_moan(" ".join(format_lust_value(a) for a in args))
 
         def builtin_whimper(*args: Any) -> None:
-            self._emit_stderr(f"[whimper] {' '.join(format_lust_value(a) for a in args)}")
+            self._emit_whimper(" ".join(format_lust_value(a) for a in args))
 
         def builtin_whisper(*args: Any) -> None:
             if self.debug:
-                self._emit_stdout(f"[whisper] {' '.join(format_lust_value(a) for a in args)}")
+                self._emit_whisper(" ".join(format_lust_value(a) for a in args))
 
         def builtin_swallow(prompt: Any = "") -> str:
             prompt_text = "" if prompt is None else format_lust_value(prompt)
-            with self._stdin_lock:
-                self._write_io(prompt_text, end="")
-                try:
-                    return input()
-                except EOFError:
-                    raise LustRuntimeError("표준 입력(EOF)이 종료되어 swallow()로 더 이상 읽을 수 없습니다.") from None
+            return self._read_stdin(prompt_text)
 
         def builtin_refractory(ms: Any) -> None:
             secs = _to_valid_timeout_secs(
@@ -289,10 +313,7 @@ class Interpreter:
                 "refractory(ms) 값이 허용 가능한 대기 시간 범위를 초과했습니다.",
                 divisor=1000.0,
             )
-            try:
-                time.sleep(secs)
-            except OverflowError:
-                raise LustRuntimeError("refractory(ms) 값이 허용 가능한 대기 시간 범위를 초과했습니다.") from None
+            self._sleep(secs)
 
         _unset = object()
 
@@ -320,8 +341,8 @@ class Interpreter:
             "taste": lambda x: lust_type_name(x),
             "harem": builtin_harem,
             "cuffs": lambda: LustCuffs(),
-            "partner": lambda *args, **kwargs: LustPartner(args, self, call_kwargs=kwargs),
-            "orgy": lambda n_or_names=2: LustOrgy(n_or_names, self),
+            "partner": lambda *args, **kwargs: self._create_partner(args, kwargs),
+            "orgy": lambda n_or_names=2: self._create_orgy(n_or_names),
             "swear": builtin_swear,
         }
         for name, fn in builtins.items():

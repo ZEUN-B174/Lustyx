@@ -12,13 +12,13 @@ import sys
 import time
 from typing import TYPE_CHECKING, Any, Callable
 
+from . import __version__
 from .errors import (
     DryCollectionError,
     LustExit,
     LustRuntimeError,
     LustTypeError,
     PillowtalkError,
-    __version__,
 )
 from .values import (
     LustBuiltin,

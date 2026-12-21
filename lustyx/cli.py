@@ -5,7 +5,8 @@ from pathlib import Path
 import sys
 from typing import Optional
 
-from .errors import LustError, LustExit, __version__
+from . import __version__
+from .errors import LustError, LustExit
 from .interpreter import Interpreter
 from .lexer import _scan_non_code_span
 from .parser import check_syntax
