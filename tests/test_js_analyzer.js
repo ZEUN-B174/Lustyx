@@ -745,4 +745,81 @@ if (fs.existsSync(bundlePath)) {
   assert.strictEqual(bRes.diagnostics.length, 0);
 }
 
+// 8. v1.2.3 Audit Regressions (I3, I4, V1-V6)
+{
+  // I3: same-name field & method in the same role
+  const i3Inst = analyzer.analyzeDocument('role R { exposed touch f = 1\n exposed pose f() { climax 2 } }\nforeplay {} aftercare');
+  assert.ok(i3Inst.diagnostics.some((d) => d.code === 'syntax-error'), 'same-name instance field/method must error');
+  const i3Static = analyzer.analyzeDocument('role R { freeuse exposed pose f() { climax 2 }\n freeuse exposed touch f = 1 }\nforeplay {} aftercare');
+  assert.ok(i3Static.diagnostics.some((d) => d.code === 'syntax-error'), 'same-name static field/method must error');
+
+  // I4: parenthesized assignment / harder rejected; grouped receiver allowed
+  const i4a = analyzer.analyzeDocument('foreplay { touch x = 1; (x) = 2 } aftercare');
+  assert.ok(i4a.diagnostics.some((d) => d.code === 'syntax-error'), '(x) = 2 must error');
+  const i4b = analyzer.analyzeDocument('foreplay { touch x = 1; (x) harder } aftercare');
+  assert.ok(i4b.diagnostics.some((d) => d.code === 'syntax-error'), '(x) harder must error');
+  const i4c = analyzer.analyzeDocument('foreplay { touch a = [1]; (a)[0] = 2 } aftercare');
+  assert.strictEqual(i4c.diagnostics.length, 0, `(a)[0] = 2 must pass, got: ${JSON.stringify(i4c.diagnostics)}`);
+
+  // V1: importsByAlias & functionsByName exposed on analyzeDocument() result
+  const v1Src = 'invite "std/afterglow" as g\ninvite "std/chamber" as ch\nforeplay {\n  g.moment().\n}\n';
+  const v1Info = analyzer.analyzeDocument(v1Src);
+  assert.ok(v1Info.importsByAlias instanceof Map, 'importsByAlias must be exposed');
+  assert.ok(v1Info.functionsByName instanceof Map, 'functionsByName must be exposed');
+  const v1Dot = v1Src.indexOf('g.moment().') + 'g.moment()'.length;
+  assert.strictEqual(analyzer.inferExpressionType('g.moment()', v1Info, v1Dot), 'Dict');
+  assert.strictEqual(analyzer.inferExpressionType('ch.whispers()', v1Info, v1Dot), 'List');
+  assert.strictEqual(analyzer.inferExpressionType('g.stamp()', v1Info, v1Dot), 'String');
+
+  // V2: isTopLevel tracked on functions, roles, and contracts
+  const v2Info = analyzer.analyzeDocument([
+    'pose outer() {',
+    '  pose inner_fn() { climax 1 }',
+    '  role InnerRole { exposed touch x = 1 }',
+    '  contract InnerContract { exposed pose m() }',
+    '  climax inner_fn()',
+    '}',
+    'role TopRole {}',
+    'contract TopContract { exposed pose m() }',
+    'foreplay { touch _ = outer() } aftercare',
+  ].join('\n'));
+  assert.strictEqual(v2Info.functions.find((f) => f.name === 'outer').isTopLevel, true);
+  assert.strictEqual(v2Info.functions.find((f) => f.name === 'inner_fn').isTopLevel, false);
+  assert.strictEqual(v2Info.roles.find((r) => r.name === 'TopRole').isTopLevel, true);
+  assert.strictEqual(v2Info.roles.find((r) => r.name === 'InnerRole').isTopLevel, false);
+  assert.strictEqual(v2Info.contracts.find((c) => c.name === 'TopContract').isTopLevel, true);
+  assert.strictEqual(v2Info.contracts.find((c) => c.name === 'InnerContract').isTopLevel, false);
+
+  // V3: no block-level hoisting inside foreplay/functions; top-level mutual recursion & self-recursion still pass
+  const v3Bad = analyzer.analyzeDocument('foreplay {\n  forward_fn()\n  pose forward_fn() { moan(1) }\n} aftercare');
+  assert.ok(v3Bad.diagnostics.some((d) => d.code === 'undefined-identifier'), 'forward call inside foreplay must warn');
+  const v3Good = analyzer.analyzeDocument([
+    'pose a(n) { probe n <= 0 { climax 0 }; climax b(n - 1) }',
+    'pose b(n) { climax a(n) }',
+    'foreplay {',
+    '  pose fact(n) { probe n <= 1 { climax 1 }; climax n * fact(n - 1) }',
+    '  moan(a(2), fact(3))',
+    '} aftercare',
+  ].join('\n'));
+  assert.strictEqual(v3Good.diagnostics.length, 0, `Expected no diagnostics for valid recursion: ${JSON.stringify(v3Good.diagnostics)}`);
+
+  // V4: extractReceiverExpression supports Dict literals
+  const v4Src = '{"a": 1}.';
+  const v4Info = analyzer.analyzeDocument(v4Src);
+  const v4Recv = analyzer.extractReceiverExpression(v4Src, v4Info.masked, v4Src.length - 1);
+  assert.strictEqual(v4Recv, '{"a": 1}');
+  assert.strictEqual(analyzer.inferExpressionType(v4Recv, v4Info, v4Src.length - 1), 'Dict');
+
+  // V5: RoleDecl validates parentExpr and contractExprs
+  const v5Info = analyzer.analyzeDocument('role Child sub MissingDom submits_to MissingContract {}\nforeplay { touch c = Child() } aftercare');
+  const v5Undef = v5Info.diagnostics.filter((d) => d.code === 'undefined-identifier');
+  assert.strictEqual(v5Undef.length, 2, `Expected 2 undefined-identifier diags, got: ${JSON.stringify(v5Info.diagnostics)}`);
+
+  // V6: PowerShell & CMD PYTHONPATH deduplication guard
+  const psDedup = runner.formatTerminalCommand(['python', '-m', 'lustyx', 'a.lx'], 'powershell', { pythonPath: 'C:\\Lustyx' });
+  assert.ok(psDedup.includes('-contains'), `PowerShell command must guard duplicate PYTHONPATH: ${psDedup}`);
+  const cmdDedup = runner.formatTerminalCommand(['python', '-m', 'lustyx', 'a.lx'], 'cmd', { pythonPath: 'C:\\Lustyx' });
+  assert.ok(cmdDedup.includes('findstr'), `CMD command must guard duplicate PYTHONPATH: ${cmdDedup}`);
+}
+
 console.log('test_js_analyzer.js: ALL v1.2.3 CHECKS PASSED');

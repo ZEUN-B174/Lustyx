@@ -333,12 +333,6 @@ class WebRuntime:
         entry_file: str = "main.lx",
         debug: bool = True,
     ) -> str:
-        files: dict[str, str] = json.loads(files_json)
-        self._sync_workspace(files)
-        entry_path = self._safe_workspace_path(entry_file)
-        if not entry_path.is_file():
-            raise LustRuntimeError(f"실행할 파일 '{entry_file}'을 찾을 수 없습니다.")
-
         interp = WebInterpreter(
             debug=debug,
             emit_fn=self.emit_fn,
@@ -349,7 +343,13 @@ class WebRuntime:
 
         started = time.perf_counter()
         result: dict[str, Any] = {"ok": True}
+        files: Optional[dict[str, str]] = None
         try:
+            files = json.loads(files_json)
+            self._sync_workspace(files)
+            entry_path = self._safe_workspace_path(entry_file)
+            if not entry_path.is_file():
+                raise LustRuntimeError(f"실행할 파일 '{entry_file}'을 찾을 수 없습니다.")
             interp.run_file(entry_path)
         except LustExit as sig:
             result["exitCode"] = sig.code
@@ -446,15 +446,18 @@ class WebRuntime:
         result: dict[str, Any] = {"ok": True, "needsMore": False}
         entry_anchor = self.workspace_root / "__repl__.lx"
         interp._tls.file_stack.append(entry_anchor)
+        cur_line: Optional[int] = None
         try:
             stmts = lustyx.check_syntax(code, interactive=True)
             if len(stmts) == 1 and isinstance(stmts[0], ExprStmt):
+                cur_line = getattr(stmts[0], "line", None)
                 val = interp.eval_expr(stmts[0].expr, interp.global_env)
                 if val is not None:
                     result["value"] = format_lust_value(val)
                     result["valueType"] = lust_type_name(val)
             else:
                 for stmt in stmts:
+                    cur_line = getattr(stmt, "line", None)
                     interp.exec_stmt(stmt, interp.global_env)
         except LustExit as sig:
             result["exitCode"] = sig.code
@@ -475,7 +478,7 @@ class WebRuntime:
             )
         except LustError as err:
             if isinstance(err, LustRuntimeError):
-                interp._attach_error_context(err, err.line)
+                interp._attach_error_context(err, err.line if err.line is not None else cur_line)
             result = self._error_payload(err, needs_more=False, workspace_files=self._workspace_files)
         except Exception as exc:
             result = {

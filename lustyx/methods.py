@@ -134,7 +134,7 @@ def _resolve_list_method(interp: Interpreter, obj: LustList, attr: str) -> Optio
                 for i, x in enumerate(obj):
                     if _lust_equal(x, item):
                         return obj.pop(i)
-            raise LustRuntimeError(f"리스트에서 '{format_lust_value(item)}'을(를) 찾을 수 없어 banish()에 실패했습니다.")
+            raise LustRuntimeError(f"리스트에서 '{_safe_error_repr(item)}'을(를) 찾을 수 없어 banish()에 실패했습니다.")
         fn = _banish
     elif attr == "flip":
         def _flip() -> LustList:

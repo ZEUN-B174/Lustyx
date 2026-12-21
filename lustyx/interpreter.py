@@ -501,7 +501,9 @@ class Interpreter:
             iterations += 1
             if self.max_thrust > 0 and iterations > self.max_thrust:
                 raise self._attach_error_context(
-                    IgnoredSafewordError(f"thrust 루프가 {self.max_thrust}회를 초과하여 강제 중단되었습니다.", stmt.line),
+                    IgnoredSafewordError(
+                        f"thrust 루프가 {_safe_error_repr(self.max_thrust)}회를 초과하여 강제 중단되었습니다.", stmt.line
+                    ),
                     stmt.line,
                 )
             try:
@@ -1120,8 +1122,9 @@ class Interpreter:
         if check_limit and self.max_range > 0:
             count = 0 if ((step > 0 and start >= stop) or (step < 0 and start <= stop)) else (abs(stop - start) - 1) // abs(step) + 1
             if count > self.max_range:
-                c_str = str(count) if count.bit_length() < 14000 else "(초대형)"
-                raise RangeLimitError(f"범위가 너무 깊습니다: {c_str}개 (최대 {self.max_range}개까지 허용).", expr.line)
+                c_str = _safe_error_repr(count)
+                limit_str = _safe_error_repr(self.max_range)
+                raise RangeLimitError(f"범위가 너무 깊습니다: {c_str}개 (최대 {limit_str}개까지 허용).", expr.line)
         return range(start, stop, step)
 
     def _eval_binary(self, op: str, left: Any, right: Any, line: int) -> Any:
@@ -1192,18 +1195,18 @@ class Interpreter:
                     if is_plain_int: raise LustRuntimeError("정수 문자열의 자릿수가 허용 한도를 초과했습니다.", line)
                 try: return float(text)
                 except (ValueError, OverflowError): pass
-            raise LustTypeError(f"'{format_lust_value(val, _line=line)}'을(를) Number로 roleplay할 수 없습니다.", line)
+            raise LustTypeError(f"'{_safe_error_repr(val)}'을(를) Number로 roleplay할 수 없습니다.", line)
         if target == "Harem":
             res = self._try_to_harem(val, line=line)
             if res is not None:
                 return res
-            raise LustTypeError(f"'{format_lust_value(val, _line=line)}'을(를) Harem로 roleplay할 수 없습니다.", line)
+            raise LustTypeError(f"'{_safe_error_repr(val)}'을(를) Harem로 roleplay할 수 없습니다.", line)
         if target == "List":
             if isinstance(val, LustList): return LustList(val)
             if isinstance(val, LustHarem): return val.to_list()
             if isinstance(val, LustDict): return LustList(val.keys())
             if isinstance(val, str): return LustList(list(val))
-            raise LustTypeError(f"'{format_lust_value(val, _line=line)}'을(를) List로 roleplay할 수 없습니다.", line)
+            raise LustTypeError(f"'{_safe_error_repr(val)}'을(를) List로 roleplay할 수 없습니다.", line)
         raise LustTypeError(f"알 수 없는 형변환(as) 대상 타입입니다: '{target}' (String, Number, Bool, List, Harem 지원)", line)
 
     def _eval_index(self, obj: Any, idx: Any, line: int) -> Any:
@@ -1478,7 +1481,7 @@ class Interpreter:
                 self._pop_frame(caller_frame, prev_caller_line)
                 self._tls.call_depth -= 1
 
-        raise self._attach_error_context(LustTypeError(f"호출할 수 없는 대상입니다: {format_lust_value(callee, _line=line)}", line), line)
+        raise self._attach_error_context(LustTypeError(f"호출할 수 없는 대상입니다: {_safe_error_repr(callee)}", line), line)
 
     def _instantiate_role(self, role_cls: LustRole, args: list[Any], kw: dict[str, Any], line: Optional[int]) -> LustInstance:
         next_depth = self._tls.call_depth + 1

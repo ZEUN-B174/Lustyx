@@ -1544,6 +1544,109 @@ class TestCLIReplAndExamples(unittest.TestCase):
             """
         )
 
+    def test_audit_v123_interpreter_regressions(self) -> None:
+        # I1: max_range > 4300 digits must raise RangeLimitError, not raw ValueError
+        with self.assertRaises(RangeLimitError):
+            run_code(
+                """
+                invite "std/chamber" as ch
+                ch.set_safewords({"max_range": 1 << 20000})
+                touch x = 0 edging ((1 << 20000) + 5)
+                """
+            )
+
+        # I2: huge (>4300 digits) values in error messages must preserve original error types
+        run_code(
+            """
+            touch huge = 1 << 20000
+            touch d = {}
+            touch h = harem()
+            touch a = []
+            touch ok = 0
+            beg { touch _ = d[huge] } punish (HardLimitError as e) { ok harder }
+            beg { h.banish(huge) } punish (HardLimitError as e) { ok harder }
+            beg { a.banish(huge) } punish (LustRuntimeError as e) {
+                swear(e.message.holds("banish"))
+                ok harder
+            }
+            beg { touch _ = huge as Harem } punish (LustTypeError as e) { ok harder }
+            beg { touch _ = huge as List } punish (LustTypeError as e) { ok harder }
+            beg { huge() } punish (LustTypeError as e) { ok harder }
+            swear(ok == 6)
+            """
+        )
+
+        # I3: same-name field & method in the same role (instance or freeuse) rejected statically
+        for src in (
+            "role R { exposed touch f = 1\n exposed pose f() { climax 2 } }",
+            "role R { exposed pose f() { climax 2 }\n exposed touch f = 1 }",
+            "role R { freeuse exposed touch f = 1\n freeuse exposed pose f() { climax 2 } }",
+            "role R { freeuse exposed pose f() { climax 2 }\n freeuse exposed touch f = 1 }",
+        ):
+            with self.assertRaises(LustSyntaxError, msg=src):
+                run_code(src)
+
+        # I4: parenthesized assignment / compound assignment / harder / gentler rejected
+        for src in (
+            "touch x = 1\n(x) = 2",
+            "touch x = 1\n(x) += 1",
+            "touch x = 1\n(x) harder",
+            "touch a = [1]\n(a[0]) = 2",
+            "role B { exposed touch f = 1 }\ntouch o = B()\n(o.f) = 2",
+        ):
+            with self.assertRaises(LustSyntaxError, msg=src):
+                run_code(src)
+        # Grouping only the receiver object remains valid
+        run_code(
+            """
+            role B { exposed touch f = 1 }
+            touch a = [1]
+            (a)[0] = 2
+            touch o = B()
+            (o).f = 3
+            swear(a[0] == 2 and o.f == 3)
+            """
+        )
+
+        # I5: std/pleasure bottom/peak/restrain reject NaN consistently
+        run_code(
+            """
+            invite "std/pleasure" as p
+            touch n = "nan" as Number
+            touch caught = 0
+            beg { p.bottom(n, 1) } punish (LustRuntimeError as e) { caught harder }
+            beg { p.bottom(1, n) } punish (LustRuntimeError as e) { caught harder }
+            beg { p.peak(1, n) } punish (LustRuntimeError as e) { caught harder }
+            beg { p.restrain(n, 0, 10) } punish (LustRuntimeError as e) { caught harder }
+            beg { p.restrain(5, n, 10) } punish (LustRuntimeError as e) { caught harder }
+            swear(caught == 5)
+            swear(p.bottom(1, "inf" as Number) == 1)
+            """
+        )
+
+        # I6: non-ASCII digits rejected by Lexer; concurrent cuffs() contention stays consistent
+        with self.assertRaises(LustSyntaxError):
+            run_code("touch x = \u0663")
+
+        run_code(
+            """
+            touch lock = cuffs()
+            touch total = 0
+            pose bump(n) {
+                caress _ in edging n {
+                    lock.tie_up(5.0)
+                    total += 1
+                    lock.untie()
+                }
+            }
+            touch p1 = partner("w1", bump, 50)
+            touch p2 = partner("w2", bump, 50)
+            p1.finish()
+            p2.finish()
+            swear(total == 100)
+            """
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

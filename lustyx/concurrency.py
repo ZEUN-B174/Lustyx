@@ -31,6 +31,7 @@ class LustCuffs:
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
+        self._meta_lock = threading.Lock()
         self._owner: Optional[int] = None
         self._owner_name: Optional[str] = None
 
@@ -44,23 +45,28 @@ class LustCuffs:
             "tie_up(timeout) 값이 허용 가능한 대기 시간 범위를 초과했습니다.",
         )
         tid = threading.get_ident()
-        if self._owner == tid:
-            raise TangledBondageError("이미 본인이 채워둔 수갑(cuffs)을 또 잠그려다 스스로 얽혔습니다 (Self-Deadlock).")
+        with self._meta_lock:
+            if self._owner == tid:
+                raise TangledBondageError("이미 본인이 채워둔 수갑(cuffs)을 또 잠그려다 스스로 얽혔습니다 (Self-Deadlock).")
         acquired = self._lock.acquire(timeout=wait_secs)
         if not acquired:
-            raise TangledBondageError(f"{self._owner_desc()}가 수갑(cuffs)을 풀어주지 않아 데드락 타임아웃이 발생했습니다.")
-        self._owner = tid
-        self._owner_name = _current_partner_label()
+            with self._meta_lock:
+                desc = self._owner_desc()
+            raise TangledBondageError(f"{desc}가 수갑(cuffs)을 풀어주지 않아 데드락 타임아웃이 발생했습니다.")
+        with self._meta_lock:
+            self._owner = tid
+            self._owner_name = _current_partner_label()
 
     def untie(self) -> None:
         tid = threading.get_ident()
-        if self._owner is None:
-            raise TangledBondageError("묶여 있지도 않은 수갑(cuffs)을 풀려고 했습니다.")
-        if self._owner != tid:
-            raise TangledBondageError(f"{self._owner_desc()}가 채운 수갑을 무단으로 풀 수 없습니다.")
-        self._owner = None
-        self._owner_name = None
-        self._lock.release()
+        with self._meta_lock:
+            if self._owner is None:
+                raise TangledBondageError("묶여 있지도 않은 수갑(cuffs)을 풀려고 했습니다.")
+            if self._owner != tid:
+                raise TangledBondageError(f"{self._owner_desc()}가 채운 수갑을 무단으로 풀 수 없습니다.")
+            self._owner = None
+            self._owner_name = None
+            self._lock.release()
 
     def __repr__(self) -> str:
         return "<Cuffs>"

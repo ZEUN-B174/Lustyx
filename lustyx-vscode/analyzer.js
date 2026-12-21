@@ -888,11 +888,14 @@ function analyzeDocument(text, options = {}) {
 
   const predeclared = new WeakMap();
 
-  function buildPositionObj(stmt, isLocked) {
+  function buildPositionObj(stmt, isLocked, isTopLevel = false, scopeStart = 0, scopeEnd = text.length) {
     return {
       name: stmt.name,
       params: stmt.params.map((p) => p.name),
       isLocked: Boolean(isLocked),
+      isTopLevel: Boolean(isTopLevel),
+      scopeStart,
+      scopeEnd,
       start: stmt.start,
       end: stmt.end,
       nameStart: stmt.nameTok.start,
@@ -902,10 +905,13 @@ function analyzeDocument(text, options = {}) {
     };
   }
 
-  function buildContractObj(stmt, isLocked) {
+  function buildContractObj(stmt, isLocked, isTopLevel = false, scopeStart = 0, scopeEnd = text.length) {
     return {
       name: stmt.name,
       isLocked: Boolean(isLocked),
+      isTopLevel: Boolean(isTopLevel),
+      scopeStart,
+      scopeEnd,
       start: stmt.start,
       end: stmt.end,
       nameStart: stmt.nameTok.start,
@@ -923,7 +929,7 @@ function analyzeDocument(text, options = {}) {
     };
   }
 
-  function buildRoleObj(stmt, isLocked) {
+  function buildRoleObj(stmt, isLocked, isTopLevel = false, scopeStart = 0, scopeEnd = text.length) {
     const fieldsList = stmt.fields.map((f) => ({
       name: f.name,
       isConst: f.isConst,
@@ -961,6 +967,9 @@ function analyzeDocument(text, options = {}) {
       name: stmt.name,
       isDom: stmt.isDom,
       isLocked: Boolean(isLocked),
+      isTopLevel: Boolean(isTopLevel),
+      scopeStart,
+      scopeEnd,
       parentName: stmt.parentName,
       contracts: stmt.contracts,
       start: stmt.start,
@@ -981,18 +990,19 @@ function analyzeDocument(text, options = {}) {
     if (stmt.type === 'ForeplayStmt') {
       return;
     }
+    const isTop = Boolean(isRootScope);
     if (stmt.type === 'PositionDecl') {
       if (!predeclared.has(stmt)) {
-        const fnObj = buildPositionObj(stmt, isLocked);
+        const fnObj = buildPositionObj(stmt, isLocked, isTop, 0, text.length);
         predeclared.set(stmt, fnObj);
-        if (!functionsByName.has(stmt.name)) functionsByName.set(stmt.name, fnObj);
+        if (isTop && !functionsByName.has(stmt.name)) functionsByName.set(stmt.name, fnObj);
         if (!currentScope().has(stmt.name)) defineSymbol(stmt.name, fnObj);
       }
       return;
     }
     if (stmt.type === 'ContractDecl') {
       if (!predeclared.has(stmt)) {
-        const cObj = buildContractObj(stmt, isLocked);
+        const cObj = buildContractObj(stmt, isLocked, isTop, 0, text.length);
         predeclared.set(stmt, cObj);
         if (!contractsByName.has(stmt.name)) contractsByName.set(stmt.name, cObj);
         if (!currentScope().has(stmt.name)) defineSymbol(stmt.name, cObj);
@@ -1001,7 +1011,7 @@ function analyzeDocument(text, options = {}) {
     }
     if (stmt.type === 'RoleDecl') {
       if (!predeclared.has(stmt)) {
-        const roleObj = buildRoleObj(stmt, isLocked);
+        const roleObj = buildRoleObj(stmt, isLocked, isTop, 0, text.length);
         predeclared.set(stmt, roleObj);
         if (!rolesByName.has(stmt.name)) rolesByName.set(stmt.name, roleObj);
         if (!currentScope().has(stmt.name)) defineSymbol(stmt.name, roleObj);
@@ -1017,7 +1027,6 @@ function analyzeDocument(text, options = {}) {
   }
 
   function checkBlock(stmts, blockStart, blockEnd) {
-    predeclareBlock(stmts, false);
     let sawClimax = false;
     for (const stmt of stmts) {
       if (!stmt) continue;
@@ -1345,10 +1354,11 @@ function analyzeDocument(text, options = {}) {
             ['deprecated']
           );
         }
-        const fnObj = predeclared.get(stmt) || buildPositionObj(stmt, isLocked);
+        const isTopLevel = scopeStack.length === 1 && !inForeplay;
+        const fnObj = predeclared.get(stmt) || buildPositionObj(stmt, isLocked, isTopLevel, scopeStart, scopeEnd);
         checkDefinableName(stmt.name, stmt.nameTok.start, stmt.nameTok.end, '함수', fnObj);
         functions.push(fnObj);
-        functionsByName.set(stmt.name, fnObj);
+        if (isTopLevel) functionsByName.set(stmt.name, fnObj);
         defineSymbol(stmt.name, fnObj);
 
         scopeStack.push(new Map());
@@ -1396,7 +1406,8 @@ function analyzeDocument(text, options = {}) {
             );
           }
         }
-        const cObj = predeclared.get(stmt) || buildContractObj(stmt, isLocked);
+        const isTopLevel = scopeStack.length === 1 && !inForeplay;
+        const cObj = predeclared.get(stmt) || buildContractObj(stmt, isLocked, isTopLevel, scopeStart, scopeEnd);
         checkDefinableName(stmt.name, stmt.nameTok.start, stmt.nameTok.end, 'contract', cObj);
         contracts.push(cObj);
         contractsByName.set(stmt.name, cObj);
@@ -1404,8 +1415,11 @@ function analyzeDocument(text, options = {}) {
         return;
       }
       case 'RoleDecl': {
+        const isTopLevel = scopeStack.length === 1 && !inForeplay;
         const rolePre = predeclared.get(stmt) || null;
         checkDefinableName(stmt.name, stmt.nameTok.start, stmt.nameTok.end, 'role', rolePre);
+        if (stmt.parentExpr) checkExpr(stmt.parentExpr);
+        for (const cexpr of stmt.contractExprs || []) checkExpr(cexpr);
         if (stmt.parentName && rolesByName.has(stmt.parentName)) {
           const parentRole = rolesByName.get(stmt.parentName);
           if (!parentRole.isDom) {
@@ -1418,7 +1432,7 @@ function analyzeDocument(text, options = {}) {
             );
           }
         }
-        const roleObj = predeclared.get(stmt) || buildRoleObj(stmt, isLocked);
+        const roleObj = predeclared.get(stmt) || buildRoleObj(stmt, isLocked, isTopLevel, scopeStart, scopeEnd);
         for (let idx = 0; idx < stmt.fields.length; idx++) {
           const f = stmt.fields[idx];
           if (f.init && roleObj.fields[idx]) {
@@ -1675,8 +1689,10 @@ function analyzeDocument(text, options = {}) {
     commentRanges,
     foreplayBlocks,
     imports,
+    importsByAlias,
     variables,
     functions,
+    functionsByName,
     roles,
     rolesByName,
     contracts,
@@ -1692,6 +1708,7 @@ function extractReceiverExpression(text, masked, dotOffset) {
   let end = i + 1;
   let paren = 0;
   let brack = 0;
+  let brace = 0;
   while (i >= 0) {
     const ch = masked[i];
     if (ch === ')') paren++;
@@ -1702,7 +1719,11 @@ function extractReceiverExpression(text, masked, dotOffset) {
     else if (ch === '[') {
       if (brack === 0) break;
       brack--;
-    } else if (paren === 0 && brack === 0) {
+    } else if (ch === '}') brace++;
+    else if (ch === '{') {
+      if (brace === 0) break;
+      brace--;
+    } else if (paren === 0 && brack === 0 && brace === 0) {
       if (!/[A-Za-z0-9_.\u0080-\uffff]/.test(ch)) {
         // Include string literal receiver ending right at i
         if (i + 1 === end && (text[i] === '"' || text[i] === "'")) {

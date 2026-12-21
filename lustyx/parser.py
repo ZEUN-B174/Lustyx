@@ -419,6 +419,13 @@ class Parser:
                     raise LustSyntaxError("데코레이터(@)와 obey는 pose(position) 메서드 선언에만 붙일 수 있습니다.", cur.line)
                 vd = self._parse_var_decl(allow_keyword_name=True)
                 seen_map = seen_static_fields if is_static else seen_inst_fields
+                other_methods = seen_static_methods if is_static else seen_inst_methods
+                if vd.name in other_methods:
+                    kind_label = "freeuse(정적)" if is_static else "인스턴스"
+                    raise LustSyntaxError(
+                        f"role '{name}'에 같은 이름의 {kind_label} 메서드와 필드 '{vd.name}'를 함께 선언할 수 없습니다.",
+                        vd.line,
+                    )
                 if vd.name in seen_map:
                     if not seen_map[vd.name]:
                         kind_label = "freeuse(정적) 필드" if is_static else "인스턴스 필드"
@@ -433,6 +440,13 @@ class Parser:
                 if is_static and pd.name in ("init", "moan_as"):
                     raise LustSyntaxError(f"특수 메서드 '{pd.name}'는 freeuse(정적)로 선언할 수 없습니다.", pd.line)
                 seen_set = seen_static_methods if is_static else seen_inst_methods
+                other_fields = seen_static_fields if is_static else seen_inst_fields
+                if pd.name in other_fields:
+                    kind_label = "freeuse(정적)" if is_static else "인스턴스"
+                    raise LustSyntaxError(
+                        f"role '{name}'에 같은 이름의 {kind_label} 필드와 메서드 '{pd.name}'를 함께 선언할 수 없습니다.",
+                        pd.line,
+                    )
                 if pd.name in seen_set:
                     kind_label = "freeuse(정적) 메서드" if is_static else "메서드"
                     raise LustSyntaxError(f"role '{name}'에 {kind_label} '{pd.name}'가 중복 선언되었습니다.", pd.line)
@@ -519,19 +533,20 @@ class Parser:
 
     def _parse_expr_or_assign_stmt(self) -> Any:
         expr = self._parse_expression()
+        is_grouped = self._previous().kind == "RPAREN"
         if self._match("ASSIGN"):
             tok = self._previous()
-            if not isinstance(expr, (VarExpr, IndexExpr, MemberExpr)):
+            if is_grouped or not isinstance(expr, (VarExpr, IndexExpr, MemberExpr)):
                 raise LustSyntaxError("대입('=')의 왼쪽은 변수, 속성 또는 인덱스 접근이어야 합니다.", tok.line)
             return AssignStmt(expr, self._parse_expression(), tok.line)
         if self._current().kind in _COMPOUND_OPS:
             op_tok = self._advance_token()
-            if not isinstance(expr, (VarExpr, IndexExpr, MemberExpr)):
+            if is_grouped or not isinstance(expr, (VarExpr, IndexExpr, MemberExpr)):
                 raise LustSyntaxError(f"복합 대입('{op_tok.value}')의 왼쪽은 변수, 속성 또는 인덱스 접근이어야 합니다.", op_tok.line)
             return CompoundAssignStmt(expr, _COMPOUND_OPS[op_tok.kind], self._parse_expression(), op_tok.line)
         if self._current().kind in ("HARDER", "GENTLER") and self._same_line_as_prev():
             op_tok = self._advance_token()
-            if not isinstance(expr, (VarExpr, IndexExpr, MemberExpr)):
+            if is_grouped or not isinstance(expr, (VarExpr, IndexExpr, MemberExpr)):
                 raise LustSyntaxError(f"'{op_tok.value}'는 변수, 속성 또는 인덱스 접근에만 사용할 수 있습니다.", op_tok.line)
             return PostfixMutateStmt(expr, op_tok.value, op_tok.line)
         return ExprStmt(expr, getattr(expr, "line", self._current().line))

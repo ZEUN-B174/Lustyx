@@ -501,6 +501,31 @@ class TestWebRuntime(unittest.TestCase):
             self.assertTrue(res_w5["ok"], res_w5.get("fullError"))
             self.assertEqual([e["text"] for e in events_w5 if e["kind"] == "moan"], ["CAUGHT"])
 
+    def test_audit_v123_web_regressions(self) -> None:
+        # W1: run_workspace returns structured JSON error for missing/unsafe entry_file
+        with tempfile.TemporaryDirectory() as tmp:
+            rt = web_runner.WebRuntime(workspace_root=tmp, single_thread=True)
+            res_missing = json.loads(rt.run_workspace(json.dumps({"a.lx": "foreplay {} aftercare"}), "missing.lx"))
+            self.assertFalse(res_missing["ok"])
+            self.assertEqual(res_missing["errorType"], "LustRuntimeError")
+
+            res_bad = json.loads(rt.run_workspace(json.dumps({"a.lx": "foreplay {} aftercare"}), "../evil.lx"))
+            self.assertFalse(res_bad["ok"])
+            self.assertEqual(res_bad["errorType"], "LustRuntimeError")
+
+        # W2: highlight_lustyx skips comments containing '}' inside moan-string interpolations
+        hl = web_build.highlight_lustyx('m"a { 1 /* } */ }"')
+        self.assertIn('<span class="tok-comment">/* } */</span>', hl)
+        self.assertNotIn('<span class="tok-string"> */ }', hl)
+
+        # W4: repl_eval tracks cur_line across multiple statements
+        events: list[dict] = []
+        with tempfile.TemporaryDirectory() as tmp:
+            rt = web_runner.WebRuntime(workspace_root=tmp, emit_fn=events.append, single_thread=True)
+            res_err = json.loads(rt.repl_eval("touch x = 1\nmoan(1 / 0)"))
+            self.assertFalse(res_err["ok"])
+            self.assertEqual(res_err["line"], 2)
+
 
 if __name__ == "__main__":
     unittest.main()

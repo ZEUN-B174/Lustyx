@@ -1275,6 +1275,11 @@ class Parser {
         }
         const vd = this.parseVarDecl(true);
         const seenMap = isStatic ? seenStaticFields : seenInstFields;
+        const otherMethods = isStatic ? seenStaticMethods : seenInstMethods;
+        if (otherMethods.has(vd.name)) {
+          const kindLabel = isStatic ? 'freeuse(정적)' : '인스턴스';
+          this.report(vd.nameTok, `LustSyntaxError: role '${nameTok.value}'에 같은 이름의 ${kindLabel} 메서드와 필드 '${vd.name}'를 함께 선언할 수 없습니다.`);
+        }
         if (seenMap.has(vd.name)) {
           if (!seenMap.get(vd.name)) {
             const kindLabel = isStatic ? 'freeuse(정적) 필드' : '인스턴스 필드';
@@ -1304,6 +1309,11 @@ class Parser {
           this.report(pd.nameTok, `LustSyntaxError: 특수 메서드 '${pd.name}'는 freeuse(정적)로 선언할 수 없습니다.`);
         }
         const seenSet = isStatic ? seenStaticMethods : seenInstMethods;
+        const otherFields = isStatic ? seenStaticFields : seenInstFields;
+        if (otherFields.has(pd.name)) {
+          const kindLabel = isStatic ? 'freeuse(정적)' : '인스턴스';
+          this.report(pd.nameTok, `LustSyntaxError: role '${nameTok.value}'에 같은 이름의 ${kindLabel} 필드와 메서드 '${pd.name}'를 함께 선언할 수 없습니다.`);
+        }
         if (seenSet.has(pd.name)) {
           const kindLabel = isStatic ? 'freeuse(정적) 메서드' : '메서드';
           this.report(pd.nameTok, `LustSyntaxError: role '${nameTok.value}'에 ${kindLabel} '${pd.name}'가 중복 선언되었습니다.`);
@@ -1463,9 +1473,10 @@ class Parser {
 
   parseExprOrAssignStmt() {
     const expr = this.parseExpression();
+    const isGrouped = this.previous().kind === 'RPAREN';
     if (this.match('ASSIGN')) {
       const tok = this.previous();
-      if (!['VarExpr', 'IndexExpr', 'MemberExpr'].includes(expr.type)) {
+      if (isGrouped || !['VarExpr', 'IndexExpr', 'MemberExpr'].includes(expr.type)) {
         this.report(tok, "LustSyntaxError: 대입('=')의 왼쪽은 변수, 속성 또는 인덱스 접근이어야 합니다.");
       }
       const val = this.parseExpression();
@@ -1473,7 +1484,7 @@ class Parser {
     }
     if (COMPOUND_OPS.has(this.current().kind)) {
       const opTok = this.advanceToken();
-      if (!['VarExpr', 'IndexExpr', 'MemberExpr'].includes(expr.type)) {
+      if (isGrouped || !['VarExpr', 'IndexExpr', 'MemberExpr'].includes(expr.type)) {
         this.report(opTok, `LustSyntaxError: 복합 대입('${opTok.value}')의 왼쪽은 변수, 속성 또는 인덱스 접근이어야 합니다.`);
       }
       const val = this.parseExpression();
@@ -1481,7 +1492,7 @@ class Parser {
     }
     if ((this.check('HARDER') || this.check('GENTLER')) && this.sameLineAsPrev()) {
       const opTok = this.advanceToken();
-      if (!['VarExpr', 'IndexExpr', 'MemberExpr'].includes(expr.type)) {
+      if (isGrouped || !['VarExpr', 'IndexExpr', 'MemberExpr'].includes(expr.type)) {
         this.report(opTok, `LustSyntaxError: '${opTok.value}'는 변수, 속성 또는 인덱스 접근에만 사용할 수 있습니다.`);
       }
       return { type: 'PostfixMutateStmt', target: expr, op: opTok.value, start: expr.start, end: opTok.end, line: opTok.line };

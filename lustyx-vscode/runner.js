@@ -448,8 +448,9 @@ function formatTerminalCommand(commandParts, shellKind, options = {}) {
     if (options.clear) segments.push('Clear-Host');
     if (options.cwd) segments.push(`Set-Location -LiteralPath ${quotePowerShell(options.cwd)}`);
     if (options.pythonPath) {
+      const quotedPy = quotePowerShell(options.pythonPath);
       segments.push(
-        `$env:PYTHONPATH = ${quotePowerShell(options.pythonPath)} + $(if ($env:PYTHONPATH) { ';' + $env:PYTHONPATH } else { '' })`
+        `if (-not (($env:PYTHONPATH -split ';') -contains ${quotedPy})) { $env:PYTHONPATH = ${quotedPy} + $(if ($env:PYTHONPATH) { ';' + $env:PYTHONPATH } else { '' }) }`
       );
     }
     segments.push(`& ${commandParts.map(quotePowerShell).join(' ')}`);
@@ -459,7 +460,10 @@ function formatTerminalCommand(commandParts, shellKind, options = {}) {
     if (options.clear) segments.push('cls');
     if (options.cwd) segments.push(`cd /d ${quoteCmd(options.cwd)}`);
     if (options.pythonPath) {
-      segments.push(`set "PYTHONPATH=${String(options.pythonPath).replace(/"/g, '')};%PYTHONPATH%"`);
+      const cleanPy = String(options.pythonPath).replace(/"/g, '');
+      segments.push(
+        `if defined PYTHONPATH (echo ;%PYTHONPATH%; | findstr /i /c:";${cleanPy};" >nul || set "PYTHONPATH=${cleanPy};%PYTHONPATH%") else (set "PYTHONPATH=${cleanPy}")`
+      );
     }
     segments.push(commandParts.map(quoteCmd).join(' '));
     return segments.join(' && ');

@@ -644,6 +644,7 @@
         }
 
         for (const fn of info.functions) {
+          if (!fn.isTopLevel && (fn.start > offset || offset < fn.scopeStart || offset > fn.scopeEnd)) continue;
           if (seen.has(fn.name)) continue;
           seen.add(fn.name);
           suggestions.push({
@@ -658,6 +659,7 @@
         }
 
         for (const r of info.roles) {
+          if (!r.isTopLevel && (r.start > offset || offset < r.scopeStart || offset > r.scopeEnd)) continue;
           if (seen.has(r.name)) continue;
           seen.add(r.name);
           suggestions.push({
@@ -671,6 +673,7 @@
         }
 
         for (const c of info.contracts) {
+          if (!c.isTopLevel && (c.start > offset || offset < c.scopeStart || offset > c.scopeEnd)) continue;
           if (seen.has(c.name)) continue;
           seen.add(c.name);
           suggestions.push({
@@ -706,6 +709,14 @@
     // 2. Hover Provider
     monaco.languages.registerHoverProvider(LANG_ID, {
       provideHover: function (model, position) {
+        const info = getInfo(model);
+        const offset = model.getOffsetAt(position);
+        if (
+          Lang.isOffsetInComment(info.commentRanges, offset) ||
+          Lang.isOffsetInString(info.stringRanges, offset)
+        ) {
+          return null;
+        }
         const wordInfo = model.getWordAtPosition(position);
         if (!wordInfo) return null;
         const word = wordInfo.word;
@@ -721,7 +732,6 @@
 
         if (charBefore === '.') {
           const text = model.getValue();
-          const info = getInfo(model);
           const dotOffset = model.getOffsetAt({
             lineNumber: position.lineNumber,
             column: wordInfo.startColumn - 1,

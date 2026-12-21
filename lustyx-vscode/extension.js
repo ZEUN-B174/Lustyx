@@ -191,7 +191,7 @@ function makeRoleMethodCompletion(m, textAfterCursor, sortPrefix = '0') {
 function makeExternalModuleCompletions(modInfo, modulePath, textAfterCursor) {
   const items = [];
   for (const fn of modInfo.functions) {
-    if (fn.isLocked) continue;
+    if (!fn.isTopLevel || fn.isLocked) continue;
     const item = new vscode.CompletionItem(fn.name, vscode.CompletionItemKind.Function);
     const sig = `pose ${fn.name}(${fn.params.join(', ')})`;
     item.detail = `[${modulePath}] ${sig}`;
@@ -200,7 +200,7 @@ function makeExternalModuleCompletions(modInfo, modulePath, textAfterCursor) {
     items.push(item);
   }
   for (const r of modInfo.roles) {
-    if (r.isLocked) continue;
+    if (!r.isTopLevel || r.isLocked) continue;
     const item = new vscode.CompletionItem(r.name, vscode.CompletionItemKind.Class);
     const sig = `${r.isDom ? 'dom ' : ''}role ${r.name}`;
     item.detail = `[${modulePath}] ${sig}`;
@@ -208,7 +208,7 @@ function makeExternalModuleCompletions(modInfo, modulePath, textAfterCursor) {
     items.push(item);
   }
   for (const c of modInfo.contracts) {
-    if (c.isLocked) continue;
+    if (!c.isTopLevel || c.isLocked) continue;
     const item = new vscode.CompletionItem(c.name, vscode.CompletionItemKind.Interface);
     item.detail = `[${modulePath}] contract ${c.name}`;
     items.push(item);
@@ -532,6 +532,7 @@ function createCompletionProvider() {
 
         // 5c. User functions
         for (const fn of docInfo.functions) {
+          if (!fn.isTopLevel && (fn.start > offset || offset < fn.scopeStart || offset > fn.scopeEnd)) continue;
           if (seen.has(fn.name)) continue;
           seen.add(fn.name);
           const item = new vscode.CompletionItem(fn.name, vscode.CompletionItemKind.Function);
@@ -545,6 +546,7 @@ function createCompletionProvider() {
 
         // 5d. User roles & contracts
         for (const r of docInfo.roles) {
+          if (!r.isTopLevel && (r.start > offset || offset < r.scopeStart || offset > r.scopeEnd)) continue;
           if (seen.has(r.name)) continue;
           seen.add(r.name);
           const item = new vscode.CompletionItem(r.name, vscode.CompletionItemKind.Class);
@@ -562,6 +564,7 @@ function createCompletionProvider() {
           items.push(item);
         }
         for (const c of docInfo.contracts) {
+          if (!c.isTopLevel && (c.start > offset || offset < c.scopeStart || offset > c.scopeEnd)) continue;
           if (seen.has(c.name)) continue;
           seen.add(c.name);
           const item = new vscode.CompletionItem(c.name, vscode.CompletionItemKind.Interface);
@@ -737,7 +740,7 @@ function createHoverProvider() {
             if (extFile) {
               const extInfo = getExternalModuleAnalysis(extFile);
               if (extInfo) {
-                const extFn = extInfo.functions.find((f) => f.name === word && !f.isLocked);
+                const extFn = extInfo.functions.find((f) => f.name === word && f.isTopLevel && !f.isLocked);
                 if (extFn) {
                   const sig = `pose ${extFn.name}(${extFn.params.join(', ')})`;
                   return new vscode.Hover(
@@ -746,7 +749,7 @@ function createHoverProvider() {
                   );
                 }
                 const extRole = extInfo.rolesByName.get(word);
-                if (extRole && !extRole.isLocked) {
+                if (extRole && extRole.isTopLevel && !extRole.isLocked) {
                   const sig = `${extRole.isDom ? 'dom ' : ''}role ${extRole.name}`;
                   return new vscode.Hover(
                     buildMarkdownDoc(sig, `모듈 "${modPath}" 클래스`, ''),
@@ -936,7 +939,9 @@ function createHoverProvider() {
         );
       }
 
-      const fn = docInfo.functions.find((f) => f.name === word);
+      const fn =
+        docInfo.functions.find((f) => f.name === word && !f.isTopLevel && offset >= f.scopeStart && offset <= f.scopeEnd) ||
+        docInfo.functions.find((f) => f.name === word && f.isTopLevel);
       if (fn) {
         const sig = `pose ${fn.name}(${fn.params.join(', ')})`;
         return new vscode.Hover(
@@ -1225,16 +1230,16 @@ function createDefinitionProvider() {
             const extInfo = getExternalModuleAnalysis(extFile);
             if (extInfo) {
               const extUri = vscode.Uri.file(extFile);
-              const extFn = extInfo.functions.find((f) => f.name === word && !f.isLocked);
+              const extFn = extInfo.functions.find((f) => f.name === word && f.isTopLevel && !f.isLocked);
               if (extFn) {
                 return new vscode.Location(extUri, toVscodeRange(extInfo.lineIndex, extFn.nameStart, extFn.nameEnd));
               }
               const extRole = extInfo.rolesByName.get(word);
-              if (extRole && !extRole.isLocked) {
+              if (extRole && extRole.isTopLevel && !extRole.isLocked) {
                 return new vscode.Location(extUri, toVscodeRange(extInfo.lineIndex, extRole.nameStart, extRole.nameEnd));
               }
               const extContract = extInfo.contractsByName.get(word);
-              if (extContract && !extContract.isLocked) {
+              if (extContract && extContract.isTopLevel && !extContract.isLocked) {
                 return new vscode.Location(extUri, toVscodeRange(extInfo.lineIndex, extContract.nameStart, extContract.nameEnd));
               }
               const extVar = extInfo.variables.find((v) => v.name === word && v.isTopLevel && !v.isLocked);
@@ -1256,7 +1261,9 @@ function createDefinitionProvider() {
       if (contract) {
         return new vscode.Location(document.uri, toVscodeRange(docInfo.lineIndex, contract.nameStart, contract.nameEnd));
       }
-      const fn = docInfo.functions.find((f) => f.name === word);
+      const fn =
+        docInfo.functions.find((f) => f.name === word && !f.isTopLevel && offset >= f.scopeStart && offset <= f.scopeEnd) ||
+        docInfo.functions.find((f) => f.name === word && f.isTopLevel);
       if (fn) {
         return new vscode.Location(document.uri, toVscodeRange(docInfo.lineIndex, fn.nameStart, fn.nameEnd));
       }
@@ -1296,6 +1303,7 @@ function createDocumentSymbolProvider() {
 
       // Roles with child fields & methods
       for (const r of docInfo.roles) {
+        if (!r.isTopLevel) continue;
         const range = toVscodeRange(lineIndex, r.start, r.end);
         const selRange = toVscodeRange(lineIndex, r.nameStart, r.nameEnd);
         const detail = `${r.isDom ? 'dom role' : 'role'}${r.parentName ? ` sub ${r.parentName}` : ''}`;
@@ -1332,6 +1340,7 @@ function createDocumentSymbolProvider() {
 
       // Contracts with method signatures
       for (const c of docInfo.contracts) {
+        if (!c.isTopLevel) continue;
         const range = toVscodeRange(lineIndex, c.start, c.end);
         const selRange = toVscodeRange(lineIndex, c.nameStart, c.nameEnd);
         const sym = new vscode.DocumentSymbol(c.name, 'contract', vscode.SymbolKind.Interface, range, selRange);
@@ -1347,6 +1356,7 @@ function createDocumentSymbolProvider() {
 
       // Top-level & standalone functions
       for (const fn of docInfo.functions) {
+        if (!fn.isTopLevel) continue;
         const range = toVscodeRange(lineIndex, fn.start, fn.end);
         const selRange = toVscodeRange(lineIndex, fn.nameStart, fn.nameEnd);
         symbols.push(

@@ -53,6 +53,10 @@ SINGLE_OPS: dict[str, str] = {
 _SIMPLE_ESCAPES = {"n": "\n", "t": "\t", "r": "\r", "\\": "\\", '"': '"', "'": "'", "0": "\0"}
 
 
+def _is_ascii_digit(ch: str) -> bool:
+    return "0" <= ch <= "9"
+
+
 def _scan_quoted_end(source: str, pos: int, quote: str) -> int:
     n = len(source)
     pos += 1
@@ -310,12 +314,12 @@ class Lexer:
             return Token("NUMBER", int(_clean_digits("".join(digits), f"잘못된 0{prefix} 진수 리터럴입니다."), base), start_line, self.line)
 
         is_float = False
-        while self.pos < self.length and (self._peek().isdigit() or self._peek() == "_"):
+        while self.pos < self.length and (_is_ascii_digit(self._peek()) or self._peek() == "_"):
             self._advance()
-        if self._peek() == "." and self._peek(1).isdigit():
+        if self._peek() == "." and _is_ascii_digit(self._peek(1)):
             is_float = True
             self._advance()
-            while self.pos < self.length and (self._peek().isdigit() or self._peek() == "_"):
+            while self.pos < self.length and (_is_ascii_digit(self._peek()) or self._peek() == "_"):
                 self._advance()
         if self._peek() in ("e", "E"):
             is_float = True
@@ -323,7 +327,7 @@ class Lexer:
             if self._peek() in ("+", "-"):
                 self._advance()
             exp_digits: list[str] = []
-            while self.pos < self.length and (self._peek().isdigit() or self._peek() == "_"):
+            while self.pos < self.length and (_is_ascii_digit(self._peek()) or self._peek() == "_"):
                 exp_digits.append(self._advance())
             _clean_digits("".join(exp_digits), "잘못된 지수 표기 숫자 리터럴입니다.")
         if self.pos < self.length and (self._peek().isalpha() or self._peek() == "_"):
@@ -360,7 +364,7 @@ class Lexer:
                 tokens.append(self._read_moan_string())
             elif ch in ('"', "'"):
                 tokens.append(self._read_string(ch))
-            elif ch.isdigit():
+            elif _is_ascii_digit(ch):
                 tokens.append(self._read_number())
             elif ch.isalpha() or ch == "_":
                 tokens.append(self._read_ident())

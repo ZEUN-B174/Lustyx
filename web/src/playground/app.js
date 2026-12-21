@@ -78,6 +78,7 @@
   let activeRunMode = 'console'; // 'console' | 'repl'
   let logCount = 0;
   let pendingAutorun = false;
+  let readyStatusText = 'Lustyx 준비 완료';
 
   const replHistory = [];
   let replHistoryIdx = -1;
@@ -554,7 +555,8 @@
       } else if (msg.type === 'ready') {
         engineReady = true;
         const verLabel = msg.lustyxVersion ? `v${msg.lustyxVersion}` : 'v1.2';
-        setRuntimeUiState('ready', `Python ${msg.pythonVersion} · Lustyx ${verLabel} 준비 완료`);
+        readyStatusText = `Lustyx ${verLabel} 준비 완료`;
+        setRuntimeUiState('ready', `Python ${msg.pythonVersion} · ${readyStatusText}`);
         if (pendingAutorun) {
           pendingAutorun = false;
           runCurrentWorkspace();
@@ -632,7 +634,7 @@
             );
           }
         }
-        setRuntimeUiState('ready', 'Lustyx v1.2 준비 완료');
+        setRuntimeUiState('ready', readyStatusText);
         replInput.focus();
       } else if (msg.type === 'fatal') {
         isRunning = false;
@@ -718,11 +720,15 @@
   // Force Stop Execution
   stopBtn.addEventListener('click', () => {
     if (!isRunning) return;
+    const isRepl = activeRunMode === 'repl';
     appendLogEvent(
-      consoleOutput,
+      isRepl ? replOutput : consoleOutput,
       { kind: 'warning', name: 'SafewordStop', text: '사용자 요청으로 실행을 강제 중단하고 런타임을 재시작합니다.' },
-      true
+      !isRepl
     );
+    if (isRepl) {
+      replPrompt.textContent = 'lx>';
+    }
     spawnWorker();
   });
 

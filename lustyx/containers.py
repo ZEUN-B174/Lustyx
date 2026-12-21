@@ -211,7 +211,7 @@ class LustDict(_CollarMixin):
 
     @staticmethod
     def _missing_key_error(key: Any, line: Optional[int]) -> HardLimitError:
-        return HardLimitError(f"존재하지 않는 키 '{format_lust_value(key)}' — 하드 리밋에 손을 댔습니다.", line)
+        return HardLimitError(f"존재하지 않는 키 '{_safe_error_repr(key)}' — 하드 리밋에 손을 댔습니다.", line)
 
     def get_required(self, key: Any, line: Optional[int] = None, *, check_uncollared: bool = False) -> Any:
         with self._lock:
@@ -299,7 +299,7 @@ class LustHarem(_CollarMixin):
             self.ensure_uncollared(line)
             if lk not in self._data:
                 raise HardLimitError(
-                    f"하렘(Harem)에 존재하지 않는 요소 '{format_lust_value(item)}'을(를) 제거할 수 없습니다.", line
+                    f"하렘(Harem)에 존재하지 않는 요소 '{_safe_error_repr(item)}'을(를) 제거할 수 없습니다.", line
                 )
             del self._data[lk]
 

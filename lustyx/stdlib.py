@@ -50,6 +50,8 @@ def _build_pleasure_module() -> LustModule:
             raise DryCollectionError(f"비어 있는 리스트에서는 {fn_name}을 구할 수 없습니다.")
         for item in seq:
             _req_num(item, fn_name)
+            if isinstance(item, float) and math.isnan(item):
+                raise LustRuntimeError(f"{fn_name} 계산 오류: NaN 값은 비교할 수 없습니다.")
         return fn(seq)
 
     def p_root(x: Any) -> float:
@@ -95,6 +97,8 @@ def _build_pleasure_module() -> LustModule:
 
     def p_restrain(v: Any, lo: Any, hi: Any) -> Any:
         _req_num(v, "restrain()"); _req_num(lo, "restrain()"); _req_num(hi, "restrain()")
+        if any(isinstance(x, float) and math.isnan(x) for x in (v, lo, hi)):
+            raise LustRuntimeError("restrain(v, lo, hi) 계산 오류: NaN 값은 전달할 수 없습니다.")
         if lo > hi: raise LustRuntimeError("restrain(v, lo, hi)의 하한(lo)은 상한(hi)보다 클 수 없습니다.")
         return max(lo, min(hi, v))
 

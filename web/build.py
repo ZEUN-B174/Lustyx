@@ -28,6 +28,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 import lustyx  # noqa: E402
+from lustyx.lexer import _scan_moan_expr_end  # noqa: E402
 
 WEB_ROOT = REPO_ROOT / "web"
 SRC_ROOT = WEB_ROOT / "src"
@@ -253,31 +254,15 @@ def highlight_lustyx(code: str) -> str:
                 flush_buf()
                 out.append(_span("tok-interp-brace", "{"))
                 idx += 1
-                depth = 1
                 expr_start = idx
-                in_q: Optional[str] = None
-                while idx < n and depth > 0:
-                    c2 = code[idx]
-                    if in_q:
-                        if c2 == "\\":
-                            idx += 2
-                            continue
-                        if c2 == in_q:
-                            in_q = None
-                    else:
-                        if c2 in ('"', "'"):
-                            in_q = c2
-                        elif c2 == "{":
-                            depth += 1
-                        elif c2 == "}":
-                            depth -= 1
-                            if depth == 0:
-                                break
-                    idx += 1
-                out.append(highlight_lustyx(code[expr_start:idx]))
-                if idx < n and code[idx] == "}":
+                end_pos, err_kind = _scan_moan_expr_end(code, idx)
+                if err_kind == "":
+                    out.append(highlight_lustyx(code[expr_start : end_pos - 1]))
                     out.append(_span("tok-interp-brace", "}"))
-                    idx += 1
+                    idx = end_pos
+                else:
+                    out.append(highlight_lustyx(code[expr_start:n]))
+                    idx = n
                 continue
             buf.append(ch)
             idx += 1
