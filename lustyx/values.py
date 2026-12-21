@@ -1421,3 +1421,18 @@ def format_lust_value(
         return str(value)
     except ValueError:
         raise LustRuntimeError("정수의 자릿수가 문자열 변환 허용 한도를 초과했습니다.", _line)
+
+
+def _safe_error_repr(val: Any) -> str:
+    if isinstance(val, int) and not isinstance(val, bool) and val.bit_length() >= 14000:
+        return "(초대형 정수)"
+    if isinstance(val, bool):
+        return "hard" if val else "soft"
+    if val is None:
+        return "dry"
+    if isinstance(val, str):
+        return val
+    try:
+        return format_lust_value(val)
+    except Exception:
+        return f"<{lust_type_name(val)}>"

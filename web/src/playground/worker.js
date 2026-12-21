@@ -11,7 +11,9 @@ const LUSTYX_FILES = [
   'errors.py',
   'interpreter.py',
   'lexer.py',
+  'methods.py',
   'parser.py',
+  'stdlib.py',
   'values.py',
 ];
 

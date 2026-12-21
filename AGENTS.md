@@ -17,7 +17,9 @@ lustyx/                # Lustyx v1.2.3 패키지 (외부 의존성 0개, 표준 
   ast_nodes.py         # AST 노드 정의
   parser.py            # 재귀 하강 파서 및 check_syntax()
   environment.py       # 렉시컬 스코프 및 스레드 안전 VariableCell
-  interpreter.py       # AST 실행기, 11개 전역 내장 함수, 68개 메서드, 4개 표준 모듈
+  stdlib.py            # 4개 표준 모듈(pleasure, afterglow, pillowtalk, chamber) 빌더
+  methods.py           # 컬렉션·문자열 전용 메서드(68개) 및 포함/슬라이스 헬퍼
+  interpreter.py       # AST 실행기(디스패치 테이블), 11개 전역 내장 함수, 모듈/OOP 실행
   cli.py               # argparse CLI 및 대화형 REPL
 AGENTS.md              # AI 에이전트용 압축 규칙서 (본 파일 — 저장소 유지보수용)
 README.md              # 프로젝트 소개 및 치트시트
