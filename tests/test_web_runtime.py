@@ -404,6 +404,25 @@ class TestWebRuntime(unittest.TestCase):
                 self.assertEqual(types, expected_types, rel)
                 ws_node = next(n for n in graph if n.get("@type") == "WebSite")
                 self.assertEqual(ws_node.get("name"), "Lustyx", rel)
+                title_m = re.search(r"<title>(.*?)</title>", page_html, re.S)
+                desc_m = re.search(r'<meta name="description" content="([^"]*)"', page_html)
+                self.assertIsNotNone(title_m, rel)
+                self.assertIsNotNone(desc_m, rel)
+                assert title_m is not None and desc_m is not None
+                self.assertNotIn("v1.2", title_m.group(1), rel)
+                self.assertNotIn("v1.2", desc_m.group(1), rel)
+                if rel == "index.html":
+                    app_node = next(n for n in graph if n.get("@type") == "SoftwareApplication")
+                    self.assertEqual(app_node.get("softwareVersion"), lustyx.__version__)
+                    self.assertIn(f'<span class="brand-badge">v{web_build.LUSTYX_SHORT_VERSION}</span>', page_html)
+                elif rel == "playground/index.html":
+                    self.assertIn(
+                        f'<span class="brand-badge">v{web_build.LUSTYX_SHORT_VERSION} Web</span>', page_html
+                    )
+                    self.assertIn(
+                        f'<span id="safewords-summary" class="tab-badge">v{web_build.LUSTYX_SHORT_VERSION}</span>',
+                        page_html,
+                    )
 
             home_html = (dist / "index.html").read_text(encoding="utf-8")
             self.assertEqual(len(re.findall(r"<h1\b", home_html)), 1)

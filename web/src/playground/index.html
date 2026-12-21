@@ -11,7 +11,7 @@
   <link rel="icon" type="image/svg+xml" href="../assets/lustyx-dark.svg" />
   <link rel="icon" type="image/png" sizes="256x256" href="../assets/favicon.png" />
   <link rel="apple-touch-icon" href="../assets/favicon.png" />
-  <meta name="description" content="설치 없이 브라우저(Pyodide WASM)에서 바로 Lustyx (.lx) v1.2 코드를 작성·실행할 수 있는 멀티파일 웹 플레이그라운드, 대화형 REPL, 런타임 인스펙터." />
+  <meta name="description" content="설치 없이 브라우저(Pyodide WASM)에서 바로 Lustyx (.lx) 코드를 작성·실행할 수 있는 멀티파일 웹 플레이그라운드, 대화형 REPL, 런타임 인스펙터." />
   <meta name="theme-color" content="#e86a92" />
   <link rel="canonical" href="https://zeun-b174.github.io/Lustyx/playground/" />
   <meta property="og:type" content="website" />
@@ -19,17 +19,17 @@
   <meta property="og:locale" content="ko_KR" />
   <meta property="og:url" content="https://zeun-b174.github.io/Lustyx/playground/" />
   <meta property="og:title" content="Lustyx (.lx) Web Playground — Alili IDE" />
-  <meta property="og:description" content="설치 없이 브라우저(Pyodide WASM)에서 바로 Lustyx (.lx) v1.2 코드를 작성·실행할 수 있는 멀티파일 웹 플레이그라운드, 대화형 REPL, 런타임 인스펙터." />
+  <meta property="og:description" content="설치 없이 브라우저(Pyodide WASM)에서 바로 Lustyx (.lx) 코드를 작성·실행할 수 있는 멀티파일 웹 플레이그라운드, 대화형 REPL, 런타임 인스펙터." />
   <meta property="og:image" content="https://zeun-b174.github.io/Lustyx/assets/og-playground.png" />
   <meta property="og:image:type" content="image/png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="Lustyx (.lx) v1.2 Web Playground — Alili IDE 미리보기" />
+  <meta property="og:image:alt" content="Lustyx (.lx) Web Playground — Alili IDE 미리보기" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Lustyx (.lx) Web Playground — Alili IDE" />
-  <meta name="twitter:description" content="설치 없이 브라우저(Pyodide WASM)에서 바로 Lustyx (.lx) v1.2 코드를 작성·실행할 수 있는 멀티파일 웹 플레이그라운드, 대화형 REPL, 런타임 인스펙터." />
+  <meta name="twitter:description" content="설치 없이 브라우저(Pyodide WASM)에서 바로 Lustyx (.lx) 코드를 작성·실행할 수 있는 멀티파일 웹 플레이그라운드, 대화형 REPL, 런타임 인스펙터." />
   <meta name="twitter:image" content="https://zeun-b174.github.io/Lustyx/assets/og-playground.png" />
-  <meta name="twitter:image:alt" content="Lustyx (.lx) v1.2 Web Playground — Alili IDE 미리보기" />
+  <meta name="twitter:image:alt" content="Lustyx (.lx) Web Playground — Alili IDE 미리보기" />
   <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "@id": "https://zeun-b174.github.io/Lustyx/#website", "name": "Lustyx", "alternateName": ["Lustyx (.lx)", "Lustyx Web Playground"], "url": "https://zeun-b174.github.io/Lustyx/", "inLanguage": "ko-KR"}, {"@type": "WebApplication", "name": "Lustyx Web Playground — Alili IDE", "applicationCategory": "DeveloperApplication", "operatingSystem": "Web", "url": "https://zeun-b174.github.io/Lustyx/playground/", "inLanguage": "ko-KR", "isPartOf": {"@id": "https://zeun-b174.github.io/Lustyx/#website"}}]}</script>
   <script src="./coi-serviceworker.js"></script>
   <link rel="stylesheet" href="../assets/velvet.css" />
@@ -56,7 +56,7 @@
         <option value="hello_world">예제: hello_world.lx (풀 기능)</option>
         <option value="hello">예제: hello.lx (입문)</option>
         <option value="velvet_trial">예제: velvet_trial.lx (대화형 게임)</option>
-        <option value="demo">예제: demo.lx (v1.2 종합 데모)</option>
+        <option value="demo">예제: demo.lx (종합 데모)</option>
         <option value="multifile">예제: 멀티파일 invite 데모</option>
         <option value="concurrency_inspector">예제: 동시성 &amp; 인스펙터 체험</option>
       </select>
@@ -173,7 +173,7 @@
       <div class="panel-view" id="panel-repl">
         <div class="console-output" id="repl-output">
           <div class="log-line log-system">
-            Lustyx (.lx) v1.2 대화형 REPL — 변수와 함수가 세션 동안 유지됩니다. 여러 줄 블록({ ... })도 자동 인식합니다.
+            Lustyx (.lx) 대화형 REPL — 변수와 함수가 세션 동안 유지됩니다. 여러 줄 블록({ ... })도 자동 인식합니다.
           </div>
         </div>
         <form class="repl-input-bar" id="repl-form">
