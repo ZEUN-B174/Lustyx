@@ -851,6 +851,48 @@ if (fs.existsSync(bundlePath)) {
   assert.ok(badFits.diagnostics.length > 0, 'Expected non-associative fits error');
   const okFits = parser.parseLustyx('foreplay { touch a = 1 fits Number == hard } aftercare');
   assert.strictEqual(okFits.diagnostics.length, 0, `fits followed by == should pass: ${JSON.stringify(okFits.diagnostics)}`);
+
+  // runner.resolveExecutableRuntime discovers Windows Setup Wizard & install.ps1 default paths
+  const tmpWinRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'lustyx-win-paths-'));
+  try {
+    const fakeLocal = path.join(tmpWinRoot, 'LocalAppData');
+    const fakePF = path.join(tmpWinRoot, 'ProgramFiles');
+    const wizardUserExe = path.join(fakeLocal, 'Programs', 'Lustyx', 'bin', 'lustyx.exe');
+    const scriptExe = path.join(fakeLocal, 'Lustyx', 'bin', 'lustyx.exe');
+    const wizardAdminExe = path.join(fakePF, 'Lustyx', 'bin', 'lustyx.exe');
+
+    fs.mkdirSync(path.dirname(wizardAdminExe), { recursive: true });
+    fs.writeFileSync(wizardAdminExe, '');
+    let found = runner.resolveExecutableRuntime({
+      platform: 'win32',
+      env: { PATH: '', Path: '', LOCALAPPDATA: fakeLocal, ProgramFiles: fakePF },
+      workspaceFolders: [],
+    });
+    assert.strictEqual(found.ok, true);
+    assert.strictEqual(found.executable, wizardAdminExe);
+
+    fs.mkdirSync(path.dirname(scriptExe), { recursive: true });
+    fs.writeFileSync(scriptExe, '');
+    found = runner.resolveExecutableRuntime({
+      platform: 'win32',
+      env: { PATH: '', Path: '', LOCALAPPDATA: fakeLocal, ProgramFiles: fakePF },
+      workspaceFolders: [],
+    });
+    assert.strictEqual(found.ok, true);
+    assert.strictEqual(found.executable, scriptExe);
+
+    fs.mkdirSync(path.dirname(wizardUserExe), { recursive: true });
+    fs.writeFileSync(wizardUserExe, '');
+    found = runner.resolveExecutableRuntime({
+      platform: 'win32',
+      env: { PATH: '', Path: '', LOCALAPPDATA: fakeLocal, ProgramFiles: fakePF },
+      workspaceFolders: [],
+    });
+    assert.strictEqual(found.ok, true);
+    assert.strictEqual(found.executable, wizardUserExe);
+  } finally {
+    fs.rmSync(tmpWinRoot, { recursive: true, force: true });
+  }
 }
 
 console.log('test_js_analyzer.js: ALL v1.2.3 CHECKS PASSED');

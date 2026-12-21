@@ -343,6 +343,9 @@ class TestProjectSync(unittest.TestCase):
         iss_text = iss_raw.decode("utf-8-sig")
         self.assertRegex(iss_text, r"AppId=\{\{[0-9A-Fa-f-]+\}(?!\})")
         self.assertIn("WizardIsTaskSelected", iss_text)
+        self.assertIn("[InstallDelete]", iss_text)
+        self.assertIn(r'Name: "{localappdata}\Lustyx\cache"', iss_text)
+        self.assertIn("CleanupLegacyScriptInstall", iss_text)
 
         for key in ("LicenseFile=", "SetupIconFile="):
             m = re.search(rf"^{key}(.+)$", iss_text, re.M)
@@ -360,7 +363,17 @@ class TestProjectSync(unittest.TestCase):
 
         cmd_raw = cmd_path.read_bytes()
         self.assertFalse(cmd_raw.startswith(b"\xef\xbb\xbf"), "lustyx-run.cmd must not have UTF-8 BOM")
-        self.assertIn("lustyx.exe", cmd_raw.decode("ascii"))
+        cmd_text = cmd_raw.decode("ascii")
+        self.assertIn("lustyx.exe", cmd_text)
+        self.assertIn("EnableDelayedExpansion", cmd_text)
+        self.assertIn("!SCRIPT_NAME!", cmd_text)
+        self.assertIn("endlocal", cmd_text)
+        self.assertLess(cmd_text.index("endlocal"), cmd_text.index("lustyx.exe"))
+
+        ps1_text = (REPO_ROOT / "install.ps1").read_text(encoding="utf-8-sig")
+        self.assertIn("DoNotExpandEnvironmentNames", ps1_text)
+        self.assertIn("ExpandString", ps1_text)
+        self.assertIn(r"Programs\Lustyx\bin\lustyx.exe", ps1_text)
 
         release_raw = (REPO_ROOT / ".github" / "workflows" / "release.yml").read_bytes()
         self.assertNotIn(b"\r\n", release_raw, "release.yml must use LF line endings")

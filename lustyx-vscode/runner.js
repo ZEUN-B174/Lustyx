@@ -132,7 +132,12 @@ function resolveExecutableRuntime(options = {}) {
   const defaultDirs = [];
   if (platform === 'win32') {
     const localAppData = env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local');
-    defaultDirs.push(path.join(localAppData, 'Lustyx', 'bin'));
+    const programFiles = env.ProgramFiles || env.PROGRAMFILES || 'C:\\Program Files';
+    defaultDirs.push(
+      path.join(localAppData, 'Programs', 'Lustyx', 'bin'),
+      path.join(localAppData, 'Lustyx', 'bin'),
+      path.join(programFiles, 'Lustyx', 'bin')
+    );
   } else {
     defaultDirs.push(path.join(os.homedir(), '.local', 'bin'), '/usr/local/bin', '/opt/homebrew/bin');
   }

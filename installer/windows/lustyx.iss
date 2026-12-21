@@ -1,4 +1,4 @@
-﻿#ifndef AppVersion
+#ifndef AppVersion
   #define AppVersion "1.2.3"
 #endif
 #ifndef SourceExe
@@ -98,6 +98,9 @@ Name: "{autodesktop}\Lustyx REPL"; Filename: "{app}\bin\lustyx.exe"; IconFilenam
 Filename: "{app}\bin\lustyx.exe"; Description: "{cm:RunRepl}"; Flags: nowait postinstall skipifsilent unchecked
 Filename: "{app}\examples"; Description: "{cm:OpenSample}"; Flags: shellexec nowait postinstall skipifsilent unchecked
 
+[InstallDelete]
+Type: filesandordirs; Name: "{localappdata}\Lustyx\cache"
+
 [UninstallDelete]
 Type: filesandordirs; Name: "{localappdata}\Lustyx\cache"
 
@@ -174,10 +177,9 @@ begin
   end;
 end;
 
-procedure RemoveDirFromPath(Dir: string);
+procedure RemoveDirFromSpecificPath(RootKey: Integer; SubKey, Dir: string);
 var
-  RootKey: Integer;
-  SubKey, Paths, Remaining, Entry, NormDir, NewPaths: string;
+  Paths, Remaining, Entry, NormDir, NewPaths: string;
   SepPos: Integer;
   Changed: Boolean;
 begin
@@ -185,7 +187,6 @@ begin
   if NormDir = '' then
     Exit;
 
-  GetPathRootAndKey(RootKey, SubKey);
   if not RegQueryStringValue(RootKey, SubKey, 'Path', Paths) then
     Exit;
 
@@ -223,10 +224,40 @@ begin
     RegWriteExpandStringValue(RootKey, SubKey, 'Path', NewPaths);
 end;
 
+procedure RemoveDirFromPath(Dir: string);
+var
+  RootKey: Integer;
+  SubKey: string;
+begin
+  GetPathRootAndKey(RootKey, SubKey);
+  RemoveDirFromSpecificPath(RootKey, SubKey, Dir);
+end;
+
+procedure CleanupLegacyScriptInstall;
+var
+  LegacyBinDir, TargetBinDir, LegacyExe: string;
+begin
+  LegacyBinDir := ExpandConstant('{localappdata}\Lustyx\bin');
+  TargetBinDir := ExpandConstant('{app}\bin');
+  if CompareText(NormalizePathEntry(LegacyBinDir), NormalizePathEntry(TargetBinDir)) = 0 then
+    Exit;
+  LegacyExe := LegacyBinDir + '\lustyx.exe';
+  if FileExists(LegacyExe) then
+  begin
+    DeleteFile(LegacyExe);
+    RemoveDir(LegacyBinDir);
+    RemoveDirFromSpecificPath(HKCU, 'Environment', LegacyBinDir);
+  end;
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
-  if (CurStep = ssPostInstall) and WizardIsTaskSelected('addtopath') then
-    AddDirToPath(ExpandConstant('{app}\bin'));
+  if CurStep = ssPostInstall then
+  begin
+    CleanupLegacyScriptInstall;
+    if WizardIsTaskSelected('addtopath') then
+      AddDirToPath(ExpandConstant('{app}\bin'));
+  end;
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);

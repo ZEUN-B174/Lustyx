@@ -1,6 +1,9 @@
 @echo off
 chcp 65001 >nul
-title Lustyx - %~nx1
+set "SCRIPT_NAME=%~nx1"
+setlocal EnableDelayedExpansion
+title Lustyx - !SCRIPT_NAME!
+endlocal
 "%~dp0lustyx.exe" %*
 set "EXIT_CODE=%ERRORLEVEL%"
 echo.

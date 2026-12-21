@@ -46,9 +46,75 @@ function Format-PathEntry {
 }
 
 function Get-UserPathEntries {
-    $raw = [Environment]::GetEnvironmentVariable('Path', 'User')
+    $key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment', $false)
+    if ($null -eq $key) { return @() }
+    try {
+        $raw = [string]$key.GetValue('Path', '', [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
+    } finally {
+        $key.Close()
+    }
     if ([string]::IsNullOrEmpty($raw)) { return @() }
     return @($raw -split ';' | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
+}
+
+function Set-UserPathEntries {
+    param([string[]]$Entries)
+    $key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment', $true)
+    if ($null -eq $key) {
+        $key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Environment')
+    }
+    try {
+        $newPath = ($Entries -join ';')
+        $key.SetValue('Path', $newPath, [Microsoft.Win32.RegistryValueKind]::ExpandString)
+    } finally {
+        $key.Close()
+    }
+
+    try {
+        if (-not ('LustyxInstaller.NativeEnv' -as [type])) {
+            Add-Type -Namespace 'LustyxInstaller' -Name 'NativeEnv' -MemberDefinition @'
+[DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Auto)]
+public static extern IntPtr SendMessageTimeout(
+    IntPtr hWnd, uint Msg, UIntPtr wParam, string lParam,
+    uint fuFlags, uint uTimeout, out UIntPtr lpdwResult);
+'@
+        }
+        $result = [UIntPtr]::Zero
+        [void][LustyxInstaller.NativeEnv]::SendMessageTimeout(
+            [IntPtr]0xffff, 0x001A, [UIntPtr]::Zero, 'Environment', 0x0002, 5000, [ref]$result)
+    } catch {
+        # Best-effort broadcast; new terminals will still pick up the updated PATH.
+    }
+}
+
+function Test-ConflictingWizardInstalls {
+    param([string]$CurrentInstallDir)
+    $normCurrent = Format-PathEntry $CurrentInstallDir
+    $candidates = @()
+    if ($env:LOCALAPPDATA) {
+        $candidates += (Join-Path $env:LOCALAPPDATA 'Programs\Lustyx\bin\lustyx.exe')
+    }
+    $pf = if ($env:ProgramFiles) { $env:ProgramFiles } else { [Environment]::GetEnvironmentVariable('ProgramFiles') }
+    if ($pf) {
+        $candidates += (Join-Path $pf 'Lustyx\bin\lustyx.exe')
+    }
+    $found = @()
+    foreach ($cand in $candidates) {
+        $candDir = Format-PathEntry (Split-Path -Parent $cand)
+        if ($candDir -ieq $normCurrent) { continue }
+        if (Test-Path -LiteralPath $cand -PathType Leaf) {
+            $found += $cand
+        }
+    }
+    if ($found.Count -gt 0) {
+        Write-Host ''
+        Write-Host '[Lustyx] WARNING: Another Lustyx installation (from Windows Setup Wizard) was detected:' -ForegroundColor Yellow
+        foreach ($p in $found) {
+            Write-Host "  - $p" -ForegroundColor Yellow
+        }
+        Write-Host '  If you want this script installation to be the only lustyx on PATH,' -ForegroundColor Yellow
+        Write-Host '  uninstall the Setup Wizard version via Windows Settings (Apps > Installed apps > Lustyx).' -ForegroundColor Yellow
+    }
 }
 
 function Add-ToUserPath {
@@ -63,8 +129,7 @@ function Add-ToUserPath {
         }
     }
     if (-not $exists) {
-        $newPath = ($entries + $Dir) -join ';'
-        [Environment]::SetEnvironmentVariable('Path', $newPath, 'User')
+        Set-UserPathEntries -Entries ($entries + $Dir)
         Write-Host "[Lustyx] Added to User PATH: $Dir"
     }
 
@@ -87,7 +152,7 @@ function Remove-FromUserPath {
     $entries = Get-UserPathEntries
     $kept = @($entries | Where-Object { (Format-PathEntry $_) -ine $normDir })
     if ($kept.Count -ne $entries.Count) {
-        [Environment]::SetEnvironmentVariable('Path', ($kept -join ';'), 'User')
+        Set-UserPathEntries -Entries $kept
         Write-Host "[Lustyx] Removed from User PATH: $Dir"
     }
 
@@ -204,6 +269,8 @@ try {
     if (-not $NoPath) {
         Add-ToUserPath -Dir $InstallDir
     }
+
+    Test-ConflictingWizardInstalls -CurrentInstallDir $InstallDir
 
     Write-Host ''
     Write-Host '[Lustyx] Installation complete!'
