@@ -145,7 +145,7 @@ foreplay {
 | `clear_scent(name)` | `Bool` | 환경 변수 삭제 후 존재했으면 `hard`, 없었으면 `soft` |
 | `bed()` | `String` | 실행 플랫폼 (`"windows"`, `"linux"`, `"macos"`, Pyodide에서는 `"web"`) |
 | `edition()` | `String` | 인터프리터 버전 (`"1.2.3"`) |
-| `is_host()` | `Bool` | 메인 스크립트면 `hard`, `invite`된 모듈 내부면 `soft` |
+| `is_host()` | `Bool` | 정의 파일이 진입 스크립트면 `hard`, `invite`된 모듈 파일이면 `soft` |
 | `retreat(code=0)` | 즉시 종료 | `0~255` 종료 코드로 `LustExit` 발생 (`punish`로 포착 불가) |
 | `safewords()` | `Dict` | 현재 실행 상한 `{"max_thrust", "max_depth", "max_range"}` 반환 |
 | `set_safewords(cfg)` | `Dict` | `{"max_thrust": N\|dry, "max_depth": 1..500, "max_range": N\|dry}` 갱신 후 새 상한 반환 |

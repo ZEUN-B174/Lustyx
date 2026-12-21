@@ -18,7 +18,7 @@
 
 Windows(x64), Linux(x64 / ARM64), macOS(Apple Silicon / Intel) 단일 실행 파일을 SHA-256 검증 후 전역 설치합니다. 설치 후 어느 폴더에서나 `lustyx` 명령으로 실행할 수 있습니다.
 
-> **Windows 설치 마법사 (GUI, 비개발자 권장):** 터미널 없이 설치하려면 [GitHub Releases](https://github.com/ZEUN-B174/Lustyx/releases/latest)에서 `lustyx-setup-windows-x64.exe`를 내려받아 실행하세요. 관리자 권한 없이 사용자 범위로 설치되며 PATH 자동 등록, `.lx` 파일 더블클릭 실행 연결, 시작 메뉴(REPL·예제·문서) 및 Windows 앱 제거를 지원합니다.
+> **Windows 설치 마법사 (GUI, 비개발자 권장):** 터미널 없이 설치하려면 [GitHub Releases](https://github.com/ZEUN-B174/Lustyx/releases/latest)에서 `lustyx-setup-windows-x64.exe`를 내려받아 실행하세요. 관리자 권한 없이 사용자 범위로 설치되며 PATH 자동 등록, `.lx` 전용 보라색 하트 파일 아이콘(`lustyx-file.ico`)·더블클릭 실행 연결, 시작 메뉴(REPL·예제·문서), 기존 `install.ps1` 설치본 자동 정리 및 Windows 앱 제거를 지원합니다.
 
 ```powershell
 # Windows (PowerShell)
@@ -107,7 +107,7 @@ foreplay {
 | 영역 | Lustyx 문법 | 비고 |
 | --- | --- | --- |
 | 블록 구조 | `foreplay { ... } aftercare` | 파일 최상위 유일한 메인 진입점(`climax [0..255]` 종료 코드 반환, `aftercare` 생략 시 `NoAftercareWarning`) |
-| 변수 / 상수 | `touch x = 1`, `chastity PI = 3.14` | `chastity`는 초기화 필수, 재대입 시 `ChastityViolationError` |
+| 변수 / 상수 | `touch x = 1`, `chastity PI = 3.14` | `chastity`는 초기화 필수(재대입 시 `ChastityViolationError`), 동일 스코프 중복 선언 금지(REPL 최상위 비-상수 제외) |
 | 기본 타입 | `Number`, `String`, `Bool`(`hard`/`soft`), `Dry`(`dry`) | Falsy: `dry`, `soft`, `0`, `0.0`, `""`, `[]`, `{}`, 빈 `harem()` |
 | 문자열 | `"일반"`, `r"raw\n"`, `m"보간 {x}"` | `m"..."` 안 리터럴 중괄호는 `{{` / `}}` |
 | 컬렉션 | `[1, 2]`, `{"a": 1}`, `harem([1, 2])` | `hard`와 `1`은 다른 키/요소로 구분 |

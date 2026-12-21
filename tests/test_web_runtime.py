@@ -538,6 +538,19 @@ class TestWebRuntime(unittest.TestCase):
             self.assertEqual(json.loads(rt.repl_eval("ch.is_host()")).get("value"), "hard")
             self.assertEqual(json.loads(rt.repl_eval("m.mod_host()")).get("value"), "soft")
 
+    def test_inline_details_spoiler_rendering(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            dist = web_build.build_site(Path(tmp) / "dist", quiet=True)
+            mascot_html = (dist / "docs" / "mascot.html").read_text(encoding="utf-8")
+            self.assertIn('<span class="doc-censor" role="button" tabindex="0" aria-expanded="false" title="열람 주의 (클릭)">', mascot_html)
+            self.assertIn('<span class="doc-censor-text">', mascot_html)
+            self.assertNotIn("&lt;details&gt;", mascot_html)
+
+        dummy_doc = next(d for d in web_build.DOC_SPECS if d.slug == "mascot")
+        escaped_code = web_build.render_inline("`<details><summary>a</summary>b</details>`", dummy_doc)
+        self.assertIn("<code>&lt;details&gt;&lt;summary&gt;a&lt;/summary&gt;b&lt;/details&gt;</code>", escaped_code)
+        self.assertNotIn('class="doc-censor"', escaped_code)
+
 
 if __name__ == "__main__":
     unittest.main()

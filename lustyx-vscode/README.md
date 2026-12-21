@@ -16,9 +16,9 @@ Lustyx **v1.2.3** 전용 VS Code 확장 패키지입니다. 외부 의존성(`no
 - **호버 문서 (Hover)**: 키워드·함수·메서드·특수 메서드(`init`, `moan_as`)·표준 모듈·사용자 정의 심볼에 마우스를 올리면 시그니처, 한글 설명, 예제 표시
 - **함수 인자 힌트 (Signature Help)**: `(` 또는 `,` 입력 시 내장 함수·전용 메서드·표준 모듈·사용자 `pose` 및 `role` 생성자(`init` / 자동 생성자) 매개변수 팝업
 - **엄격한 실시간 파서 진단 & Quick Fix (전구 버튼)**:
-  - `lustyx/` v1.2.3 문법과 1:1 호환되는 내장 렉서/재귀 하강 파서(`parser.js`)로 닫히지 않은 문자열/주석/괄호, 잘못된 이스케이프·숫자·데코레이터·`punish` 예외 타입·`as` 타입, `foreplay` 밖 최상위 실행문, 중첩·중복 `foreplay`, 함수/`foreplay` 밖 `climax`, 루프 밖 `safeword`/`deeper`, 예약어 식별자 오용, 매개변수 중복·순서 오류 등을 실시간 감지
+  - `lustyx/` v1.2.3 문법과 1:1 호환되는 내장 렉서/재귀 하강 파서(`parser.js`)로 닫히지 않은 문자열/주석/괄호, 잘못된 이스케이프·숫자(선행 `0` 10진 정수 포함)·데코레이터·`punish` 예외 타입·`as` 타입, 연쇄 비교/`in`/`fits`, `foreplay` 밖 최상위 실행문, 중첩·중복 `foreplay`, 함수/`foreplay` 밖 `climax`, 루프 밖 `safeword`/`deeper`, 예약어 식별자 오용, 매개변수 중복·순서 오류 등을 실시간 감지
   - 타 언어 습관(`if`/`elif`/`else`, `for`/`while`, `def`/`function`, `let`/`var`/`const`, `class`/`extends`/`implements`, `return`/`break`/`continue`, `try`/`catch`/`except`/`finally`, `throw`/`raise`, `true`/`false`/`None`/`null`, `this`/`super`, `&&`/`||`/`!`/`===`/`!==`/`++`/`--`/`#` 주석, `console.log()`)을 즉시 잡아내고 원클릭 Lustyx 치환 Quick Fix 제공
-  - 선언되지 않은 변수 대입(`x = 1` → `touch x = 1`), 미선언 식별자, `chastity`/내장 함수/전역 예약 타입(41종) 재선언, `.append()`/`.pop()`/`.sort()`/`.split()`/`len()` 등 차단된 파이썬/JS 메서드·함수 감지 및 원클릭 치환
+  - 선언되지 않은 변수 대입(`x = 1` → `touch x = 1`), 미선언 식별자, 동일 스코프 중복 선언(`duplicate-declaration`), `chastity`/내장 함수/전역 예약 타입(41종) 재선언, `.append()`/`.pop()`/`.sort()`/`.split()`/`len()` 등 차단된 파이썬/JS 메서드·함수 감지 및 원클릭 치환
   - `foreplay` 뒤 `aftercare` 누락 경고 및 원클릭 추가, `climax` 뒤 도달 불가 코드(`PrematureClimaxError`), `beg`/`soothe` 탈출문 오류, 일반 `role` 상속·`obey`·`contract` 위반, 표준 모듈 미존재 멤버 검사
 - **정의로 이동 (`Ctrl+클릭` / `F12`) & 아웃라인 (`Ctrl+Shift+O`)**: 파일 내 변수·함수·`role`·`contract` 및 `invite` 로컬 `.lx` 파일로 이동
 - **코드 스니펫 21종, 에르헤 알릴리(마스코트) 확장 메인 아이콘, 보라색 하트 `.lx` 파일 아이콘, Alili Dark 전용 테마**
@@ -76,7 +76,7 @@ code --install-extension lustyx-vscode/lustyx-lang-1.2.3.vsix --force
 - `lustyx.diagnostics.enable` (기본값 `true`): `.lx` 파일 실시간 정적 진단 및 Quick Fix 활성화 여부
 - `lustyx.diagnostics.checkUndefined` (기본값 `true`): 선언되지 않은 식별자 및 `touch` 없는 변수 대입 검사 활성화 여부
 - `lustyx.runner.mode` (기본값 `"auto"`): 상단 재생 버튼(`Lustyx: 파일 실행`) 기본 런타임 (`"auto"` / `"executable"` / `"python"`)
-- `lustyx.runner.executablePath` (기본값 `""`): `lustyx` 실행 파일 경로 (비워 두면 PATH 및 기본 설치 경로에서 자동 탐색)
+- `lustyx.runner.executablePath` (기본값 `""`): `lustyx` 실행 파일 경로 (비워 두면 PATH 및 Windows 설치 마법사·`install.ps1`/`install.sh` 기본 설치 경로에서 자동 탐색)
 - `lustyx.runner.pythonPath` (기본값 `""`): Python 실행 파일 경로 (비워 두면 자동 탐색)
 - `lustyx.runner.interpreterPath` (기본값 `""`): `lustyx` 패키지 루트(또는 `lustyx/__main__.py`) 경로 (`${workspaceFolder}` 지원, 비워 두면 파일 상위 폴더/워크스페이스에서 자동 탐색)
 - `lustyx.runner.quiet` (기본값 `false`): 실행 시 `-q` (`--quiet`) 옵션을 전달해 `whisper()` 출력 숨김

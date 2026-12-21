@@ -609,6 +609,39 @@ kbd {
   margin: 18px 0;
 }
 
+.markdown-body .doc-censor {
+  display: inline-block;
+  border: 1px solid rgba(234, 225, 238, 0.14);
+  border-radius: 5px;
+  background: #2b2135;
+  padding: 1px 7px;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.markdown-body .doc-censor:not(.is-revealed):hover {
+  background: #382b45;
+  border-color: rgba(179, 124, 255, 0.38);
+}
+
+.markdown-body .doc-censor-text {
+  opacity: 0;
+  user-select: none;
+  pointer-events: none;
+  transition: opacity 0.18s ease;
+}
+
+.markdown-body .doc-censor.is-revealed {
+  background: rgba(179, 124, 255, 0.10);
+  border-color: rgba(179, 124, 255, 0.25);
+}
+
+.markdown-body .doc-censor.is-revealed .doc-censor-text {
+  opacity: 1;
+  user-select: text;
+  pointer-events: auto;
+}
+
 /* Tables */
 .table-wrap {
   width: 100%;

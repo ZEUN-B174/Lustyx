@@ -29,8 +29,19 @@
     return 'b:' + base64UrlEncode(rawBytes);
   }
 
-  // Copy & Run buttons inside code blocks
+  // Copy, Run & Censor-bar buttons
   document.addEventListener('click', async (event) => {
+    const censorEl = event.target.closest('.doc-censor');
+    if (censorEl) {
+      if (censorEl.classList.contains('is-revealed')) {
+        const sel = window.getSelection ? window.getSelection().toString() : '';
+        if (sel) return;
+      }
+      const revealed = censorEl.classList.toggle('is-revealed');
+      censorEl.setAttribute('aria-expanded', String(revealed));
+      return;
+    }
+
     const copyBtn = event.target.closest('[data-action="copy-code"]');
     if (copyBtn) {
       const block = copyBtn.closest('.code-block');
@@ -63,6 +74,15 @@
         window.location.href = targetUrl;
       }
     }
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    const censorEl = event.target && event.target.closest && event.target.closest('.doc-censor');
+    if (!censorEl) return;
+    event.preventDefault();
+    const revealed = censorEl.classList.toggle('is-revealed');
+    censorEl.setAttribute('aria-expanded', String(revealed));
   });
 
   // Mobile sidebar drawer

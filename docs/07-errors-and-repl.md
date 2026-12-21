@@ -85,7 +85,7 @@ BaseException
 | `-i` / `--inspect` | 파일 실행 후 전역 상태를 유지한 채 REPL로 진입 |
 | `--check` | 실행하지 않고 렉싱·파싱만 수행해 문법 오류 검증 (정상 종료 코드 `0`, 오류 `1`) |
 | `-q` / `--quiet` | `whisper()` 디버그 출력 비활성화 |
-| `--max-thrust N` | `thrust` 루프 최대 반복 횟수 (`0`은 무제한, 기본 `100,000`) |
+| `--max-thrust N` | `thrust`/`caress` 루프 최대 반복 횟수 (`0`은 무제한, 기본 `100,000`) |
 | `--max-depth N` | 최대 호출 깊이 (`1~500`, 기본 `150`) |
 | `--max-range N` | 범위 리스트 최대 원소 수 (`0`은 무제한, 기본 `100,000`) |
 | `--no-limits` | `max_thrust=0`, `max_range=0`, `max_depth=500`으로 실행 상한 완화 |

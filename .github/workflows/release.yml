@@ -313,7 +313,7 @@ jobs:
           ### Windows 설치 마법사 (GUI, 비개발자 권장)
 
           - 다운로드: [lustyx-setup-windows-x64.exe](https://github.com/__REPO__/releases/download/__TAG__/lustyx-setup-windows-x64.exe)
-          - 관리자 권한 없이 사용자 범위로 설치되며, PATH 자동 등록, `.lx` 파일 더블클릭 실행 연결, 시작 메뉴(REPL·예제·문서) 및 Windows 앱 제거를 지원합니다.
+          - 관리자 권한 없이 사용자 범위로 설치되며, PATH 자동 등록, `.lx` 전용 보라색 하트 파일 아이콘(`lustyx-file.ico`)·더블클릭 실행 연결, 시작 메뉴(REPL·예제·문서), 기존 `install.ps1` 설치본 자동 정리 및 Windows 앱 제거를 지원합니다.
 
           ### 빠른 전역 설치
 

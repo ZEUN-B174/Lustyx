@@ -144,7 +144,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--check", action="store_true", help="실행 없이 문법(렉싱·파싱)만 검사")
     parser.add_argument("-q", "--quiet", action="store_true", help="whisper() 디버그 로그 비활성화")
     parser.add_argument("--repl", action="store_true", help="대화형 REPL 모드 명시 시작")
-    parser.add_argument("--max-thrust", type=int, default=None, metavar="N", help="thrust 루프 최대 반복 횟수 (0은 무제한)")
+    parser.add_argument("--max-thrust", type=int, default=None, metavar="N", help="thrust/caress 루프 최대 반복 횟수 (0은 무제한)")
     parser.add_argument("--max-depth", type=int, default=None, metavar="N", help=f"최대 호출 깊이 (1~{Interpreter.MAX_ALLOWED_CALL_DEPTH})")
     parser.add_argument("--max-range", type=int, default=None, metavar="N", help="범위 리스트 최대 원소 수 (0은 무제한)")
     parser.add_argument("--no-limits", action="store_true", help=f"thrust/range 무제한(0), 호출 깊이 {Interpreter.MAX_ALLOWED_CALL_DEPTH}으로 완화")

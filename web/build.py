@@ -615,6 +615,22 @@ def render_inline(text: str, doc: DocSpec) -> str:
         s,
     )
 
+    # 2c. Safe inline <details><summary>...</summary>...</details> rendered as clickable censor bar
+    def repl_details(m: re.Match[str]) -> str:
+        summary_attr = html.escape(m.group(1).strip(), quote=True)
+        body = format_emphasis(m.group(2).strip())
+        return stash(
+            f'<span class="doc-censor" role="button" tabindex="0" aria-expanded="false" '
+            f'title="{summary_attr}"><span class="doc-censor-text">{body}</span></span>'
+        )
+
+    s = re.sub(
+        r"<details>\s*<summary>(.*?)</summary>(.*?)</details>",
+        repl_details,
+        s,
+        flags=re.S | re.I,
+    )
+
     # 3. Escape remaining raw HTML and apply bold / italic / strikethrough
     s = format_emphasis(s)
 
