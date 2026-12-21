@@ -1,4 +1,4 @@
-#ifndef AppVersion
+﻿#ifndef AppVersion
   #define AppVersion "1.2.3"
 #endif
 #ifndef SourceExe
@@ -74,6 +74,7 @@ Name: "desktopicon"; Description: "{cm:TaskDesktopIcon}"; GroupDescription: "{cm
 Source: "{#SourceExe}"; DestDir: "{app}\bin"; DestName: "lustyx.exe"; Flags: ignoreversion
 Source: "lustyx-run.cmd"; DestDir: "{app}\bin"; Flags: ignoreversion
 Source: "..\..\assets\lustyx.ico"; DestDir: "{app}\assets"; Flags: ignoreversion
+Source: "..\..\assets\lustyx-file.ico"; DestDir: "{app}\assets"; Flags: ignoreversion
 Source: "..\..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\hello.lx"; DestDir: "{app}\examples"; Flags: ignoreversion
 Source: "..\..\velvet_trial.lx"; DestDir: "{app}\examples"; Flags: ignoreversion
@@ -83,7 +84,7 @@ Root: HKA; Subkey: "Software\Classes\.lx"; ValueType: string; ValueName: ""; Val
 Root: HKA; Subkey: "Software\Classes\.lx"; ValueType: string; ValueName: "Content Type"; ValueData: "text/plain"; Flags: uninsdeletevalue; Tasks: associatelx
 Root: HKA; Subkey: "Software\Classes\.lx"; ValueType: string; ValueName: "PerceivedType"; ValueData: "text"; Flags: uninsdeletevalue; Tasks: associatelx
 Root: HKA; Subkey: "Software\Classes\Lustyx.Script"; ValueType: string; ValueName: ""; ValueData: "{cm:LxFileTypeDesc}"; Flags: uninsdeletekey; Tasks: associatelx
-Root: HKA; Subkey: "Software\Classes\Lustyx.Script\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\assets\lustyx.ico,0"; Tasks: associatelx
+Root: HKA; Subkey: "Software\Classes\Lustyx.Script\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: """{app}\assets\lustyx-file.ico"",0"; Tasks: associatelx
 Root: HKA; Subkey: "Software\Classes\Lustyx.Script\shell\open"; ValueType: string; ValueName: ""; ValueData: "{cm:CtxRunLustyx}"; Tasks: associatelx
 Root: HKA; Subkey: "Software\Classes\Lustyx.Script\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\bin\lustyx-run.cmd"" ""%1"" %*"; Tasks: associatelx
 

@@ -346,6 +346,7 @@ class TestProjectSync(unittest.TestCase):
         self.assertIn("[InstallDelete]", iss_text)
         self.assertIn(r'Name: "{localappdata}\Lustyx\cache"', iss_text)
         self.assertIn("CleanupLegacyScriptInstall", iss_text)
+        self.assertIn("lustyx-file.ico", iss_text)
 
         for key in ("LicenseFile=", "SetupIconFile="):
             m = re.search(rf"^{key}(.+)$", iss_text, re.M)
@@ -392,26 +393,29 @@ class TestProjectSync(unittest.TestCase):
     def test_executable_and_mascot_icon_assets(self) -> None:
         import struct
 
-        ico_path = REPO_ROOT / "assets" / "lustyx.ico"
-        self.assertTrue(ico_path.is_file())
-        ico_data = ico_path.read_bytes()
-        self.assertGreaterEqual(len(ico_data), 22)
-        reserved, ico_type, count = struct.unpack_from("<HHH", ico_data, 0)
-        self.assertEqual(reserved, 0)
-        self.assertEqual(ico_type, 1)
-        self.assertGreaterEqual(count, 4)
+        for ico_path in (
+            REPO_ROOT / "assets" / "lustyx.ico",
+            REPO_ROOT / "assets" / "lustyx-file.ico",
+        ):
+            self.assertTrue(ico_path.is_file(), str(ico_path))
+            ico_data = ico_path.read_bytes()
+            self.assertGreaterEqual(len(ico_data), 22)
+            reserved, ico_type, count = struct.unpack_from("<HHH", ico_data, 0)
+            self.assertEqual(reserved, 0)
+            self.assertEqual(ico_type, 1)
+            self.assertGreaterEqual(count, 4)
 
-        png_sig = b"\x89PNG\r\n\x1a\n"
-        has_256 = False
-        for i in range(count):
-            entry_off = 6 + i * 16
-            w, h, _colors, _res, _planes, _bpp, size, offset = struct.unpack_from("<BBBBHHII", ico_data, entry_off)
-            self.assertGreater(size, 0)
-            self.assertLessEqual(offset + size, len(ico_data))
-            self.assertTrue(ico_data[offset : offset + 8] == png_sig, f"ICO frame {i} is not a PNG")
-            if w == 0 and h == 0:
-                has_256 = True
-        self.assertTrue(has_256, "assets/lustyx.ico must include a 256x256 frame")
+            png_sig = b"\x89PNG\r\n\x1a\n"
+            has_256 = False
+            for i in range(count):
+                entry_off = 6 + i * 16
+                w, h, _colors, _res, _planes, _bpp, size, offset = struct.unpack_from("<BBBBHHII", ico_data, entry_off)
+                self.assertGreater(size, 0)
+                self.assertLessEqual(offset + size, len(ico_data))
+                self.assertTrue(ico_data[offset : offset + 8] == png_sig, f"{ico_path.name} frame {i} is not a PNG")
+                if w == 0 and h == 0:
+                    has_256 = True
+            self.assertTrue(has_256, f"{ico_path.name} must include a 256x256 frame")
 
         release_yml = (REPO_ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
         self.assertIn("--windows-icon-from-ico", release_yml)
