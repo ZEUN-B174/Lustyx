@@ -667,6 +667,28 @@ class TestControlFlowFunctionsAndDecorators(unittest.TestCase):
             run_code('touch x = 1 as UnknownType')
         with self.assertRaises(OverstimulatedError):
             run_code("pose inf(n) { climax inf(n + 1) }\ninf(0)", max_depth=15)
+        deep_code = """
+        pose rec(n) {
+            probe (n <= 0) {
+                climax 0
+            } deny {
+                climax 1 + rec(n - 1)
+            }
+        }
+        pose trec(n) {
+            climax n <= 0 ? 0 : 1 + trec(n - 1)
+        }
+        moan(rec(499))
+        moan(trec(499))
+        """
+        _, deep_out, _ = run_code(deep_code, max_depth=500)
+        self.assertEqual(deep_out.strip().splitlines(), ["499", "499"])
+        with self.assertRaises(OverstimulatedError) as ctx:
+            run_code(
+                "pose rec(n) { probe (n <= 0) { climax 0 } deny { climax 1 + rec(n - 1) } }\nrec(501)",
+                max_depth=500,
+            )
+        self.assertIn("한도(500회)", ctx.exception.raw_message)
         with self.assertRaises(PrematureClimaxError):
             run_code("pose bad() { climax 1; moan(2) }\nbad()")
 

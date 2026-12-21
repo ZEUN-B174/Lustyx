@@ -445,9 +445,21 @@ class Interpreter:
             )
 
     def exec_stmt(self, stmt: Any, env: Environment) -> Any:
-        handler = self._STMT_DISPATCH.get(type(stmt))
+        stmt_type = type(stmt)
+        if stmt_type is ExprStmt:
+            return self.eval_expr(stmt.expr, env)
+        if stmt_type is TeaseStmt:
+            if is_truthy(self.eval_expr(stmt.condition, env)):
+                return self.exec_block(stmt.then_body, env)
+            if stmt.else_body is not None:
+                return self.exec_block(stmt.else_body, env)
+            return None
+        if stmt_type is ClimaxStmt:
+            has_val = stmt.value is not None
+            raise _ClimaxSignal(self.eval_expr(stmt.value, env) if has_val else None, stmt.line, has_value=has_val)
+        handler = self._STMT_DISPATCH.get(stmt_type)
         if handler is None:
-            raise LustRuntimeError(f"알 수 없는 문장입니다: {type(stmt).__name__}", getattr(stmt, "line", None))
+            raise LustRuntimeError(f"알 수 없는 문장입니다: {stmt_type.__name__}", getattr(stmt, "line", None))
         return handler(self, stmt, env)
 
     def _exec_foreplay(self, stmt: ForeplayStmt, env: Environment) -> int:
@@ -473,16 +485,6 @@ class Interpreter:
 
     def _exec_assign(self, stmt: AssignStmt, env: Environment) -> None:
         self._assign_target(stmt.target, self.eval_expr(stmt.value, env), env, stmt.line)
-
-    def _exec_expr_stmt(self, stmt: ExprStmt, env: Environment) -> Any:
-        return self.eval_expr(stmt.expr, env)
-
-    def _exec_tease(self, stmt: TeaseStmt, env: Environment) -> Any:
-        if is_truthy(self.eval_expr(stmt.condition, env)):
-            return self.exec_block(stmt.then_body, env)
-        if stmt.else_body is not None:
-            return self.exec_block(stmt.else_body, env)
-        return None
 
     def _exec_fantasy(self, stmt: FantasyStmt, env: Environment) -> Any:
         subject = self.eval_expr(stmt.subject, env)
@@ -568,10 +570,6 @@ class Interpreter:
             if not mod.has_attr(orig):
                 raise ModuleInviteError(f"모듈 '{mod.name}'에 '{orig}' 멤버가 없어 invite할 수 없습니다.", stmt.line)
             env.define(bind, mod.get_attr(orig, stmt.line), line=stmt.line)
-
-    def _exec_climax(self, stmt: ClimaxStmt, env: Environment) -> None:
-        has_val = stmt.value is not None
-        raise _ClimaxSignal(self.eval_expr(stmt.value, env) if has_val else None, stmt.line, has_value=has_val)
 
     @staticmethod
     def _stmt_bound_names(stmt: Any) -> list[str]:
@@ -1008,16 +1006,40 @@ class Interpreter:
     # --- Expressions ---
 
     def eval_expr(self, expr: Any, env: Environment) -> Any:
-        handler = self._EXPR_DISPATCH.get(type(expr))
+        expr_type = type(expr)
+        if expr_type is LiteralExpr:
+            return expr.value
+        if expr_type is VarExpr:
+            return env.get(expr.name, expr.line)
+        if expr_type is BinaryExpr:
+            if expr.op == "and":
+                left = self.eval_expr(expr.left, env)
+                return self.eval_expr(expr.right, env) if is_truthy(left) else left
+            if expr.op == "or":
+                left = self.eval_expr(expr.left, env)
+                return left if is_truthy(left) else self.eval_expr(expr.right, env)
+            left, right = self.eval_expr(expr.left, env), self.eval_expr(expr.right, env)
+            if expr.op == "in": return self._eval_in(left, right, expr.line)
+            if expr.op == "not in": return not self._eval_in(left, right, expr.line)
+            return self._eval_binary(expr.op, left, right, expr.line)
+        if expr_type is CallExpr:
+            callee = self.eval_expr(expr.callee, env)
+            pos_args: list[Any] = []
+            kw_args: dict[str, Any] = {}
+            for arg in expr.args:
+                if isinstance(arg, KeywordArg):
+                    if arg.name in kw_args:
+                        raise LustTypeError(f"키워드 인자 '{arg.name}'가 중복 전달되었습니다.", arg.line)
+                    kw_args[arg.name] = self.eval_expr(arg.value, env)
+                else:
+                    pos_args.append(self.eval_expr(arg, env))
+            return self.call_function(callee, pos_args, expr.line, kwargs=kw_args)
+        if expr_type is TernaryExpr:
+            return self.eval_expr(expr.true_expr if is_truthy(self.eval_expr(expr.condition, env)) else expr.false_expr, env)
+        handler = self._EXPR_DISPATCH.get(expr_type)
         if handler is None:
-            raise LustRuntimeError(f"알 수 없는 표현식입니다: {type(expr).__name__}", getattr(expr, "line", None))
+            raise LustRuntimeError(f"알 수 없는 표현식입니다: {expr_type.__name__}", getattr(expr, "line", None))
         return handler(self, expr, env)
-
-    def _eval_literal(self, expr: LiteralExpr, env: Environment) -> Any:
-        return expr.value
-
-    def _eval_var(self, expr: VarExpr, env: Environment) -> Any:
-        return env.get(expr.name, expr.line)
 
     def _eval_moan_string(self, expr: MoanStringExpr, env: Environment) -> str:
         return "".join(
@@ -1055,9 +1077,6 @@ class Interpreter:
             return ~val
         return None
 
-    def _eval_ternary(self, expr: TernaryExpr, env: Environment) -> Any:
-        return self.eval_expr(expr.true_expr if is_truthy(self.eval_expr(expr.condition, env)) else expr.false_expr, env)
-
     def _eval_fits(self, expr: FitsExpr, env: Environment) -> bool:
         val = self.eval_expr(expr.expr, env)
         target = self.eval_expr(expr.target, env)
@@ -1066,18 +1085,6 @@ class Interpreter:
         if isinstance(target, LustRole): return isinstance(val, LustInstance) and val.role.is_sub_of(target)
         if isinstance(target, LustContract): return isinstance(val, LustInstance) and target in val.role.all_contracts()
         raise LustTypeError("fits 오른쪽에는 내장 타입(Type), 예외 타입(ErrorType), role 또는 contract만 올 수 있습니다.", expr.line)
-
-    def _eval_binary_expr(self, expr: BinaryExpr, env: Environment) -> Any:
-        if expr.op == "and":
-            left = self.eval_expr(expr.left, env)
-            return self.eval_expr(expr.right, env) if is_truthy(left) else left
-        if expr.op == "or":
-            left = self.eval_expr(expr.left, env)
-            return left if is_truthy(left) else self.eval_expr(expr.right, env)
-        left, right = self.eval_expr(expr.left, env), self.eval_expr(expr.right, env)
-        if expr.op == "in": return self._eval_in(left, right, expr.line)
-        if expr.op == "not in": return not self._eval_in(left, right, expr.line)
-        return self._eval_binary(expr.op, left, right, expr.line)
 
     def _eval_range(self, expr: RangeExpr, env: Environment) -> LustList:
         return LustList(self._eval_range_obj(expr, env, check_limit=True))
@@ -1090,19 +1097,6 @@ class Interpreter:
 
     def _eval_index_expr(self, expr: IndexExpr, env: Environment) -> Any:
         return self._eval_index(self.eval_expr(expr.obj, env), self.eval_expr(expr.index, env), expr.line)
-
-    def _eval_call(self, expr: CallExpr, env: Environment) -> Any:
-        callee = self.eval_expr(expr.callee, env)
-        pos_args: list[Any] = []
-        kw_args: dict[str, Any] = {}
-        for arg in expr.args:
-            if isinstance(arg, KeywordArg):
-                if arg.name in kw_args:
-                    raise LustTypeError(f"키워드 인자 '{arg.name}'가 중복 전달되었습니다.", arg.line)
-                kw_args[arg.name] = self.eval_expr(arg.value, env)
-            else:
-                pos_args.append(self.eval_expr(arg, env))
-        return self.call_function(callee, pos_args, expr.line, kwargs=kw_args)
 
     _container_contains = staticmethod(container_contains)
 
@@ -1582,8 +1576,6 @@ class Interpreter:
         AssignStmt: _exec_assign,
         CompoundAssignStmt: _exec_compound_assign,
         PostfixMutateStmt: _exec_postfix_mutate,
-        ExprStmt: _exec_expr_stmt,
-        TeaseStmt: _exec_tease,
         FantasyStmt: _exec_fantasy,
         ThrustStmt: _exec_thrust,
         CaressStmt: _exec_caress,
@@ -1595,25 +1587,19 @@ class Interpreter:
         LockedDeclStmt: _exec_locked_decl,
         InviteStmt: _exec_invite,
         FromInviteStmt: _exec_from_invite,
-        ClimaxStmt: _exec_climax,
         BegPunishStmt: _exec_beg_punish,
         SpankStmt: _exec_spank,
     }
 
     _EXPR_DISPATCH: dict[type, Callable[[Interpreter, Any, Environment], Any]] = {
-        LiteralExpr: _eval_literal,
-        VarExpr: _eval_var,
         MoanStringExpr: _eval_moan_string,
         ListExpr: _eval_list,
         DictExpr: _eval_dict,
         OneNightExpr: _eval_one_night,
         UnaryExpr: _eval_unary,
-        TernaryExpr: _eval_ternary,
         FitsExpr: _eval_fits,
-        BinaryExpr: _eval_binary_expr,
         RangeExpr: _eval_range,
         CastExpr: _eval_cast_expr,
         MemberExpr: _eval_member_expr,
         IndexExpr: _eval_index_expr,
-        CallExpr: _eval_call,
     }
