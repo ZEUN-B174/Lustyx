@@ -331,6 +331,51 @@ class TestProjectSync(unittest.TestCase):
         self.assertTrue(sh_path.is_file())
         self.assertNotIn(b"\r\n", sh_path.read_bytes())
 
+    def test_windows_installer_and_release_caching_config(self) -> None:
+        iss_dir = REPO_ROOT / "installer" / "windows"
+        iss_path = iss_dir / "lustyx.iss"
+        cmd_path = iss_dir / "lustyx-run.cmd"
+        self.assertTrue(iss_path.is_file())
+        self.assertTrue(cmd_path.is_file())
+
+        iss_raw = iss_path.read_bytes()
+        self.assertTrue(iss_raw.startswith(b"\xef\xbb\xbf"), "lustyx.iss must have UTF-8 BOM for Inno Setup")
+        iss_text = iss_raw.decode("utf-8-sig")
+        self.assertRegex(iss_text, r"AppId=\{\{[0-9A-Fa-f-]+\}(?!\})")
+        self.assertIn("WizardIsTaskSelected", iss_text)
+
+        for key in ("LicenseFile=", "SetupIconFile="):
+            m = re.search(rf"^{key}(.+)$", iss_text, re.M)
+            self.assertIsNotNone(m, key)
+            assert m is not None
+            target = (iss_dir / m.group(1).strip().replace("\\", "/")).resolve()
+            self.assertTrue(target.is_file(), f"{key}{m.group(1).strip()}")
+
+        for m in re.finditer(r'^Source:\s*"([^"]+)"', iss_text, re.M):
+            src = m.group(1)
+            if src == "{#SourceExe}":
+                continue
+            target = (iss_dir / src.replace("\\", "/")).resolve()
+            self.assertTrue(target.is_file(), f"Missing installer source file: {src}")
+
+        cmd_raw = cmd_path.read_bytes()
+        self.assertFalse(cmd_raw.startswith(b"\xef\xbb\xbf"), "lustyx-run.cmd must not have UTF-8 BOM")
+        self.assertIn("lustyx.exe", cmd_raw.decode("ascii"))
+
+        release_raw = (REPO_ROOT / ".github" / "workflows" / "release.yml").read_bytes()
+        self.assertNotIn(b"\r\n", release_raw, "release.yml must use LF line endings")
+        release_text = release_raw.decode("utf-8")
+        for needle in (
+            "actions/cache@v4",
+            "NUITKA_CACHE_DIR",
+            "NUITKA_CACHE_DIR_DOWNLOADS",
+            "CCACHE_DIR",
+            "brew install ccache",
+            "lustyx-setup-windows-x64",
+            r"installer\windows\lustyx.iss",
+        ):
+            self.assertIn(needle, release_text, needle)
+
     def test_executable_and_mascot_icon_assets(self) -> None:
         import struct
 

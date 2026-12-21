@@ -9,6 +9,9 @@ on:
 permissions:
   contents: write
 
+env:
+  NUITKA_VERSION: "4.4.3"
+
 jobs:
   test:
     name: Run Regression Tests
@@ -71,14 +74,59 @@ jobs:
         with:
           python-version: "3.13"
 
+      - name: Configure build cache paths
+        shell: bash
+        run: |
+          python - <<'PY'
+          import os
+          base = os.path.join(os.path.expanduser("~"), ".lustyx-ci-cache")
+          entries = {
+              "PIP_CACHE_DIR": os.path.join(base, "pip"),
+              "NUITKA_CACHE_DIR_DOWNLOADS": os.path.join(base, "nuitka-downloads"),
+              "NUITKA_CACHE_DIR": os.path.join(base, "nuitka-cache"),
+              "CCACHE_DIR": os.path.join(base, "ccache"),
+              "CCACHE_MAXSIZE": "1G",
+          }
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as f:
+              for k, v in entries.items():
+                  f.write(f"{k}={v}\n")
+          PY
+
+      - name: Cache pip wheels and Nuitka downloads
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.lustyx-ci-cache/pip
+            ~/.lustyx-ci-cache/nuitka-downloads
+          key: lustyx-toolchain-${{ matrix.os }}-${{ matrix.asset_name }}-py3.13-nuitka-${{ env.NUITKA_VERSION }}
+
+      - name: Cache Nuitka and compiler object caches
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.lustyx-ci-cache/nuitka-cache
+            ~/.lustyx-ci-cache/ccache
+          key: lustyx-nuitka-obj-${{ matrix.os }}-${{ matrix.asset_name }}-py3.13-nuitka-${{ env.NUITKA_VERSION }}-${{ hashFiles('lustyx/**/*.py', '.github/workflows/release.yml') }}
+          restore-keys: |
+            lustyx-nuitka-obj-${{ matrix.os }}-${{ matrix.asset_name }}-py3.13-nuitka-${{ env.NUITKA_VERSION }}-
+
       - name: Install Linux build dependencies
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y patchelf ccache
 
+      - name: Install macOS build dependencies
+        if: runner.os == 'macOS'
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+        run: |
+          if ! command -v ccache >/dev/null 2>&1; then
+            brew install ccache
+          fi
+
       - name: Install Nuitka
-        run: python -m pip install --upgrade pip "nuitka==4.4.3" "zstandard>=0.23" "ordered-set>=4.1"
+        run: python -m pip install --upgrade pip "nuitka==${{ env.NUITKA_VERSION }}" "zstandard>=0.23" "ordered-set>=4.1"
 
       - name: Build standalone executable
         shell: bash
@@ -117,6 +165,9 @@ jobs:
           cmd.append("lustyx/__main__.py")
           subprocess.run(cmd, check=True)
           PY
+          if command -v ccache >/dev/null 2>&1; then
+            ccache -s || true
+          fi
 
       - name: Smoke test executable (Windows)
         if: runner.os == 'Windows'
@@ -147,6 +198,39 @@ jobs:
           }
           New-Item -ItemType Directory -Force -Path release-dist | Out-Null
           Copy-Item -Force ".\dist\${{ matrix.binary_name }}" ".\release-dist\${{ matrix.asset_name }}"
+
+      - name: Build Windows installer wizard (Inno Setup)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $appVersion = (python -c "import lustyx; print(lustyx.__version__)").Trim()
+          $isccCandidates = @(
+            (Get-Command iscc -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source -ErrorAction SilentlyContinue),
+            'C:\Program Files (x86)\Inno Setup 6\ISCC.exe',
+            'C:\Program Files\Inno Setup 6\ISCC.exe'
+          ) | Where-Object { $_ -and (Test-Path -LiteralPath $_) }
+          $iscc = $isccCandidates | Select-Object -First 1
+          if (-not $iscc) {
+            choco install innosetup -y
+            $isccCandidates = @(
+              (Get-Command iscc -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source -ErrorAction SilentlyContinue),
+              'C:\Program Files (x86)\Inno Setup 6\ISCC.exe',
+              'C:\Program Files\Inno Setup 6\ISCC.exe'
+            ) | Where-Object { $_ -and (Test-Path -LiteralPath $_) }
+            $iscc = $isccCandidates | Select-Object -First 1
+          }
+          if (-not $iscc) {
+            throw "Inno Setup compiler (ISCC.exe) not found."
+          }
+          & $iscc "/DAppVersion=$appVersion" "/DSourceExe=..\..\dist\lustyx.exe" "/DOutputDir=..\..\release-dist" "/DOutputBaseName=lustyx-setup-windows-x64" "installer\windows\lustyx.iss"
+          if ($LASTEXITCODE -ne 0) {
+            throw "Inno Setup build failed with exit code $LASTEXITCODE"
+          }
+          $setupExe = ".\release-dist\lustyx-setup-windows-x64.exe"
+          if (-not (Test-Path -LiteralPath $setupExe) -or (Get-Item -LiteralPath $setupExe).Length -le 0) {
+            throw "Installer output missing or empty: $setupExe"
+          }
 
       - name: Smoke test executable (Unix)
         if: runner.os != 'Windows'
@@ -184,7 +268,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.asset_name }}
-          path: release-dist/${{ matrix.asset_name }}
+          path: release-dist/
           if-no-files-found: error
 
   release:
@@ -226,6 +310,11 @@ jobs:
           Python 없이 바로 실행할 수 있는 멀티 플랫폼 단일 실행 파일 릴리즈입니다.
           전역 설치 후 어느 폴더에서나 `lustyx` 명령으로 실행할 수 있습니다.
 
+          ### Windows 설치 마법사 (GUI, 비개발자 권장)
+
+          - 다운로드: [lustyx-setup-windows-x64.exe](https://github.com/__REPO__/releases/download/__TAG__/lustyx-setup-windows-x64.exe)
+          - 관리자 권한 없이 사용자 범위로 설치되며, PATH 자동 등록, `.lx` 파일 더블클릭 실행 연결, 시작 메뉴(REPL·예제·문서) 및 Windows 앱 제거를 지원합니다.
+
           ### 빠른 전역 설치
 
           **Windows (PowerShell)**
@@ -258,6 +347,7 @@ jobs:
 
           | 플랫폼 | 아키텍처 | 파일명 |
           | --- | --- | --- |
+          | Windows (설치 마법사) | x64 (GUI, `.lx` 연결·PATH 포함) | `lustyx-setup-windows-x64.exe` |
           | Windows | x64 (ARM64 에뮬레이션 호환) | `lustyx-windows-x64.exe` |
           | Linux | x64 (x86_64) | `lustyx-linux-x64` |
           | Linux | ARM64 (aarch64) | `lustyx-linux-arm64` |

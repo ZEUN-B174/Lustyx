@@ -374,6 +374,45 @@ class TestWebRuntime(unittest.TestCase):
             for lm in lastmods:
                 self.assertRegex(lm, r"^\d{4}-\d{2}-\d{2}$")
 
+            # #28: favicons, site name meta tags, JSON-LD structured data, single h1 on home
+            ico_path = dist / "favicon.ico"
+            self.assertTrue(ico_path.is_file())
+            self.assertEqual(ico_path.read_bytes()[:4], b"\x00\x00\x01\x00")
+            png_fav = dist / "assets" / "favicon.png"
+            self.assertTrue(png_fav.is_file())
+            self.assertTrue(png_fav.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"))
+
+            json_ld_re = re.compile(
+                r'<script type="application/ld\+json">(.*?)</script>', re.S
+            )
+            page_expectations = (
+                ("index.html", {"WebSite", "SoftwareApplication"}, "./favicon.ico"),
+                ("docs/01-basics.html", {"WebSite", "TechArticle", "BreadcrumbList"}, "../favicon.ico"),
+                ("playground/index.html", {"WebSite", "WebApplication"}, "../favicon.ico"),
+            )
+            for rel, expected_types, expected_ico_href in page_expectations:
+                page_html = (dist / rel).read_text(encoding="utf-8")
+                self.assertIn('<meta name="application-name" content="Lustyx" />', page_html, rel)
+                self.assertIn('<meta property="og:site_name" content="Lustyx" />', page_html, rel)
+                self.assertIn(f'<link rel="icon" href="{expected_ico_href}" sizes="any" />', page_html, rel)
+                m_ld = json_ld_re.search(page_html)
+                self.assertIsNotNone(m_ld, f"Missing JSON-LD in {rel}")
+                assert m_ld is not None
+                data = json.loads(m_ld.group(1))
+                graph = data.get("@graph", [])
+                types = {node.get("@type") for node in graph}
+                self.assertEqual(types, expected_types, rel)
+                ws_node = next(n for n in graph if n.get("@type") == "WebSite")
+                self.assertEqual(ws_node.get("name"), "Lustyx", rel)
+
+            home_html = (dist / "index.html").read_text(encoding="utf-8")
+            self.assertEqual(len(re.findall(r"<h1\b", home_html)), 1)
+            self.assertRegex(home_html, r'<h2 id="lustyx-lx-[^"]+" class="doc-lead-heading">')
+            search_idx = json.loads((dist / "search-index.json").read_text(encoding="utf-8"))
+            self.assertFalse(
+                any(entry["url"].startswith("index.html#lustyx-lx-") for entry in search_idx)
+            )
+
     def test_audit_v122_web_regressions(self) -> None:
         # W2 & W8: convert_markdown handles H5/H6/#tag without hanging, and is_table_separator rejects pipe-only lines
         self.assertFalse(web_build.is_table_separator("|"))

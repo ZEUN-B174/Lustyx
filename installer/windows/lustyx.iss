@@ -1,0 +1,236 @@
+﻿#ifndef AppVersion
+  #define AppVersion "1.2.3"
+#endif
+#ifndef SourceExe
+  #define SourceExe "..\..\dist\lustyx.exe"
+#endif
+#ifndef OutputDir
+  #define OutputDir "..\..\release-dist"
+#endif
+#ifndef OutputBaseName
+  #define OutputBaseName "lustyx-setup-windows-x64"
+#endif
+
+[Setup]
+AppId={{8F6D3C9A-4E2B-4B7A-9C1F-5A3D8E7B2C14}
+AppName=Lustyx
+AppVersion={#AppVersion}
+AppVerName=Lustyx {#AppVersion}
+AppPublisher=ZEUN-B174
+AppPublisherURL=https://zeun-b174.github.io/Lustyx/
+AppSupportURL=https://github.com/ZEUN-B174/Lustyx/issues
+AppUpdatesURL=https://github.com/ZEUN-B174/Lustyx/releases
+DefaultDirName={autopf}\Lustyx
+DefaultGroupName=Lustyx
+PrivilegesRequired=lowest
+PrivilegesRequiredOverridesAllowed=dialog
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+DisableProgramGroupPage=yes
+LicenseFile=..\..\LICENSE
+SetupIconFile=..\..\assets\lustyx.ico
+UninstallDisplayIcon={app}\assets\lustyx.ico
+UninstallDisplayName=Lustyx ({#AppVersion})
+LanguageDetectionMethod=uilanguage
+Compression=lzma2/max
+SolidCompression=yes
+WizardStyle=modern
+ChangesEnvironment=yes
+ChangesAssociations=yes
+OutputDir={#OutputDir}
+OutputBaseFilename={#OutputBaseName}
+
+[Languages]
+Name: "korean"; MessagesFile: "compiler:Languages\Korean.isl"
+Name: "english"; MessagesFile: "compiler:Default.isl"
+
+[CustomMessages]
+korean.GroupAdditional=추가 옵션:
+korean.TaskAddPath=PATH 환경 변수에 Lustyx 추가 (터미널에서 lustyx 명령 사용)
+korean.TaskAssocLx=.lx 파일 연결 및 더블클릭 실행 등록
+korean.TaskDesktopIcon=바탕 화면에 Lustyx REPL 바로 가기 만들기
+korean.RunRepl=Lustyx REPL 지금 실행
+korean.OpenDocs=Lustyx 공식 문서 열기
+korean.OpenSample=Lustyx 예제 폴더 열기
+korean.CtxRunLustyx=Lustyx로 실행
+korean.LxFileTypeDesc=Lustyx 스크립트
+
+english.GroupAdditional=Additional options:
+english.TaskAddPath=Add Lustyx to PATH (use the lustyx command in terminal)
+english.TaskAssocLx=Associate .lx files and enable double-click execution
+english.TaskDesktopIcon=Create a desktop shortcut for Lustyx REPL
+english.RunRepl=Launch Lustyx REPL now
+english.OpenDocs=Open Lustyx Documentation
+english.OpenSample=Open Lustyx Examples Folder
+english.CtxRunLustyx=Run with Lustyx
+english.LxFileTypeDesc=Lustyx Script
+
+[Tasks]
+Name: "addtopath"; Description: "{cm:TaskAddPath}"; GroupDescription: "{cm:GroupAdditional}"
+Name: "associatelx"; Description: "{cm:TaskAssocLx}"; GroupDescription: "{cm:GroupAdditional}"
+Name: "desktopicon"; Description: "{cm:TaskDesktopIcon}"; GroupDescription: "{cm:GroupAdditional}"; Flags: unchecked
+
+[Files]
+Source: "{#SourceExe}"; DestDir: "{app}\bin"; DestName: "lustyx.exe"; Flags: ignoreversion
+Source: "lustyx-run.cmd"; DestDir: "{app}\bin"; Flags: ignoreversion
+Source: "..\..\assets\lustyx.ico"; DestDir: "{app}\assets"; Flags: ignoreversion
+Source: "..\..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\hello.lx"; DestDir: "{app}\examples"; Flags: ignoreversion
+Source: "..\..\velvet_trial.lx"; DestDir: "{app}\examples"; Flags: ignoreversion
+
+[Registry]
+Root: HKA; Subkey: "Software\Classes\.lx"; ValueType: string; ValueName: ""; ValueData: "Lustyx.Script"; Flags: uninsdeletevalue; Tasks: associatelx
+Root: HKA; Subkey: "Software\Classes\.lx"; ValueType: string; ValueName: "Content Type"; ValueData: "text/plain"; Flags: uninsdeletevalue; Tasks: associatelx
+Root: HKA; Subkey: "Software\Classes\.lx"; ValueType: string; ValueName: "PerceivedType"; ValueData: "text"; Flags: uninsdeletevalue; Tasks: associatelx
+Root: HKA; Subkey: "Software\Classes\Lustyx.Script"; ValueType: string; ValueName: ""; ValueData: "{cm:LxFileTypeDesc}"; Flags: uninsdeletekey; Tasks: associatelx
+Root: HKA; Subkey: "Software\Classes\Lustyx.Script\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\assets\lustyx.ico,0"; Tasks: associatelx
+Root: HKA; Subkey: "Software\Classes\Lustyx.Script\shell\open"; ValueType: string; ValueName: ""; ValueData: "{cm:CtxRunLustyx}"; Tasks: associatelx
+Root: HKA; Subkey: "Software\Classes\Lustyx.Script\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\bin\lustyx-run.cmd"" ""%1"" %*"; Tasks: associatelx
+
+[Icons]
+Name: "{group}\Lustyx REPL"; Filename: "{app}\bin\lustyx.exe"; IconFilename: "{app}\assets\lustyx.ico"
+Name: "{group}\{cm:OpenSample}"; Filename: "{app}\examples"
+Name: "{group}\{cm:OpenDocs}"; Filename: "https://zeun-b174.github.io/Lustyx/"; IconFilename: "{app}\assets\lustyx.ico"
+Name: "{group}\{cm:UninstallProgram,Lustyx}"; Filename: "{uninstallexe}"
+Name: "{autodesktop}\Lustyx REPL"; Filename: "{app}\bin\lustyx.exe"; IconFilename: "{app}\assets\lustyx.ico"; Tasks: desktopicon
+
+[Run]
+Filename: "{app}\bin\lustyx.exe"; Description: "{cm:RunRepl}"; Flags: nowait postinstall skipifsilent unchecked
+Filename: "{app}\examples"; Description: "{cm:OpenSample}"; Flags: shellexec nowait postinstall skipifsilent unchecked
+
+[UninstallDelete]
+Type: filesandordirs; Name: "{localappdata}\Lustyx\cache"
+
+[Code]
+function NormalizePathEntry(S: string): string;
+begin
+  Result := Trim(S);
+  while (Length(Result) > 1) and (Result[Length(Result)] = '\') do
+    Delete(Result, Length(Result), 1);
+end;
+
+procedure GetPathRootAndKey(var RootKey: Integer; var SubKey: string);
+begin
+  if IsAdminInstallMode then
+  begin
+    RootKey := HKLM;
+    SubKey := 'SYSTEM\CurrentControlSet\Control\Session Manager\Environment';
+  end
+  else
+  begin
+    RootKey := HKCU;
+    SubKey := 'Environment';
+  end;
+end;
+
+procedure AddDirToPath(Dir: string);
+var
+  RootKey: Integer;
+  SubKey, Paths, Remaining, Entry, NormDir, NewPaths: string;
+  SepPos: Integer;
+  Found: Boolean;
+begin
+  NormDir := NormalizePathEntry(Dir);
+  if NormDir = '' then
+    Exit;
+
+  GetPathRootAndKey(RootKey, SubKey);
+  if not RegQueryStringValue(RootKey, SubKey, 'Path', Paths) then
+    Paths := '';
+
+  Found := False;
+  NewPaths := '';
+  Remaining := Paths;
+  while Remaining <> '' do
+  begin
+    SepPos := Pos(';', Remaining);
+    if SepPos > 0 then
+    begin
+      Entry := Copy(Remaining, 1, SepPos - 1);
+      Delete(Remaining, 1, SepPos);
+    end
+    else
+    begin
+      Entry := Remaining;
+      Remaining := '';
+    end;
+
+    if Trim(Entry) <> '' then
+    begin
+      if CompareText(NormalizePathEntry(Entry), NormDir) = 0 then
+        Found := True;
+      if NewPaths <> '' then
+        NewPaths := NewPaths + ';';
+      NewPaths := NewPaths + Trim(Entry);
+    end;
+  end;
+
+  if not Found then
+  begin
+    if NewPaths <> '' then
+      NewPaths := NewPaths + ';';
+    NewPaths := NewPaths + Dir;
+    RegWriteExpandStringValue(RootKey, SubKey, 'Path', NewPaths);
+  end;
+end;
+
+procedure RemoveDirFromPath(Dir: string);
+var
+  RootKey: Integer;
+  SubKey, Paths, Remaining, Entry, NormDir, NewPaths: string;
+  SepPos: Integer;
+  Changed: Boolean;
+begin
+  NormDir := NormalizePathEntry(Dir);
+  if NormDir = '' then
+    Exit;
+
+  GetPathRootAndKey(RootKey, SubKey);
+  if not RegQueryStringValue(RootKey, SubKey, 'Path', Paths) then
+    Exit;
+
+  Changed := False;
+  NewPaths := '';
+  Remaining := Paths;
+  while Remaining <> '' do
+  begin
+    SepPos := Pos(';', Remaining);
+    if SepPos > 0 then
+    begin
+      Entry := Copy(Remaining, 1, SepPos - 1);
+      Delete(Remaining, 1, SepPos);
+    end
+    else
+    begin
+      Entry := Remaining;
+      Remaining := '';
+    end;
+
+    if Trim(Entry) <> '' then
+    begin
+      if CompareText(NormalizePathEntry(Entry), NormDir) = 0 then
+        Changed := True
+      else
+      begin
+        if NewPaths <> '' then
+          NewPaths := NewPaths + ';';
+        NewPaths := NewPaths + Trim(Entry);
+      end;
+    end;
+  end;
+
+  if Changed then
+    RegWriteExpandStringValue(RootKey, SubKey, 'Path', NewPaths);
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if (CurStep = ssPostInstall) and WizardIsTaskSelected('addtopath') then
+    AddDirToPath(ExpandConstant('{app}\bin'));
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+begin
+  if CurUninstallStep = usPostUninstall then
+    RemoveDirFromPath(ExpandConstant('{app}\bin'));
+end;

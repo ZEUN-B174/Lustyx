@@ -34,6 +34,7 @@ SRC_ROOT = WEB_ROOT / "src"
 DIST_ROOT = WEB_ROOT / "dist"
 GITHUB_REPO_URL = "https://github.com/ZEUN-B174/Lustyx"
 SITE_BASE_URL = "https://zeun-b174.github.io/Lustyx"
+SITE_NAME = "Lustyx"
 LUSTYX_VERSION = lustyx.__version__
 LUSTYX_SHORT_VERSION = ".".join(LUSTYX_VERSION.split(".")[:2])
 
@@ -758,10 +759,16 @@ def convert_markdown(md_text: str, doc: DocSpec) -> Tuple[str, List[Dict[str, ob
                 if level >= 2
                 else ""
             )
-            out.append(
-                f'<h{level} id="{html.escape(slug, quote=True)}">'
-                f'{render_inline(raw_title, doc)}{anchor_link}</h{level}>'
-            )
+            if doc.is_home and level == 1:
+                out.append(
+                    f'<h2 id="{html.escape(slug, quote=True)}" class="doc-lead-heading">'
+                    f'{render_inline(raw_title, doc)}</h2>'
+                )
+            else:
+                out.append(
+                    f'<h{level} id="{html.escape(slug, quote=True)}">'
+                    f'{render_inline(raw_title, doc)}{anchor_link}</h{level}>'
+                )
             i += 1
             continue
 
@@ -896,6 +903,68 @@ def parse_list_block(lines: List[str], start: int, doc: DocSpec) -> Tuple[str, i
 # HTML Page Template Rendering
 # =============================================================================
 
+def render_json_ld(doc: DocSpec, canonical_url: str) -> str:
+    website_id = f"{SITE_BASE_URL}/#website"
+    website_node: Dict[str, object] = {
+        "@type": "WebSite",
+        "@id": website_id,
+        "name": SITE_NAME,
+        "alternateName": ["Lustyx (.lx)", "Lustyx 공식 문서"],
+        "url": f"{SITE_BASE_URL}/",
+        "inLanguage": "ko-KR",
+        "description": DOC_SPECS[0].description,
+    }
+    graph: List[Dict[str, object]] = [website_node]
+    if doc.is_home:
+        graph.append(
+            {
+                "@type": "SoftwareApplication",
+                "name": SITE_NAME,
+                "alternateName": "Lustyx (.lx)",
+                "applicationCategory": "DeveloperApplication",
+                "operatingSystem": "Windows, macOS, Linux, Web",
+                "softwareVersion": LUSTYX_VERSION,
+                "url": f"{SITE_BASE_URL}/",
+                "downloadUrl": f"{GITHUB_REPO_URL}/releases/latest",
+                "codeRepository": GITHUB_REPO_URL,
+                "license": "https://opensource.org/licenses/MIT",
+                "description": doc.description or doc.page_title,
+            }
+        )
+    else:
+        graph.append(
+            {
+                "@type": "TechArticle",
+                "headline": doc.page_title,
+                "description": doc.description or doc.page_title,
+                "url": canonical_url,
+                "inLanguage": "ko-KR",
+                "isPartOf": {"@id": website_id},
+            }
+        )
+        graph.append(
+            {
+                "@type": "BreadcrumbList",
+                "itemListElement": [
+                    {
+                        "@type": "ListItem",
+                        "position": 1,
+                        "name": SITE_NAME,
+                        "item": f"{SITE_BASE_URL}/",
+                    },
+                    {
+                        "@type": "ListItem",
+                        "position": 2,
+                        "name": doc.nav_title,
+                        "item": canonical_url,
+                    },
+                ],
+            }
+        )
+    payload = {"@context": "https://schema.org", "@graph": graph}
+    return json.dumps(payload, ensure_ascii=False).replace("</", "<\\/")
+
+
 def render_doc_page(
     doc: DocSpec,
     article_html: str,
@@ -991,6 +1060,7 @@ def render_doc_page(
     esc_url = html.escape(canonical_url, quote=True)
     esc_img = html.escape(og_image_url, quote=True)
     esc_alt = html.escape(f"{doc.page_title} 미리보기 이미지", quote=True)
+    json_ld = render_json_ld(doc, canonical_url)
 
     return f"""<!DOCTYPE html>
 <html lang="ko" data-root="{root_prefix}">
@@ -999,12 +1069,17 @@ def render_doc_page(
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="google-site-verification" content="SQCMf-94-kRSaZ7CA9lF3iP7HyTflYq62Da4VXypwgw" />
   <title>{html.escape(doc.page_title)}</title>
+  <meta name="application-name" content="{SITE_NAME}" />
+  <meta name="apple-mobile-web-app-title" content="{SITE_NAME}" />
+  <link rel="icon" href="{root_prefix}favicon.ico" sizes="any" />
   <link rel="icon" type="image/svg+xml" href="{root_prefix}assets/lustyx-dark.svg" />
+  <link rel="icon" type="image/png" sizes="256x256" href="{root_prefix}assets/favicon.png" />
+  <link rel="apple-touch-icon" href="{root_prefix}assets/favicon.png" />
   <meta name="description" content="{esc_desc}" />
   <meta name="theme-color" content="#e86a92" />
   <link rel="canonical" href="{esc_url}" />
   <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="Lustyx (.lx)" />
+  <meta property="og:site_name" content="{SITE_NAME}" />
   <meta property="og:locale" content="ko_KR" />
   <meta property="og:url" content="{esc_url}" />
   <meta property="og:title" content="{esc_title}" />
@@ -1019,6 +1094,7 @@ def render_doc_page(
   <meta name="twitter:description" content="{esc_desc}" />
   <meta name="twitter:image" content="{esc_img}" />
   <meta name="twitter:image:alt" content="{esc_alt}" />
+  <script type="application/ld+json">{json_ld}</script>
   <link rel="stylesheet" href="{root_prefix}assets/velvet.css" />
 </head>
 <body>
@@ -1285,6 +1361,7 @@ class _SearchSectionExtractor(HTMLParser):
         }
         self._current_entry: Dict[str, object] = self._root_entry
         self._current_buf: List[str] = []
+        self._heading_tag: str = ""
         self._heading_level: Optional[int] = None
         self._heading_id: str = ""
         self._heading_buf: List[str] = []
@@ -1317,7 +1394,8 @@ class _SearchSectionExtractor(HTMLParser):
 
         if tag in self._HEADING_TAGS and self._blockquote_depth == 0:
             self._flush_content()
-            self._heading_level = int(tag[1])
+            self._heading_tag = tag
+            self._heading_level = 1 if (tag == "h2" and "doc-lead-heading" in classes) else int(tag[1])
             self._heading_id = attr_map.get("id") or ""
             self._heading_buf.clear()
             return
@@ -1333,10 +1411,11 @@ class _SearchSectionExtractor(HTMLParser):
         if tag == "blockquote" and self._blockquote_depth > 0:
             self._blockquote_depth -= 1
 
-        if self._heading_level is not None and tag == f"h{self._heading_level}":
+        if self._heading_level is not None and tag == self._heading_tag:
             title = re.sub(r"\s+", " ", "".join(self._heading_buf)).strip()
             level = self._heading_level
             slug = self._heading_id
+            self._heading_tag = ""
             self._heading_level = None
             self._heading_id = ""
             self._heading_buf.clear()
@@ -1457,6 +1536,11 @@ def build_site(out_dir: Optional[Path] = None, *, quiet: bool = False) -> Path:
     shutil.copy2(
         REPO_ROOT / "lustyx-vscode" / "icons" / "lustyx-dark.svg",
         dist_root / "assets" / "lustyx-dark.svg",
+    )
+    shutil.copy2(REPO_ROOT / "assets" / "lustyx.ico", dist_root / "favicon.ico")
+    shutil.copy2(
+        REPO_ROOT / "lustyx-vscode" / "icons" / "lustyx-icon.png",
+        dist_root / "assets" / "favicon.png",
     )
     src_assets_dir = SRC_ROOT / "assets"
     if src_assets_dir.is_dir():

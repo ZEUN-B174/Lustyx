@@ -494,7 +494,8 @@ kbd {
   margin-top: 0;
 }
 
-.markdown-body h1 {
+.markdown-body h1,
+.markdown-body h2.doc-lead-heading {
   font-size: 1.95rem;
   line-height: 1.25;
   letter-spacing: -0.025em;
@@ -1180,7 +1181,8 @@ kbd {
   .markdown-body {
     font-size: 0.92rem;
   }
-  .markdown-body h1 {
+  .markdown-body h1,
+  .markdown-body h2.doc-lead-heading {
     font-size: 1.5rem;
   }
   .markdown-body h2 {
