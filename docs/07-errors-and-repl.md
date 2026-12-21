@@ -43,7 +43,7 @@ BaseException
 
 | 예외 이름 | 부모 | 주요 발생 조건 |
 | --- | --- | --- |
-| `LustSyntaxError` | `LustError` | 렉싱·파싱 문법 오류(잘못된 토큰, 닫히지 않은 블록/문자열, `foreplay` 밖 최상위 실행문, 중첩·중복 `foreplay`, `soothe` 내 탈출문 등). 실행 전 발생 |
+| `LustSyntaxError` | `LustError` | 렉싱·파싱 문법 오류(잘못된 토큰, 선행 `0` 10진 정수, 연쇄 비교/`in`/`fits`, 잘못된 `punish` 예외 타입, 닫히지 않은 블록/문자열, `foreplay` 밖 최상위 실행문, 중첩·중복 `foreplay`, `soothe` 내 탈출문 등). 실행 전 발생 |
 | `LustRuntimeError` | `LustError` | 일반 런타임 오류(직접 실행 시 `foreplay` 누락, 0 나눗셈, 음수 제곱근, 미선언 `role` 필드 대입, 허용되지 않은 메서드 호출 등) |
 | `LustNameError` | `LustRuntimeError` | 정의되지 않은 변수/함수/모듈 멤버/상위 메서드(`master.missing`) 참조 |
 | `LustTypeError` | `LustRuntimeError` | 연산자/내장 함수/메서드/`fits`/`as`(`roleplay_as`)/인자 개수·키워드 불일치 등 타입·호출 규약 오류 |
@@ -57,7 +57,7 @@ BaseException
 | `ChastityViolationError` | `LustRuntimeError` | `chastity` 상수 재선언/재대입, 전역 예약 타입·예외명(41종) 재선언/가리기 시도 |
 | `CollarViolationError` | `ChastityViolationError` | `collar()`로 잠긴 컬렉션 변이, 영구 잠금 해제 시도, 틀린 열쇠로 `uncollar()`, 이미 잠긴 대상 재잠금 |
 | `PrematureClimaxError` | `LustRuntimeError` | 같은 블록 내 `climax` 뒤쪽에 도달 불가능한 후속 문장이 존재할 때 실행 시 발생 |
-| `IgnoredSafewordError` | `LustRuntimeError` | `thrust` 반복 횟수가 `max_thrust`(기본 100,000) 초과 |
+| `IgnoredSafewordError` | `LustRuntimeError` | `thrust` / `caress` 반복 횟수가 `max_thrust`(기본 100,000) 초과 |
 | `TangledBondageError` | `LustRuntimeError` | `cuffs` 셀프 데드락·타임아웃·비소유자 해제, `partner`/`orgy`의 `finish()` 타임아웃 또는 자기 대기 |
 | `SpankError` | `LustRuntimeError` | `spank expr`로 명시적 사용자 예외 발생 |
 | `BoundaryViolationError` | `LustRuntimeError` | `intimate`/`locked` `role` 멤버 또는 모듈 `locked` 멤버 무단 접근 |
@@ -108,4 +108,5 @@ python -m lustyx -q --no-limits heavy.lx
 - **내장 REPL 명령**:
   - `help`: v1.2.3 문법 요약 도움말 표시
   - `exit` 또는 `quit`: REPL 종료 (`Ctrl+C` / `Ctrl+D` 지원)
+- **REPL 재선언**: 대화형 REPL 최상위 스코프에서는 실험 편의를 위해 비-상수(`touch`, `pose` 등) 재선언이 허용되지만, 기존 `touch` 변수를 `chastity`로 승격 재선언하거나 내부 블록/함수에서 중복 선언하는 것은 금지됩니다.
 - **인스펙트 모드 (`-i`)**: 스크립트에서 발생한 `LustError`나 종료 후 변수·함수 상태를 그대로 유지한 채 `lx>` 프롬프트로 진입해 디버깅할 수 있습니다.

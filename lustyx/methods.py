@@ -173,6 +173,8 @@ def _resolve_list_method(interp: Interpreter, obj: LustList, attr: str) -> Optio
             decorated.sort(key=lambda pair: pair[0], reverse=reverse)
             with obj._lock:
                 obj.ensure_uncollared()
+                if len(obj) != len(snap) or any(a is not b for a, b in zip(obj, snap)):
+                    raise LustRuntimeError("tame() 정렬 중 원본 리스트가 수정되어 정렬을 완료할 수 없습니다.")
                 obj[:] = [pair[1] for pair in decorated]
             return obj
         fn = _tame

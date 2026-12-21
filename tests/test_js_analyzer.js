@@ -820,6 +820,37 @@ if (fs.existsSync(bundlePath)) {
   assert.ok(psDedup.includes('-contains'), `PowerShell command must guard duplicate PYTHONPATH: ${psDedup}`);
   const cmdDedup = runner.formatTerminalCommand(['python', '-m', 'lustyx', 'a.lx'], 'cmd', { pythonPath: 'C:\\Lustyx' });
   assert.ok(cmdDedup.includes('findstr'), `CMD command must guard duplicate PYTHONPATH: ${cmdDedup}`);
+
+  // Semantics hardening checks (ASI, duplicate-declaration, leading-zero ints, non-associative comparison)
+  const asiSep = parser.parseLustyx('foreplay {\n  touch a = 1\n  - 2\n  touch xs = [1, 2]\n  xs.stroke(x -> {\n    moan(x)\n    -1\n  })\n} aftercare');
+  assert.strictEqual(asiSep.diagnostics.length, 0, `ASI separation should parse cleanly: ${JSON.stringify(asiSep.diagnostics)}`);
+  assert.strictEqual(asiSep.ast.body[0].body.length, 4, 'Expected 4 statements in foreplay body (newline -2 must separate)');
+  const strokeArg = asiSep.ast.body[0].body[3].expr.args[0];
+  assert.strictEqual(strokeArg.body.length, 2, 'Block lambda inside parens must separate newline -1 as new stmt');
+
+  const asiCont = parser.parseLustyx('foreplay {\n  touch a = 1 +\n    2\n  touch b = (1\n    + 2\n    - 3)\n  touch c = m"{1\n    + 2}"\n} aftercare');
+  assert.strictEqual(asiCont.diagnostics.length, 0, `ASI continuation should parse cleanly: ${JSON.stringify(asiCont.diagnostics)}`);
+
+  const dupVar = analyzer.analyzeDocument('foreplay {\n  touch x = 1\n  touch x = 2\n} aftercare');
+  assert.ok(dupVar.diagnostics.some((d) => d.code === 'duplicate-declaration'), 'Expected duplicate-declaration for touch x; touch x');
+
+  const dupPromo = analyzer.analyzeDocument('foreplay {\n  touch y = 1\n  chastity y = 2\n} aftercare');
+  assert.ok(dupPromo.diagnostics.some((d) => d.code === 'duplicate-declaration'), 'Expected duplicate-declaration for touch y; chastity y');
+
+  const constRole = analyzer.analyzeDocument('chastity R = 1\nrole R {}\nforeplay {} aftercare');
+  assert.ok(constRole.diagnostics.some((d) => d.code === 'chastity-violation'), 'Expected chastity-violation for chastity R; role R');
+
+  const badZero = parser.parseLustyx('foreplay { touch x = 010 } aftercare');
+  assert.ok(badZero.diagnostics.length > 0, 'Expected leading-zero decimal integer error');
+  const okZero = parser.parseLustyx('foreplay { touch x = 0; touch y = 0.5; touch z = 0o10; touch w = 0e5 } aftercare');
+  assert.strictEqual(okZero.diagnostics.length, 0, `Valid zero literals should pass: ${JSON.stringify(okZero.diagnostics)}`);
+
+  const badCmp = parser.parseLustyx('foreplay { touch a = 1 < 2 < 3 } aftercare');
+  assert.ok(badCmp.diagnostics.length > 0, 'Expected non-associative < error');
+  const badFits = parser.parseLustyx('foreplay { touch a = 1 fits Number fits Bool } aftercare');
+  assert.ok(badFits.diagnostics.length > 0, 'Expected non-associative fits error');
+  const okFits = parser.parseLustyx('foreplay { touch a = 1 fits Number == hard } aftercare');
+  assert.strictEqual(okFits.diagnostics.length, 0, `fits followed by == should pass: ${JSON.stringify(okFits.diagnostics)}`);
 }
 
 console.log('test_js_analyzer.js: ALL v1.2.3 CHECKS PASSED');

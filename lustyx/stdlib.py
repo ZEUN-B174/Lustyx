@@ -376,7 +376,7 @@ def _build_chamber_module(interp: Interpreter) -> LustModule:
             "clear_scent": LustBuiltin("chamber.clear_scent", c_clear),
             "bed": LustBuiltin("chamber.bed", c_bed),
             "edition": LustBuiltin("chamber.edition", lambda: __version__),
-            "is_host": LustBuiltin("chamber.is_host", lambda: interp._tls.module_depth == 0),
+            "is_host": LustBuiltin("chamber.is_host", lambda: interp._is_host()),
             "retreat": LustBuiltin("chamber.retreat", c_retreat),
             "safewords": LustBuiltin("chamber.safewords", c_safewords),
             "set_safewords": LustBuiltin("chamber.set_safewords", c_set_safewords),

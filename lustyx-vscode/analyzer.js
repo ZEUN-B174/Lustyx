@@ -576,14 +576,24 @@ function analyzeDocument(text, options = {}) {
       return false;
     }
     const existing = currentScope().get(name);
-    if (existing && existing !== ownPredeclared && existing.isConst) {
-      addLocalDiag(
-        start,
-        end,
-        `ChastityViolationError: chastity 상수 '${name}'을(를) 다시 선언하여 덮어쓸 수 없습니다.`,
-        'chastity-violation',
-        'error'
-      );
+    if (existing && existing !== ownPredeclared && !unvisitedPredeclared.has(existing)) {
+      if (existing.isConst) {
+        addLocalDiag(
+          start,
+          end,
+          `ChastityViolationError: chastity 상수 '${name}'을(를) 다시 선언하여 덮어쓸 수 없습니다.`,
+          'chastity-violation',
+          'error'
+        );
+      } else {
+        addLocalDiag(
+          start,
+          end,
+          `LustRuntimeError: 같은 스코프에 '${name}'이(가) 이미 선언되어 있습니다. 값을 변경하려면 '${name} = ...'로 대입하세요.`,
+          'duplicate-declaration',
+          'error'
+        );
+      }
       return false;
     }
     return true;
@@ -887,6 +897,7 @@ function analyzeDocument(text, options = {}) {
   }
 
   const predeclared = new WeakMap();
+  const unvisitedPredeclared = new WeakSet();
 
   function buildPositionObj(stmt, isLocked, isTopLevel = false, scopeStart = 0, scopeEnd = text.length) {
     return {
@@ -1004,6 +1015,7 @@ function analyzeDocument(text, options = {}) {
       if (!predeclared.has(stmt)) {
         const cObj = buildContractObj(stmt, isLocked, isTop, 0, text.length);
         predeclared.set(stmt, cObj);
+        unvisitedPredeclared.add(cObj);
         if (!contractsByName.has(stmt.name)) contractsByName.set(stmt.name, cObj);
         if (!currentScope().has(stmt.name)) defineSymbol(stmt.name, cObj);
       }
@@ -1013,6 +1025,7 @@ function analyzeDocument(text, options = {}) {
       if (!predeclared.has(stmt)) {
         const roleObj = buildRoleObj(stmt, isLocked, isTop, 0, text.length);
         predeclared.set(stmt, roleObj);
+        unvisitedPredeclared.add(roleObj);
         if (!rolesByName.has(stmt.name)) rolesByName.set(stmt.name, roleObj);
         if (!currentScope().has(stmt.name)) defineSymbol(stmt.name, roleObj);
       }
@@ -1408,6 +1421,7 @@ function analyzeDocument(text, options = {}) {
         }
         const isTopLevel = scopeStack.length === 1 && !inForeplay;
         const cObj = predeclared.get(stmt) || buildContractObj(stmt, isLocked, isTopLevel, scopeStart, scopeEnd);
+        unvisitedPredeclared.delete(cObj);
         checkDefinableName(stmt.name, stmt.nameTok.start, stmt.nameTok.end, 'contract', cObj);
         contracts.push(cObj);
         contractsByName.set(stmt.name, cObj);
@@ -1417,6 +1431,7 @@ function analyzeDocument(text, options = {}) {
       case 'RoleDecl': {
         const isTopLevel = scopeStack.length === 1 && !inForeplay;
         const rolePre = predeclared.get(stmt) || null;
+        if (rolePre) unvisitedPredeclared.delete(rolePre);
         checkDefinableName(stmt.name, stmt.nameTok.start, stmt.nameTok.end, 'role', rolePre);
         if (stmt.parentExpr) checkExpr(stmt.parentExpr);
         for (const cexpr of stmt.contractExprs || []) checkExpr(cexpr);

@@ -53,7 +53,7 @@ foreplay {
 | 변이 | `pull_out([idx])` | 꺼낸 값 | 끝 요소(또는 `idx` 위치 요소)를 제거 후 반환. 빈 리스트면 **`DryPullOutError`**, 범위 밖이면 **`TooDeepError`** |
 | 변이 | `banish(item)` | 제거된 값 | 첫 번째 일치 요소(`==`)를 제거 후 반환. 없으면 `LustRuntimeError` |
 | 변이 | `flip()` | `self` | 리스트 순서를 제자리에서 뒤집기 |
-| 변이 | `tame(key_fn=dry, reverse=soft)` | `self` | 제자리 정렬. `key_fn`은 `Position` 또는 `dry`, `reverse`는 `Bool`이어야 하며 키는 모두 숫자(NaN 제외) 또는 모두 문자열이어야 함 |
+| 변이 | `tame(key_fn=dry, reverse=soft)` | `self` | 제자리 정렬. `key_fn`은 `Position` 또는 `dry`, `reverse`는 `Bool`이어야 하며 키는 모두 숫자(NaN 제외) 또는 모두 문자열이어야 함. 정렬 콜백/동시성으로 원본 리스트가 수정되면 `LustRuntimeError` |
 | 변이 | `cleanse()` | `self` | 모든 요소 제거 |
 | 조회/변환 | `dress_up(fn)` | 새 `List` | 각 요소에 `fn(x)`를 적용한 새 리스트 반환 (map) |
 | 조회/변환 | `seduce(fn)` | 새 `List` | `fn(x)`가 Truthy인 요소만 모은 새 리스트 반환 (filter) |

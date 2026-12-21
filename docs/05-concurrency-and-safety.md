@@ -114,7 +114,7 @@ foreplay {
 
 | 보호 대상 | 기본 상한 | 초과 시 예외 | 조정 방법 |
 | --- | --- | --- | --- |
-| `thrust` 반복 횟수 | `100,000`회 | `IgnoredSafewordError` | `--max-thrust N` (`0` 무제한), `--no-limits`, `chamber.set_safewords()` |
+| `thrust` / `caress` 반복 횟수 | `100,000`회 | `IgnoredSafewordError` | `--max-thrust N` (`0` 무제한), `--no-limits`, `chamber.set_safewords()` |
 | 범위 표현식 리스트 크기 | `100,000`개 | `RangeLimitError` | `--max-range N` (`0` 무제한), `--no-limits`, `chamber.set_safewords()` (`caress` 직결 시 상한 미적용) |
 | 함수·메서드 호출 깊이 | `150` (최대 `500`) | `OverstimulatedError` | `--max-depth N` (`1~500`), `--no-limits` (`500`), `chamber.set_safewords()` |
 | 비트 시프트(`<<`) / 정수 `**` | `100,000`비트 | `LustRuntimeError` | 고정 안전 상한 |

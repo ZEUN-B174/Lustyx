@@ -445,7 +445,10 @@ class WebRuntime:
         interp = self._repl_interp
         result: dict[str, Any] = {"ok": True, "needsMore": False}
         entry_anchor = self.workspace_root / "__repl__.lx"
+        interp._host_files.add(entry_anchor.resolve())
         interp._tls.file_stack.append(entry_anchor)
+        prev_redeclare = interp._tls.allow_root_redeclare
+        interp._tls.allow_root_redeclare = True
         cur_line: Optional[int] = None
         try:
             stmts = lustyx.check_syntax(code, interactive=True)
@@ -499,6 +502,7 @@ class WebRuntime:
                 }
             )
         finally:
+            interp._tls.allow_root_redeclare = prev_redeclare
             interp._tls.file_stack.pop()
             result["inspector"] = interp.get_inspector_state()
 

@@ -55,6 +55,7 @@ class _TlsState(threading.local):
         self.file_stack: list[Any] = []
         self.class_stack: list[Optional[LustRole]] = []
         self.module_depth: int = 0
+        self.allow_root_redeclare: bool = False
 
 
 class Interpreter:
@@ -98,6 +99,7 @@ class Interpreter:
         self._module_cache: dict[str, LustModule] = {}
         self._loading_modules: dict[str, tuple[int, threading.Event]] = {}
         self._module_waiters: dict[int, str] = {}
+        self._host_files: set[Any] = set()
         self._tls = _TlsState()
         self.builtins_env = Environment(is_root_scope=True)
         self.global_env = Environment(parent=self.builtins_env, protected_parent=self.builtins_env, is_root_scope=True)
@@ -121,14 +123,14 @@ class Interpreter:
         t = self._tls
         return (
             t.gag_depth, t.call_depth, t.frame_stack, t.active_errors,
-            t.file_stack, t.class_stack, t.module_depth,
+            t.file_stack, t.class_stack, t.module_depth, t.allow_root_redeclare,
         )
 
     def _restore_tls(self, snap: tuple[Any, ...]) -> None:
         t = self._tls
         (
             t.gag_depth, t.call_depth, t.frame_stack, t.active_errors,
-            t.file_stack, t.class_stack, t.module_depth,
+            t.file_stack, t.class_stack, t.module_depth, t.allow_root_redeclare,
         ) = snap
 
     def _reset_tls(
@@ -146,6 +148,23 @@ class Interpreter:
         self._tls.file_stack = list(file_stack) if file_stack else []
         self._tls.class_stack = list(class_stack) if class_stack else []
         self._tls.module_depth = module_depth
+        self._tls.allow_root_redeclare = False
+
+    def _can_redeclare(self, env: Environment) -> bool:
+        return self._tls.allow_root_redeclare and env is self.global_env
+
+    def _is_host(self) -> bool:
+        if not self._tls.file_stack or not self._host_files:
+            return self._tls.module_depth == 0
+        cur = self._tls.file_stack[-1]
+        key = cur.resolve() if isinstance(cur, Path) else cur
+        return key in self._host_files
+
+    @staticmethod
+    def _is_hoisted_pose(stmt: Any) -> bool:
+        return isinstance(stmt, PositionDecl) or (
+            isinstance(stmt, LockedDeclStmt) and isinstance(stmt.decl, PositionDecl)
+        )
 
     def _run_worker_call(
         self,
@@ -367,7 +386,11 @@ class Interpreter:
 
     def run_source(self, source: str, filename: str | Path = "<main>", *, interactive: bool = False) -> Any:
         stmts = check_syntax(source, interactive=interactive)
+        if self._tls.module_depth == 0:
+            self._host_files.add(filename.resolve() if isinstance(filename, Path) else filename)
         self._tls.file_stack.append(filename)
+        prev_redeclare = self._tls.allow_root_redeclare
+        self._tls.allow_root_redeclare = bool(interactive)
         cur_line: Optional[int] = None
         try:
             if interactive:
@@ -380,7 +403,11 @@ class Interpreter:
             if foreplay_stmt is None:
                 raise LustRuntimeError("실행할 메인 블록(foreplay { ... } aftercare)이 없습니다.")
             for stmt in stmts:
-                if isinstance(stmt, ForeplayStmt):
+                if self._is_hoisted_pose(stmt):
+                    cur_line = getattr(stmt, "line", None)
+                    self.exec_stmt(stmt, self.global_env)
+            for stmt in stmts:
+                if isinstance(stmt, ForeplayStmt) or self._is_hoisted_pose(stmt):
                     continue
                 cur_line = getattr(stmt, "line", None)
                 self.exec_stmt(stmt, self.global_env)
@@ -394,11 +421,14 @@ class Interpreter:
                 cur_line,
             ) from None
         finally:
+            self._tls.allow_root_redeclare = prev_redeclare
             self._tls.file_stack.pop()
 
     def run_file(self, path: str | Path) -> Any:
         resolved = Path(path).resolve()
         resolved_str = str(resolved)
+        if self._tls.module_depth == 0:
+            self._host_files.add(resolved)
         if self.main_script_path is None:
             self.main_script_path = resolved_str
         source = resolved.read_text(encoding="utf-8-sig")
@@ -481,7 +511,13 @@ class Interpreter:
             self._warn_if_no_aftercare(stmt)
 
     def _exec_var_decl(self, stmt: VarDeclStmt, env: Environment) -> None:
-        env.define(stmt.name, self.eval_expr(stmt.value, env) if stmt.value is not None else None, is_const=stmt.is_const, line=stmt.line)
+        env.define(
+            stmt.name,
+            self.eval_expr(stmt.value, env) if stmt.value is not None else None,
+            is_const=stmt.is_const,
+            line=stmt.line,
+            allow_redeclare=self._can_redeclare(env),
+        )
 
     def _exec_assign(self, stmt: AssignStmt, env: Environment) -> None:
         self._assign_target(stmt.target, self.eval_expr(stmt.value, env), env, stmt.line)
@@ -518,7 +554,17 @@ class Interpreter:
         probe_env.check_definable(stmt.first_var, stmt.line)
         if stmt.second_var is not None:
             probe_env.check_definable(stmt.second_var, stmt.line)
+        iterations = 0
         for entry in self._iter_caress_entries(stmt, env):
+            iterations += 1
+            if self.max_thrust > 0 and iterations > self.max_thrust:
+                raise self._attach_error_context(
+                    IgnoredSafewordError(
+                        f"caress 루프가 {_safe_error_repr(self.max_thrust)}회를 초과하여 강제 중단되었습니다.",
+                        stmt.line,
+                    ),
+                    stmt.line,
+                )
             loop_env = Environment(parent=env)
             loop_env.define(stmt.first_var, entry[0], line=stmt.line)
             if stmt.second_var is not None:
@@ -544,10 +590,10 @@ class Interpreter:
             enclosing_class=self._current_class(),
             source_path=self._current_file_path(),
         )
-        env.define(stmt.name, fn, line=stmt.line)
+        env.define(stmt.name, fn, line=stmt.line, allow_redeclare=self._can_redeclare(env))
 
     def _exec_contract_decl(self, stmt: ContractDecl, env: Environment) -> None:
-        env.define(stmt.name, LustContract(stmt.name, stmt.methods), line=stmt.line)
+        env.define(stmt.name, LustContract(stmt.name, stmt.methods), line=stmt.line, allow_redeclare=self._can_redeclare(env))
 
     def _exec_locked_decl(self, stmt: LockedDeclStmt, env: Environment) -> None:
         self.exec_stmt(stmt.decl, env)
@@ -560,7 +606,7 @@ class Interpreter:
                 f"모듈 이름 '{alias}'를 식별자로 사용할 수 없습니다. 'invite \"{stmt.module_path}\" as 별칭'으로 지정하세요.",
                 stmt.line,
             )
-        env.define(alias, mod, is_const=True, line=stmt.line)
+        env.define(alias, mod, is_const=True, line=stmt.line, allow_redeclare=self._can_redeclare(env))
 
     def _exec_from_invite(self, stmt: FromInviteStmt, env: Environment) -> None:
         mod = self._load_module(stmt.module_path, stmt.line)
@@ -571,7 +617,7 @@ class Interpreter:
                 )
             if not mod.has_attr(orig):
                 raise ModuleInviteError(f"모듈 '{mod.name}'에 '{orig}' 멤버가 없어 invite할 수 없습니다.", stmt.line)
-            env.define(bind, mod.get_attr(orig, stmt.line), line=stmt.line)
+            env.define(bind, mod.get_attr(orig, stmt.line), line=stmt.line, allow_redeclare=self._can_redeclare(env))
 
     @staticmethod
     def _stmt_bound_names(stmt: Any) -> list[str]:
@@ -586,9 +632,10 @@ class Interpreter:
         return []
 
     def _exec_module_stmts(self, stmts: list[Any], mod_env: Environment, private_names: set[str]) -> None:
-        for stmt in stmts:
-            if isinstance(stmt, ForeplayStmt):
-                continue
+        ordered = [s for s in stmts if self._is_hoisted_pose(s)] + [
+            s for s in stmts if not isinstance(s, ForeplayStmt) and not self._is_hoisted_pose(s)
+        ]
+        for stmt in ordered:
             before = set(mod_env.cells)
             self.exec_stmt(stmt, mod_env)
             bound = set(self._stmt_bound_names(stmt)) | (set(mod_env.cells) - before)
@@ -826,7 +873,7 @@ class Interpreter:
                         stmt.line,
                     )
 
-        env.check_definable(stmt.name, stmt.line)
+        env.check_definable(stmt.name, stmt.line, allow_redeclare=self._can_redeclare(env))
 
         if static_fields:
             self._tls.class_stack.append(role_obj)
@@ -844,7 +891,7 @@ class Interpreter:
             finally:
                 self._tls.class_stack.pop()
 
-        env.define(stmt.name, role_obj, line=stmt.line)
+        env.define(stmt.name, role_obj, line=stmt.line, allow_redeclare=self._can_redeclare(env))
 
     def _write_index_slot(self, container: LustList | LustDict, key_or_idx: Any, val: Any, line: int) -> None:
         with container._lock:
@@ -1532,7 +1579,12 @@ class Interpreter:
             caller = self._current_class()
             init_m = role_cls.lookup_init_method(caller, line)
             if init_m is not None:
-                self.call_function(BoundMethod(inst, init_m), args, line, kwargs=kw)
+                init_ret = self.call_function(BoundMethod(inst, init_m), args, line, kwargs=kw)
+                if init_ret is not None:
+                    raise LustTypeError(
+                        f"'{role_cls.name}.init()' 생성자는 값을 반환할 수 없습니다 (단독 'climax'만 허용).",
+                        line,
+                    )
             elif args or kw:
                 if len(args) > len(auto_slots):
                     raise LustTypeError(

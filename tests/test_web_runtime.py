@@ -526,6 +526,18 @@ class TestWebRuntime(unittest.TestCase):
             self.assertFalse(res_err["ok"])
             self.assertEqual(res_err["line"], 2)
 
+            # REPL root touch redeclaration allowed, touch->chastity & inner duplicate blocked, is_host file-based
+            rt.repl_reset()
+            self.assertTrue(json.loads(rt.repl_eval("touch rx = 1"))["ok"])
+            self.assertTrue(json.loads(rt.repl_eval("touch rx = 2"))["ok"])
+            self.assertFalse(json.loads(rt.repl_eval("chastity rx = 3"))["ok"])
+            self.assertFalse(json.loads(rt.repl_eval("probe hard { touch bx = 1; touch bx = 2 }"))["ok"])
+            ws_files = json.dumps({'mod.lx': 'invite "std/chamber" as ch\npose mod_host() { climax ch.is_host() }\n'})
+            r_imp = json.loads(rt.repl_eval('invite "mod" as m\ninvite "std/chamber" as ch', files_json=ws_files))
+            self.assertTrue(r_imp["ok"], r_imp.get("fullError"))
+            self.assertEqual(json.loads(rt.repl_eval("ch.is_host()")).get("value"), "hard")
+            self.assertEqual(json.loads(rt.repl_eval("m.mod_host()")).get("value"), "soft")
+
 
 if __name__ == "__main__":
     unittest.main()

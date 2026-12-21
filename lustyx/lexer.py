@@ -336,8 +336,14 @@ class Lexer:
         raw = self.source[start : self.pos]
         if "__" in raw or raw.endswith("_") or "._" in raw or "_." in raw or "e_" in raw.lower() or "_e" in raw.lower():
             raise LustSyntaxError(f"잘못된 숫자 리터럴입니다: '{raw}'", start_line)
+        clean = raw.replace("_", "")
+        if not is_float and len(clean) > 1 and clean.startswith("0"):
+            raise LustSyntaxError(
+                f"10진수 정수 리터럴은 불필요한 선행 0으로 시작할 수 없습니다: '{raw}' (8진수는 0o 접두어 사용)",
+                start_line,
+            )
         try:
-            val: int | float = float(raw.replace("_", "")) if is_float else int(raw.replace("_", ""))
+            val: int | float = float(clean) if is_float else int(clean)
         except ValueError as err:
             raise LustSyntaxError(f"잘못된 숫자 리터럴입니다: '{raw}' ({err})", start_line)
         return Token("NUMBER", val, start_line, self.line)

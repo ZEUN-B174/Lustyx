@@ -457,7 +457,11 @@ function tokenize(source, baseOffset = 0, baseLine = 1) {
             addDiag(diagnostics, baseOffset + startPos, baseOffset + pos, `LustSyntaxError: 잘못된 숫자 리터럴입니다: '${raw}'`);
           } else {
             const clean = raw.replace(/_/g, '');
-            numVal = isFloat ? parseFloat(clean) : parseInt(clean, 10);
+            if (!isFloat && clean.length > 1 && clean.startsWith('0')) {
+              addDiag(diagnostics, baseOffset + startPos, baseOffset + pos, `LustSyntaxError: 10진수 정수 리터럴은 불필요한 선행 0으로 시작할 수 없습니다: '${raw}' (8진수는 0o 접두어 사용)`);
+            } else {
+              numVal = isFloat ? parseFloat(clean) : parseInt(clean, 10);
+            }
           }
         }
       }
@@ -614,6 +618,7 @@ class Parser {
     this.loopDepth = 0;
     this.funcDepth = 0;
     this.blockDepth = 0;
+    this.parenDepth = 0;
     this.inForeplay = false;
     this.seenForeplay = false;
   }
@@ -724,7 +729,13 @@ class Parser {
   }
 
   parseSingleExpr() {
-    const expr = this.parseExpression();
+    this.parenDepth++;
+    let expr;
+    try {
+      expr = this.parseExpression();
+    } finally {
+      this.parenDepth--;
+    }
     if (!this.check('EOF')) {
       const tok = this.current();
       this.report(tok, `LustSyntaxError: 보간 표현식 뒤에 예상치 못한 토큰 '${tok.value}'가 있습니다.`);
@@ -735,6 +746,8 @@ class Parser {
   parseBlock() {
     const lb = this.expect('LBRACE', "'{'가 필요합니다.");
     this.blockDepth++;
+    const savedParen = this.parenDepth;
+    this.parenDepth = 0;
     const stmts = [];
     try {
       this.skipSemicolons();
@@ -755,6 +768,7 @@ class Parser {
       const rb = this.expect('RBRACE', "블록을 닫는 '}'가 필요합니다.");
       return { stmts, start: lb.start, end: rb.end };
     } finally {
+      this.parenDepth = savedParen;
       this.blockDepth--;
     }
   }
@@ -1121,23 +1135,29 @@ class Parser {
     const params = [];
     const seen = new Set();
     let seenDefault = false;
-    while (!this.check('RPAREN')) {
-      const pTok = this.expect('IDENT', '매개변수 이름이 필요합니다.');
-      if (seen.has(pTok.value)) {
-        this.report(pTok, `LustSyntaxError: 중복된 매개변수 이름입니다: '${pTok.value}'`);
+    this.parenDepth++;
+    let rp;
+    try {
+      while (!this.check('RPAREN')) {
+        const pTok = this.expect('IDENT', '매개변수 이름이 필요합니다.');
+        if (seen.has(pTok.value)) {
+          this.report(pTok, `LustSyntaxError: 중복된 매개변수 이름입니다: '${pTok.value}'`);
+        }
+        seen.add(pTok.value);
+        let defaultExpr = null;
+        if (this.match('ASSIGN')) {
+          seenDefault = true;
+          defaultExpr = this.parseExpression();
+        } else if (seenDefault) {
+          this.report(pTok, 'LustSyntaxError: 기본값이 있는 매개변수 뒤에 기본값이 없는 매개변수를 둘 수 없습니다.');
+        }
+        params.push({ name: pTok.value, tok: pTok, defaultExpr });
+        if (!this.match('COMMA')) break;
       }
-      seen.add(pTok.value);
-      let defaultExpr = null;
-      if (this.match('ASSIGN')) {
-        seenDefault = true;
-        defaultExpr = this.parseExpression();
-      } else if (seenDefault) {
-        this.report(pTok, 'LustSyntaxError: 기본값이 있는 매개변수 뒤에 기본값이 없는 매개변수를 둘 수 없습니다.');
-      }
-      params.push({ name: pTok.value, tok: pTok, defaultExpr });
-      if (!this.match('COMMA')) break;
+      rp = this.expect('RPAREN', "매개변수 목록을 닫는 ')'가 필요합니다.");
+    } finally {
+      this.parenDepth--;
     }
-    const rp = this.expect('RPAREN', "매개변수 목록을 닫는 ')'가 필요합니다.");
     return { params, rpEnd: rp.end };
   }
 
@@ -1561,23 +1581,19 @@ class Parser {
 
   parseComparison() {
     let expr = this.parseRange();
-    while (true) {
-      if (this.match('LT', 'LTE', 'GT', 'GTE', 'IN')) {
-        const tok = this.previous();
-        const right = this.parseRange();
-        expr = { type: 'BinaryExpr', op: tok.value, left: expr, right, start: expr.start, end: right.end, line: tok.line };
-      } else if (this.check('NOT') && this.peek(1).kind === 'IN') {
-        const tok = this.advanceToken();
-        this.advanceToken();
-        const right = this.parseRange();
-        expr = { type: 'BinaryExpr', op: 'not in', left: expr, right, start: expr.start, end: right.end, line: tok.line };
-      } else if (this.match('FITS')) {
-        const tok = this.previous();
-        const target = this.parseRange();
-        expr = { type: 'FitsExpr', expr, target, start: expr.start, end: target.end, line: tok.line };
-      } else {
-        break;
-      }
+    if (this.match('LT', 'LTE', 'GT', 'GTE', 'IN')) {
+      const tok = this.previous();
+      const right = this.parseRange();
+      expr = { type: 'BinaryExpr', op: tok.value, left: expr, right, start: expr.start, end: right.end, line: tok.line };
+    } else if (this.check('NOT') && this.peek(1).kind === 'IN') {
+      const tok = this.advanceToken();
+      this.advanceToken();
+      const right = this.parseRange();
+      expr = { type: 'BinaryExpr', op: 'not in', left: expr, right, start: expr.start, end: right.end, line: tok.line };
+    } else if (this.match('FITS')) {
+      const tok = this.previous();
+      const target = this.parseRange();
+      expr = { type: 'FitsExpr', expr, target, start: expr.start, end: target.end, line: tok.line };
     }
     return expr;
   }
@@ -1627,7 +1643,15 @@ class Parser {
   parseBitXor() { return this.parseLeftAssoc(() => this.parseBitAnd(), 'CARET'); }
   parseBitAnd() { return this.parseLeftAssoc(() => this.parseShift(), 'AMP'); }
   parseShift() { return this.parseLeftAssoc(() => this.parseTerm(), 'LSHIFT', 'RSHIFT'); }
-  parseTerm() { return this.parseLeftAssoc(() => this.parseFactor(), 'PLUS', 'MINUS'); }
+  parseTerm() {
+    let expr = this.parseFactor();
+    while ((this.check('PLUS') || this.check('MINUS')) && (this.parenDepth > 0 || this.sameLineAsPrev())) {
+      const tok = this.advanceToken();
+      const right = this.parseFactor();
+      expr = { type: 'BinaryExpr', op: tok.value, left: expr, right, start: expr.start, end: right.end, line: tok.line };
+    }
+    return expr;
+  }
   parseFactor() { return this.parseLeftAssoc(() => this.parseCast(), 'STAR', 'SLASH', 'FLOORDIV', 'MOD'); }
 
   parseCast() {
@@ -1681,8 +1705,15 @@ class Parser {
         expr = { type: 'CallExpr', callee: expr, args, start: expr.start, end: rpEnd, line: lp.line };
       } else if (this.check('LBRACKET') && this.sameLineAsPrev()) {
         const lb = this.advanceToken();
-        const index = this.parseExpression();
-        const rb = this.expect('RBRACKET', "인덱스를 닫는 ']'가 필요합니다.");
+        this.parenDepth++;
+        let index;
+        let rb;
+        try {
+          index = this.parseExpression();
+          rb = this.expect('RBRACKET', "인덱스를 닫는 ']'가 필요합니다.");
+        } finally {
+          this.parenDepth--;
+        }
         expr = { type: 'IndexExpr', obj: expr, index, start: expr.start, end: rb.end, line: lb.line };
       } else {
         break;
@@ -1694,22 +1725,28 @@ class Parser {
   parseCallArgs() {
     const args = [];
     let seenKw = false;
-    while (!this.check('RPAREN')) {
-      if (this.check('IDENT') && this.peek(1).kind === 'ASSIGN') {
-        const nameTok = this.advanceToken();
-        this.advanceToken();
-        seenKw = true;
-        const val = this.parseExpression();
-        args.push({ type: 'KeywordArg', name: nameTok.value, nameTok, value: val, start: nameTok.start, end: val.end, line: nameTok.line });
-      } else {
-        if (seenKw) {
-          this.report(this.current(), 'LustSyntaxError: 키워드 인자 뒤에 위치 인자를 둘 수 없습니다.');
+    this.parenDepth++;
+    let rp;
+    try {
+      while (!this.check('RPAREN')) {
+        if (this.check('IDENT') && this.peek(1).kind === 'ASSIGN') {
+          const nameTok = this.advanceToken();
+          this.advanceToken();
+          seenKw = true;
+          const val = this.parseExpression();
+          args.push({ type: 'KeywordArg', name: nameTok.value, nameTok, value: val, start: nameTok.start, end: val.end, line: nameTok.line });
+        } else {
+          if (seenKw) {
+            this.report(this.current(), 'LustSyntaxError: 키워드 인자 뒤에 위치 인자를 둘 수 없습니다.');
+          }
+          args.push(this.parseExpression());
         }
-        args.push(this.parseExpression());
+        if (!this.match('COMMA')) break;
       }
-      if (!this.match('COMMA')) break;
+      rp = this.expect('RPAREN', "함수 호출을 닫는 ')'가 필요합니다.");
+    } finally {
+      this.parenDepth--;
     }
-    const rp = this.expect('RPAREN', "함수 호출을 닫는 ')'가 필요합니다.");
     return { args, rpEnd: rp.end };
   }
 
@@ -1807,16 +1844,29 @@ class Parser {
     }
     if (this.match('LBRACKET')) {
       const elements = [];
-      while (!this.check('RBRACKET')) {
-        elements.push(this.parseExpression());
-        if (!this.match('COMMA')) break;
+      this.parenDepth++;
+      let rb;
+      try {
+        while (!this.check('RBRACKET')) {
+          elements.push(this.parseExpression());
+          if (!this.match('COMMA')) break;
+        }
+        rb = this.expect('RBRACKET', "리스트를 닫는 ']'가 필요합니다.");
+      } finally {
+        this.parenDepth--;
       }
-      const rb = this.expect('RBRACKET', "리스트를 닫는 ']'가 필요합니다.");
       return { type: 'ListExpr', elements, start: tok.start, end: rb.end, line: tok.line };
     }
     if (this.match('LPAREN')) {
-      const expr = this.parseExpression();
-      const rp = this.expect('RPAREN', "괄호를 닫는 ')'가 필요합니다.");
+      this.parenDepth++;
+      let expr;
+      let rp;
+      try {
+        expr = this.parseExpression();
+        rp = this.expect('RPAREN', "괄호를 닫는 ')'가 필요합니다.");
+      } finally {
+        this.parenDepth--;
+      }
       return { ...expr, start: tok.start, end: rp.end };
     }
     const tokDesc = tok.kind === 'EOF' ? '파일 끝(EOF)' : `'${tok.value}'`;
@@ -1827,14 +1877,20 @@ class Parser {
   parseDict() {
     const lb = this.expect('LBRACE', "딕셔너리를 여는 '{'가 필요합니다.");
     const entries = [];
-    while (!this.check('RBRACE')) {
-      const k = this.parseExpression();
-      this.expect('COLON', "딕셔너리 키와 값 사이에 ':'가 필요합니다.");
-      const v = this.parseExpression();
-      entries.push([k, v]);
-      if (!this.match('COMMA')) break;
+    this.parenDepth++;
+    let rb;
+    try {
+      while (!this.check('RBRACE')) {
+        const k = this.parseExpression();
+        this.expect('COLON', "딕셔너리 키와 값 사이에 ':'가 필요합니다.");
+        const v = this.parseExpression();
+        entries.push([k, v]);
+        if (!this.match('COMMA')) break;
+      }
+      rb = this.expect('RBRACE', "딕셔너리를 닫는 '}'가 필요합니다.");
+    } finally {
+      this.parenDepth--;
     }
-    const rb = this.expect('RBRACE', "딕셔너리를 닫는 '}'가 필요합니다.");
     return { type: 'DictExpr', entries, start: lb.start, end: rb.end, line: lb.line };
   }
 }

@@ -12,7 +12,7 @@ from .ast_nodes import (
     SafewordStmt, SceneBranch, SpankStmt, TeaseStmt, TernaryExpr, ThrustStmt,
     UnaryExpr, VarDeclStmt, VarExpr,
 )
-from .errors import LustSyntaxError, OverstimulatedError
+from .errors import LustSyntaxError, OverstimulatedError, RUNTIME_ERROR_TYPES
 from .lexer import KEYWORDS, Lexer, Token
 from .values import ContractMethodSig, ParamSpec
 
@@ -39,6 +39,7 @@ class Parser:
         self._loop_depth = 0
         self._func_depth = 0
         self._block_depth = 0
+        self._paren_depth = 0
         self._in_foreplay = False
         self._seen_foreplay = False
 
@@ -97,7 +98,11 @@ class Parser:
         return stmts
 
     def parse_single_expr(self) -> Any:
-        expr = self._parse_expression()
+        self._paren_depth += 1
+        try:
+            expr = self._parse_expression()
+        finally:
+            self._paren_depth -= 1
         if not self._check("EOF"):
             tok = self._current()
             raise LustSyntaxError(f"보간 표현식 뒤에 예상치 못한 토큰 '{tok.value}'가 있습니다.", tok.line)
@@ -106,6 +111,8 @@ class Parser:
     def _parse_block(self) -> list[Any]:
         self._expect("LBRACE", "'{'가 필요합니다.")
         self._block_depth += 1
+        saved_paren = self._paren_depth
+        self._paren_depth = 0
         stmts: list[Any] = []
         try:
             self._skip_semicolons()
@@ -114,6 +121,7 @@ class Parser:
                 self._skip_semicolons()
             self._expect("RBRACE", "블록을 닫는 '}'가 필요합니다.")
         finally:
+            self._paren_depth = saved_paren
             self._block_depth -= 1
         return stmts
 
@@ -311,22 +319,26 @@ class Parser:
         params: list[ParamSpec] = []
         seen_names: set[str] = set()
         seen_default = False
-        while not self._check("RPAREN"):
-            p_tok = self._expect("IDENT", "매개변수 이름이 필요합니다.")
-            if p_tok.value in seen_names:
-                raise LustSyntaxError(f"중복된 매개변수 이름입니다: '{p_tok.value}'", p_tok.line)
-            seen_names.add(p_tok.value)
-            if self._match("ASSIGN"):
-                seen_default = True
-                default_expr = self._parse_expression()
-            else:
-                if seen_default:
-                    raise LustSyntaxError("기본값이 있는 매개변수 뒤에 기본값이 없는 매개변수를 둘 수 없습니다.", p_tok.line)
-                default_expr = None
-            params.append(ParamSpec(p_tok.value, default_expr))
-            if not self._match("COMMA"):
-                break
-        self._expect("RPAREN", "매개변수 목록을 닫는 ')'가 필요합니다.")
+        self._paren_depth += 1
+        try:
+            while not self._check("RPAREN"):
+                p_tok = self._expect("IDENT", "매개변수 이름이 필요합니다.")
+                if p_tok.value in seen_names:
+                    raise LustSyntaxError(f"중복된 매개변수 이름입니다: '{p_tok.value}'", p_tok.line)
+                seen_names.add(p_tok.value)
+                if self._match("ASSIGN"):
+                    seen_default = True
+                    default_expr = self._parse_expression()
+                else:
+                    if seen_default:
+                        raise LustSyntaxError("기본값이 있는 매개변수 뒤에 기본값이 없는 매개변수를 둘 수 없습니다.", p_tok.line)
+                    default_expr = None
+                params.append(ParamSpec(p_tok.value, default_expr))
+                if not self._match("COMMA"):
+                    break
+            self._expect("RPAREN", "매개변수 목록을 닫는 ')'가 필요합니다.")
+        finally:
+            self._paren_depth -= 1
         return params
 
     def _parse_position(self, *, gag: bool, blindfold: bool, allow_keyword_name: bool = False) -> PositionDecl:
@@ -505,9 +517,13 @@ class Parser:
             first_tok = self._expect("IDENT", "예외 변수 또는 예외 타입 이름이 필요합니다.")
             err_types: Optional[list[str]] = None
             if self._check("COMMA") or self._check("AS"):
-                err_types = [first_tok.value]
+                err_type_toks = [first_tok]
                 while self._match("COMMA"):
-                    err_types.append(self._expect("IDENT", "예외 타입 이름이 필요합니다.").value)
+                    err_type_toks.append(self._expect("IDENT", "예외 타입 이름이 필요합니다."))
+                for et in err_type_toks:
+                    if et.value not in RUNTIME_ERROR_TYPES:
+                        raise LustSyntaxError(f"punish 절에서 포착할 수 없는 예외 타입입니다: '{et.value}'", et.line)
+                err_types = [et.value for et in err_type_toks]
                 self._expect("AS", "예외 타입 지정 뒤에는 'as 변수명'이 필요합니다.")
                 err_name = self._expect("IDENT", "예외 변수 이름이 필요합니다.").value
             else:
@@ -599,19 +615,16 @@ class Parser:
 
     def _parse_comparison(self) -> Any:
         expr = self._parse_range()
-        while True:
-            if self._match("LT", "LTE", "GT", "GTE", "IN"):
-                tok = self._previous()
-                expr = BinaryExpr(tok.value, expr, self._parse_range(), tok.line)
-            elif self._check("NOT") and self._peek(1).kind == "IN":
-                tok = self._advance_token()
-                self._advance_token()
-                expr = BinaryExpr("not in", expr, self._parse_range(), tok.line)
-            elif self._match("FITS"):
-                tok = self._previous()
-                expr = FitsExpr(expr, self._parse_range(), tok.line)
-            else:
-                break
+        if self._match("LT", "LTE", "GT", "GTE", "IN"):
+            tok = self._previous()
+            expr = BinaryExpr(tok.value, expr, self._parse_range(), tok.line)
+        elif self._check("NOT") and self._peek(1).kind == "IN":
+            tok = self._advance_token()
+            self._advance_token()
+            expr = BinaryExpr("not in", expr, self._parse_range(), tok.line)
+        elif self._match("FITS"):
+            tok = self._previous()
+            expr = FitsExpr(expr, self._parse_range(), tok.line)
         return expr
 
     def _parse_range(self) -> Any:
@@ -632,7 +645,12 @@ class Parser:
     def _parse_bitxor(self) -> Any: return self._parse_left_assoc(self._parse_bitand, "CARET")
     def _parse_bitand(self) -> Any: return self._parse_left_assoc(self._parse_shift, "AMP")
     def _parse_shift(self) -> Any: return self._parse_left_assoc(self._parse_term, "LSHIFT", "RSHIFT")
-    def _parse_term(self) -> Any: return self._parse_left_assoc(self._parse_factor, "PLUS", "MINUS")
+    def _parse_term(self) -> Any:
+        expr = self._parse_factor()
+        while self._current().kind in ("PLUS", "MINUS") and (self._paren_depth > 0 or self._same_line_as_prev()):
+            tok = self._advance_token()
+            expr = BinaryExpr(tok.value, expr, self._parse_factor(), tok.line)
+        return expr
     def _parse_factor(self) -> Any: return self._parse_left_assoc(self._parse_cast, "STAR", "SLASH", "FLOORDIV", "MOD")
 
     def _parse_cast(self) -> Any:
@@ -664,8 +682,12 @@ class Parser:
                 expr = CallExpr(expr, self._parse_call_args(), lp.line)
             elif self._check("LBRACKET") and self._same_line_as_prev():
                 lb = self._advance_token()
-                idx_expr = self._parse_expression()
-                self._expect("RBRACKET", "인덱스를 닫는 ']'가 필요합니다.")
+                self._paren_depth += 1
+                try:
+                    idx_expr = self._parse_expression()
+                    self._expect("RBRACKET", "인덱스를 닫는 ']'가 필요합니다.")
+                finally:
+                    self._paren_depth -= 1
                 expr = IndexExpr(expr, idx_expr, lb.line)
             else:
                 break
@@ -674,19 +696,23 @@ class Parser:
     def _parse_call_args(self) -> list[Any]:
         args: list[Any] = []
         seen_kw = False
-        while not self._check("RPAREN"):
-            if self._check("IDENT") and self._peek(1).kind == "ASSIGN":
-                name_tok = self._advance_token()
-                self._advance_token()
-                seen_kw = True
-                args.append(KeywordArg(name_tok.value, self._parse_expression(), name_tok.line))
-            else:
-                if seen_kw:
-                    raise LustSyntaxError("키워드 인자 뒤에 위치 인자를 둘 수 없습니다.", self._current().line)
-                args.append(self._parse_expression())
-            if not self._match("COMMA"):
-                break
-        self._expect("RPAREN", "함수 호출을 닫는 ')'가 필요합니다.")
+        self._paren_depth += 1
+        try:
+            while not self._check("RPAREN"):
+                if self._check("IDENT") and self._peek(1).kind == "ASSIGN":
+                    name_tok = self._advance_token()
+                    self._advance_token()
+                    seen_kw = True
+                    args.append(KeywordArg(name_tok.value, self._parse_expression(), name_tok.line))
+                else:
+                    if seen_kw:
+                        raise LustSyntaxError("키워드 인자 뒤에 위치 인자를 둘 수 없습니다.", self._current().line)
+                    args.append(self._parse_expression())
+                if not self._match("COMMA"):
+                    break
+            self._expect("RPAREN", "함수 호출을 닫는 ')'가 필요합니다.")
+        finally:
+            self._paren_depth -= 1
         return args
 
     def _looks_like_dict_literal(self) -> bool:
@@ -770,15 +796,23 @@ class Parser:
             return self._parse_dict()
         if self._match("LBRACKET"):
             elements: list[Any] = []
-            while not self._check("RBRACKET"):
-                elements.append(self._parse_expression())
-                if not self._match("COMMA"):
-                    break
-            self._expect("RBRACKET", "리스트를 닫는 ']'가 필요합니다.")
+            self._paren_depth += 1
+            try:
+                while not self._check("RBRACKET"):
+                    elements.append(self._parse_expression())
+                    if not self._match("COMMA"):
+                        break
+                self._expect("RBRACKET", "리스트를 닫는 ']'가 필요합니다.")
+            finally:
+                self._paren_depth -= 1
             return ListExpr(elements, tok.line)
         if self._match("LPAREN"):
-            expr = self._parse_expression()
-            self._expect("RPAREN", "괄호를 닫는 ')'가 필요합니다.")
+            self._paren_depth += 1
+            try:
+                expr = self._parse_expression()
+                self._expect("RPAREN", "괄호를 닫는 ')'가 필요합니다.")
+            finally:
+                self._paren_depth -= 1
             return expr
         tok_desc = "파일 끝(EOF)" if tok.kind == "EOF" else f"'{tok.value}'"
         raise LustSyntaxError(f"예상치 못한 토큰입니다: {tok_desc}", tok.line)
@@ -786,13 +820,17 @@ class Parser:
     def _parse_dict(self) -> DictExpr:
         tok = self._expect("LBRACE", "딕셔너리를 여는 '{'가 필요합니다.")
         entries: list[tuple[Any, Any]] = []
-        while not self._check("RBRACE"):
-            key_expr = self._parse_expression()
-            self._expect("COLON", "딕셔너리 키와 값 사이에 ':'가 필요합니다.")
-            entries.append((key_expr, self._parse_expression()))
-            if not self._match("COMMA"):
-                break
-        self._expect("RBRACE", "딕셔너리를 닫는 '}'가 필요합니다.")
+        self._paren_depth += 1
+        try:
+            while not self._check("RBRACE"):
+                key_expr = self._parse_expression()
+                self._expect("COLON", "딕셔너리 키와 값 사이에 ':'가 필요합니다.")
+                entries.append((key_expr, self._parse_expression()))
+                if not self._match("COMMA"):
+                    break
+            self._expect("RBRACE", "딕셔너리를 닫는 '}'가 필요합니다.")
+        finally:
+            self._paren_depth -= 1
         return DictExpr(entries, tok.line)
 
 

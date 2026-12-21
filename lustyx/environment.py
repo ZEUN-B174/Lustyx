@@ -8,6 +8,7 @@ from .errors import (
     BoundaryViolationError,
     ChastityViolationError,
     LustNameError,
+    LustRuntimeError,
     RESERVED_GLOBAL_TYPE_NAMES,
 )
 from .values import (
@@ -63,19 +64,36 @@ class Environment:
                 if pcell is not None and pcell.is_const:
                     raise ChastityViolationError(f"잠겨 있는 상수 '{name}'을(를) 다시 선언하여 덮어쓸 수 없습니다.", line)
 
-    def check_definable(self, name: str, line: Optional[int] = None) -> None:
+    def check_definable(self, name: str, line: Optional[int] = None, *, allow_redeclare: bool = False) -> None:
         self._check_parent_definable(name, line)
         with self._lock:
             existing = self.cells.get(name)
-            if existing is not None and existing.is_const:
-                raise ChastityViolationError(f"잠겨 있는 상수 '{name}'을(를) 다시 선언하여 덮어쓸 수 없습니다.", line)
+            if existing is not None:
+                if existing.is_const:
+                    raise ChastityViolationError(f"잠겨 있는 상수 '{name}'을(를) 다시 선언하여 덮어쓸 수 없습니다.", line)
+                if not allow_redeclare:
+                    raise LustRuntimeError(
+                        f"같은 스코프에 '{name}'이(가) 이미 선언되어 있습니다. 값을 변경하려면 '{name} = ...'로 대입하세요.",
+                        line,
+                    )
 
-    def define(self, name: str, value: Any, is_const: bool = False, line: Optional[int] = None) -> None:
+    def define(self, name: str, value: Any, is_const: bool = False, line: Optional[int] = None, *, allow_redeclare: bool = False) -> None:
         self._check_parent_definable(name, line)
         with self._lock:
             existing = self.cells.get(name)
-            if existing is not None and existing.is_const:
-                raise ChastityViolationError(f"잠겨 있는 상수 '{name}'을(를) 다시 선언하여 덮어쓸 수 없습니다.", line)
+            if existing is not None:
+                if existing.is_const:
+                    raise ChastityViolationError(f"잠겨 있는 상수 '{name}'을(를) 다시 선언하여 덮어쓸 수 없습니다.", line)
+                if is_const:
+                    raise LustRuntimeError(
+                        f"같은 스코프에 이미 선언된 '{name}'을(를) chastity 상수로 재선언할 수 없습니다.",
+                        line,
+                    )
+                if not allow_redeclare:
+                    raise LustRuntimeError(
+                        f"같은 스코프에 '{name}'이(가) 이미 선언되어 있습니다. 값을 변경하려면 '{name} = ...'로 대입하세요.",
+                        line,
+                    )
             self.cells[name] = VariableCell(value=value, is_const=is_const)
 
     def _resolve_in_bound(

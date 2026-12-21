@@ -1647,6 +1647,153 @@ class TestCLIReplAndExamples(unittest.TestCase):
             """
         )
 
+    def test_v123_semantics_hardening(self) -> None:
+        # 1. Newline +/- statement separation (ASI) vs multiline continuation
+        _, out1, _ = run_code(
+            """
+            touch a = 1
+            - 2
+            touch b = 10 +
+                20
+            touch c = (1
+                + 2
+                - 3)
+            touch d = [1
+                + 2]
+            touch s = m"{1
+                + 2}"
+            touch arr = [1, 2]
+            arr.stroke(x -> {
+                moan(x)
+                -1
+            })
+            moan(a, b, c, d[0], s)
+            """
+        )
+        self.assertEqual(out1.strip().splitlines(), ["1", "2", "1 30 0 3 3"])
+
+        # 2. Same-scope redeclaration & touch -> chastity promotion
+        with self.assertRaises(LustRuntimeError):
+            run_code("foreplay {\n touch x = 1\n touch x = 2\n} aftercare", interactive=False)
+        with self.assertRaises(LustRuntimeError):
+            run_code("pose f() {\n touch x = 1\n touch x = 2\n}\nf()")
+        with self.assertRaises(LustRuntimeError):
+            run_code("probe hard {\n touch x = 1\n touch x = 2\n}")
+        with self.assertRaises(LustRuntimeError):
+            run_code("touch x = 1\nchastity x = 2", interactive=True)
+        with self.assertRaises(LustRuntimeError):
+            run_code("foreplay {\n touch x = 1\n chastity x = 2\n} aftercare", interactive=False)
+        # Child scope shadowing is allowed
+        _, out_shadow, _ = run_code("touch x = 1\nprobe hard { touch x = 2; moan(x) }\nmoan(x)")
+        self.assertEqual(out_shadow.strip().splitlines(), ["2", "1"])
+        # REPL root-scope non-const redeclaration is allowed
+        interp_repl = Interpreter(debug=False)
+        interp_repl.run_source("touch rx = 1", filename="<repl>", interactive=True)
+        interp_repl.run_source("touch rx = 2", filename="<repl>", interactive=True)
+        interp_repl.run_source("pose rf() { climax 1 }", filename="<repl>", interactive=True)
+        interp_repl.run_source("pose rf() { climax 2 }", filename="<repl>", interactive=True)
+        self.assertEqual(interp_repl.global_env.get("rx"), 2)
+
+        # 3. File-based chamber.is_host() & 4. Top-level pose hoisting in scripts/modules
+        with tempfile.TemporaryDirectory() as tmp:
+            tp = Path(tmp)
+            (tp / "mod_host.lx").write_text(
+                "\n".join([
+                    'invite "std/chamber" as ch',
+                    "touch mod_result = mod_fn()",
+                    "pose mod_fn() { climax secret_fn() }",
+                    "locked pose secret_fn() { climax ch.is_host() }",
+                    "pose call_cb(cb) { climax [ch.is_host(), cb()] }",
+                ]),
+                encoding="utf-8",
+            )
+            main_lx = tp / "main.lx"
+            main_lx.write_text(
+                "\n".join([
+                    'invite "mod_host" as mh',
+                    'invite "std/chamber" as ch',
+                    "touch hoisted = f()",
+                    "pose f() { climax g() }",
+                    "pose g() { climax 7 }",
+                    "pose main_cb() { climax ch.is_host() }",
+                    "foreplay {",
+                    "    swear(hoisted == 7)",
+                    "    swear(ch.is_host() == hard)",
+                    "    swear(mh.mod_result == soft)",
+                    "    swear(mh.mod_fn() == soft)",
+                    "    touch pair = mh.call_cb(main_cb)",
+                    "    swear(pair == [soft, hard])",
+                    "} aftercare",
+                ]),
+                encoding="utf-8",
+            )
+            err_buf = io.StringIO()
+            with contextlib.redirect_stderr(err_buf):
+                Interpreter().run_file(main_lx)
+            self.assertNotIn("NoAftercareWarning", err_buf.getvalue())
+
+        # 5. caress enforces max_thrust safeword limit
+        with self.assertRaises(IgnoredSafewordError):
+            run_code("caress i in edging 1000 { touch _ = i }", max_thrust=50)
+
+        # 6. role init() cannot return non-dry value
+        with self.assertRaises(LustTypeError):
+            run_code("role BadInit { pose init() { climax 42 } }\nBadInit()")
+        run_code(
+            """
+            role GoodInit {
+                exposed touch v = 0
+                pose init(x) {
+                    probe x < 0 { climax }
+                    self.v = x
+                }
+            }
+            swear(GoodInit(-1).v == 0 and GoodInit(5).v == 5)
+            """
+        )
+
+        # 7. Static validation of punish error type names
+        for bad_punish in (
+            "beg { touch a = 1 } punish (UnknownErr as e) { moan(e) }",
+            "beg { touch a = 1 } punish (LustSyntaxError as e) { moan(e) }",
+            "beg { touch a = 1 } punish (Number as e) { moan(e) }",
+        ):
+            with self.assertRaises(LustSyntaxError, msg=bad_punish):
+                check_syntax(bad_punish, interactive=True)
+
+        # 8. Leading-zero decimal integers rejected
+        for bad_num in ("touch x = 010", "touch x = 00", "touch x = 0_1"):
+            with self.assertRaises(LustSyntaxError, msg=bad_num):
+                check_syntax(bad_num, interactive=True)
+        run_code("swear(0 == 0 and 0.5 == 0.5 and 0.0 == 0 and 0e5 == 0 and 0o10 == 8 and 0x0f == 15 and 0b01 == 1)")
+
+        # 9. Concurrent/callback mutation detection during List.tame()
+        run_code(
+            """
+            touch xs = [3, 1, 2]
+            touch caught = soft
+            beg {
+                xs.tame(x -> {
+                    probe x == 1 { xs.slide_in(99) }
+                    climax x
+                })
+            } punish (LustRuntimeError as e) {
+                caught = hard
+            }
+            swear(caught == hard and xs.depth() == 4)
+            """
+        )
+
+        # 10. Non-associative comparison/in/fits operators
+        for bad_cmp in (
+            "touch x = 1 < 2 < 3",
+            "touch x = 1 fits Number fits Bool",
+            'touch x = "a" in "ab" in [hard]',
+        ):
+            with self.assertRaises(LustSyntaxError, msg=bad_cmp):
+                check_syntax(bad_cmp, interactive=True)
+        run_code("swear((1 fits Number) == hard and 1 fits Number == hard and 1 < 2 and 2 < 3)")
+
 
 if __name__ == "__main__":
     unittest.main()

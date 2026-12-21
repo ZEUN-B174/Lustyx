@@ -84,7 +84,7 @@ foreplay {
 ```
 
 ### 애무 컬렉션 순회 (`caress`, for)
-`caress`는 `List`, `Dict`, `Harem`, `String`, 그리고 범위 표현식을 순회합니다.
+`caress`는 `List`, `Dict`, `Harem`, `String`, 그리고 범위 표현식을 순회합니다. `thrust`와 마찬가지로 기본 반복 상한(`max_thrust`, 기본 `100,000`회)을 초과하면 **`IgnoredSafewordError`**가 발생합니다.
 
 - **단일 변수 (`caress x in target`)**: `List`/`Harem`/`String`/범위는 요소(또는 문자)를, `Dict`는 키를 바인딩합니다.
 - **이중 변수 (`caress a, b in target`)**: `List`/`Harem`/`String`/범위는 `(인덱스, 값)`을, `Dict`는 `(키, 값)`을 바인딩합니다.
@@ -197,7 +197,7 @@ foreplay {
 
 ### `beg ... punish ... soothe` 구조 (try / catch / finally)
 - `beg { ... }` 뒤에는 최소 하나 이상의 `punish` 또는 `soothe` 블록이 필수입니다(`LustSyntaxError`).
-- 특정 예외 타입 지정: `punish (HardLimitError, TooDeepError as err) { ... }`
+- 특정 예외 타입 지정: `punish (HardLimitError, TooDeepError as err) { ... }` (지정된 예외 이름은 **파싱 시점**에 24종 `RUNTIME_ERROR_TYPES` 포함 여부를 정적 검증하며, 오타·비런타임 예외·일반 타입은 즉시 `LustSyntaxError`)
 - 모든 런타임 예외 포착: `punish (err) { ... }` (뒤에 추가 `punish` 절을 둘 수 없음)
 - `soothe { ... }`: 예외 발생 여부와 무관하게 항상 실행되는 정리 블록입니다. `soothe` 블록 내부에서는 바깥 함수/반복문을 탈출하는 `climax`, `safeword`, `deeper`를 사용할 수 없습니다(`LustSyntaxError`). (`soothe` 내부에서 직접 연 반복문의 `safeword`/`deeper`는 허용됩니다.)
 - 참고: `chamber.retreat(code)`가 발생시키는 `LustExit`는 프로세스 종료 신호이므로 `punish`로 포착되지 않습니다.
