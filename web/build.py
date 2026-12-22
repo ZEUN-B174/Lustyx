@@ -1167,8 +1167,8 @@ def render_doc_page(
         <p>
           코드·문서: <a href="{GITHUB_REPO_URL}/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>
           (© 2026 ZEUN (ZEUN-B174)) ·
-          마스코트·로고 이미지: <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>
-          (코드 MIT와 구분)
+          마스코트·로고 이미지: <a href="{root_prefix}docs/mascot.html#라이선스--2차-창작-가이드라인">2차 창작 가이드라인</a>
+          (All Rights Reserved · 코드 MIT와 구분)
         </p>
         <p>
           웹 플레이그라운드는 CDN으로 Pyodide (MPL-2.0) · Monaco Editor (MIT)를 사용합니다 ·

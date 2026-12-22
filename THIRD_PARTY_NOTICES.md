@@ -3,7 +3,7 @@
 이 문서는 Lustyx (`.lx`) 저장소(`web/`, `docs/`, `lustyx-vscode/`, `assets/`, `installer/` 등)에서 사용 중인 외부 라이브러리, 폰트, 아이콘, 이미지 에셋 및 배포 빌드 도구의 출처와 라이선스를 정리합니다.
 
 - **소스 코드·인터프리터·VS Code 확장·문서 텍스트:** [MIT License](LICENSE) (`Copyright (c) 2026 ZEUN (ZEUN-B174)`)
-- **마스코트·로고·브랜딩 이미지 에셋:** **CC BY 4.0** (코드 MIT 라이선스와 구분, 아래 4절 참조)
+- **마스코트·로고·브랜딩 이미지 에셋:** **All Rights Reserved + 2차 창작 가이드라인** (코드 MIT 라이선스와 구분, 아래 4절 및 [docs/mascot.md](docs/mascot.md) 참조)
 - **외부 런타임 CDN 라이브러리 및 배포 빌드 도구:** 각 업스트림 라이선스를 따름 (아래 1절·5절 참조)
 
 ---
@@ -42,22 +42,29 @@
 
 ---
 
-## 4. 마스코트·로고·이미지 에셋 (CC BY 4.0 — 코드 MIT와 구분)
+## 4. 마스코트·로고·이미지 에셋 (2차 창작 가이드라인 — 코드 MIT와 구분)
 
-아래 이미지 에셋은 **코드·문서의 MIT 라이선스와 구분**하여 **[Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/)** 라이선스로 공개합니다.
+아래 이미지 에셋 및 **에르헤 알릴리(Erxe Alili)** 캐릭터 관련 권리는 **코드·문서의 MIT 라이선스와 구분**하여 원작자가 보유합니다(**All Rights Reserved**). 다만 개방적인 **2차 창작 가이드라인**에 따라 팬 여러분의 자유로운 창작을 환영합니다.
 
-- **허용 범위:** 출처(`Lustyx` 또는 `Erxe Alili (Lustyx)`)를 표기하고 변경 사항이 있는 경우 이를 표시하면 **팬아트, 2차 창작, 수정, 공유, 재배포, 상업적 이용**을 모두 자유롭게 허용합니다. *(개인 닉네임 표기 불필요, 저장소 링크 `https://github.com/ZEUN-B174/Lustyx` 선택)*
-- **팬아트 태그 (권장·선택):** SNS 등에 팬아트를 공유할 때 `#ErxeFanart` 태그를 함께 달아 주시면 환영합니다(라이선스 필수 조건 아님).
-- **유의 사항:** 해당 에셋을 사용하는 파생물이나 서비스가 Lustyx 프로젝트의 공식 승인·보증을 받은 것처럼 오인되게 하거나 프로젝트를 사칭해서는 안 됩니다.
+- **자유롭게 허용 (사전 허가 불필요):**
+  - 팬아트, 일러스트, 만화, 소설, 영상, 코스프레, 밈, 팬 게임 등 모든 형태의 **비상업적 2차 창작·공유·수정**
+  - 개인·동인 서클·인디 창작자 규모의 **소규모 수익화**(동인 행사 부스, 소량 굿즈, 후원 연동, 인디 작품 등)
+- **출처 표기 (권장·자유):** `Lustyx` 또는 `Erxe Alili (Lustyx)` *(개인 닉네임 표기 불필요, 저장소 링크 `https://github.com/ZEUN-B174/Lustyx` 선택)*
+- **팬아트 태그 (권장·선택):** SNS 등에 팬아트를 공유할 때 `#ErxeFanart` 태그를 함께 달아 주시면 환영합니다.
+- **제한 사항:**
+  - **공식 사칭 금지:** 공식 Lustyx 프로젝트가 제작·승인·보증한 것처럼 오인되게 하는 이용 금지
+  - **공식 원본 에셋 무단 재배포·재판매 금지:** `logo.png`, `assets/erxe-alili-profile.png` 등 공식 원본 파일 자체를 그대로 굿즈·스톡·유료 상품 등으로 재판매하거나 도용하는 행위 금지
+  - **혐오·차별·악의적 훼손 금지:** 캐릭터 정체성에 대한 혐오 표현, 비하, 괴롭힘, 타인의 권리를 침해하거나 원작 이미지를 악의적으로 훼손하는 용도 금지
+  - **대규모·기업 상업적 이용:** 법인·기업 차원의 상업적 활용, 라이선스 사업, 광고 캠페인 등은 별도 문의·협의 필요
 
 | 파일 경로 | 용도 | 라이선스 |
 | --- | --- | --- |
-| `logo.png` | 공식 마스코트 에르헤 알릴리(Erxe Alili) 원본 이미지 (4096×4096) | CC BY 4.0 (코드 MIT와 구분) |
-| `assets/erxe-alili-profile.png` | 문서(`docs/mascot.md`, `web/dist/assets/`)용 마스코트 프로필 이미지 | CC BY 4.0 (코드 MIT와 구분) |
-| `assets/lustyx.ico` | Windows 실행 파일(`lustyx.exe`)·설치 마법사·웹 파비콘(`favicon.ico`) | CC BY 4.0 (코드 MIT와 구분) |
-| `lustyx-vscode/icons/lustyx-icon.png` | VS Code 확장 메인 아이콘·웹 파비콘(`favicon.png`) | CC BY 4.0 (코드 MIT와 구분) |
-| `web/src/assets/og-docs.png` | 공식 문서 Open Graph / Twitter 미리보기 이미지 | CC BY 4.0 (코드 MIT와 구분) |
-| `web/src/assets/og-playground.png` | 웹 플레이그라운드 Open Graph / Twitter 미리보기 이미지 | CC BY 4.0 (코드 MIT와 구분) |
+| `logo.png` | 공식 마스코트 에르헤 알릴리(Erxe Alili) 원본 이미지 (4096×4096) | All Rights Reserved + 2차 창작 가이드라인 |
+| `assets/erxe-alili-profile.png` | 문서(`docs/mascot.md`, `web/dist/assets/`)용 마스코트 프로필 이미지 | All Rights Reserved + 2차 창작 가이드라인 |
+| `assets/lustyx.ico` | Windows 실행 파일(`lustyx.exe`)·설치 마법사·웹 파비콘(`favicon.ico`) | All Rights Reserved + 2차 창작 가이드라인 |
+| `lustyx-vscode/icons/lustyx-icon.png` | VS Code 확장 메인 아이콘·웹 파비콘(`favicon.png`) | All Rights Reserved + 2차 창작 가이드라인 |
+| `web/src/assets/og-docs.png` | 공식 문서 Open Graph / Twitter 미리보기 이미지 | All Rights Reserved + 2차 창작 가이드라인 |
+| `web/src/assets/og-playground.png` | 웹 플레이그라운드 Open Graph / Twitter 미리보기 이미지 | All Rights Reserved + 2차 창작 가이드라인 |
 
 ---
 

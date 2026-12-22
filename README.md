@@ -147,5 +147,5 @@ foreplay {
 ## 라이선스
 
 - **소스 코드 및 문서 텍스트:** [MIT License](LICENSE) (`Copyright (c) 2026 ZEUN (ZEUN-B174)`)
-- **마스코트·로고·이미지 에셋:** 공식 마스코트 에르헤 알릴리(Erxe Alili) 관련 이미지(`logo.png`, `assets/erxe-alili-profile.png`, `assets/lustyx.ico`, `lustyx-vscode/icons/lustyx-icon.png`) 및 OG 이미지는 코드 MIT와 구분하여 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)으로 공개합니다(출처 `Lustyx` 또는 `Erxe Alili (Lustyx)` 표기 시 2차 창작·수정·공유·상업적 이용 가능 · 팬아트 태그 권장 `#ErxeFanart`).
+- **마스코트·로고·이미지 에셋:** 공식 마스코트 에르헤 알릴리(Erxe Alili) 관련 이미지(`logo.png`, `assets/erxe-alili-profile.png`, `assets/lustyx.ico`, `lustyx-vscode/icons/lustyx-icon.png`) 및 OG 이미지는 코드 MIT와 구분하여 권리를 보유하되(All Rights Reserved), [2차 창작 가이드라인](docs/mascot.md)에 따라 팬아트·2차 창작·소규모 동인 활동을 폭넓게 허용합니다(혐오·차별·악의적 훼손 및 공식 원본 에셋 무단 재판매 금지 · 팬아트 태그 권장 `#ErxeFanart`).
 - **외부 라이브러리 및 배포 빌드 도구:** 웹 플레이그라운드는 CDN으로 **Pyodide** (MPL-2.0)와 **Monaco Editor** (MIT)를 로드하며, 독립 실행 파일·Windows 설치 마법사 빌드에는 **Nuitka** (AGPLv3 + Runtime Library Exception)와 **Inno Setup**이 사용됩니다. 자세한 고지 사항은 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)를 참고하세요.
