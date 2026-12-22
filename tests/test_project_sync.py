@@ -384,11 +384,12 @@ class TestProjectSync(unittest.TestCase):
             "NUITKA_CACHE_DIR",
             "NUITKA_CACHE_DIR_DOWNLOADS",
             "CCACHE_DIR",
-            "brew install ccache",
+            "timeout-minutes:",
             "lustyx-setup-windows-x64",
             r"installer\windows\lustyx.iss",
         ):
             self.assertIn(needle, release_text, needle)
+        self.assertNotIn("brew install ccache", release_text)
 
     def test_executable_and_mascot_icon_assets(self) -> None:
         import struct
