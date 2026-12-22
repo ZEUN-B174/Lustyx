@@ -845,6 +845,37 @@ kbd {
   color: var(--accent-rose);
 }
 
+/* Docs Footer (License & Third-Party Notices) */
+.docs-footer {
+  max-width: 860px;
+  margin-top: 28px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 0.78rem;
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+
+.docs-footer p {
+  margin: 0;
+}
+
+.docs-footer p + p {
+  margin-top: 4px;
+}
+
+.docs-footer a {
+  color: var(--text-secondary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-decoration-color: var(--border-strong);
+}
+
+.docs-footer a:hover {
+  color: var(--accent-rose);
+  text-decoration-color: var(--accent-rose);
+}
+
 /* Right-side Table of Contents */
 .docs-toc {
   position: sticky;

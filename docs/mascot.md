@@ -74,3 +74,13 @@ foreplay {
     moan(alili)
 } aftercare
 ```
+
+---
+
+## 라이선스 & 2차 창작 가이드
+
+- **라이선스:** [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) *(소스 코드 MIT 라이선스와 구분, 자세한 에셋 목록은 [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) 참고)*
+- **허용 범위:** 팬아트, 2차 창작, 수정, 공유, 재배포, 상업적 이용 모두 자유
+- **출처 표기:** `Lustyx` 또는 `Erxe Alili (Lustyx)` *(개인 닉네임 표기 불필요, 링크 선택, 수정 시 변경 여부 표시)*
+- **팬아트 태그 (권장·선택):** SNS 등에 공유하실 때 **`#ErxeFanart`** 태그를 달아 주시면 환영합니다!
+- **유의 사항:** Lustyx 프로젝트의 공식 승인·보증을 받은 것처럼 오인되게 하거나 프로젝트를 사칭하는 용도는 금지됩니다.

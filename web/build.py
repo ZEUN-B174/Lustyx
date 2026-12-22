@@ -444,6 +444,8 @@ def rewrite_href(href: str, doc: DocSpec) -> str:
         return f"{root_prefix}llms.txt"
     if path_part in ("AGENTS.md", "../AGENTS.md"):
         return f"{GITHUB_REPO_URL}/blob/main/AGENTS.md{anchor}"
+    if path_part in ("THIRD_PARTY_NOTICES.md", "../THIRD_PARTY_NOTICES.md"):
+        return f"{GITHUB_REPO_URL}/blob/main/THIRD_PARTY_NOTICES.md{anchor}"
     if path_part in ("LICENSE", "../LICENSE"):
         if doc.slug == "vscode-extension" and path_part == "LICENSE":
             return f"{GITHUB_REPO_URL}/blob/main/lustyx-vscode/LICENSE{anchor}"
@@ -1161,6 +1163,18 @@ def render_doc_page(
         {prev_card}
         {next_card}
       </nav>
+      <footer class="docs-footer" aria-label="라이선스 및 서드파티 고지">
+        <p>
+          코드·문서: <a href="{GITHUB_REPO_URL}/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>
+          (© 2026 ZEUN (ZEUN-B174)) ·
+          마스코트·로고 이미지: <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>
+          (코드 MIT와 구분)
+        </p>
+        <p>
+          웹 플레이그라운드는 CDN으로 Pyodide (MPL-2.0) · Monaco Editor (MIT)를 사용합니다 ·
+          <a href="{GITHUB_REPO_URL}/blob/main/THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener">서드파티 고지 (THIRD_PARTY_NOTICES.md)</a>
+        </p>
+      </footer>
     </main>
 
     <aside class="docs-toc" aria-label="페이지 목차">
