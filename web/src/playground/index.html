@@ -32,10 +32,16 @@
   <meta name="twitter:image:alt" content="Lustyx (.lx) Web Playground — Alili IDE 미리보기" />
   <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "@id": "https://zeun-b174.github.io/Lustyx/#website", "name": "Lustyx", "alternateName": ["Lustyx (.lx)", "Lustyx Web Playground"], "url": "https://zeun-b174.github.io/Lustyx/", "inLanguage": "ko-KR"}, {"@type": "WebApplication", "name": "Lustyx Web Playground — Alili IDE", "applicationCategory": "DeveloperApplication", "operatingSystem": "Web", "url": "https://zeun-b174.github.io/Lustyx/playground/", "inLanguage": "ko-KR", "isPartOf": {"@id": "https://zeun-b174.github.io/Lustyx/#website"}}]}</script>
   <script src="./coi-serviceworker.js"></script>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" />
   <link rel="stylesheet" href="../assets/velvet.css" />
   <link rel="stylesheet" href="./playground.css" />
 </head>
 <body class="playground-body">
+  <a class="skip-link" href="#pg-workspace">에디터로 건너뛰기</a>
   <header class="pg-header">
     <div class="pg-header-left">
       <a class="brand-link" href="../index.html">
@@ -61,7 +67,7 @@
         <option value="concurrency_inspector">예제: 동시성 &amp; 인스펙터 체험</option>
       </select>
       <button id="run-btn" class="btn btn-primary" type="button" disabled>
-        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="4 3 20 12 4 21 4 3"/></svg>
         <span>실행</span>
         <span class="run-kbd-hint" style="opacity:.78;font-size:.73rem;">Ctrl+Enter</span>
       </button>
@@ -77,7 +83,7 @@
         <span>Quiet</span>
       </label>
       <button id="save-btn" class="btn btn-ghost" type="button" title="현재 파일을 컴퓨터에 저장 (Ctrl+S)">
-        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><polyline points="7 10 12 15 17 10"/><path d="M5 20h14"/></svg>
+        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
         <span class="pg-btn-label">저장</span>
       </button>
       <button id="share-btn" class="btn btn-ghost" type="button" title="현재 코드를 URL로 공유">
@@ -100,6 +106,7 @@
   </div>
 
   <main class="pg-workspace" id="pg-workspace" data-mobile-view="editor">
+    <h1 class="sr-only">Lustyx (.lx) 웹 플레이그라운드 — Alili IDE</h1>
     <!-- Left: Multi-file Monaco Editor -->
     <section class="pg-editor-pane" id="editor-pane">
       <div class="file-tabs-bar" id="file-tabs-bar"></div>
@@ -109,8 +116,8 @@
       <footer class="editor-statusbar">
         <div class="status-group">
           <span class="status-pill">
-            <span class="status-dot" id="runtime-dot"></span>
-            <span id="runtime-status">Pyodide 런타임 준비 중...</span>
+            <span class="status-dot" id="runtime-dot" aria-hidden="true"></span>
+            <span id="runtime-status" aria-live="polite">Pyodide 런타임 준비 중...</span>
           </span>
           <span class="status-pill" id="sab-badge" title="SharedArrayBuffer 실시간 swallow() 입력 지원 상태"></span>
         </div>
@@ -123,19 +130,19 @@
       </footer>
     </section>
 
-    <div class="pg-splitter" id="pg-splitter" role="separator" aria-orientation="vertical"></div>
+    <div class="pg-splitter" id="pg-splitter" role="separator" aria-orientation="vertical" tabindex="0" aria-label="에디터와 출력 패널 크기 조절"></div>
 
     <!-- Right: Console / REPL / Inspector -->
     <section class="pg-output-pane" id="output-pane">
       <div class="panel-tabs-bar">
-        <div class="panel-tabs" role="tablist">
-          <button class="panel-tab active" data-panel="console" role="tab" aria-selected="true">
+        <div class="panel-tabs" role="tablist" aria-label="출력 패널 탭">
+          <button id="tab-console" class="panel-tab active" data-panel="console" role="tab" aria-selected="true" aria-controls="panel-console">
             콘솔 <span class="tab-badge" id="console-count">0</span>
           </button>
-          <button class="panel-tab" data-panel="repl" role="tab" aria-selected="false">
+          <button id="tab-repl" class="panel-tab" data-panel="repl" role="tab" aria-selected="false" aria-controls="panel-repl">
             REPL
           </button>
-          <button class="panel-tab" data-panel="inspector" role="tab" aria-selected="false">
+          <button id="tab-inspector" class="panel-tab" data-panel="inspector" role="tab" aria-selected="false" aria-controls="panel-inspector">
             인스펙터
           </button>
         </div>
@@ -147,7 +154,7 @@
       </div>
 
       <!-- Console View -->
-      <div class="panel-view active" id="panel-console">
+      <div class="panel-view active" id="panel-console" role="tabpanel" aria-labelledby="tab-console">
         <div class="console-output" id="console-output">
           <div class="console-placeholder">
             <strong>실행</strong> 버튼 또는 <code>Ctrl + Enter</code>로 Lustyx 코드를 브라우저에서 바로 실행하세요.<br />
@@ -158,19 +165,19 @@
         <div class="stdin-bar" id="stdin-bar">
           <div class="stdin-prompt-label" id="stdin-prompt-label">swallow() 입력 대기 중...</div>
           <form class="stdin-form" id="stdin-form">
-            <input id="stdin-input" class="stdin-input" type="text" autocomplete="off" placeholder="값을 입력하고 Enter를 누르세요..." />
+            <input id="stdin-input" class="stdin-input" type="text" autocomplete="off" aria-label="swallow 표준 입력" placeholder="값을 입력하고 Enter를 누르세요..." />
             <button class="btn btn-primary" type="submit">전송</button>
           </form>
         </div>
 
         <details class="prestdin-box" id="prestdin-box">
           <summary>사전 입력(stdin) 버퍼 — 실시간 입력 불가 환경 또는 자동 입력 테스트용</summary>
-          <textarea id="prestdin-textarea" placeholder="줄 단위로 swallow()에 전달할 입력값을 미리 적어둘 수 있습니다."></textarea>
+          <textarea id="prestdin-textarea" aria-label="사전 입력 stdin 버퍼" placeholder="줄 단위로 swallow()에 전달할 입력값을 미리 적어둘 수 있습니다."></textarea>
         </details>
       </div>
 
       <!-- Interactive REPL View -->
-      <div class="panel-view" id="panel-repl">
+      <div class="panel-view" id="panel-repl" role="tabpanel" aria-labelledby="tab-repl">
         <div class="console-output" id="repl-output">
           <div class="log-line log-system">
             Lustyx (.lx) 대화형 REPL — 변수와 함수가 세션 동안 유지됩니다. 여러 줄 블록({ ... })도 자동 인식합니다.
@@ -178,13 +185,13 @@
         </div>
         <form class="repl-input-bar" id="repl-form">
           <span class="repl-prompt" id="repl-prompt">lx&gt;</span>
-          <input id="repl-input" class="repl-input" type="text" autocomplete="off" placeholder='예: touch x = 21  또는  "velvet".scream()' />
+          <input id="repl-input" class="repl-input" type="text" autocomplete="off" aria-label="REPL 명령 입력" placeholder='예: touch x = 21  또는  "velvet".scream()' />
           <button class="btn btn-primary" type="submit" id="repl-submit" disabled>전송</button>
         </form>
       </div>
 
       <!-- Runtime Inspector View -->
-      <div class="panel-view" id="panel-inspector">
+      <div class="panel-view" id="panel-inspector" role="tabpanel" aria-labelledby="tab-inspector">
         <div class="inspector-scroll" id="inspector-scroll">
           <div class="inspector-note">
             브라우저(Pyodide WASM) 환경에서는 OS 스레드 대신 싱글스레드 지연 순차 폴백으로

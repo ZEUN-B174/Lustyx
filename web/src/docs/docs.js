@@ -3,6 +3,33 @@
   'use strict';
 
   const rootPrefix = document.documentElement.dataset.root || './';
+  const announcer = document.getElementById('a11y-announcer');
+
+  function announce(message) {
+    if (!announcer) return;
+    announcer.textContent = '';
+    requestAnimationFrame(() => {
+      announcer.textContent = String(message || '');
+    });
+  }
+
+  function toggleCensor(censorEl) {
+    const revealed = censorEl.classList.toggle('is-revealed');
+    const label = censorEl.getAttribute('data-censor-label') || censorEl.getAttribute('title') || '스포일러';
+    const textEl = censorEl.querySelector('.doc-censor-text');
+    censorEl.setAttribute('aria-expanded', String(revealed));
+    if (textEl) {
+      textEl.setAttribute('aria-hidden', String(!revealed));
+    }
+    censorEl.setAttribute(
+      'aria-label',
+      revealed
+        ? `${label} — 내용 표시됨 (클릭하여 숨기기)`
+        : `${label} (클릭하여 내용 보기)`
+    );
+    const revealedText = textEl ? (textEl.textContent || '').trim() : '';
+    announce(revealed ? `${label} 내용 표시됨: ${revealedText}` : `${label} 숨겨짐`);
+  }
 
   function base64UrlEncode(bytes) {
     let bin = '';
@@ -37,8 +64,32 @@
         const sel = window.getSelection ? window.getSelection().toString() : '';
         if (sel) return;
       }
-      const revealed = censorEl.classList.toggle('is-revealed');
-      censorEl.setAttribute('aria-expanded', String(revealed));
+      toggleCensor(censorEl);
+      return;
+    }
+
+    const copyLlmsBtn = event.target.closest('[data-action="copy-llms"]');
+    if (copyLlmsBtn) {
+      const url = copyLlmsBtn.getAttribute('data-llms-url') || `${rootPrefix}llms.txt`;
+      const labelEl = copyLlmsBtn.querySelector('span') || copyLlmsBtn;
+      const original = labelEl.textContent;
+      try {
+        const resp = await fetch(url);
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const text = await resp.text();
+        await navigator.clipboard.writeText(text);
+        labelEl.textContent = '복사됨 ✓';
+        announce('AGENTS.md 마크다운 원문이 클립보드에 복사되었습니다.');
+        setTimeout(() => {
+          labelEl.textContent = original;
+        }, 1600);
+      } catch (_err) {
+        labelEl.textContent = '복사 실패';
+        announce('마크다운 복사에 실패했습니다.');
+        setTimeout(() => {
+          labelEl.textContent = original;
+        }, 1600);
+      }
       return;
     }
 
@@ -51,11 +102,13 @@
         await navigator.clipboard.writeText(codeEl.textContent || '');
         const original = copyBtn.textContent;
         copyBtn.textContent = '복사됨 ✓';
+        announce('코드가 클립보드에 복사되었습니다.');
         setTimeout(() => {
           copyBtn.textContent = original;
         }, 1400);
       } catch (_err) {
         copyBtn.textContent = '복사 실패';
+        announce('코드 복사에 실패했습니다.');
       }
       return;
     }
@@ -81,23 +134,30 @@
     const censorEl = event.target && event.target.closest && event.target.closest('.doc-censor');
     if (!censorEl) return;
     event.preventDefault();
-    const revealed = censorEl.classList.toggle('is-revealed');
-    censorEl.setAttribute('aria-expanded', String(revealed));
+    toggleCensor(censorEl);
   });
 
   // Mobile sidebar drawer
   const menuBtn = document.getElementById('menu-toggle');
   const backdrop = document.getElementById('sidebar-backdrop');
-  const sidebarEl = document.querySelector('.docs-sidebar');
-  function closeSidebar() {
+  const sidebarEl = document.getElementById('docs-sidebar');
+  function closeSidebar(opts) {
+    const wasOpen = document.body.classList.contains('sidebar-open');
     document.body.classList.remove('sidebar-open');
-    if (menuBtn) menuBtn.setAttribute('aria-expanded', 'false');
+    if (menuBtn) {
+      menuBtn.setAttribute('aria-expanded', 'false');
+      menuBtn.setAttribute('aria-label', '사이드바 메뉴 열기');
+      if (opts && opts.restoreFocus && wasOpen) {
+        menuBtn.focus();
+      }
+    }
   }
   if (menuBtn) {
     menuBtn.setAttribute('aria-expanded', 'false');
     menuBtn.addEventListener('click', () => {
       const open = document.body.classList.toggle('sidebar-open');
       menuBtn.setAttribute('aria-expanded', String(open));
+      menuBtn.setAttribute('aria-label', open ? '사이드바 메뉴 닫기' : '사이드바 메뉴 열기');
     });
   }
   if (backdrop) {
@@ -146,6 +206,7 @@
   const searchResults = document.getElementById('search-results');
   let searchIndex = null;
   let selectedIdx = 0;
+  let lastFocusedBeforeSearch = null;
 
   async function ensureSearchIndex() {
     if (searchIndex) return searchIndex;
@@ -395,7 +456,7 @@
             : '';
 
         return `
-          <a class="search-item${idx === 0 ? ' selected' : ''}" href="${rootPrefix}${item.url}">
+          <a id="search-option-${idx}" class="search-item${idx === 0 ? ' selected' : ''}" role="option" aria-selected="${idx === 0 ? 'true' : 'false'}" href="${rootPrefix}${item.url}">
             <div class="search-item-top">
               <span class="search-item-title">${titleHtml}</span>
               ${badgeHtml}
@@ -406,20 +467,38 @@
         `;
       })
       .join('');
+    if (searchInput) {
+      if (itemsToShow.length > 0) {
+        searchInput.setAttribute('aria-activedescendant', 'search-option-0');
+      } else {
+        searchInput.removeAttribute('aria-activedescendant');
+      }
+    }
   }
 
   async function openSearch() {
     if (!searchBackdrop || !searchInput) return;
+    if (!searchBackdrop.classList.contains('open')) {
+      lastFocusedBeforeSearch = document.activeElement;
+    }
     closeSidebar();
     searchBackdrop.classList.add('open');
+    searchBackdrop.setAttribute('aria-hidden', 'false');
     await ensureSearchIndex();
     renderResults(searchInput.value);
     setTimeout(() => searchInput.focus(), 10);
   }
 
-  function closeSearch() {
+  function closeSearch(opts) {
     if (!searchBackdrop) return;
+    const wasOpen = searchBackdrop.classList.contains('open');
     searchBackdrop.classList.remove('open');
+    searchBackdrop.setAttribute('aria-hidden', 'true');
+    const shouldRestore = !opts || opts.restoreFocus !== false;
+    if (wasOpen && shouldRestore && lastFocusedBeforeSearch && typeof lastFocusedBeforeSearch.focus === 'function') {
+      lastFocusedBeforeSearch.focus();
+      lastFocusedBeforeSearch = null;
+    }
   }
 
   if (searchTrigger) searchTrigger.addEventListener('click', openSearch);
@@ -471,8 +550,36 @@
       } else {
         return;
       }
-      items.forEach((el, i) => el.classList.toggle('selected', i === selectedIdx));
+      items.forEach((el, i) => {
+        const isSelected = i === selectedIdx;
+        el.classList.toggle('selected', isSelected);
+        el.setAttribute('aria-selected', String(isSelected));
+      });
+      if (items[selectedIdx].id) {
+        searchInput.setAttribute('aria-activedescendant', items[selectedIdx].id);
+      }
       items[selectedIdx].scrollIntoView({ block: 'nearest' });
+    });
+  }
+
+  if (searchBackdrop) {
+    searchBackdrop.addEventListener('keydown', (e) => {
+      if (e.key !== 'Tab' || !searchBackdrop.classList.contains('open')) return;
+      const modal = searchBackdrop.querySelector('.search-modal');
+      if (!modal) return;
+      const focusables = Array.from(
+        modal.querySelectorAll('input, button, a[href], [tabindex]:not([tabindex="-1"])')
+      ).filter((el) => !el.disabled && el.offsetParent !== null);
+      if (!focusables.length) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
     });
   }
 
@@ -487,13 +594,17 @@
     } else if (
       e.key === '/' &&
       document.activeElement &&
-      !['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)
+      !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName) &&
+      !document.activeElement.isContentEditable
     ) {
       e.preventDefault();
       openSearch();
     } else if (e.key === 'Escape') {
-      closeSearch();
-      closeSidebar();
+      if (searchBackdrop && searchBackdrop.classList.contains('open')) {
+        closeSearch();
+      } else if (document.body.classList.contains('sidebar-open')) {
+        closeSidebar({ restoreFocus: true });
+      }
     }
   });
 })();

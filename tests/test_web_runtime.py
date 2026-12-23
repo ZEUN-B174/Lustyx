@@ -253,8 +253,30 @@ class TestWebRuntime(unittest.TestCase):
                 "06-modules-and-stdlib",
                 "07-errors-and-repl",
                 "vscode-extension",
+                "AGENTS-users",
             ):
                 self.assertTrue((dist / "docs" / f"{slug}.html").is_file(), slug)
+
+            self.assertTrue((dist / "download.html").is_file())
+            dl_html = (dist / "download.html").read_text(encoding="utf-8")
+            for needle in (
+                "lustyx-setup-windows-x64.exe",
+                "lustyx-windows-x64.exe",
+                "lustyx-vscode.vsix",
+                'download="AGENTS.md"',
+                'data-action="copy-llms"',
+                './docs/AGENTS-users.html',
+                './llms.txt',
+            ):
+                self.assertIn(needle, dl_html, needle)
+
+            agents_html = (dist / "docs" / "AGENTS-users.html").read_text(encoding="utf-8")
+            for needle in (
+                'download="AGENTS.md"',
+                'data-action="copy-llms"',
+                '../llms.txt',
+            ):
+                self.assertIn(needle, agents_html, needle)
 
             for math_slug in (
                 "02-control-and-functions",
@@ -358,7 +380,7 @@ class TestWebRuntime(unittest.TestCase):
             root = ET.fromstring(sitemap_path.read_text(encoding="utf-8"))
             ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
             url_elems = root.findall("sm:url", ns)
-            self.assertEqual(len(url_elems), 11)
+            self.assertEqual(len(url_elems), 13)
 
             locs = [u.findtext("sm:loc", default="", namespaces=ns) for u in url_elems]
             lastmods = [u.findtext("sm:lastmod", default="", namespaces=ns) for u in url_elems]
@@ -373,6 +395,8 @@ class TestWebRuntime(unittest.TestCase):
                 "https://zeun-b174.github.io/Lustyx/docs/07-errors-and-repl.html",
                 "https://zeun-b174.github.io/Lustyx/docs/mascot.html",
                 "https://zeun-b174.github.io/Lustyx/docs/vscode-extension.html",
+                "https://zeun-b174.github.io/Lustyx/docs/AGENTS-users.html",
+                "https://zeun-b174.github.io/Lustyx/download.html",
                 "https://zeun-b174.github.io/Lustyx/playground/",
             ]
             self.assertEqual(locs, expected_locs)
@@ -392,7 +416,9 @@ class TestWebRuntime(unittest.TestCase):
             )
             page_expectations = (
                 ("index.html", {"WebSite", "SoftwareApplication"}, "./favicon.ico"),
+                ("download.html", {"WebSite", "SoftwareApplication", "BreadcrumbList"}, "./favicon.ico"),
                 ("docs/01-basics.html", {"WebSite", "TechArticle", "BreadcrumbList"}, "../favicon.ico"),
+                ("docs/AGENTS-users.html", {"WebSite", "TechArticle", "BreadcrumbList"}, "../favicon.ico"),
                 ("playground/index.html", {"WebSite", "WebApplication"}, "../favicon.ico"),
             )
             for rel, expected_types, expected_ico_href in page_expectations:
@@ -543,16 +569,72 @@ class TestWebRuntime(unittest.TestCase):
             dist = web_build.build_site(Path(tmp) / "dist", quiet=True)
             mascot_html = (dist / "docs" / "mascot.html").read_text(encoding="utf-8")
             self.assertIn('<span class="doc-censor" role="button" tabindex="0" aria-expanded="false"', mascot_html)
-            self.assertIn('<span class="doc-censor-text">', mascot_html)
+            self.assertIn('<span class="doc-censor-text" aria-hidden="true">', mascot_html)
             self.assertNotIn("&lt;details&gt;", mascot_html)
+
+            # Verify spoiler text is masked out of search-index.json
+            search_idx = json.loads((dist / "search-index.json").read_text(encoding="utf-8"))
+            mascot_entries = [e for e in search_idx if e["url"].startswith("docs/mascot.html")]
+            self.assertTrue(mascot_entries)
+            joined = "\n".join(str(e.get("content", "")) for e in mascot_entries)
+            self.assertNotIn("자살", joined)
+            self.assertIn("[스포일러]", joined)
 
         dummy_doc = next(d for d in web_build.DOC_SPECS if d.slug == "mascot")
         censor_html = web_build.render_inline('<details><summary>열람 주의</summary>내용</details>', dummy_doc)
         self.assertIn('title="열람 주의"', censor_html)
-        self.assertIn('<span class="doc-censor-text">내용</span>', censor_html)
+        self.assertIn('aria-label="열람 주의 (클릭하여 내용 보기)"', censor_html)
+        self.assertIn('data-censor-label="열람 주의"', censor_html)
+        self.assertIn('<span class="doc-censor-text" aria-hidden="true">내용</span>', censor_html)
         escaped_code = web_build.render_inline("`<details><summary>a</summary>b</details>`", dummy_doc)
         self.assertIn("<code>&lt;details&gt;&lt;summary&gt;a&lt;/summary&gt;b&lt;/details&gt;</code>", escaped_code)
         self.assertNotIn('class="doc-censor"', escaped_code)
+
+    def test_web_accessibility_landmarks(self) -> None:
+        from html.parser import HTMLParser
+
+        class _HeadingCollector(HTMLParser):
+            def __init__(self) -> None:
+                super().__init__()
+                self.levels: list[int] = []
+
+            def handle_starttag(self, tag: str, _attrs: list[tuple[str, str | None]]) -> None:
+                if len(tag) == 2 and tag[0] == "h" and tag[1].isdigit():
+                    self.levels.append(int(tag[1]))
+
+        with tempfile.TemporaryDirectory() as tmp:
+            dist = web_build.build_site(Path(tmp) / "dist", quiet=True)
+            for rel in ("index.html", "download.html", "docs/01-basics.html"):
+                page_html = (dist / rel).read_text(encoding="utf-8")
+                self.assertIn('class="skip-link" href="#main-content"', page_html, rel)
+                self.assertIn('aria-current="page"', page_html, rel)
+                self.assertIn('id="a11y-announcer"', page_html, rel)
+
+            pg_html = (dist / "playground" / "index.html").read_text(encoding="utf-8")
+            self.assertIn('class="skip-link" href="#pg-workspace"', pg_html)
+            self.assertIn('<h1 class="sr-only">', pg_html)
+
+            # Every built HTML page must have >= 1 h1 and no skipped heading levels (e.g. h1 -> h3)
+            for hf in sorted(dist.rglob("*.html")):
+                hc = _HeadingCollector()
+                hc.feed(hf.read_text(encoding="utf-8"))
+                self.assertIn(1, hc.levels, str(hf.relative_to(dist)))
+                for i in range(1, len(hc.levels)):
+                    self.assertLessEqual(
+                        hc.levels[i] - hc.levels[i - 1],
+                        1,
+                        f"Heading level jump in {hf.relative_to(dist)}: {hc.levels}",
+                    )
+
+            velvet_css = (dist / "assets" / "velvet.css").read_text(encoding="utf-8")
+            self.assertIn(":focus-visible", velvet_css)
+            self.assertIn("prefers-reduced-motion", velvet_css)
+            self.assertIn(".markdown-body a:not(.btn):not(.heading-anchor)", velvet_css)
+            self.assertIn("#12080f", velvet_css)
+
+            pg_css = (dist / "playground" / "playground.css").read_text(encoding="utf-8")
+            self.assertIn(":focus-visible", pg_css)
+            self.assertIn("prefers-reduced-motion", pg_css)
 
 
 if __name__ == "__main__":

@@ -80,7 +80,7 @@ foreplay {
 
 ## 라이선스 & 2차 창작 가이드라인
 
-에르헤 알릴리(Erxe Alili) 캐릭터 및 관련 공식 이미지 에셋은 소스 코드(MIT License)와 구분하여 원작자가 권리를 보유(**All Rights Reserved**)하되, **개방적인 2차 창작 가이드라인**을 따릅니다. *(자세한 에셋 목록은 [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) 참고)*
+에르헤 알릴리(Erxe Alili) 캐릭터 및 관련 공식 이미지 에셋은 소스 코드(MIT License)와 구분하여 원작자가 권리를 보유(**All Rights Reserved**)하되, **개방적인 2차 창작 가이드라인**을 따릅니다.
 
 ### 자유롭게 허용 (사전 허가 불필요)
 - 팬아트, 일러스트, 만화, 소설, 영상, 코스프레, 밈, 팬 게임 등 **비상업적 2차 창작·수정·공유**
@@ -93,3 +93,14 @@ foreplay {
 - **공식 원본 에셋 무단 재판매·도용 금지:** `logo.png` 등 공식 원본 이미지 파일 자체를 그대로 재판매하거나 상업적 스톡 등으로 재배포하는 행위
 - **혐오·차별·악의적 훼손 금지:** 캐릭터 정체성에 대한 혐오 표현, 비하, 괴롭힘, 타인의 권리를 침해하거나 원작 이미지를 악의적으로 훼손하는 용도
 - **대규모·기업 상업적 이용:** 법인·기업 차원의 상업적 활용, 라이선스 사업, 광고 캠페인 등은 사전 문의·협의가 필요합니다.
+
+### 적용 대상 공식 에셋
+
+| 파일 경로 | 용도 | 라이선스 |
+| --- | --- | --- |
+| `logo.png` | 공식 마스코트 에르헤 알릴리(Erxe Alili) 원본 이미지 (4096×4096) | All Rights Reserved + 2차 창작 가이드라인 |
+| `assets/erxe-alili-profile.png` | 문서(`docs/mascot.md`, `web/dist/assets/`)용 마스코트 프로필 이미지 | All Rights Reserved + 2차 창작 가이드라인 |
+| `assets/lustyx.ico` | Windows 실행 파일(`lustyx.exe`)·설치 마법사·웹 파비콘(`favicon.ico`) | All Rights Reserved + 2차 창작 가이드라인 |
+| `lustyx-vscode/icons/lustyx-icon.png` | VS Code 확장 메인 아이콘·웹 파비콘(`favicon.png`) | All Rights Reserved + 2차 창작 가이드라인 |
+| `web/src/assets/og-docs.png` | 공식 문서 Open Graph / Twitter 미리보기 이미지 | All Rights Reserved + 2차 창작 가이드라인 |
+| `web/src/assets/og-playground.png` | 웹 플레이그라운드 Open Graph / Twitter 미리보기 이미지 | All Rights Reserved + 2차 창작 가이드라인 |

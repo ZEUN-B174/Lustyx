@@ -207,6 +207,25 @@
     btn.addEventListener('click', () => setActivePanel(btn.dataset.panel));
   });
 
+  // Keyboard navigation for tablists (ArrowLeft/ArrowRight/Home/End)
+  document.querySelectorAll('[role="tablist"]').forEach((tablist) => {
+    const tabs = Array.from(tablist.querySelectorAll('[role="tab"]'));
+    if (!tabs.length) return;
+    tablist.addEventListener('keydown', (e) => {
+      const idx = tabs.indexOf(document.activeElement);
+      if (idx === -1) return;
+      let nextIdx = idx;
+      if (e.key === 'ArrowRight') nextIdx = (idx + 1) % tabs.length;
+      else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + tabs.length) % tabs.length;
+      else if (e.key === 'Home') nextIdx = 0;
+      else if (e.key === 'End') nextIdx = tabs.length - 1;
+      else return;
+      e.preventDefault();
+      tabs[nextIdx].focus();
+      tabs[nextIdx].click();
+    });
+  });
+
   // Multi-file Workspace Management
   function setWorkspace(newFiles, entryName) {
     files = { ...newFiles };
@@ -300,7 +319,7 @@
       const saveAllBtn = document.createElement('button');
       saveAllBtn.type = 'button';
       saveAllBtn.className = 'file-tab-add file-tab-save-all';
-      saveAllBtn.textContent = '↓ 전체 (.zip)';
+      saveAllBtn.innerHTML = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>전체 (.zip)</span>';
       saveAllBtn.title = '워크스페이스의 모든 .lx 파일을 ZIP으로 저장';
       saveAllBtn.addEventListener('click', saveWorkspaceZip);
       fileTabsBar.appendChild(saveAllBtn);
@@ -534,7 +553,7 @@
       sab = new SharedArrayBuffer(SAB_SIZE);
       ctrl = new Int32Array(sab, 0, 4);
       dataBuf = new Uint8Array(sab, 16);
-      sabBadge.textContent = '⚡ 실시간 swallow() 지원';
+      sabBadge.innerHTML = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg><span>실시간 swallow() 지원</span>';
       sabBadge.style.color = '#6ee7b7';
     } else {
       sab = null;
@@ -1028,6 +1047,28 @@
   window.addEventListener('pointerup', stopDrag);
   window.addEventListener('pointercancel', stopDrag);
 
+  splitter.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+    const rect = workspaceEl.getBoundingClientRect();
+    const isVertical = window.innerWidth <= 900;
+    const delta = (e.key === 'ArrowRight' || e.key === 'ArrowDown') ? 4 : -4;
+    if (isVertical) {
+      if (rect.height <= 0) return;
+      const curPct = (editorPane.getBoundingClientRect().height / rect.height) * 100;
+      const pct = Math.min(80, Math.max(20, curPct + delta));
+      editorPane.style.flex = `0 0 ${pct}%`;
+      outputPane.style.flex = `1 1 ${100 - pct}%`;
+    } else {
+      if (rect.width <= 0) return;
+      const curPct = (editorPane.getBoundingClientRect().width / rect.width) * 100;
+      const pct = Math.min(78, Math.max(24, curPct + delta));
+      editorPane.style.flex = `0 0 ${pct}%`;
+      outputPane.style.flex = `1 1 ${100 - pct}%`;
+    }
+    e.preventDefault();
+    if (editor) requestAnimationFrame(() => editor.layout());
+  });
+
   window.addEventListener('resize', () => {
     const isCompact = window.innerWidth <= 900;
     if (isCompact !== lastCompactViewport) {
@@ -1102,7 +1143,7 @@
         const errs = currentDiagnostics.filter((m) => m.severity >= 8).length;
         const warns = currentDiagnostics.length - errs;
         if (currentDiagnostics.length === 0) {
-          diagSummary.textContent = '✓ 문제 없음';
+          diagSummary.innerHTML = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>문제 없음</span>';
           diagSummary.style.color = '#6ee7b7';
         } else {
           diagSummary.textContent = `오류 ${errs} · 경고 ${warns}`;

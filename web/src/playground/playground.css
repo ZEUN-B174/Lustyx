@@ -41,6 +41,7 @@ body.playground-body {
   border-radius: 7px;
   font-size: 0.8rem;
   font-weight: 600;
+  line-height: 1.2;
   color: var(--text-secondary);
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid var(--border);
@@ -278,6 +279,9 @@ body.playground-body {
 }
 
 .file-tab-save-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   border-style: solid;
   border-color: rgba(199, 125, 255, 0.36);
   color: var(--purple-num);
@@ -504,6 +508,7 @@ body.playground-body {
   font-family: inherit;
   font-size: 0.74rem;
   font-weight: 600;
+  line-height: 1.2;
   cursor: pointer;
 }
 
@@ -1000,6 +1005,9 @@ body.playground-body {
   .pg-btn-label {
     display: none;
   }
+  #save-btn .ui-icon {
+    margin-left: 0;
+  }
   .pg-back-short,
   .pg-share-short {
     display: inline;
@@ -1097,5 +1105,27 @@ body.playground-body {
 @media (max-width: 360px) {
   .pg-header-left .brand-name {
     display: none;
+  }
+}
+
+/* Accessibility focus & reduced motion */
+:focus-visible {
+  outline: 2px solid var(--accent-rose);
+  outline-offset: 2px;
+}
+
+.pg-splitter:focus-visible {
+  background: var(--accent);
+  outline: 2px solid var(--accent-rose);
+  outline-offset: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

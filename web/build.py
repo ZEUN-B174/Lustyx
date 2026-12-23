@@ -50,6 +50,7 @@ class DocSpec:
     page_title: str
     description: str = ""
     is_home: bool = False
+    is_download: bool = False
 
 
 DOC_SPECS: List[DocSpec] = [
@@ -130,7 +131,7 @@ DOC_SPECS: List[DocSpec] = [
         slug="mascot",
         src_path=REPO_ROOT / "docs" / "mascot.md",
         out_rel="docs/mascot.html",
-        nav_num="★",
+        nav_num='<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
         nav_title="공식 마스코트 (에르헤 알릴리)",
         page_title="공식 마스코트 — 에르헤 알릴리 (Erxe Alili) — Lustyx",
         description="Lustyx (.lx) 공식 마스코트 에르헤 알릴리(Erxe Alili) 프로필, 외형 특징 및 향후 설정 안내.",
@@ -144,7 +145,27 @@ DOC_SPECS: List[DocSpec] = [
         page_title="VS Code 확장 안내 — Lustyx",
         description="Lustyx (.lx) 전용 VS Code 확장 기능(문법 강조, IntelliSense, 실시간 파서 진단, Quick Fix, 원클릭 실행) 안내.",
     ),
+    DocSpec(
+        slug="AGENTS-users",
+        src_path=REPO_ROOT / "docs" / "AGENTS-users.md",
+        out_rel="docs/AGENTS-users.html",
+        nav_num="AI",
+        nav_title="AI 에이전트 가이드",
+        page_title="AI 에이전트 가이드 (사용자용) — Lustyx",
+        description="전역 CLI(lustyx) 환경에서 AI 에이전트가 정확한 Lustyx (.lx) 코드를 작성·검증하기 위한 규칙서 및 /llms.txt 안내.",
+    ),
 ]
+
+DOWNLOAD_SPEC = DocSpec(
+    slug="download",
+    src_path=REPO_ROOT / "web" / "build.py",
+    out_rel="download.html",
+    nav_num="DL",
+    nav_title="다운로드",
+    page_title="다운로드 (.exe · CLI · VS Code · AGENTS.md) — Lustyx",
+    description="Windows 설치 마법사(.exe), macOS/Linux 단독 실행 파일, VS Code 확장(.vsix), AI 에이전트용 AGENTS.md를 한곳에서 내려받으세요.",
+    is_download=True,
+)
 
 
 # =============================================================================
@@ -415,7 +436,7 @@ def rewrite_href(href: str, doc: DocSpec) -> str:
     if href.startswith(("http://", "https://", "mailto:", "#")):
         return href
 
-    root_prefix = "./" if doc.is_home else "../"
+    root_prefix = "./" if "/" not in doc.out_rel else "../"
     path_part, sep, frag = href.partition("#")
     anchor = f"#{frag}" if sep else ""
 
@@ -441,7 +462,7 @@ def rewrite_href(href: str, doc: DocSpec) -> str:
     if path_part in ("lustyx-vscode/", "lustyx-vscode"):
         return f"{GITHUB_REPO_URL}/tree/main/lustyx-vscode"
     if path_part in ("docs/AGENTS-users.md", "AGENTS-users.md", "../docs/AGENTS-users.md"):
-        return f"{root_prefix}llms.txt"
+        return f"{root_prefix}docs/AGENTS-users.html{anchor}"
     if path_part in ("AGENTS.md", "../AGENTS.md"):
         return f"{GITHUB_REPO_URL}/blob/main/AGENTS.md{anchor}"
     if path_part in ("THIRD_PARTY_NOTICES.md", "../THIRD_PARTY_NOTICES.md"):
@@ -619,11 +640,14 @@ def render_inline(text: str, doc: DocSpec) -> str:
 
     # 2c. Safe inline <details><summary>...</summary>...</details> rendered as clickable censor bar
     def repl_details(m: re.Match[str]) -> str:
-        summary_attr = html.escape(m.group(1).strip(), quote=True)
+        summary_raw = m.group(1).strip() or "스포일러"
+        summary_attr = html.escape(summary_raw, quote=True)
+        aria_collapsed = html.escape(f"{summary_raw} (클릭하여 내용 보기)", quote=True)
         body = format_emphasis(m.group(2).strip())
         return stash(
             f'<span class="doc-censor" role="button" tabindex="0" aria-expanded="false" '
-            f'title="{summary_attr}"><span class="doc-censor-text">{body}</span></span>'
+            f'aria-label="{aria_collapsed}" data-censor-label="{summary_attr}" '
+            f'title="{summary_attr}"><span class="doc-censor-text" aria-hidden="true">{body}</span></span>'
         )
 
     s = re.sub(
@@ -725,8 +749,8 @@ def convert_markdown(md_text: str, doc: DocSpec) -> Tuple[str, List[Dict[str, ob
             rendered_code = highlight_lustyx(code_body) if is_lust else html.escape(code_body)
             lang_label = "lustyx (.lx)" if is_lust else (lang or "text")
             run_btn_html = (
-                '<button class="code-btn code-btn-run" type="button" data-action="run-code">'
-                '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>'
+                '<button class="code-btn code-btn-run" type="button" data-action="run-code" aria-label="웹 플레이그라운드에서 코드 실행">'
+                '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="4 3 20 12 4 21 4 3"/></svg>'
                 '실행</button>'
                 if is_lust
                 else ""
@@ -736,7 +760,7 @@ def convert_markdown(md_text: str, doc: DocSpec) -> Tuple[str, List[Dict[str, ob
                 f'<div class="code-header">'
                 f'<span class="code-lang">{html.escape(lang_label)}</span>'
                 f'<div class="code-actions">{run_btn_html}'
-                f'<button class="code-btn" type="button" data-action="copy-code">복사</button>'
+                f'<button class="code-btn" type="button" data-action="copy-code" aria-label="코드 복사">복사</button>'
                 f'</div></div>'
                 f'<pre><code>{rendered_code}</code></pre>'
                 f'</div>'
@@ -800,7 +824,7 @@ def convert_markdown(md_text: str, doc: DocSpec) -> Tuple[str, List[Dict[str, ob
                 tds = "".join(f"<td>{render_inline(c, doc)}</td>" for c in padded[: len(headers)])
                 tbody_rows.append(f"<tr>{tds}</tr>")
             out.append(
-                f'<div class="table-wrap"><table><thead><tr>{thead}</tr></thead>'
+                f'<div class="table-wrap" tabindex="0" role="region" aria-label="표"><table><thead><tr>{thead}</tr></thead>'
                 f'<tbody>{"".join(tbody_rows)}</tbody></table></div>'
             )
             continue
@@ -934,6 +958,41 @@ def render_json_ld(doc: DocSpec, canonical_url: str) -> str:
                 "description": doc.description or doc.page_title,
             }
         )
+    elif doc.is_download:
+        graph.append(
+            {
+                "@type": "SoftwareApplication",
+                "name": SITE_NAME,
+                "alternateName": "Lustyx (.lx)",
+                "applicationCategory": "DeveloperApplication",
+                "operatingSystem": "Windows, macOS, Linux",
+                "softwareVersion": LUSTYX_VERSION,
+                "url": canonical_url,
+                "downloadUrl": f"{GITHUB_REPO_URL}/releases/latest/download/lustyx-setup-windows-x64.exe",
+                "codeRepository": GITHUB_REPO_URL,
+                "license": "https://opensource.org/licenses/MIT",
+                "description": doc.description or doc.page_title,
+            }
+        )
+        graph.append(
+            {
+                "@type": "BreadcrumbList",
+                "itemListElement": [
+                    {
+                        "@type": "ListItem",
+                        "position": 1,
+                        "name": SITE_NAME,
+                        "item": f"{SITE_BASE_URL}/",
+                    },
+                    {
+                        "@type": "ListItem",
+                        "position": 2,
+                        "name": doc.nav_title,
+                        "item": canonical_url,
+                    },
+                ],
+            }
+        )
     else:
         graph.append(
             {
@@ -968,6 +1027,153 @@ def render_json_ld(doc: DocSpec, canonical_url: str) -> str:
     return json.dumps(payload, ensure_ascii=False).replace("</", "<\\/")
 
 
+def render_download_content() -> Tuple[str, List[Dict[str, object]]]:
+    dl_base = f"{GITHUB_REPO_URL}/releases/latest/download"
+    svg_download = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>'
+    svg_copy = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>'
+    svg_external = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="20" x2="20" y2="4"/><polyline points="10 4 20 4 20 14"/></svg>'
+    svg_arrow_right = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="12" x2="20" y2="12"/><polyline points="13 5 20 12 13 19"/></svg>'
+
+    ps_cmd = "irm https://raw.githubusercontent.com/ZEUN-B174/Lustyx/main/install.ps1 | iex"
+    sh_cmd = "curl -fsSL https://raw.githubusercontent.com/ZEUN-B174/Lustyx/main/install.sh | sh"
+    vsix_cmd = "code --install-extension lustyx-vscode.vsix"
+
+    headings: List[Dict[str, object]] = [
+        {"level": 1, "id": "download-title", "title": "Lustyx (.lx) 다운로드"},
+        {"level": 2, "id": "dl-recommended-title", "title": "Windows 설치 마법사 (GUI)"},
+        {"level": 2, "id": "binaries", "title": "단독 실행 파일 & 타 OS"},
+        {"level": 2, "id": "quick-install", "title": "터미널 한 줄 설치"},
+        {"level": 2, "id": "vscode-extension", "title": "VS Code 확장 (.vsix)"},
+        {"level": 2, "id": "ai-agent-guide", "title": "AI 에이전트 가이드 (AGENTS.md · /llms.txt)"},
+    ]
+
+    article_html = f"""
+<h1 id="download-title">Lustyx (.lx) 다운로드</h1>
+<p>Python 설치 없이 바로 실행되는 네이티브 실행 파일, VS Code 확장, AI 에이전트용 규칙서(<code>AGENTS.md</code>)를 한곳에서 내려받을 수 있습니다.</p>
+
+<section class="dl-hero-card" aria-labelledby="dl-recommended-title">
+  <div class="dl-badge-row">
+    <span class="dl-badge is-primary">Windows x64 권장</span>
+    <span class="dl-badge">v{html.escape(LUSTYX_VERSION)}</span>
+    <span class="dl-badge">관리자 권한 불필요</span>
+  </div>
+  <h2 id="dl-recommended-title" class="dl-hero-title">Windows 설치 마법사 (GUI)</h2>
+  <p class="dl-hero-desc">
+    사용자 범위로 설치되며 <code>PATH</code> 자동 등록, <code>.lx</code> 전용 아이콘(<code>lustyx-file.ico</code>) 및 더블클릭 실행 연결,
+    시작 메뉴(REPL·예제·문서), Windows 앱 제거를 모두 자동으로 설정합니다.
+  </p>
+  <div class="dl-actions">
+    <a class="btn btn-primary" href="{dl_base}/lustyx-setup-windows-x64.exe">{svg_download}<span>lustyx-setup-windows-x64.exe 다운로드</span></a>
+    <a class="btn btn-ghost" href="{dl_base}/lustyx-windows-x64.exe">무설치 단독 .exe</a>
+    <a class="btn btn-ghost" href="{GITHUB_REPO_URL}/releases/latest" target="_blank" rel="noopener"><span>GitHub Releases 전체 보기</span>{svg_external}</a>
+  </div>
+  <p class="dl-note">
+    코드 서명 인증서가 없는 오픈소스 바이너리이므로 Windows SmartScreen 경고가 뜰 수 있습니다.
+    <em>추가 정보 → 실행</em>을 선택하거나 <a href="{dl_base}/SHA256SUMS.txt">SHA256SUMS.txt</a>로 무결성을 확인하세요.
+  </p>
+</section>
+
+<h2 id="binaries">단독 실행 파일 &amp; 타 OS<a class="heading-anchor" href="#binaries" aria-label="섹션 링크">#</a></h2>
+<p>최신 릴리스(<code>releases/latest</code>)에 올라온 플랫폼별 고정 파일명입니다. 무설치 단일 바이너리로 원하는 폴더에 두고 바로 실행할 수 있습니다.</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="플랫폼별 실행 파일 목록">
+  <table>
+    <thead>
+      <tr>
+        <th>플랫폼</th>
+        <th>아키텍처 / 형태</th>
+        <th>파일 다운로드</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Windows (권장)</td>
+        <td>x64 GUI 설치 마법사 (<code>PATH</code>·<code>.lx</code> 연결 포함)</td>
+        <td><a href="{dl_base}/lustyx-setup-windows-x64.exe"><code>lustyx-setup-windows-x64.exe</code></a></td>
+      </tr>
+      <tr>
+        <td>Windows</td>
+        <td>x64 무설치 단독 실행 파일 (ARM64 에뮬레이션 호환)</td>
+        <td><a href="{dl_base}/lustyx-windows-x64.exe"><code>lustyx-windows-x64.exe</code></a></td>
+      </tr>
+      <tr>
+        <td>macOS</td>
+        <td>Apple Silicon (ARM64)</td>
+        <td><a href="{dl_base}/lustyx-macos-arm64"><code>lustyx-macos-arm64</code></a></td>
+      </tr>
+      <tr>
+        <td>macOS</td>
+        <td>Intel (x64)</td>
+        <td><a href="{dl_base}/lustyx-macos-x64"><code>lustyx-macos-x64</code></a></td>
+      </tr>
+      <tr>
+        <td>Linux</td>
+        <td>x64 (<code>x86_64</code>)</td>
+        <td><a href="{dl_base}/lustyx-linux-x64"><code>lustyx-linux-x64</code></a></td>
+      </tr>
+      <tr>
+        <td>Linux</td>
+        <td>ARM64 (<code>aarch64</code>)</td>
+        <td><a href="{dl_base}/lustyx-linux-arm64"><code>lustyx-linux-arm64</code></a></td>
+      </tr>
+      <tr>
+        <td>무결성 검증</td>
+        <td>전체 릴리스 자산 SHA-256 체크섬</td>
+        <td><a href="{dl_base}/SHA256SUMS.txt"><code>SHA256SUMS.txt</code></a></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<h2 id="quick-install">터미널 한 줄 설치<a class="heading-anchor" href="#quick-install" aria-label="섹션 링크">#</a></h2>
+<p>전역 <code>lustyx</code> 명령을 스크립트로 빠르게 설치·업데이트하려면 OS에 맞는 명령을 실행하세요. macOS에서는 <code>com.apple.quarantine</code> 속성도 자동으로 정리합니다.</p>
+<div class="code-block">
+  <div class="code-header">
+    <span class="code-lang">powershell (Windows)</span>
+    <div class="code-actions"><button class="code-btn" type="button" data-action="copy-code" aria-label="코드 복사">복사</button></div>
+  </div>
+  <pre><code>{html.escape(ps_cmd)}</code></pre>
+</div>
+<div class="code-block">
+  <div class="code-header">
+    <span class="code-lang">sh (macOS / Linux)</span>
+    <div class="code-actions"><button class="code-btn" type="button" data-action="copy-code" aria-label="코드 복사">복사</button></div>
+  </div>
+  <pre><code>{html.escape(sh_cmd)}</code></pre>
+</div>
+
+<h2 id="vscode-extension">VS Code 확장 (.vsix)<a class="heading-anchor" href="#vscode-extension" aria-label="섹션 링크">#</a></h2>
+<div class="dl-card">
+  <p>문법 강조, IntelliSense 자동 완성, 실시간 파서 진단, Quick Fix, Alili Dark 테마 및 <code>.lx</code> 파일 아이콘을 제공합니다.</p>
+  <div class="dl-actions">
+    <a class="btn btn-primary" href="{dl_base}/lustyx-vscode.vsix">{svg_download}<span>lustyx-vscode.vsix 다운로드</span></a>
+    <a class="btn btn-ghost" href="./docs/vscode-extension.html"><span>상세 설치 가이드</span>{svg_arrow_right}</a>
+  </div>
+</div>
+<div class="code-block">
+  <div class="code-header">
+    <span class="code-lang">bash (수동 설치)</span>
+    <div class="code-actions"><button class="code-btn" type="button" data-action="copy-code" aria-label="코드 복사">복사</button></div>
+  </div>
+  <pre><code>{html.escape(vsix_cmd)}</code></pre>
+</div>
+
+<h2 id="ai-agent-guide">AI 에이전트 가이드 (AGENTS.md · /llms.txt)<a class="heading-anchor" href="#ai-agent-guide" aria-label="섹션 링크">#</a></h2>
+<div class="dl-card">
+  <p>
+    사용자 <code>.lx</code> 프로젝트 루트에 <code>AGENTS.md</code>로 저장하거나, AI 프롬프트에 <code>{SITE_BASE_URL}/llms.txt</code> 링크를 넘기면
+    파이썬/JS 문법 혼동 없이 정확한 Lustyx 코드를 작성·검증할 수 있습니다.
+  </p>
+  <div class="dl-actions">
+    <a class="btn btn-primary" href="./llms.txt" download="AGENTS.md">{svg_download}<span>AGENTS.md 다운로드</span></a>
+    <button class="btn btn-ghost" type="button" data-action="copy-llms" data-llms-url="./llms.txt">{svg_copy}<span>마크다운 원문 복사</span></button>
+    <a class="btn btn-ghost" href="./docs/AGENTS-users.html"><span>문서로 읽기</span>{svg_arrow_right}</a>
+    <a class="btn btn-ghost" href="./llms.txt"><span>/llms.txt 원문</span>{svg_external}</a>
+  </div>
+</div>
+"""
+    return article_html, headings
+
+
 def render_doc_page(
     doc: DocSpec,
     article_html: str,
@@ -975,15 +1181,17 @@ def render_doc_page(
     prev_doc: Optional[DocSpec],
     next_doc: Optional[DocSpec],
 ) -> str:
-    root_prefix = "./" if doc.is_home else "../"
+    root_prefix = "./" if "/" not in doc.out_rel else "../"
 
     # Sidebar nav items
     sidebar_items: List[str] = []
     for item in DOC_SPECS:
         href = f"{root_prefix}{item.out_rel}"
-        active = " active" if item.slug == doc.slug else ""
+        is_active = item.slug == doc.slug
+        active = " active" if is_active else ""
+        aria_current = ' aria-current="page"' if is_active else ""
         sidebar_items.append(
-            f'<li><a class="sidebar-link{active}" href="{href}">'
+            f'<li><a class="sidebar-link{active}" href="{href}"{aria_current}>'
             f'<span class="sidebar-num">{item.nav_num}</span>'
             f'<span>{html.escape(item.nav_title)}</span></a></li>'
         )
@@ -1000,13 +1208,16 @@ def render_doc_page(
         toc_html = f'<div class="toc-title">이 페이지 목차</div><ul class="toc-list">{lis}</ul>'
 
     # Home Hero Banner
-    svg_play = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>'
+    svg_play = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="4 3 20 12 4 21 4 3"/></svg>'
     svg_search = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>'
     svg_menu = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>'
     svg_close = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>'
     svg_file = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><polyline points="14 3 14 8 19 8"/></svg>'
     svg_layers = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 3 3 8 12 13 21 8 12 3"/><polyline points="3 13 12 18 21 13"/></svg>'
-    svg_external = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="8 7 17 7 17 16"/></svg>'
+    svg_external = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="20" x2="20" y2="4"/><polyline points="10 4 20 4 20 14"/></svg>'
+    svg_arrow_right = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="12" x2="20" y2="12"/><polyline points="13 5 20 12 13 19"/></svg>'
+    svg_download = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>'
+    svg_copy = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>'
 
     hero_html = ""
     if doc.is_home:
@@ -1020,7 +1231,8 @@ def render_doc_page(
           </p>
           <div class="hero-actions">
             <a class="btn btn-primary" href="./playground/index.html">{svg_play}<span>웹 플레이그라운드 열기</span></a>
-            <a class="btn btn-ghost" href="./docs/01-basics.html">기초 문법 시작하기 →</a>
+            <a class="btn btn-ghost" href="./download.html">{svg_download}<span>다운로드 (.exe)</span></a>
+            <a class="btn btn-ghost" href="./docs/01-basics.html"><span>기초 문법 시작하기</span>{svg_arrow_right}</a>
           </div>
           <div class="hero-meta">
             <span>52 키워드</span>
@@ -1033,6 +1245,33 @@ def render_doc_page(
           </div>
         </section>
         """
+
+    agents_bar_html = ""
+    if doc.slug == "AGENTS-users":
+        agents_bar_html = f"""
+        <section class="agents-action-bar" aria-label="AI 에이전트 가이드 다운로드 및 복사">
+          <p class="agents-action-desc">
+            이 문서는 AI 에이전트용 원문(<code>/llms.txt</code>)과 동일합니다.
+            프로젝트 루트에 <code>AGENTS.md</code>로 저장하거나 AI에게 링크를 넘겨 사용하세요.
+          </p>
+          <div class="dl-actions">
+            <a class="btn btn-primary" href="../llms.txt" download="AGENTS.md">{svg_download}<span>AGENTS.md 다운로드</span></a>
+            <button class="btn btn-ghost" type="button" data-action="copy-llms" data-llms-url="../llms.txt">{svg_copy}<span>마크다운 복사</span></button>
+            <a class="btn btn-ghost" href="../llms.txt"><span>/llms.txt 원문</span>{svg_external}</a>
+          </div>
+        </section>
+        """
+
+    home_nav_cls = " active" if doc.is_home else ""
+    home_nav_aria = ' aria-current="page"' if doc.is_home else ""
+    dl_nav_cls = " active" if doc.is_download else ""
+    dl_nav_aria = ' aria-current="page"' if doc.is_download else ""
+    guide_active = not doc.is_home and not doc.is_download
+    guide_nav_cls = " active" if guide_active else ""
+    guide_nav_aria = ' aria-current="page"' if guide_active else ""
+
+    dl_sidebar_cls = " active" if doc.is_download else ""
+    dl_sidebar_aria = ' aria-current="page"' if doc.is_download else ""
 
     # Prev / Next Pager
     prev_card = (
@@ -1098,12 +1337,18 @@ def render_doc_page(
   <meta name="twitter:image" content="{esc_img}" />
   <meta name="twitter:image:alt" content="{esc_alt}" />
   <script type="application/ld+json">{json_ld}</script>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" />
   <link rel="stylesheet" href="{root_prefix}assets/velvet.css" />
 </head>
 <body>
+  <a class="skip-link" href="#main-content">본문으로 건너뛰기</a>
   <header class="site-header">
     <div class="header-left">
-      <button id="menu-toggle" class="menu-toggle" type="button" aria-label="사이드바 메뉴 열기">{svg_menu}</button>
+      <button id="menu-toggle" class="menu-toggle" type="button" aria-label="사이드바 메뉴 열기" aria-controls="docs-sidebar">{svg_menu}</button>
       <a class="brand-link" href="{root_prefix}index.html">
         <span class="brand-icon" aria-hidden="true">
           <img src="{root_prefix}assets/lustyx-dark.svg" width="18" height="18" alt="" />
@@ -1112,8 +1357,9 @@ def render_doc_page(
         <span class="brand-badge">v{LUSTYX_SHORT_VERSION}</span>
       </a>
       <nav class="nav-links" aria-label="주요 메뉴">
-        <a class="nav-link{" active" if doc.is_home else ""}" href="{root_prefix}index.html">홈</a>
-        <a class="nav-link{" active" if not doc.is_home else ""}" href="{root_prefix}docs/01-basics.html">가이드</a>
+        <a class="nav-link{home_nav_cls}" href="{root_prefix}index.html"{home_nav_aria}>홈</a>
+        <a class="nav-link{guide_nav_cls}" href="{root_prefix}docs/01-basics.html"{guide_nav_aria}>가이드</a>
+        <a class="nav-link{dl_nav_cls}" href="{root_prefix}download.html"{dl_nav_aria}>다운로드</a>
         <a class="nav-link" href="{root_prefix}playground/index.html">플레이그라운드</a>
       </nav>
     </div>
@@ -1135,7 +1381,7 @@ def render_doc_page(
   <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
 
   <div class="docs-shell">
-    <aside class="docs-sidebar" aria-label="문서 목차">
+    <aside id="docs-sidebar" class="docs-sidebar" aria-label="문서 목차">
       <div class="sidebar-group">
         <div class="sidebar-title">공식 가이드</div>
         <ul class="sidebar-list">
@@ -1143,8 +1389,9 @@ def render_doc_page(
         </ul>
       </div>
       <div class="sidebar-group">
-        <div class="sidebar-title">바로 실행</div>
+        <div class="sidebar-title">다운로드 &amp; 실행</div>
         <ul class="sidebar-list">
+          <li><a class="sidebar-link{dl_sidebar_cls}" href="{root_prefix}download.html"{dl_sidebar_aria}><span class="sidebar-num">{svg_download}</span><span>다운로드 (.exe · CLI)</span></a></li>
           <li><a class="sidebar-link" href="{root_prefix}playground/index.html"><span class="sidebar-num">{svg_play}</span><span>웹 인터프리터 IDE</span></a></li>
           <li><a class="sidebar-link" href="{root_prefix}playground/index.html?example=hello_world"><span class="sidebar-num">{svg_file}</span><span>hello_world.lx</span></a></li>
           <li><a class="sidebar-link" href="{root_prefix}playground/index.html?example=velvet_trial"><span class="sidebar-num">{svg_file}</span><span>velvet_trial.lx</span></a></li>
@@ -1154,8 +1401,9 @@ def render_doc_page(
       </div>
     </aside>
 
-    <main class="docs-main">
+    <main id="main-content" class="docs-main" tabindex="-1">
       {hero_html}
+      {agents_bar_html}
       <article class="markdown-body">
         {article_html}
       </article>
@@ -1166,13 +1414,9 @@ def render_doc_page(
       <footer class="docs-footer" aria-label="라이선스 및 서드파티 고지">
         <p>
           코드·문서: <a href="{GITHUB_REPO_URL}/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>
-          (© 2026 ZEUN (ZEUN-B174)) ·
-          마스코트·로고 이미지: <a href="{root_prefix}docs/mascot.html#라이선스--2차-창작-가이드라인">2차 창작 가이드라인</a>
-          (All Rights Reserved · 코드 MIT와 구분)
-        </p>
-        <p>
-          웹 플레이그라운드는 CDN으로 Pyodide (MPL-2.0) · Monaco Editor (MIT)를 사용합니다 ·
-          <a href="{GITHUB_REPO_URL}/blob/main/THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener">서드파티 고지 (THIRD_PARTY_NOTICES.md)</a>
+          (© 2026 ZEUN) ·
+          마스코트·로고: <a href="{root_prefix}docs/mascot.html#라이선스--2차-창작-가이드라인">2차 창작 가이드라인</a> ·
+          <a href="{GITHUB_REPO_URL}/blob/main/THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener">서드파티 고지</a>
         </p>
       </footer>
     </main>
@@ -1182,19 +1426,20 @@ def render_doc_page(
     </aside>
   </div>
 
-  <div id="search-backdrop" class="search-backdrop" role="dialog" aria-modal="true" aria-label="문서 빠른 검색">
+  <div id="search-backdrop" class="search-backdrop" role="dialog" aria-modal="true" aria-label="문서 빠른 검색" aria-hidden="true">
     <div class="search-modal">
       <div class="search-input-wrap">
         {svg_search}
-        <input id="search-input" class="search-input" type="text" placeholder="제목, 본문 내용, 메서드, 에러명으로 검색... (예: collar, 영구 잠금, NoAftercareWarning)" autocomplete="off" />
+        <input id="search-input" class="search-input" type="text" role="combobox" aria-label="문서 검색어 입력" aria-expanded="true" aria-controls="search-results" aria-autocomplete="list" placeholder="제목, 본문 내용, 메서드, 에러명으로 검색... (예: collar, 영구 잠금, NoAftercareWarning)" autocomplete="off" />
         <kbd class="search-esc-kbd">ESC</kbd>
         <button id="search-close" class="search-close-btn" type="button" aria-label="검색 닫기">{svg_close}</button>
       </div>
       <div id="search-status" class="search-status" aria-live="polite"></div>
-      <div id="search-results" class="search-results"></div>
+      <div id="search-results" class="search-results" role="listbox" aria-label="검색 결과"></div>
     </div>
   </div>
 
+  <div id="a11y-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
   <script src="{root_prefix}assets/docs.js"></script>
 </body>
 </html>
@@ -1401,6 +1646,11 @@ class _SearchSectionExtractor(HTMLParser):
             self._skip_depth += 1
             return
         if "code-header" in classes or "heading-anchor" in classes:
+            self._skip_depth = 1
+            return
+        if "doc-censor" in classes:
+            label = attr_map.get("data-censor-label") or attr_map.get("title") or "스포일러"
+            self._current_buf.append(f" [{label}] ")
             self._skip_depth = 1
             return
 
@@ -1629,13 +1879,19 @@ def build_site(out_dir: Optional[Path] = None, *, quiet: bool = False) -> Path:
         # Add page, headings, and full section content to quick search index
         search_index.extend(extract_search_entries(doc, article_html, headings))
 
+    # Add dedicated download page
+    dl_html, dl_headings = render_download_content()
+    dl_page_html = render_doc_page(DOWNLOAD_SPEC, dl_html, dl_headings, None, None)
+    (dist_root / DOWNLOAD_SPEC.out_rel).write_text(dl_page_html, encoding="utf-8")
+    search_index.extend(extract_search_entries(DOWNLOAD_SPEC, dl_html, dl_headings))
+
     (dist_root / "search-index.json").write_text(
         json.dumps(search_index, ensure_ascii=False, indent=2),
         encoding="utf-8",
     )
 
     (dist_root / "sitemap.xml").write_text(
-        build_sitemap_xml(available_docs),
+        build_sitemap_xml([*available_docs, DOWNLOAD_SPEC]),
         encoding="utf-8",
     )
     (dist_root / "robots.txt").write_text(

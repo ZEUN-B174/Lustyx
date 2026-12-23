@@ -1037,6 +1037,14 @@
         ...responsiveOptions(Boolean(compactMq && compactMq.matches)),
       });
 
+      if (document.fonts && typeof document.fonts.ready === 'object' && monaco.editor.remeasureFonts) {
+        document.fonts.ready.then(() => {
+          try {
+            monaco.editor.remeasureFonts();
+          } catch (_err) {}
+        });
+      }
+
       if (compactMq) {
         const onViewportChange = (ev) => {
           editor.updateOptions(responsiveOptions(ev.matches));

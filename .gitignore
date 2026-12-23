@@ -32,3 +32,6 @@ audits/
 
 # IDE settings
 .vscode/
+
+# Trivia
+DONOTREADME.md
