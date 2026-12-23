@@ -287,7 +287,7 @@ class TestWebRuntime(unittest.TestCase):
                 self.assertIn('<span class="math">', doc_html, math_slug)
                 article_m = re.search(r'<article class="markdown-body">(.*?)</article>', doc_html, re.S)
                 self.assertIsNotNone(article_m, math_slug)
-                prose = re.sub(r"<pre><code>.*?</code></pre>|<code>.*?</code>", "", article_m.group(1), flags=re.S)
+                prose = re.sub(r"<pre tabindex="0"><code>.*?</code></pre>|<code>.*?</code>", "", article_m.group(1), flags=re.S)
                 self.assertEqual(re.findall(r"\$[^$\n<>]{1,40}\$", prose), [], math_slug)
 
             examples_js = (dist / "playground" / "examples.js").read_text(encoding="utf-8")

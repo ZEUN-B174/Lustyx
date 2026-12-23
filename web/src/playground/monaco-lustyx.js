@@ -57,7 +57,7 @@
       inherit: true,
       rules: [
         { token: '', foreground: 'EAE1EE', background: '151118' },
-        { token: 'comment', foreground: '73637F', fontStyle: 'italic' },
+        { token: 'comment', foreground: '9686A6', fontStyle: 'italic' },
         { token: 'string', foreground: 'F2B880' },
         { token: 'string.escape', foreground: 'FF7AA2' },
         { token: 'delimiter.interpolation', foreground: 'FF4D8D', fontStyle: 'bold' },
@@ -84,7 +84,7 @@
         'editor.lineHighlightBackground': '#211A27',
         'editor.selectionBackground': '#4A2545',
         'editor.inactiveSelectionBackground': '#351D38',
-        'editorLineNumber.foreground': '#675773',
+        'editorLineNumber.foreground': '#9080A0',
         'editorLineNumber.activeForeground': '#E087B5',
         'editorIndentGuide.background1': '#251C2D',
         'editorIndentGuide.activeBackground1': '#4A2545',
@@ -1020,6 +1020,7 @@
         value: opts.value || '',
         language: LANG_ID,
         theme: THEME_ID,
+        ariaLabel: 'Lustyx 코드 에디터 (Tab 포커스 이동 전환: Ctrl+M)',
         automaticLayout: true,
         fontFamily:
           '"JetBrains Mono", "Cascadia Code", "Fira Code", "D2Coding", ui-monospace, Consolas, monospace',
@@ -1154,11 +1155,17 @@
       const ta = document.createElement('textarea');
       ta.className = 'fallback-editor';
       ta.spellcheck = false;
+      ta.setAttribute('aria-label', 'Lustyx 코드 에디터 (나가려면 Esc 누른 뒤 Tab)');
       ta.value = opts.value || '';
       container.appendChild(ta);
 
+      let allowTabEscape = false;
       ta.addEventListener('input', () => onChange(ta.value));
       ta.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          allowTabEscape = true;
+          return;
+        }
         if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
           e.preventDefault();
           onRunShortcut();
@@ -1167,13 +1174,19 @@
           e.stopPropagation();
           onSaveShortcut();
         } else if (e.key === 'Tab') {
+          if (allowTabEscape) {
+            allowTabEscape = false;
+            return; // 브라우저 기본 포커스 이동 허용
+          }
           e.preventDefault();
           const start = ta.selectionStart;
           const end = ta.selectionEnd;
           ta.value = ta.value.slice(0, start) + '    ' + ta.value.slice(end);
           ta.selectionStart = ta.selectionEnd = start + 4;
           onChange(ta.value);
+          return;
         }
+        allowTabEscape = false;
       });
 
       return {

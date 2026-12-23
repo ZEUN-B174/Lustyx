@@ -51,9 +51,9 @@
         <span class="brand-name">Lustyx</span>
         <span class="brand-badge">v1.3 Web</span>
       </a>
-      <a class="pg-back-link" href="../index.html" aria-label="공식 문서로 돌아가기">
-        <span class="pg-back-full">← 공식 문서</span>
-        <span class="pg-back-short" aria-hidden="true">← 문서</span>
+      <a class="pg-back-link" href="../index.html">
+        <span class="pg-back-full"><span aria-hidden="true">← </span>공식 문서</span>
+        <span class="pg-back-short"><span aria-hidden="true">← </span>문서</span>
       </a>
     </div>
 
@@ -130,7 +130,18 @@
       </footer>
     </section>
 
-    <div class="pg-splitter" id="pg-splitter" role="separator" aria-orientation="vertical" tabindex="0" aria-label="에디터와 출력 패널 크기 조절"></div>
+    <!-- web/src/playground/index.html 133번 줄 -->
+<div
+  class="pg-splitter"
+  id="pg-splitter"
+  role="separator"
+  aria-orientation="vertical"
+  aria-valuemin="24"
+  aria-valuemax="78"
+  aria-valuenow="50"
+  tabindex="0"
+  aria-label="에디터와 출력 패널 크기 조절"
+></div>
 
     <!-- Right: Console / REPL / Inspector -->
     <section class="pg-output-pane" id="output-pane">

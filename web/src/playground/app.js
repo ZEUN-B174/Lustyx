@@ -1030,11 +1030,13 @@
       const pct = Math.min(80, Math.max(20, ((e.clientY - rect.top) / rect.height) * 100));
       editorPane.style.flex = `0 0 ${pct}%`;
       outputPane.style.flex = `1 1 ${100 - pct}%`;
+      splitter.setAttribute('aria-valuenow', String(Math.round(pct)));
     } else {
       if (rect.width <= 0) return;
       const pct = Math.min(78, Math.max(24, ((e.clientX - rect.left) / rect.width) * 100));
       editorPane.style.flex = `0 0 ${pct}%`;
       outputPane.style.flex = `1 1 ${100 - pct}%`;
+      splitter.setAttribute('aria-valuenow', String(Math.round(pct)));
     }
     if (editor) editor.layout();
   });
@@ -1058,12 +1060,14 @@
       const pct = Math.min(80, Math.max(20, curPct + delta));
       editorPane.style.flex = `0 0 ${pct}%`;
       outputPane.style.flex = `1 1 ${100 - pct}%`;
+      splitter.setAttribute('aria-valuenow', String(Math.round(pct)));
     } else {
       if (rect.width <= 0) return;
       const curPct = (editorPane.getBoundingClientRect().width / rect.width) * 100;
       const pct = Math.min(78, Math.max(24, curPct + delta));
       editorPane.style.flex = `0 0 ${pct}%`;
       outputPane.style.flex = `1 1 ${100 - pct}%`;
+      splitter.setAttribute('aria-valuenow', String(Math.round(pct)));
     }
     e.preventDefault();
     if (editor) requestAnimationFrame(() => editor.layout());

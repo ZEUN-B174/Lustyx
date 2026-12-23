@@ -18,7 +18,7 @@
     "editorCursor.foreground": "#FF4D8D",
     "editor.lineHighlightBackground": "#211A27",
     "editor.selectionBackground": "#4A2545",
-    "editorLineNumber.foreground": "#675773",
+    "editorLineNumber.foreground": "#9080A0",
     "editorLineNumber.activeForeground": "#E087B5",
     "activityBar.background": "#110D14",
     "sideBar.background": "#120E16",
@@ -33,7 +33,7 @@
         "comment.block"
       ],
       "settings": {
-        "foreground": "#73637F",
+        "foreground": "#9686A6",
         "fontStyle": "italic"
       }
     },

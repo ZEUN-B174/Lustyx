@@ -810,7 +810,7 @@ kbd {
 }
 
 /* Lustyx Alili Dark Static Highlighting Tokens (Original Palette, Python-style) */
-.tok-comment { color: #73637f; font-style: italic; }
+.tok-comment { color: #9686A6; font-style: italic; }
 .tok-string { color: #f2b880; }
 .tok-escape { color: #ff7aa2; }
 .tok-interp-brace { color: #ff4d8d; font-weight: 700; }
@@ -1395,7 +1395,17 @@ kbd {
     padding: 0;
     justify-content: center;
   }
-  .search-trigger span.search-label,
+  .search-trigger span.search-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
   .search-trigger kbd {
     display: none;
   }

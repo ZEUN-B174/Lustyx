@@ -762,7 +762,7 @@ def convert_markdown(md_text: str, doc: DocSpec) -> Tuple[str, List[Dict[str, ob
                 f'<div class="code-actions">{run_btn_html}'
                 f'<button class="code-btn" type="button" data-action="copy-code" aria-label="코드 복사">복사</button>'
                 f'</div></div>'
-                f'<pre><code>{rendered_code}</code></pre>'
+                f'<pre tabindex="0"><code>{rendered_code}</code></pre>'
                 f'</div>'
             )
             continue
@@ -1131,14 +1131,14 @@ def render_download_content() -> Tuple[str, List[Dict[str, object]]]:
     <span class="code-lang">powershell (Windows)</span>
     <div class="code-actions"><button class="code-btn" type="button" data-action="copy-code" aria-label="코드 복사">복사</button></div>
   </div>
-  <pre><code>{html.escape(ps_cmd)}</code></pre>
+  <pre tabindex="0"><code>{html.escape(ps_cmd)}</code></pre>
 </div>
 <div class="code-block">
   <div class="code-header">
     <span class="code-lang">sh (macOS / Linux)</span>
     <div class="code-actions"><button class="code-btn" type="button" data-action="copy-code" aria-label="코드 복사">복사</button></div>
   </div>
-  <pre><code>{html.escape(sh_cmd)}</code></pre>
+  <pre tabindex="0"><code>{html.escape(sh_cmd)}</code></pre>
 </div>
 
 <h2 id="vscode-extension">VS Code 확장 (.vsix)<a class="heading-anchor" href="#vscode-extension" aria-label="섹션 링크">#</a></h2>
@@ -1154,7 +1154,7 @@ def render_download_content() -> Tuple[str, List[Dict[str, object]]]:
     <span class="code-lang">bash (수동 설치)</span>
     <div class="code-actions"><button class="code-btn" type="button" data-action="copy-code" aria-label="코드 복사">복사</button></div>
   </div>
-  <pre><code>{html.escape(vsix_cmd)}</code></pre>
+  <pre tabindex="0"><code>{html.escape(vsix_cmd)}</code></pre>
 </div>
 
 <h2 id="ai-agent-guide">AI 에이전트 가이드 (AGENTS.md · /llms.txt)<a class="heading-anchor" href="#ai-agent-guide" aria-label="섹션 링크">#</a></h2>
@@ -1365,7 +1365,7 @@ def render_doc_page(
     </div>
 
     <div class="header-right">
-      <button id="search-trigger" class="search-trigger" type="button" aria-label="문서 검색">
+      <button id="search-trigger" class="search-trigger" type="button" aria-keyshortcuts="Control+K">
         {svg_search}
         <span class="search-label">문서 검색</span>
         <kbd>Ctrl K</kbd>
