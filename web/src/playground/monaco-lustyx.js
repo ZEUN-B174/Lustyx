@@ -985,6 +985,9 @@
 
   async function createLustEditor(container, options) {
     const opts = options || {};
+    if (global.LustyxLang && typeof global.LustyxLang.setLang === 'function') {
+      global.LustyxLang.setLang(uiLang());
+    }
     const onDiagnostics = opts.onDiagnostics || function () {};
     const onRunShortcut = opts.onRunShortcut || function () {};
     const onSaveShortcut = opts.onSaveShortcut || function () {};

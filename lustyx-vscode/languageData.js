@@ -452,6 +452,485 @@ for (const [owner, list] of Object.entries(METHODS_BY_TYPE)) {
   }
 }
 
+
+// =============================================================================
+// i18n (ko / en) — Runtime language toggle & English metadata overlay
+// =============================================================================
+
+let _activeLang = 'ko';
+
+function normalizeLang(raw) {
+  return typeof raw === 'string' && raw.trim().toLowerCase().startsWith('en') ? 'en' : 'ko';
+}
+
+function getLang() {
+  return _activeLang;
+}
+
+function tr(ko, en) {
+  return _activeLang === 'en' ? en : ko;
+}
+
+const EN_KEYWORDS = {
+  foreplay: ['Structure', 'Main entry block (foreplay { ... } aftercare)', 'Opens the script\'s single main entry point (at most one at file top level). Imported modules skip their `foreplay` block; omitting `aftercare` emits `NoAftercareWarning`.'],
+  aftercare: ['Structure', 'Closing keyword for foreplay block', 'Properly closes the main `foreplay { ... }` block.'],
+  touch: ['Declaration', 'Mutable variable or role field declaration', 'Declares a mutable variable in the current lexical scope. Defaults to `dry` if no initializer is provided.'],
+  chastity: ['Declaration', 'Immutable constant or role constant field', 'Requires an initializer (`= expr`). Redeclaring or reassigning raises `ChastityViolationError`.'],
+  hard: ['Literal', 'Boolean true', 'Logical true literal. Strictly distinct from the number `1`.'],
+  soft: ['Literal', 'Boolean false', 'Logical false literal. Strictly distinct from the number `0`.'],
+  dry: ['Literal', 'Null / None value', 'Represents the absence of a value. Check with `x fits Dry`.'],
+  or: ['Operator', 'Short-circuit logical OR', 'Returns the left operand if truthy; otherwise evaluates and returns the right operand.'],
+  and: ['Operator', 'Short-circuit logical AND', 'Returns the left operand if falsy; otherwise evaluates and returns the right operand.'],
+  not: ['Operator', 'Logical negation (NOT)', 'Returns a `Bool` representing the inverted truthiness of the operand.'],
+  in: ['Operator', 'Membership test & caress iteration', 'Checks membership in `List`, `Dict` (keys), `Harem`, `String`, or `Scar`.'],
+  fits: ['Operator', 'Type / ErrorType / role / contract check', 'Evaluates `expr fits Type|ErrorType|Role|Contract`.'],
+  edging: ['Range', 'Half-open range [start, end) (default start 0)', 'Creates an integer range from `start` up to (excluding) `end`. Omitting `start` defaults to `0` (`edging 5` == `0 edging 5`).'],
+  till: ['Range', 'Inclusive range [start, end] (default start 0)', 'Creates an integer range from `start` through `end` (inclusive). Omitting `start` defaults to `0` (`till 5` == `0 till 5`).'],
+  all_the_way: ['Range', '[Deprecated] Inclusive range [start, end] — use till instead', '⚠️ **Deprecated**: Legacy alias for `till` that may be removed in a future major version. Prefer `till` in new code.'],
+  pace: ['Range', 'Range step modifier', 'Specifies an integer step after `edging`, `till`, or `all_the_way` (cannot be `0`).'],
+  roleplay_as: ['Operator', '[Deprecated] Explicit type cast — use as instead', '⚠️ **Deprecated**: Legacy cast syntax that may be removed in a future major version. Prefer `expr as Type` in new code.'],
+  probe: ['Control Flow', 'Conditional statement (if)', 'Executes the block when the condition is truthy.'],
+  deny: ['Control Flow', 'Alternative branch (else / deny probe / fantasy default)', 'Used as the else/else-if branch for `probe` or the default branch in `fantasy`.'],
+  tease: ['Control Flow', '[Deprecated] Conditional (if) — use probe instead', '⚠️ **Deprecated**: Legacy alias for `probe` that may be removed in a future major version. Prefer `probe` in new code.'],
+  rough: ['Control Flow', '[Deprecated] Alternative branch — use deny instead', '⚠️ **Deprecated**: Legacy alias for `deny` that may be removed in a future major version. Prefer `deny` in new code.'],
+  fantasy: ['Control Flow', 'Value match switch (switch / match)', 'Compares the subject against each `scene` value with `==` and executes the first matching branch.'],
+  scene: ['Control Flow', 'Branch case inside fantasy', 'Supports multiple comma-separated candidate values.'],
+  thrust: ['Control Flow', 'Conditional loop (while)', 'Repeats while the condition is truthy. Raises `IgnoredSafewordError` beyond default 100,000 iterations.'],
+  caress: ['Control Flow', 'Collection / range loop (for)', 'Iterates over `List`, `Dict`, `Harem`, `String`, or ranges. Supports 2-variable form; respects `max_thrust` (default 100,000).'],
+  deeper: ['Control Flow', 'Skip to next iteration (continue)', 'Advances the innermost `thrust`/`caress` loop to its next iteration.'],
+  safeword: ['Control Flow', 'Exit loop immediately (break)', 'Immediately terminates the innermost `thrust`/`caress` loop.'],
+  pose: ['Declaration', 'Function (position) or role/contract method', 'Declares a function or `role`/`contract` method. Supports default values and keyword arguments; returns `dry` by default.'],
+  position: ['Declaration', '[Deprecated] Function/method declaration — use pose instead', '⚠️ **Deprecated**: Legacy alias for `pose` that may be removed in a future major version (`Position` type name remains). Prefer `pose` in new code.'],
+  one_night: ['Declaration', '[Deprecated] Anonymous lambda — use (x) -> ... / x -> ...', '⚠️ **Deprecated**: Legacy lambda prefix that may be removed in a future major version. Prefer `x -> x * 2` or `(a, b) -> a + b`.'],
+  climax: ['Control Flow', 'Return from function or exit foreplay with code', 'Returns a value from a `pose`/lambda, or exits `foreplay` with an exit code (`0..255`, default `0`). Trailing statements raise `PrematureClimaxError`.'],
+  beg: ['Exception', 'Begin error handling block (try)', 'Wraps code that may raise runtime errors. Must be paired with `punish` and/or `soothe`.'],
+  punish: ['Exception', 'Catch error block (catch / except)', 'Catches specific error types (`punish (Err1, Err2 as e)`) or all runtime errors (`punish (e)`) as a `Scar` object.'],
+  soothe: ['Exception', 'Always-run cleanup block (finally)', 'Executes regardless of whether an error occurred. Escaping with `climax`/`safeword`/`deeper` is forbidden.'],
+  as: ['Operator', 'Explicit type cast (`expr as Type`) and alias (`invite`/`punish`)', 'Casts values (`String`/`Number`/`Bool`/`List`/`Harem`) in expressions, or binds aliases in `invite` and `punish`.'],
+  spank: ['Exception', 'Raise or re-raise error (throw / raise)', '`spank expr` re-raises a `Scar` or throws `SpankError`. Bare `spank` inside `punish` re-raises the active error.'],
+  harder: ['Operator', 'Increment numeric target by 1 (`x harder`)', 'Increments a variable, List element, or mutable `role` field by 1 (must stay on the same line).'],
+  gentler: ['Operator', 'Decrement numeric target by 1 (`x gentler`)', 'Decrements a variable, List element, or mutable `role` field by 1 (must stay on the same line).'],
+  dom: ['OOP', 'Inheritable base class modifier (`dom role`)', 'Marks a `role` as a dominant base class so other roles can inherit from it using `sub`.'],
+  role: ['OOP', 'Class declaration (`role`)', 'Declares a class with fields (`touch`/`chastity`) and methods (`pose`).'],
+  sub: ['OOP', 'Single inheritance (`role SubRole sub DomRole`)', 'Declares a subclass inheriting from a `dom role`.'],
+  submits_to: ['OOP', 'Implement contract(s)', 'Requires the `role` to implement all methods of the comma-separated `contract`s as `exposed`.'],
+  contract: ['OOP', 'Interface contract declaration (`contract`)', 'Defines method signatures that implementing roles must provide as `exposed`.'],
+  exposed: ['Visibility', 'Public access modifier (default)', 'Accessible from anywhere: outside, subclasses, and inside the role.'],
+  intimate: ['Visibility', 'Protected access modifier', 'Accessible only within the declaring `role` and its inheriting sub roles.'],
+  locked: ['Visibility', 'Private / module-private access modifier', 'In a `role`, private to that class only; at module top level (outside `foreplay`), hidden from external `invite`.'],
+  obey: ['OOP', 'Override modifier for parent dom role method', 'Raises `DisobedienceError` if no overridable (non-`locked`) method exists in the parent `dom role`.'],
+  freeuse: ['OOP', 'Static (class-level) member modifier', 'Declares static fields or methods accessed via `RoleName.member`.'],
+  self: ['OOP', 'Current instance reference', 'Refers to the active instance inside `role` methods and `init`.'],
+  master: ['OOP', 'Parent dom role method proxy (`master.method(...)`)', 'Invokes an overridden parent `dom role` method from a subclass (`master.` form only).'],
+  invite: ['Module', 'Import module (`invite "path" [as alias]`)', 'Imports a standard library module (`std/*`) or another `.lx` file.'],
+  from: ['Module', 'Selective import (`from "path" invite ...`)', 'Imports specific public symbols from a module into the current scope.'],
+};
+
+const EN_SPECIAL_VARS = {
+  self: ['Current role instance reference', 'Bound to the current instance inside `role` instance methods and `init`.'],
+  master: ['Parent dom role method proxy', 'Calls a non-`locked` parent method via `master.method(...)` from an inheriting `role`.'],
+};
+
+const EN_SPECIAL_METHODS = {
+  init: ['Role constructor method', 'Called automatically on `Role(...)`. If omitted, an auto-constructor initializes `exposed` mutable (`touch`) fields in lineage order. Returning a non-`dry` value raises `LustTypeError` (bare `climax` is allowed).'],
+  moan_as: ['Custom string conversion hook (toString)', 'Called automatically by `moan(inst)`, `m"{inst}"`, and `inst as String`. Must be `exposed`, take no required parameters, and return a `String`.'],
+};
+
+const EN_CAST_TYPES = {
+  String: ['Convert to String (`as String` / `String(x)`)', 'Converts any value to its Lustyx string representation (supports `moan_as()`). Callable directly; `String()` returns `""`.'],
+  Number: ['Convert to Number (`as Number` / `Number(x)`)', 'Converts `Bool` (1/0), `Number`, or numeric strings to int/float. Callable directly; `Number()` returns `0`.'],
+  Bool: ['Convert to Bool (`as Bool` / `Bool(x)`)', 'The 8 falsy values (`dry`, `soft`, `0`, `0.0`, `""`, `[]`, `{}`, empty `harem()`) become `soft`; all others become `hard`. `Bool()` returns `soft`.'],
+  List: ['Convert to List (`as List` / `List(x)`)', 'Converts `List`, `Harem`, `Dict` (keys), or `String` (characters) into a `List`. `List()` returns `[]`.'],
+  Harem: ['Convert to Harem set (`as Harem` / `Harem(x)`)', 'Converts `List`, `Harem`, `Dict` (keys), or `String` (characters) into a `Harem`. `Harem()` returns `harem()`.'],
+};
+
+const EN_FITS_TYPES = {
+  Dry: ['Null/empty type (`dry`)', 'Checks whether `x == dry`.'],
+  Bool: ['Boolean type (`hard`/`soft`)', 'Checks for a Boolean value. Directly callable as `Bool(x)` (default `soft`).'],
+  Number: ['Integer/float numeric type', 'Checks for a numeric value (excluding `Bool`). Directly callable as `Number(x)` (default `0`).'],
+  String: ['String type', 'Checks for a String. Directly callable as `String(x)` (default `""`).'],
+  List: ['List type', 'Checks for a List. Directly callable as `List(x)` (default `[]`).'],
+  Dict: ['Dictionary type', 'Checks for a Dict.'],
+  Harem: ['Insertion-ordered Set type', 'Checks for a `harem()` object. Directly callable as `Harem(x)` (default `harem()`).'],
+  Position: ['Function / lambda / method type', 'Checks for a callable function or method.'],
+  Role: ['Class (`role`) definition type', 'Checks for a `role` or `dom role` class object itself.'],
+  Contract: ['Contract definition type', 'Checks for a `contract` definition object.'],
+  Scar: ['Caught error (`Scar`) type', 'Checks for a `Scar` object caught in `punish`.'],
+  Module: ['Module namespace type', 'Checks for an imported module object.'],
+  Cuffs: ['Mutex lock type', 'Checks for a `cuffs()` mutex lock object.'],
+  Partner: ['Single worker type', 'Checks for a `partner()` worker object.'],
+  Orgy: ['Worker thread pool type', 'Checks for an `orgy()` pool object.'],
+  Type: ['Built-in type object', 'Checks for a built-in type object such as `Number` or `String`.'],
+  ErrorType: ['Error type object', 'Checks for an error class object such as `HardLimitError`.'],
+};
+
+const EN_ERROR_TYPES = {
+  LustError: ['Root base class of all Lustyx errors', 'Base error hierarchy root; not directly catchable.'],
+  LustSyntaxError: ['Lexing / parsing syntax error', 'Raised before execution during syntax analysis; cannot be caught by `punish`.'],
+  LustRuntimeError: ['Base class for runtime errors', 'Parent of all catchable runtime errors.'],
+  LustNameError: ['Undefined identifier or module member', 'Raised when referencing an undefined variable, function, module member, or `master` method.'],
+  LustTypeError: ['Type or call-signature mismatch', 'Raised on invalid operand types, bad argument counts/keywords, or invalid `as`/`fits` targets.'],
+  TabooKeyError: ['Invalid Dict key / Harem element / collar key', 'Raised when using non-hashable values or `NaN` as a Dict key, Harem element, or `collar(NaN)`.'],
+  TooDeepError: ['Index out of bounds', 'Raised when `List`/`String` indexing or `List.pull_out(idx)` goes out of range.'],
+  OverstimulatedError: ['Call or nesting depth limit exceeded', 'Raised when recursion (`max_depth`, default 150) or nesting exceeds the limit.'],
+  RangeLimitError: ['Range list size limit exceeded', 'Raised when an `edging`/`till` range list exceeds `max_range` (default 100,000).'],
+  DryCollectionError: ['Operation on empty collection', 'Raised by `pleasure.bottom()`, `peak()`, `pick()`, etc. on an empty List.'],
+  DryPullOutError: ['pull_out() on empty List', 'Raised when calling `pull_out()` on an empty List.'],
+  HardLimitError: ['Missing key or element', 'Raised when accessing a missing `Dict` key (`d[k]`/`unfasten(k)`) or `banish()`ing a missing `Harem` item.'],
+  ChastityViolationError: ['Constant or reserved name violation', 'Raised on `chastity` redeclaration/reassignment or shadowing the 41 reserved type/error names.'],
+  CollarViolationError: ['Collar lock violation', 'Raised when mutating a collared collection, removing a permanent collar, or passing a wrong key to `uncollar()`.'],
+  PrematureClimaxError: ['Unreachable code after climax', 'Raised when statements appear after `climax` in the same block.'],
+  IgnoredSafewordError: ['Loop iteration limit exceeded', 'Raised when `thrust` or `caress` exceeds `max_thrust` (default 100,000).'],
+  TangledBondageError: ['Deadlock, timeout, or invalid unlock', 'Raised on `cuffs` self-deadlock/timeout/unauthorized untie, or `partner`/`orgy.finish()` timeout/self-wait.'],
+  SpankError: ['Explicit user error (`spank expr`)', 'Explicitly raised via a `spank` statement.'],
+  BoundaryViolationError: ['Access boundary violation', 'Raised on unauthorized access to `intimate`/`locked` role members or module `locked` symbols.'],
+  ContractBreachError: ['Unfulfilled contract specification', 'Raised when a `role` fails to implement a `contract` method as `exposed` with a compatible signature.'],
+  DisobedienceError: ['Invalid obey or static/instance clash', 'Raised when `obey` has no parent method to override or when static and instance method names clash.'],
+  ModuleInviteError: ['Module import failure', 'Raised when a module file is missing, has syntax errors, or lacks a requested `from ... invite` member.'],
+  CircularInviteError: ['Circular module invite detected', 'Raised when circular module dependencies are detected.'],
+  BlindfoldedError: ['@blindfold hidden error wrapper', 'Hides line, file, cause, and stack trace of any `LustRuntimeError` escaping a `@blindfold` function.'],
+  PillowtalkError: ['JSON serialization/deserialization error', 'Raised when `std/pillowtalk` `murmur()` or `decipher()` fails.'],
+  SwearError: ['swear() assertion failed', 'Raised when `swear(cond, msg)` evaluates `cond` as falsy.'],
+};
+
+const EN_DECORATORS = {
+  gag: ['Mute moan() output decorator', 'Suppresses all `moan()` output during execution and propagates to nested calls and `partner`/`orgy` (`whimper`/`whisper` remain active).'],
+  blindfold: ['Hide error location & trace decorator', 'Converts any escaping `LustRuntimeError` into a `BlindfoldedError` with no line, file, or stack trace.'],
+};
+
+const EN_BUILTINS = {
+  moan: ['Standard output (stdout)', 'Prints arguments separated by spaces to stdout (muted inside `@gag`).'],
+  whimper: ['Standard error output (stderr)', 'Prints to stderr with `[whimper] ` prefix (ignores `@gag`).'],
+  whisper: ['Debug log output', 'Prints debug output with `[whisper] ` prefix (hidden under `-q`).'],
+  swallow: ['Read a line from stdin', 'Prints optional prompt and returns a line from stdin as a `String`.'],
+  refractory: ['Sleep in milliseconds', 'Pauses execution for `ms >= 0` milliseconds.'],
+  taste: ['Return runtime type name', 'Returns the value\'s type name (e.g. `"Number"`, `"Harem"`, or `role` name).'],
+  harem: ['Create insertion-ordered Harem set', 'Builds a deduplicated `Harem` from a `List`, `Harem`, `Dict` (keys), or `String` (characters).'],
+  cuffs: ['Create mutex lock (Cuffs)', 'Creates a `Cuffs` mutex with deadlock and timeout detection.'],
+  partner: ['Spawn a single background worker', 'Starts a worker thread and returns a `Partner` handle (deferred until `finish()` on Pyodide).'],
+  orgy: ['Create a worker thread pool', 'Creates an `Orgy` pool from an integer (`>= 1`) or a List of partner names.'],
+  swear: ['Assertion statement (assert)', 'Raises `SwearError` if `cond` is falsy; otherwise returns `hard`.'],
+};
+
+const EN_COLLAR_METHODS = {
+  collar: ['Lock collection against mutation', 'Without a key, permanently locks the collection. With a key, only `uncollar(key)` can unlock it (`NaN` raises `TabooKeyError`).'],
+  uncollar: ['Unlock collared collection', 'Unlocks using the exact matching key (`hard` and `1` are distinct).'],
+  is_collared: ['Check collar lock status', 'Returns `hard` if currently collared, otherwise `soft`.'],
+  mirror: ['Return unlocked shallow copy', 'Returns a fresh uncollared shallow copy regardless of lock status.'],
+  cleanse: ['Clear all elements', 'Removes all elements and returns `self` (raises `CollarViolationError` if collared).'],
+  depth: ['Return element count', 'Returns the current length of the collection.'],
+};
+
+const EN_METHODS_BY_TYPE = {
+  List: {
+    slide_in: ['Append item(s) to end', 'Appends one or more items to the end and returns the new length.'],
+    slip_in: ['Insert item at index', 'Inserts `item` at index `idx` and returns the new length.'],
+    pull_out: ['Remove and return item (pop)', 'Removes and returns the last item or item at `idx` (`DryPullOutError` if empty).'],
+    banish: ['Remove first matching item', 'Removes and returns the first matching item (raises `LustRuntimeError` if missing).'],
+    flip: ['Reverse list in place', 'Reverses the list in place and returns `self`.'],
+    tame: ['Sort list in place', 'Sorts in place with optional `key_fn` and `reverse`, returning `self`. Raises `LustRuntimeError` if mutated during sorting.'],
+    dress_up: ['Transform elements (map)', 'Returns a new List with `fn(x)` applied to each element.'],
+    seduce: ['Filter elements (filter)', 'Returns a new List containing elements where `fn(x)` is truthy.'],
+    melt_into: ['Reduce elements (fold)', 'Applies `acc = fn(acc, x)` sequentially and returns the final accumulated value.'],
+    stroke: ['Iterate elements (forEach)', 'Calls `fn(x)` for each element and returns `dry`.'],
+    holds: ['Check containment', 'Returns `hard` if `item` is in the List, otherwise `soft`.'],
+    spot: ['Find element index', 'Returns the first matching index, or `-1` if not found.'],
+    lace: ['Join elements into String', 'Converts all elements to Strings and joins them with `sep`.'],
+    peel: ['Slice sublist', 'Returns a new List for slice `[start:end]`.'],
+    hold_back: ['Drop last count items', 'Returns a new List omitting the last `count` items (`[]` if empty or `count >= depth()`).'],
+  },
+  Dict: {
+    kinks: ['Return List of keys', 'Returns all keys as a `List` in insertion order.'],
+    desires: ['Return List of values', 'Returns all values as a `List` in insertion order.'],
+    pairs: ['Return [key, value] pairs', 'Returns all entries as a `List` of `[k, v]` pairs.'],
+    holds: ['Check key existence', 'Returns `hard` if key `k` exists, otherwise `soft`.'],
+    peek: ['Safe key lookup', 'Returns value for `k`, or `default` if missing without raising `HardLimitError`.'],
+    unfasten: ['Remove key and return value', 'Deletes key `k` and returns its value (raises `HardLimitError` if missing).'],
+    entangle: ['Non-destructive merge', 'Returns a new `Dict` with entries from `other` overlaid.'],
+    absorb: ['In-place merge', 'Merges entries from `other` into this Dict and returns `self`.'],
+    seduce: ['Filter dictionary entries', 'Returns a new `Dict` containing entries where `fn(k, v)` is truthy.'],
+  },
+  Harem: {
+    claim: ['Add element(s)', 'Adds at least 1 element and returns `self`.'],
+    banish: ['Remove element (strict)', 'Removes element and returns `self` (raises `HardLimitError` if missing).'],
+    release: ['Safe remove (discard)', 'Removes element and returns `hard` if present, otherwise `soft`.'],
+    holds: ['Check membership', 'Returns `hard` if element is present.'],
+    lineup: ['Convert to List', 'Returns elements as a `List` preserving insertion order.'],
+    seduce: ['Filter elements', 'Returns a new `Harem` with elements where `fn(x)` is truthy.'],
+    dress_up: ['Transform elements (map)', 'Returns a new `Harem` with `fn(x)` applied to each element.'],
+    stroke: ['Iterate elements (forEach)', 'Calls `fn(x)` for each element and returns `dry`.'],
+    entangle: ['Set union', 'Returns the union of two `Harem`s.'],
+    overlap: ['Set intersection', 'Returns the intersection of two `Harem`s.'],
+    exclude: ['Set difference', 'Returns elements in `self` that are not in `other`.'],
+    clash: ['Symmetric difference', 'Returns a new `Harem` of elements present in only one of the two sets.'],
+    bows_to: ['Subset test', 'Returns `hard` if `self` is a subset of `other`.'],
+    dominates: ['Superset test', 'Returns `hard` if `self` is a superset of `other`.'],
+  },
+  String: {
+    scream: ['Convert to uppercase', 'Converts all characters to uppercase.'],
+    purr: ['Convert to lowercase', 'Converts all characters to lowercase.'],
+    undress: ['Trim whitespace/chars (strip)', 'Strips leading and trailing whitespace or specified characters.'],
+    tear: ['Split by separator', 'Splits the string into a `List` (`sep == ""` is not allowed).'],
+    swap: ['Replace substring', 'Returns a new String with `old` replaced by `new`.'],
+    holds: ['Substring check', 'Returns `hard` if `sub` is found in the String.'],
+    leads_with: ['Prefix check', 'Returns `hard` if the String starts with `prefix`.'],
+    trails_with: ['Suffix check', 'Returns `hard` if the String ends with `suffix`.'],
+    peel: ['Slice substring', 'Returns the substring for `[start:end]`.'],
+    muffle: ['Mask non-whitespace chars', 'Replaces every non-whitespace character with `mask`.'],
+    pant: ['Repeat string n times', 'Repeats the String `n` times (capped at 10,000,000 chars).'],
+    depth: ['Return string length', 'Returns the number of characters.'],
+  },
+  Scar: {
+    kind: ['Error class name', 'e.g. `"HardLimitError"`, `"SpankError"`.'],
+    message: ['Raw error message', 'Error message string without location prefix.'],
+    line: ['Error line number', 'Line number where the error occurred, or `dry`.'],
+    file: ['Error source file', 'Source file path/label where the error occurred, or `dry`.'],
+    trace: ['Stack frame list', 'List of `{"name", "file", "line"}` dictionaries.'],
+    trace_text: ['Formatted stack trace', 'Human-readable full stack trace string.'],
+  },
+  Cuffs: {
+    tie_up: ['Acquire mutex lock', 'Raises `TangledBondageError` on self-deadlock or timeout.'],
+    untie: ['Release mutex lock', 'Raises `TangledBondageError` if unlocked or owned by another partner.'],
+  },
+  Partner: {
+    name: ['Worker name', 'Assigned or auto-generated worker name.'],
+    status: ['Worker status string', 'One of `"active"`, `"satisfied"`, or `"ruined"`.'],
+    is_active: ['Check if running', 'Returns `hard` while the worker is still running/pending.'],
+    is_satisfied: ['Check if succeeded', 'Returns `hard` if completed without errors.'],
+    is_ruined: ['Check if failed', 'Returns `hard` if terminated with an error.'],
+    finish: ['Wait and get result', 'Waits for completion and returns the result (re-raises worker errors or timeout).'],
+  },
+  Orgy: {
+    partners: ['List of partner names', 'List of partner names registered in the pool.'],
+    depth: ['Worker pool size', 'Returns the number of partner workers in the pool.'],
+    dispatch: ['Enqueue async task', 'Submits a task to the worker pool and returns `dry`.'],
+    finish: ['Wait for all tasks', 'Waits for all dispatched tasks and returns their results as a `List` in dispatch order.'],
+  },
+};
+
+const EN_STDLIB = {
+  'std/pleasure': {
+    doc: 'Math constants, numeric helpers, and randomness standard module',
+    members: {
+      PI: ['Pi constant (π)', 'Ratio of a circle\'s circumference to its diameter.'],
+      E: ['Euler\'s number (e)', 'Base of natural logarithms.'],
+      GOLDEN_RATIO: ['Golden ratio (φ)', 'Constant equal to (1 + √5) / 2.'],
+      bare: ['Absolute value', 'Returns the absolute value of `x`.'],
+      root: ['Square root', 'Returns the square root of a non-negative number.'],
+      escalate: ['Float power x^y', 'Returns `x` raised to the power `y` as a float.'],
+      floor_me: ['Floor integer', 'Returns the largest integer <= `x`.'],
+      ceiling: ['Ceiling integer', 'Returns the smallest integer >= `x`.'],
+      smooth: ['Round number', 'Rounds to `digits` decimal places (or nearest integer if omitted).'],
+      bottom: ['Minimum value', 'Returns the minimum of numeric arguments or a List.'],
+      peak: ['Maximum value', 'Returns the maximum of numeric arguments or a List.'],
+      restrain: ['Clamp to range', 'Clamps `v` within `[lo, hi]`.'],
+      wave: ['Sine sin(x)', 'Returns the sine of `x` radians.'],
+      rhythm: ['Cosine cos(x)', 'Returns the cosine of `x` radians.'],
+      whim: ['Random float in [0.0, 1.0)', 'Returns a random float >= 0.0 and < 1.0.'],
+      roulette: ['Random integer in [a, b]', 'Returns a random integer `a <= n <= b`.'],
+      pick: ['Random element from List', 'Returns a random element from a non-empty List.'],
+    },
+  },
+  'std/afterglow': {
+    doc: 'Date, time, and elapsed duration standard module',
+    members: {
+      pulse: ['Epoch seconds (float)', 'Returns current Unix timestamp in seconds.'],
+      pulse_ms: ['Epoch milliseconds (int)', 'Returns current Unix timestamp in milliseconds.'],
+      stamp: ['Local ISO-8601 string', 'Returns current local time as an ISO string.'],
+      is_after_hours: ['Late-night check', 'Returns `hard` if local hour is >= 22 or < 5.'],
+      lingered_ms: ['Elapsed milliseconds', 'Returns `pulse_ms() - start_ms`.'],
+      moment: ['Local date/time Dict', 'Returns a Dict with `year, month, day, hour, minute, second, weekday, iso, epoch`.'],
+      world_moment: ['UTC ISO-8601 string', 'Returns current UTC time ending with `"Z"`.'],
+      dress_time: ['Format date/time', 'Formats an epoch, ISO string, or `moment()` Dict with `fmt`.'],
+      read_time: ['Parse date/time string', 'Parses an ISO string or custom `fmt` into a `moment()` Dict.'],
+      drift: ['Shift date/time', 'Shifts a date/time by a `{days, hours, ...}` Dict and returns an ISO string.'],
+      gap: ['Time difference', 'Returns `{"seconds", "minutes", "hours", "days"}` between two timestamps.'],
+      mark_date: ['Construct date Dict', 'Builds a date Dict from integer year/month/day/hour/minute/second.'],
+    },
+  },
+  'std/pillowtalk': {
+    doc: 'JSON serialization and deserialization standard module',
+    members: {
+      murmur: ['Serialize to JSON string', 'Converts a Lustyx value to JSON (raises `PillowtalkError` on failure).'],
+      decipher: ['Parse JSON string', 'Parses a JSON string into Lustyx values (raises `PillowtalkError` on failure).'],
+    },
+  },
+  'std/chamber': {
+    doc: 'CLI args, environment variables, runtime limits, and exit control',
+    members: {
+      whispers: ['CLI script arguments', 'Returns the List of CLI arguments passed to the script.'],
+      entry_letter: ['Main script path', 'Returns the main `.lx` script path (or `dry` in REPL/stdin).'],
+      scent: ['Get environment variable', 'Reads environment variable `name` or returns `default`.'],
+      all_scents: ['All environment variables', 'Returns a copy of all process environment variables as a Dict.'],
+      infuse_scent: ['Set environment variable', 'Sets environment variable `name` to `value`.'],
+      clear_scent: ['Delete environment variable', 'Deletes `name` and returns `hard` if it existed.'],
+      bed: ['Runtime platform string', 'Returns `"windows"`, `"linux"`, `"macos"`, or `"web"`.'],
+      edition: ['Interpreter version', 'Returns the current Lustyx version string (`"1.3.0"`).'],
+      is_host: ['Check if main entry file', 'Returns `hard` if defined in the entry script, `soft` if in an imported module.'],
+      retreat: ['Exit with status code', 'Raises `LustExit` with exit code 0-255 (uncatchable by `punish`).'],
+      safewords: ['Get runtime limits', 'Returns `{"max_thrust", "max_depth", "max_range"}`.'],
+      set_safewords: ['Update runtime limits', 'Dynamically updates `max_thrust`, `max_depth`, and `max_range`.'],
+    },
+  },
+};
+
+const EN_FORBIDDEN_METHODS = {
+  append: 'Python\'s .append() is blocked. Use .slide_in() instead.',
+  push: 'JS\'s .push() is blocked. Use .slide_in() instead.',
+  pop: '.pop() is blocked. Use .pull_out() on List or .unfasten() on Dict.',
+  insert: '.insert() is blocked. Use .slip_in(idx, item) instead.',
+  remove: '.remove() is blocked. Use .banish() instead.',
+  clear: '.clear() is blocked. Use .cleanse() instead.',
+  sort: '.sort() is blocked. Use .tame() instead.',
+  reverse: '.reverse() is blocked. Use .flip() instead.',
+  map: '.map() is blocked. Use .dress_up(fn) instead.',
+  filter: '.filter() is blocked. Use .seduce(fn) instead.',
+  reduce: '.reduce() is blocked. Use .melt_into(fn, init) instead.',
+  forEach: '.forEach() is blocked. Use .stroke(fn) instead.',
+  indexOf: '.indexOf() is blocked. Use .spot(item) instead.',
+  includes: '.includes() is blocked. Use .holds() instead.',
+  join: '.join() is blocked. Use .lace() on List or .finish() on Partner/Orgy.',
+  slice: '.slice() is blocked. Use .peel(start, end) instead.',
+  copy: '.copy() is blocked. Use .mirror() instead.',
+  keys: '.keys() is blocked. Use .kinks() instead.',
+  values: '.values() is blocked. Use .desires() instead.',
+  items: '.items() is blocked. Use .pairs() instead.',
+  get: '.get() is blocked. Use .peek(k, default) for safe lookup.',
+  update: '.update() is blocked. Use .absorb() or .entangle() instead.',
+  add: '.add() is blocked. Use .claim() on Harem instead.',
+  discard: '.discard() is blocked. Use .release() on Harem instead.',
+  union: '.union() is blocked. Use .entangle() instead.',
+  intersection: '.intersection() is blocked. Use .overlap() instead.',
+  difference: '.difference() is blocked. Use .exclude() instead.',
+  upper: '.upper() is blocked. Use .scream() instead.',
+  toUpperCase: '.toUpperCase() is blocked. Use .scream() instead.',
+  lower: '.lower() is blocked. Use .purr() instead.',
+  toLowerCase: '.toLowerCase() is blocked. Use .purr() instead.',
+  strip: '.strip() is blocked. Use .undress() instead.',
+  trim: '.trim() is blocked. Use .undress() instead.',
+  split: '.split() is blocked. Use .tear() instead.',
+  replace: '.replace() is blocked. Use .swap(old, new) instead.',
+  startswith: '.startswith() is blocked. Use .leads_with() instead.',
+  startsWith: '.startsWith() is blocked. Use .leads_with() instead.',
+  endswith: '.endswith() is blocked. Use .trails_with() instead.',
+  endsWith: '.endsWith() is blocked. Use .trails_with() instead.',
+  length: '.length is not supported. Use .depth() instead.',
+};
+
+const EN_FORBIDDEN_BUILTINS = {
+  len: 'There is no global len(). Use .depth() on collections or Strings.',
+  typeof: 'There is no typeof. Use taste(x) or the fits operator instead.',
+  print: 'Use moan() instead of print().',
+  input: 'Use swallow() instead of input().',
+  assert: 'Use swear(cond, msg) instead of assert.',
+  sleep: 'Use refractory(ms) instead of sleep().',
+  set: 'Use harem([...]) instead of set().',
+};
+
+const _KO_SNAPSHOT = {
+  KEYWORDS: {},
+  SPECIAL_VARS: {},
+  SPECIAL_METHODS: {},
+  CAST_TYPES: {},
+  FITS_TYPES: {},
+  ERROR_TYPES: {},
+  DECORATORS: {},
+  BUILTINS: {},
+  METHODS_BY_TYPE: {},
+  STDLIB: {},
+  FORBIDDEN_METHODS: {},
+  FORBIDDEN_BUILTINS: {},
+};
+
+for (const [k, v] of Object.entries(KEYWORDS)) _KO_SNAPSHOT.KEYWORDS[k] = [v.category, v.detail, v.doc];
+for (const [k, v] of Object.entries(SPECIAL_VARS)) _KO_SNAPSHOT.SPECIAL_VARS[k] = [v.detail, v.doc];
+for (const [k, v] of Object.entries(SPECIAL_METHODS)) _KO_SNAPSHOT.SPECIAL_METHODS[k] = [v.detail, v.doc];
+for (const [k, v] of Object.entries(CAST_TYPES)) _KO_SNAPSHOT.CAST_TYPES[k] = [v.detail, v.doc];
+for (const [k, v] of Object.entries(FITS_TYPES)) _KO_SNAPSHOT.FITS_TYPES[k] = [v.detail, v.doc];
+for (const [k, v] of Object.entries(ERROR_TYPES)) _KO_SNAPSHOT.ERROR_TYPES[k] = [v.detail, v.doc];
+for (const [k, v] of Object.entries(DECORATORS)) _KO_SNAPSHOT.DECORATORS[k] = [v.detail, v.doc];
+for (const [k, v] of Object.entries(BUILTINS)) _KO_SNAPSHOT.BUILTINS[k] = [v.detail, v.doc];
+for (const [owner, list] of Object.entries(METHODS_BY_TYPE)) {
+  _KO_SNAPSHOT.METHODS_BY_TYPE[owner] = {};
+  for (const m of list) _KO_SNAPSHOT.METHODS_BY_TYPE[owner][m.label] = [m.detail, m.doc];
+}
+for (const [modName, spec] of Object.entries(STDLIB)) {
+  _KO_SNAPSHOT.STDLIB[modName] = { doc: spec.doc, summary: spec.summary, members: {} };
+  for (const m of spec.members) _KO_SNAPSHOT.STDLIB[modName].members[m.label] = [m.detail, m.doc];
+}
+for (const [k, v] of Object.entries(FORBIDDEN_METHODS)) _KO_SNAPSHOT.FORBIDDEN_METHODS[k] = v.reason;
+for (const [k, v] of Object.entries(FORBIDDEN_BUILTINS)) _KO_SNAPSHOT.FORBIDDEN_BUILTINS[k] = v.reason;
+
+function _syncAllMethodsByName() {
+  ALL_METHODS_BY_NAME.clear();
+  for (const [owner, list] of Object.entries(METHODS_BY_TYPE)) {
+    for (const m of list) {
+      if (!ALL_METHODS_BY_NAME.has(m.label)) {
+        ALL_METHODS_BY_NAME.set(m.label, []);
+      }
+      ALL_METHODS_BY_NAME.get(m.label).push({ owner, ...m });
+    }
+  }
+}
+
+function setLang(lang) {
+  const next = normalizeLang(lang);
+  if (next === _activeLang) return _activeLang;
+  _activeLang = next;
+  const isEn = next === 'en';
+
+  for (const [k, v] of Object.entries(KEYWORDS)) {
+    const src = isEn ? EN_KEYWORDS[k] : _KO_SNAPSHOT.KEYWORDS[k];
+    if (src) { v.category = src[0]; v.detail = src[1]; v.doc = src[2]; }
+  }
+  const pairMaps = [
+    [SPECIAL_VARS, EN_SPECIAL_VARS, _KO_SNAPSHOT.SPECIAL_VARS],
+    [SPECIAL_METHODS, EN_SPECIAL_METHODS, _KO_SNAPSHOT.SPECIAL_METHODS],
+    [CAST_TYPES, EN_CAST_TYPES, _KO_SNAPSHOT.CAST_TYPES],
+    [FITS_TYPES, EN_FITS_TYPES, _KO_SNAPSHOT.FITS_TYPES],
+    [ERROR_TYPES, EN_ERROR_TYPES, _KO_SNAPSHOT.ERROR_TYPES],
+    [DECORATORS, EN_DECORATORS, _KO_SNAPSHOT.DECORATORS],
+    [BUILTINS, EN_BUILTINS, _KO_SNAPSHOT.BUILTINS],
+  ];
+  for (const [target, enMap, koMap] of pairMaps) {
+    for (const [k, v] of Object.entries(target)) {
+      const src = isEn ? enMap[k] : koMap[k];
+      if (src) { v.detail = src[0]; v.doc = src[1]; }
+    }
+  }
+  for (const [owner, list] of Object.entries(METHODS_BY_TYPE)) {
+    const enOwner = EN_METHODS_BY_TYPE[owner] || {};
+    const koOwner = _KO_SNAPSHOT.METHODS_BY_TYPE[owner] || {};
+    for (const m of list) {
+      const src = isEn ? (enOwner[m.label] || EN_COLLAR_METHODS[m.label]) : koOwner[m.label];
+      if (src) { m.detail = src[0]; m.doc = src[1]; }
+    }
+  }
+  for (const [modName, spec] of Object.entries(STDLIB)) {
+    const enMod = EN_STDLIB[modName];
+    const koMod = _KO_SNAPSHOT.STDLIB[modName];
+    if (isEn && enMod) {
+      spec.doc = enMod.doc;
+      spec.summary = enMod.doc;
+    } else if (koMod) {
+      spec.doc = koMod.doc;
+      spec.summary = koMod.summary;
+    }
+    for (const m of spec.members) {
+      const src = isEn ? (enMod && enMod.members[m.label]) : (koMod && koMod.members[m.label]);
+      if (src) { m.detail = src[0]; m.doc = src[1]; }
+    }
+  }
+  for (const [k, v] of Object.entries(FORBIDDEN_METHODS)) {
+    v.reason = isEn && EN_FORBIDDEN_METHODS[k] ? EN_FORBIDDEN_METHODS[k] : _KO_SNAPSHOT.FORBIDDEN_METHODS[k];
+  }
+  for (const [k, v] of Object.entries(FORBIDDEN_BUILTINS)) {
+    v.reason = isEn && EN_FORBIDDEN_BUILTINS[k] ? EN_FORBIDDEN_BUILTINS[k] : _KO_SNAPSHOT.FORBIDDEN_BUILTINS[k];
+  }
+  _syncAllMethodsByName();
+  return _activeLang;
+}
+
 module.exports = {
   KEYWORDS,
   SPECIAL_VARS,
@@ -466,4 +945,7 @@ module.exports = {
   FORBIDDEN_METHODS,
   FORBIDDEN_BUILTINS,
   ALL_METHODS_BY_NAME,
+  getLang,
+  setLang,
+  tr,
 };
