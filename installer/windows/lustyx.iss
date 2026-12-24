@@ -41,8 +41,8 @@ OutputDir={#OutputDir}
 OutputBaseFilename={#OutputBaseName}
 
 [Languages]
-Name: "korean"; MessagesFile: "compiler:Languages\Korean.isl"
 Name: "english"; MessagesFile: "compiler:Default.isl"
+Name: "korean"; MessagesFile: "compiler:Languages\Korean.isl"
 
 [CustomMessages]
 korean.GroupAdditional=추가 옵션:
@@ -91,12 +91,14 @@ Root: HKA; Subkey: "Software\Classes\Lustyx.Script\shell\open\command"; ValueTyp
 [Icons]
 Name: "{group}\Lustyx REPL"; Filename: "{app}\bin\lustyx.exe"; IconFilename: "{app}\assets\lustyx.ico"
 Name: "{group}\{cm:OpenSample}"; Filename: "{app}\examples"
-Name: "{group}\{cm:OpenDocs}"; Filename: "https://zeun-b174.github.io/Lustyx/"; IconFilename: "{app}\assets\lustyx.ico"
+Name: "{group}\{cm:OpenDocs}"; Filename: "https://zeun-b174.github.io/Lustyx/"; IconFilename: "{app}\assets\lustyx.ico"; Languages: korean
+Name: "{group}\{cm:OpenDocs}"; Filename: "https://zeun-b174.github.io/Lustyx/en/"; IconFilename: "{app}\assets\lustyx.ico"; Languages: english
 Name: "{group}\{cm:UninstallProgram,Lustyx}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\Lustyx REPL"; Filename: "{app}\bin\lustyx.exe"; IconFilename: "{app}\assets\lustyx.ico"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\bin\lustyx.exe"; Description: "{cm:RunRepl}"; Flags: nowait postinstall skipifsilent unchecked
+Filename: "{app}\bin\lustyx.exe"; Description: "{cm:RunRepl}"; Flags: nowait postinstall skipifsilent unchecked; Languages: korean
+Filename: "{app}\bin\lustyx.exe"; Parameters: "--lang en"; Description: "{cm:RunRepl}"; Flags: nowait postinstall skipifsilent unchecked; Languages: english
 Filename: "{app}\examples"; Description: "{cm:OpenSample}"; Flags: shellexec nowait postinstall skipifsilent unchecked
 
 [InstallDelete]
@@ -251,6 +253,52 @@ begin
   end;
 end;
 
+procedure GetStateRootAndKey(var RootKey: Integer; var SubKey: string);
+begin
+  if IsAdminInstallMode then
+    RootKey := HKLM
+  else
+    RootKey := HKCU;
+  SubKey := 'Software\Lustyx';
+end;
+
+procedure CleanupInstallLanguage;
+var
+  EnvRootKey, StateRootKey: Integer;
+  EnvSubKey, StateSubKey, ExistingLang: string;
+  ManagedFlag: Cardinal;
+begin
+  GetPathRootAndKey(EnvRootKey, EnvSubKey);
+  GetStateRootAndKey(StateRootKey, StateSubKey);
+
+  if RegQueryDWordValue(StateRootKey, StateSubKey, 'ManagedLang', ManagedFlag) and (ManagedFlag = 1) then
+  begin
+    if RegQueryStringValue(EnvRootKey, EnvSubKey, 'LUSTYX_LANG', ExistingLang) and (CompareText(Trim(ExistingLang), 'en') = 0) then
+      RegDeleteValue(EnvRootKey, EnvSubKey, 'LUSTYX_LANG');
+    RegDeleteValue(StateRootKey, StateSubKey, 'ManagedLang');
+    RegDeleteKeyIfEmpty(StateRootKey, StateSubKey);
+  end;
+end;
+
+procedure ConfigureInstallLanguage;
+var
+  EnvRootKey, StateRootKey: Integer;
+  EnvSubKey, StateSubKey, ExistingLang: string;
+begin
+  if CompareText(ActiveLanguage, 'english') = 0 then
+  begin
+    GetPathRootAndKey(EnvRootKey, EnvSubKey);
+    GetStateRootAndKey(StateRootKey, StateSubKey);
+    if (not RegQueryStringValue(EnvRootKey, EnvSubKey, 'LUSTYX_LANG', ExistingLang)) or (Trim(ExistingLang) = '') then
+    begin
+      if RegWriteStringValue(EnvRootKey, EnvSubKey, 'LUSTYX_LANG', 'en') then
+        RegWriteDWordValue(StateRootKey, StateSubKey, 'ManagedLang', 1);
+    end;
+  end
+  else
+    CleanupInstallLanguage;
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if CurStep = ssPostInstall then
@@ -258,11 +306,15 @@ begin
     CleanupLegacyScriptInstall;
     if WizardIsTaskSelected('addtopath') then
       AddDirToPath(ExpandConstant('{app}\bin'));
+    ConfigureInstallLanguage;
   end;
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
   if CurUninstallStep = usPostUninstall then
+  begin
     RemoveDirFromPath(ExpandConstant('{app}\bin'));
+    CleanupInstallLanguage;
+  end;
 end;

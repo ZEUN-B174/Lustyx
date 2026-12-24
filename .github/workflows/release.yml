@@ -299,15 +299,76 @@ jobs:
           cat > release_notes.tmpl <<'EOF'
           ## Lustyx (`.lx`) __TAG__
 
+          Standalone multi-platform executable release with zero Python dependency.
+          After global installation, run `lustyx` from any directory. Pass `--lang en` (or set `LUSTYX_LANG=en`) for English CLI/error messages.
+
+          > **Docs / Web IDE:** [English](https://zeun-b174.github.io/Lustyx/en/) · [한국어](https://zeun-b174.github.io/Lustyx/)
+
+          ---
+
+          ### English
+
+          #### Windows Setup Wizard (GUI, Recommended)
+
+          - Download: [lustyx-setup-windows-x64.exe](https://github.com/__REPO__/releases/download/__TAG__/lustyx-setup-windows-x64.exe)
+          - Installs per-user without admin privileges; automatically configures `PATH`, `LUSTYX_LANG=en` (for English installs), the purple-heart `.lx` file icon (`lustyx-file.ico`), double-click execution, Start Menu shortcuts (REPL, examples, English docs), cleanup of prior `install.ps1` installs, and standard Windows uninstall.
+
+          #### Quick Global Install (CLI)
+
+          **Windows (PowerShell)**
+          ```powershell
+          $env:LUSTYX_VERSION="__TAG__"; irm https://github.com/__REPO__/releases/download/__TAG__/install.ps1 | iex
+          ```
+
+          **macOS / Linux**
+          ```sh
+          curl -fsSL https://github.com/__REPO__/releases/download/__TAG__/install.sh | LUSTYX_VERSION="__TAG__" sh
+          ```
+
+          > To always install the latest release, run `irm https://raw.githubusercontent.com/__REPO__/main/install.ps1 | iex` or `curl -fsSL https://raw.githubusercontent.com/__REPO__/main/install.sh | sh`.
+
+          #### VS Code Extension
+
+          **Windows (PowerShell)**
+          ```powershell
+          $env:LUSTYX_VERSION="__TAG__"; irm https://github.com/__REPO__/releases/download/__TAG__/install-vscode.ps1 | iex
+          ```
+
+          **macOS / Linux**
+          ```sh
+          curl -fsSL https://github.com/__REPO__/releases/download/__TAG__/install-vscode.sh | LUSTYX_VERSION="__TAG__" sh
+          ```
+
+          > Manual install: download `lustyx-vscode.vsix` and run `code --install-extension lustyx-vscode.vsix` or use VS Code Extensions panel `...` -> `Install from VSIX...`.
+
+          #### Included Assets
+
+          | Platform | Architecture | Filename |
+          | --- | --- | --- |
+          | Windows (Setup Wizard) | x64 (GUI, `.lx` assoc + PATH) | `lustyx-setup-windows-x64.exe` |
+          | Windows | x64 (ARM64 emulation compatible) | `lustyx-windows-x64.exe` |
+          | Linux | x64 (x86_64) | `lustyx-linux-x64` |
+          | Linux | ARM64 (aarch64) | `lustyx-linux-arm64` |
+          | macOS | Apple Silicon (ARM64) | `lustyx-macos-arm64` |
+          | macOS | Intel (x64) | `lustyx-macos-x64` |
+
+          #### Notes
+          - **Windows SmartScreen**: As an unsigned open-source binary, Windows may display a warning on first run. Choose *More info -> Run anyway*, or verify integrity against `SHA256SUMS.txt`.
+          - **macOS Gatekeeper**: `install.sh` automatically clears `com.apple.quarantine`. For manual downloads, run `xattr -d com.apple.quarantine ./lustyx-macos-*` before executing.
+
+          ---
+
+          ### 한국어
+
           Python 없이 바로 실행할 수 있는 멀티 플랫폼 단일 실행 파일 릴리즈입니다.
           전역 설치 후 어느 폴더에서나 `lustyx` 명령으로 실행할 수 있습니다.
 
-          ### Windows 설치 마법사 (GUI, 비개발자 권장)
+          #### Windows 설치 마법사 (GUI, 비개발자 권장)
 
           - 다운로드: [lustyx-setup-windows-x64.exe](https://github.com/__REPO__/releases/download/__TAG__/lustyx-setup-windows-x64.exe)
           - 관리자 권한 없이 사용자 범위로 설치되며, PATH 자동 등록, `.lx` 전용 보라색 하트 파일 아이콘(`lustyx-file.ico`)·더블클릭 실행 연결, 시작 메뉴(REPL·예제·문서), 기존 `install.ps1` 설치본 자동 정리 및 Windows 앱 제거를 지원합니다.
 
-          ### 빠른 전역 설치
+          #### 빠른 전역 설치
 
           **Windows (PowerShell)**
           ```powershell
@@ -321,7 +382,7 @@ jobs:
 
           > 최신 버전을 자동으로 받으려면 `irm https://raw.githubusercontent.com/__REPO__/main/install.ps1 | iex` 또는 `curl -fsSL https://raw.githubusercontent.com/__REPO__/main/install.sh | sh`를 사용하세요.
 
-          ### VS Code 확장 설치
+          #### VS Code 확장 설치
 
           **Windows (PowerShell)**
           ```powershell
@@ -335,18 +396,7 @@ jobs:
 
           > 수동 설치: `lustyx-vscode.vsix`를 내려받아 `code --install-extension lustyx-vscode.vsix` 또는 VS Code 확장 패널 `...` -> `Install from VSIX...`로 설치하세요.
 
-          ### 포함된 실행 파일
-
-          | 플랫폼 | 아키텍처 | 파일명 |
-          | --- | --- | --- |
-          | Windows (설치 마법사) | x64 (GUI, `.lx` 연결·PATH 포함) | `lustyx-setup-windows-x64.exe` |
-          | Windows | x64 (ARM64 에뮬레이션 호환) | `lustyx-windows-x64.exe` |
-          | Linux | x64 (x86_64) | `lustyx-linux-x64` |
-          | Linux | ARM64 (aarch64) | `lustyx-linux-arm64` |
-          | macOS | Apple Silicon (ARM64) | `lustyx-macos-arm64` |
-          | macOS | Intel (x64) | `lustyx-macos-x64` |
-
-          ### 참고 사항
+          #### 참고 사항
           - **Windows SmartScreen**: 코드 서명 인증서가 없는 오픈소스 바이너리이므로 첫 실행 시 경고가 표시될 수 있습니다. *추가 정보 → 실행*을 선택하거나 `SHA256SUMS.txt`로 무결성을 확인하세요.
           - **macOS Gatekeeper**: `install.sh`가 자동으로 격리 속성(`com.apple.quarantine`)을 정리합니다. 수동으로 받은 경우 `xattr -d com.apple.quarantine ./lustyx-macos-*` 후 실행하세요.
           EOF
