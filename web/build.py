@@ -1221,7 +1221,7 @@ def render_download_content(lang: str = "ko") -> Tuple[str, List[Dict[str, objec
   <h2 id="dl-recommended-title" class="dl-hero-title">Windows 설치 마법사 (GUI)</h2>
   <p class="dl-hero-desc">
     사용자 범위로 설치되며 <code>PATH</code> 자동 등록, <code>.lx</code> 전용 아이콘(<code>lustyx-file.ico</code>) 및 더블클릭 실행 연결,
-    시작 메뉴(REPL·예제·문서), Windows 앱 제거를 모두 자동으로 설정합니다.
+    시작 메뉴(REPL·문서), Windows 앱 제거를 모두 자동으로 설정합니다.
   </p>
   <div class="dl-actions">
     <a class="btn btn-primary" href="{dl_base}/lustyx-setup-windows-x64.exe">{svg_download}<span>lustyx-setup-windows-x64.exe 다운로드</span></a>
@@ -1368,7 +1368,7 @@ def _render_download_content_en() -> Tuple[str, List[Dict[str, object]]]:
   <h2 id="dl-recommended-title" class="dl-hero-title">Windows Installer (GUI)</h2>
   <p class="dl-hero-desc">
     Installs per-user and automatically configures <code>PATH</code>, the custom <code>.lx</code> icon (<code>lustyx-file.ico</code>), double-click execution,
-    Start Menu shortcuts (REPL, examples, docs), and standard Windows uninstall support.
+    Start Menu shortcuts (REPL, docs), and standard Windows uninstall support.
   </p>
   <div class="dl-actions">
     <a class="btn btn-primary" href="{dl_base}/lustyx-setup-windows-x64.exe">{svg_download}<span>Download lustyx-setup-windows-x64.exe</span></a>

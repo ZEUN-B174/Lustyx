@@ -188,6 +188,10 @@ jobs:
           if ($LASTEXITCODE -ne 0 -or ($replOut -join "`n") -notmatch '42') {
             throw "Default REPL smoke test failed: $replOut"
           }
+          $enHelp = (& .\dist\lustyx.exe --lang en --help) -join "`n"
+          if ($LASTEXITCODE -ne 0 -or $enHelp -notmatch 'Tree-walking interpreter') {
+            throw "English --help smoke test failed: $enHelp"
+          }
           New-Item -ItemType Directory -Force -Path release-dist | Out-Null
           Copy-Item -Force ".\dist\${{ matrix.binary_name }}" ".\release-dist\${{ matrix.asset_name }}"
 
@@ -253,6 +257,11 @@ jobs:
             *42*) ;;
             *) echo "Default REPL smoke test failed: $repl_out" >&2; exit 1 ;;
           esac
+          en_help="$("./dist/${{ matrix.binary_name }}" --lang en --help)"
+          case "$en_help" in
+            *"Tree-walking interpreter"*) ;;
+            *) echo "English --help smoke test failed: $en_help" >&2; exit 1 ;;
+          esac
           mkdir -p release-dist
           cp "./dist/${{ matrix.binary_name }}" "./release-dist/${{ matrix.asset_name }}"
 
@@ -311,7 +320,7 @@ jobs:
           #### Windows Setup Wizard (GUI, Recommended)
 
           - Download: [lustyx-setup-windows-x64.exe](https://github.com/__REPO__/releases/download/__TAG__/lustyx-setup-windows-x64.exe)
-          - Installs per-user without admin privileges; automatically configures `PATH`, `LUSTYX_LANG=en` (for English installs), the purple-heart `.lx` file icon (`lustyx-file.ico`), double-click execution, Start Menu shortcuts (REPL, examples, English docs), cleanup of prior `install.ps1` installs, and standard Windows uninstall.
+          - Installs per-user without admin privileges; automatically configures `PATH`, `LUSTYX_LANG=en` (for English installs), the purple-heart `.lx` file icon (`lustyx-file.ico`), double-click execution, Start Menu shortcuts (REPL, English docs), cleanup of prior `install.ps1` installs, and standard Windows uninstall.
 
           #### Quick Global Install (CLI)
 
@@ -366,7 +375,7 @@ jobs:
           #### Windows 설치 마법사 (GUI, 비개발자 권장)
 
           - 다운로드: [lustyx-setup-windows-x64.exe](https://github.com/__REPO__/releases/download/__TAG__/lustyx-setup-windows-x64.exe)
-          - 관리자 권한 없이 사용자 범위로 설치되며, PATH 자동 등록, `.lx` 전용 보라색 하트 파일 아이콘(`lustyx-file.ico`)·더블클릭 실행 연결, 시작 메뉴(REPL·예제·문서), 기존 `install.ps1` 설치본 자동 정리 및 Windows 앱 제거를 지원합니다.
+          - 관리자 권한 없이 사용자 범위로 설치되며, PATH 자동 등록, `.lx` 전용 보라색 하트 파일 아이콘(`lustyx-file.ico`)·더블클릭 실행 연결, 시작 메뉴(REPL·문서), 기존 `install.ps1` 설치본 자동 정리 및 Windows 앱 제거를 지원합니다.
 
           #### 빠른 전역 설치
 

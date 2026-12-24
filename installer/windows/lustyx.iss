@@ -51,7 +51,6 @@ korean.TaskAssocLx=.lx 파일 연결 및 더블클릭 실행 등록
 korean.TaskDesktopIcon=바탕 화면에 Lustyx REPL 바로 가기 만들기
 korean.RunRepl=Lustyx REPL 지금 실행
 korean.OpenDocs=Lustyx 공식 문서 열기
-korean.OpenSample=Lustyx 예제 폴더 열기
 korean.CtxRunLustyx=Lustyx로 실행
 korean.LxFileTypeDesc=Lustyx 스크립트
 
@@ -61,7 +60,6 @@ english.TaskAssocLx=Associate .lx files and enable double-click execution
 english.TaskDesktopIcon=Create a desktop shortcut for Lustyx REPL
 english.RunRepl=Launch Lustyx REPL now
 english.OpenDocs=Open Lustyx Documentation
-english.OpenSample=Open Lustyx Examples Folder
 english.CtxRunLustyx=Run with Lustyx
 english.LxFileTypeDesc=Lustyx Script
 
@@ -76,8 +74,6 @@ Source: "lustyx-run.cmd"; DestDir: "{app}\bin"; Flags: ignoreversion
 Source: "..\..\assets\lustyx.ico"; DestDir: "{app}\assets"; Flags: ignoreversion
 Source: "..\..\assets\lustyx-file.ico"; DestDir: "{app}\assets"; Flags: ignoreversion
 Source: "..\..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\..\hello.lx"; DestDir: "{app}\examples"; Flags: ignoreversion
-Source: "..\..\velvet_trial.lx"; DestDir: "{app}\examples"; Flags: ignoreversion
 
 [Registry]
 Root: HKA; Subkey: "Software\Classes\.lx"; ValueType: string; ValueName: ""; ValueData: "Lustyx.Script"; Flags: uninsdeletevalue; Tasks: associatelx
@@ -90,7 +86,6 @@ Root: HKA; Subkey: "Software\Classes\Lustyx.Script\shell\open\command"; ValueTyp
 
 [Icons]
 Name: "{group}\Lustyx REPL"; Filename: "{app}\bin\lustyx.exe"; IconFilename: "{app}\assets\lustyx.ico"
-Name: "{group}\{cm:OpenSample}"; Filename: "{app}\examples"
 Name: "{group}\{cm:OpenDocs}"; Filename: "https://zeun-b174.github.io/Lustyx/"; IconFilename: "{app}\assets\lustyx.ico"; Languages: korean
 Name: "{group}\{cm:OpenDocs}"; Filename: "https://zeun-b174.github.io/Lustyx/en/"; IconFilename: "{app}\assets\lustyx.ico"; Languages: english
 Name: "{group}\{cm:UninstallProgram,Lustyx}"; Filename: "{uninstallexe}"
@@ -99,7 +94,6 @@ Name: "{autodesktop}\Lustyx REPL"; Filename: "{app}\bin\lustyx.exe"; IconFilenam
 [Run]
 Filename: "{app}\bin\lustyx.exe"; Description: "{cm:RunRepl}"; Flags: nowait postinstall skipifsilent unchecked; Languages: korean
 Filename: "{app}\bin\lustyx.exe"; Parameters: "--lang en"; Description: "{cm:RunRepl}"; Flags: nowait postinstall skipifsilent unchecked; Languages: english
-Filename: "{app}\examples"; Description: "{cm:OpenSample}"; Flags: shellexec nowait postinstall skipifsilent unchecked
 
 [InstallDelete]
 Type: filesandordirs; Name: "{localappdata}\Lustyx\cache"

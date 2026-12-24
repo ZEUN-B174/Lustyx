@@ -181,6 +181,8 @@ class TestProjectSync(unittest.TestCase):
         nls_refs = set(re.findall(r"%([A-Za-z0-9_.-]+)%", pkg_raw))
         self.assertTrue(nls_refs, "package.json should reference package.nls.json keys")
         self.assertEqual(nls_refs, set(nls_en.keys()))
+        snippets_raw = (VSCODE_DIR / "snippets" / "lustyx.code-snippets").read_text(encoding="utf-8")
+        self.assertFalse(re.search(r"[가-힣]", snippets_raw), "lustyx.code-snippets descriptions should be in English")
         self.assertIsInstance(pkg.get("icon"), str)
         self.assertTrue(pkg["icon"].strip())
         pkg_paths = [pkg["main"], pkg["icon"]]
@@ -366,6 +368,9 @@ class TestProjectSync(unittest.TestCase):
         self.assertIn("https://zeun-b174.github.io/Lustyx/en/", iss_text)
         self.assertIn("LUSTYX_LANG", iss_text)
         self.assertIn('Parameters: "--lang en"', iss_text)
+        self.assertNotIn("velvet_trial.lx", iss_text)
+        self.assertNotIn("OpenSample", iss_text)
+        self.assertNotIn(r"{app}\examples", iss_text)
 
         for key in ("LicenseFile=", "SetupIconFile="):
             m = re.search(rf"^{key}(.+)$", iss_text, re.M)
@@ -394,6 +399,11 @@ class TestProjectSync(unittest.TestCase):
         self.assertIn("DoNotExpandEnvironmentNames", ps1_text)
         self.assertIn("ExpandString", ps1_text)
         self.assertIn(r"Programs\Lustyx\bin\lustyx.exe", ps1_text)
+        self.assertIn("--lang en", ps1_text)
+        self.assertIn("LUSTYX_LANG=en", ps1_text)
+        sh_text = (REPO_ROOT / "install.sh").read_text(encoding="utf-8")
+        self.assertIn("--lang en", sh_text)
+        self.assertIn("LUSTYX_LANG=en", sh_text)
 
         release_raw = (REPO_ROOT / ".github" / "workflows" / "release.yml").read_bytes()
         self.assertNotIn(b"\r\n", release_raw, "release.yml must use LF line endings")
@@ -409,6 +419,7 @@ class TestProjectSync(unittest.TestCase):
             "### English",
             "### 한국어",
             "https://zeun-b174.github.io/Lustyx/en/",
+            "--lang en --help",
         ):
             self.assertIn(needle, release_text, needle)
         self.assertNotIn("brew install ccache", release_text)
