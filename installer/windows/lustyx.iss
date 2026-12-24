@@ -26,6 +26,7 @@ PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
+DisableWelcomePage=no
 DisableProgramGroupPage=yes
 LicenseFile=..\..\LICENSE
 SetupIconFile=..\..\assets\lustyx.ico
@@ -53,6 +54,13 @@ korean.RunRepl=Lustyx REPL 지금 실행
 korean.OpenDocs=Lustyx 공식 문서 열기
 korean.CtxRunLustyx=Lustyx로 실행
 korean.LxFileTypeDesc=Lustyx 스크립트
+korean.UpdateNoticeUpgrade=이미 Lustyx %1 버전이 설치되어 있습니다.%n%n계속 진행하면 기존 설정을 유지한 채 %2 버전으로 업데이트합니다.
+korean.UpdateNoticeReinstall=이미 동일한 Lustyx %1 버전이 설치되어 있습니다.%n%n계속 진행하면 기존 설치를 복구하거나 선택한 옵션으로 다시 설정합니다.
+korean.UpdateNoticeDowngrade=현재 더 최신 버전인 Lustyx %1 버전이 설치되어 있습니다.%n%n계속 진행하면 %2 버전으로 덮어씁니다.
+korean.ReadyModeHeader=설치 모드:
+korean.ReadyModeUpgrade=업데이트 (%1 -> %2)
+korean.ReadyModeReinstall=재설치 / 옵션 변경 (%1)
+korean.ReadyModeDowngrade=이전 버전으로 덮어쓰기 (%1 -> %2)
 
 english.GroupAdditional=Additional options:
 english.TaskAddPath=Add Lustyx to PATH (use the lustyx command in terminal)
@@ -62,6 +70,13 @@ english.RunRepl=Launch Lustyx REPL now
 english.OpenDocs=Open Lustyx Documentation
 english.CtxRunLustyx=Run with Lustyx
 english.LxFileTypeDesc=Lustyx Script
+english.UpdateNoticeUpgrade=Lustyx %1 is already installed.%n%nContinuing will update your existing installation to version %2 while preserving your setup.
+english.UpdateNoticeReinstall=Lustyx %1 is already installed.%n%nContinuing will reinstall or update your selected options.
+english.UpdateNoticeDowngrade=A newer version (Lustyx %1) is already installed.%n%nContinuing will overwrite it with version %2.
+english.ReadyModeHeader=Install mode:
+english.ReadyModeUpgrade=Update (%1 -> %2)
+english.ReadyModeReinstall=Reinstall / Modify options (%1)
+english.ReadyModeDowngrade=Overwrite with older version (%1 -> %2)
 
 [Tasks]
 Name: "addtopath"; Description: "{cm:TaskAddPath}"; GroupDescription: "{cm:GroupAdditional}"
@@ -97,11 +112,22 @@ Filename: "{app}\bin\lustyx.exe"; Parameters: "--lang en"; Description: "{cm:Run
 
 [InstallDelete]
 Type: filesandordirs; Name: "{localappdata}\Lustyx\cache"
+Type: files; Name: "{group}\Lustyx 공식 문서 열기.url"; Languages: english
+Type: files; Name: "{group}\Lustyx 제거.lnk"; Languages: english
+Type: files; Name: "{group}\Open Lustyx Documentation.url"; Languages: korean
+Type: files; Name: "{group}\Uninstall Lustyx.lnk"; Languages: korean
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{localappdata}\Lustyx\cache"
 
 [Code]
+const
+  UninstallRegKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{8F6D3C9A-4E2B-4B7A-9C1F-5A3D8E7B2C14}_is1';
+
+var
+  InstalledVersion: string;
+  VersionCompareResult: Integer;
+
 function NormalizePathEntry(S: string): string;
 begin
   Result := Trim(S);
@@ -121,6 +147,85 @@ begin
     RootKey := HKCU;
     SubKey := 'Environment';
   end;
+end;
+
+function GetInstalledVersion: string;
+var
+  RootKey: Integer;
+  Ver: string;
+begin
+  Result := '';
+  if IsAdminInstallMode then
+    RootKey := HKLM
+  else
+    RootKey := HKCU;
+
+  if RegQueryStringValue(RootKey, UninstallRegKey, 'DisplayVersion', Ver) then
+    Result := Trim(Ver);
+end;
+
+procedure AppendMemoSection(var Target: string; const Section, NewLine: string);
+begin
+  if Section = '' then
+    Exit;
+  if Target <> '' then
+    Target := Target + NewLine + NewLine;
+  Target := Target + Section;
+end;
+
+procedure InitializeWizard;
+var
+  InstalledPacked, TargetPacked: Int64;
+  Notice: string;
+begin
+  InstalledVersion := GetInstalledVersion;
+  if InstalledVersion = '' then
+    Exit;
+
+  if StrToVersion(InstalledVersion, InstalledPacked) and
+     StrToVersion('{#AppVersion}', TargetPacked) then
+    VersionCompareResult := ComparePackedVersion(InstalledPacked, TargetPacked)
+  else if CompareText(InstalledVersion, '{#AppVersion}') = 0 then
+    VersionCompareResult := 0
+  else
+    VersionCompareResult := -1;
+
+  if VersionCompareResult < 0 then
+    Notice := FmtMessage(CustomMessage('UpdateNoticeUpgrade'), [InstalledVersion, '{#AppVersion}'])
+  else if VersionCompareResult = 0 then
+    Notice := FmtMessage(CustomMessage('UpdateNoticeReinstall'), [InstalledVersion])
+  else
+    Notice := FmtMessage(CustomMessage('UpdateNoticeDowngrade'), [InstalledVersion, '{#AppVersion}']);
+
+  WizardForm.WelcomeLabel2.Caption := Notice;
+end;
+
+function UpdateReadyMemo(Space, NewLine, MemoUserInfoInfo, MemoDirInfo,
+  MemoTypeInfo, MemoComponentsInfo, MemoGroupInfo, MemoTasksInfo: string): string;
+var
+  S, ModeLine: string;
+begin
+  S := '';
+  if InstalledVersion <> '' then
+  begin
+    if VersionCompareResult < 0 then
+      ModeLine := FmtMessage(CustomMessage('ReadyModeUpgrade'), [InstalledVersion, '{#AppVersion}'])
+    else if VersionCompareResult = 0 then
+      ModeLine := FmtMessage(CustomMessage('ReadyModeReinstall'), [InstalledVersion])
+    else
+      ModeLine := FmtMessage(CustomMessage('ReadyModeDowngrade'), [InstalledVersion, '{#AppVersion}']);
+
+    AppendMemoSection(S, CustomMessage('ReadyModeHeader') + NewLine + Space + ModeLine, NewLine);
+  end;
+
+  AppendMemoSection(S, MemoUserInfoInfo, NewLine);
+  AppendMemoSection(S, MemoDirInfo, NewLine);
+  AppendMemoSection(S, MemoTypeInfo, NewLine);
+  AppendMemoSection(S, MemoComponentsInfo, NewLine);
+  AppendMemoSection(S, MemoGroupInfo, NewLine);
+  AppendMemoSection(S, MemoTasksInfo, NewLine);
+
+  Result := S;
 end;
 
 procedure AddDirToPath(Dir: string);
@@ -299,7 +404,9 @@ begin
   begin
     CleanupLegacyScriptInstall;
     if WizardIsTaskSelected('addtopath') then
-      AddDirToPath(ExpandConstant('{app}\bin'));
+      AddDirToPath(ExpandConstant('{app}\bin'))
+    else
+      RemoveDirFromPath(ExpandConstant('{app}\bin'));
     ConfigureInstallLanguage;
   end;
 end;
