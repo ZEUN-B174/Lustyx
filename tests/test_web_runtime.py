@@ -214,9 +214,40 @@ class TestWebRuntime(unittest.TestCase):
             self.assertEqual(r_err["line"], 2)
             self.assertTrue(any(e["kind"] == "error" and e.get("file") == "lib/helper.lx" for e in events))
 
+            r_help = json.loads(rt.repl_eval("help"))
+            self.assertTrue(r_help["ok"])
+            self.assertIn("REPL 도움말", r_help["help"])
+
+            r_help_en = json.loads(rt.repl_eval(".help", lang="en"))
+            self.assertTrue(r_help_en["ok"])
+            self.assertIn("REPL Help", r_help_en["help"])
+
             r_reset = json.loads(rt.repl_eval(".reset"))
             self.assertTrue(r_reset["ok"])
+            self.assertTrue(r_reset["reset"])
             self.assertEqual(r_reset["inspector"]["globals"], [])
+
+            # exit / quit and chamber.retreat(code) reset the Web REPL session cleanly
+            self.assertTrue(json.loads(rt.repl_eval("touch stay = 99"))["ok"])
+            r_exit = json.loads(rt.repl_eval("exit"))
+            self.assertTrue(r_exit["ok"])
+            self.assertTrue(r_exit["exited"])
+            self.assertEqual(r_exit["exitCode"], 0)
+            self.assertEqual(r_exit["inspector"]["globals"], [])
+
+            self.assertTrue(json.loads(rt.repl_eval('invite "std/chamber" as ch\ntouch tmpv = 1'))["ok"])
+            r_retreat0 = json.loads(rt.repl_eval("ch.retreat(0)"))
+            self.assertTrue(r_retreat0["ok"])
+            self.assertTrue(r_retreat0["exited"])
+            self.assertEqual(r_retreat0["exitCode"], 0)
+            self.assertEqual(r_retreat0["inspector"]["globals"], [])
+
+            self.assertTrue(json.loads(rt.repl_eval("touch tmpv2 = 2"))["ok"])
+            r_climax5 = json.loads(rt.repl_eval("foreplay { climax 5 } aftercare"))
+            self.assertTrue(r_climax5["ok"])
+            self.assertTrue(r_climax5["exited"])
+            self.assertEqual(r_climax5["exitCode"], 5)
+            self.assertEqual(r_climax5["inspector"]["globals"], [])
 
     def test_build_site_artifacts_and_examples_syntax(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

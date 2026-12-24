@@ -109,7 +109,7 @@
       prestdin_aria: '사전 입력 stdin 버퍼',
       prestdin_placeholder: '줄 단위로 swallow()에 전달할 입력값을 미리 적어둘 수 있습니다.',
       repl_welcome:
-        'Lustyx (.lx) 대화형 REPL — 변수와 함수가 세션 동안 유지됩니다. 여러 줄 블록({ ... })도 자동 인식합니다.',
+        'Lustyx (.lx) 대화형 REPL — 변수와 함수가 세션 동안 유지됩니다. 도움말은 help, 초기화는 reset, 여러 줄 블록({ ... })도 자동 인식합니다.',
       repl_aria: 'REPL 명령 입력',
       repl_placeholder: '예: touch x = 21  또는  "velvet".scream()',
       inspector_note:
@@ -167,7 +167,7 @@
       prestdin_aria: 'Preloaded stdin buffer',
       prestdin_placeholder: 'Enter line-by-line values to feed into swallow() calls.',
       repl_welcome:
-        'Lustyx (.lx) Interactive REPL — variables and functions persist across commands. Multi-line blocks ({ ... }) are auto-detected.',
+        'Lustyx (.lx) Interactive REPL — variables and functions persist across commands. Type help for syntax, reset to clear session; multi-line blocks ({ ... }) are auto-detected.',
       repl_aria: 'REPL command input',
       repl_placeholder: 'e.g. touch x = 21  or  "velvet".scream()',
       inspector_note:
@@ -929,6 +929,20 @@
           replPrompt.textContent = 'lx>';
         } else {
           replPrompt.textContent = res.needsMore ? '...' : 'lx>';
+          if (res.ok && res.help) {
+            const row = document.createElement('div');
+            row.className = 'log-line log-repl-help';
+            row.textContent = res.help;
+            replOutput.appendChild(row);
+            replOutput.scrollTop = replOutput.scrollHeight;
+          }
+          if (res.ok && res.reset) {
+            const row = document.createElement('div');
+            row.className = 'log-line log-system';
+            row.textContent = tr('REPL 세션이 초기화되었습니다.', 'REPL session has been reset.');
+            replOutput.appendChild(row);
+            replOutput.scrollTop = replOutput.scrollHeight;
+          }
           if (res.ok && res.value !== undefined) {
             const row = document.createElement('div');
             row.className = 'log-line log-repl-val';
@@ -936,16 +950,38 @@
             replOutput.appendChild(row);
             replOutput.scrollTop = replOutput.scrollHeight;
           }
-          if (res.ok && typeof res.exitCode === 'number' && res.exitCode !== 0) {
-            appendLogEvent(
-              replOutput,
-              {
-                kind: 'warning',
-                name: 'ExitCode',
-                text: tr(`종료 코드 ${res.exitCode}(으)로 종료되었습니다.`, `Exited with code ${res.exitCode}.`),
-              },
-              false
-            );
+          if (res.ok && res.exited) {
+            if (res.message) {
+              const row = document.createElement('div');
+              row.className = 'log-line log-system';
+              row.textContent = res.message;
+              replOutput.appendChild(row);
+              replOutput.scrollTop = replOutput.scrollHeight;
+            } else if (typeof res.exitCode === 'number') {
+              if (res.exitCode !== 0) {
+                appendLogEvent(
+                  replOutput,
+                  {
+                    kind: 'warning',
+                    name: 'ExitCode',
+                    text: tr(
+                      `종료 코드 ${res.exitCode}(으)로 종료되어 REPL 세션이 초기화되었습니다.`,
+                      `Exited with code ${res.exitCode}; REPL session has been reset.`
+                    ),
+                  },
+                  false
+                );
+              } else {
+                const row = document.createElement('div');
+                row.className = 'log-line log-system';
+                row.textContent = tr(
+                  '종료 코드 0으로 종료되어 REPL 세션이 초기화되었습니다.',
+                  'Exited with code 0; REPL session has been reset.'
+                );
+                replOutput.appendChild(row);
+                replOutput.scrollTop = replOutput.scrollHeight;
+              }
+            }
           }
         }
         setRuntimeUiState('ready', readyStatusText);

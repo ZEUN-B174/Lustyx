@@ -1,0 +1,585 @@
+diff --git a/lustyx/interpreter.py b/lustyx/interpreter.py
+--- a/lustyx/interpreter.py
++++ b/lustyx/interpreter.py
+@@ -419,6 +419,69 @@
+         except RecursionError:
+             raise self._attach_error_context(
+                 OverstimulatedError(msg("호출 또는 표현식 중첩 깊이가 파이썬 실행 한도를 초과했습니다.", "Call or expression nesting depth exceeded the Python recursion limit.")),
++                cur_line,
++            ) from None
++        finally:
++            self._tls.allow_root_redeclare = prev_redeclare
++            self._tls.file_stack.pop()
++
++    def eval_repl(self, source: str, filename: str | Path = "<repl>") -> Optional[tuple[str, str]]:
++        """REPL 입력 조각을 평가합니다.
++
++        단일 표현식(ExprStmt)의 평가 결과가 dry(None)가 아닌 경우
++        ``(포맷된 값 문자열, 타입명)`` 튜플을 반환하고, 그 외에는 ``None``을 반환합니다.
++        """
++        stmts = check_syntax(source, interactive=True)
++        if self._tls.module_depth == 0:
++            self._host_files.add(filename.resolve() if isinstance(filename, Path) else filename)
++        self._tls.file_stack.append(filename)
++        prev_redeclare = self._tls.allow_root_redeclare
++        self._tls.allow_root_redeclare = True
++        cur_line: Optional[int] = None
++        try:
++            if len(stmts) == 1 and isinstance(stmts[0], ExprStmt):
++                cur_line = getattr(stmts[0], "line", None)
++                val = self.eval_expr(stmts[0].expr, self.global_env)
++                if val is not None:
++                    return format_lust_value(val, _line=cur_line), lust_type_name(val)
++                return None
++            for stmt in stmts:
++                cur_line = getattr(stmt, "line", None)
++                self.exec_stmt(stmt, self.global_env)
++            return None
++        except _ClimaxSignal:
++            raise self._attach_error_context(
++                LustRuntimeError(
++                    msg(
++                        "'climax'는 pose(position), 화살표 함수(->) 또는 foreplay 블록 내부에서만 사용할 수 있습니다.",
++                        "'climax' can only be used inside a pose (position), arrow function (->), or foreplay block.",
++                    ),
++                    cur_line,
++                ),
++                cur_line,
++            ) from None
++        except (_SafewordSignal, _DeeperSignal):
++            raise self._attach_error_context(
++                LustRuntimeError(
++                    msg(
++                        "'safeword'/'deeper'는 반복문(thrust/caress) 내부에서만 사용할 수 있습니다.",
++                        "'safeword'/'deeper' can only be used inside a loop (thrust/caress).",
++                    ),
++                    cur_line,
++                ),
++                cur_line,
++            ) from None
++        except LustRuntimeError as err:
++            raise self._attach_error_context(err, err.line if err.line is not None else cur_line)
++        except RecursionError:
++            raise self._attach_error_context(
++                OverstimulatedError(
++                    msg(
++                        "호출 또는 표현식 중첩 깊이가 파이썬 실행 한도를 초과했습니다.",
++                        "Call or expression nesting depth exceeded the Python recursion limit.",
++                    ),
++                    cur_line,
++                ),
+                 cur_line,
+             ) from None
+         finally:
+diff --git a/lustyx/cli.py b/lustyx/cli.py
+--- a/lustyx/cli.py
++++ b/lustyx/cli.py
+@@ -22,8 +22,9 @@
+ Lustyx (.lx) v1.3 REPL 도움말
+ ----------------------------------
+ REPL 명령어:
+-  help            이 도움말 표시
+-  exit, quit      REPL 종료 (Ctrl+C / Ctrl+D 가능)
++  help, .help     이 도움말 표시
++  reset, .reset   REPL 세션(변수·함수) 초기화
++  exit, quit      REPL 종료 (웹: 세션 초기화, CLI: Ctrl+C / Ctrl+D 가능)
+ 
+ 자주 쓰는 문법 요약:
+   touch x = 10            변수 선언      chastity C = 3.14       상수 선언
+@@ -47,8 +48,9 @@
+ Lustyx (.lx) v1.3 REPL Help
+ ----------------------------------
+ REPL commands:
+-  help            Show this help message
+-  exit, quit      Exit REPL (Ctrl+C / Ctrl+D also supported)
++  help, .help     Show this help message
++  reset, .reset   Reset REPL session (variables & functions)
++  exit, quit      Exit REPL (Web: resets session, CLI: Ctrl+C / Ctrl+D supported)
+ 
+ Quick syntax reference:
+   touch x = 10            Variable       chastity C = 3.14       Constant
+@@ -95,6 +97,18 @@
+     return depth <= 0
+ 
+ 
++def _fresh_repl_interpreter(prev: Interpreter) -> Interpreter:
++    """기존 REPL 실행 옵션을 유지한 채 새 Interpreter 인스턴스를 생성합니다."""
++    return Interpreter(
++        debug=prev.debug,
++        max_thrust=prev.max_thrust,
++        max_depth=prev.max_depth,
++        max_range=prev.max_range,
++        script_args=list(prev.script_args),
++        single_thread=prev.single_thread,
++    )
++
++
+ def run_repl(debug: bool = True, interp: Optional[Interpreter] = None) -> int:
+     """대화형 Lustyx REPL을 실행합니다."""
+     if interp is None:
+@@ -102,8 +116,8 @@
+     print(f"Lustyx (.lx) {__version__} Interactive REPL")
+     print(
+         msg(
+-            "도움말은 'help', 종료하려면 'exit' 또는 'quit'을 입력하세요.\n",
+-            "Type 'help' for assistance, or 'exit' / 'quit' to leave.\n",
++            "도움말은 'help', 세션 초기화는 'reset', 종료하려면 'exit' 또는 'quit'을 입력하세요.\n",
++            "Type 'help' for assistance, 'reset' to clear the session, or 'exit' / 'quit' to leave.\n",
+         )
+     )
+ 
+@@ -111,16 +125,29 @@
+     while True:
+         try:
+             line = input("... " if buffer else "lx> ")
+-        except (EOFError, KeyboardInterrupt):
++        except KeyboardInterrupt:
++            if buffer:
++                buffer.clear()
++                print(msg("\n입력 버퍼를 취소했습니다.", "\nInput cancelled."))
++                continue
+             print(msg("\nREPL을 종료합니다.", "\nExiting REPL."))
+             return 0
+-
+-        if not buffer and line.strip() == "help":
+-            print(get_repl_help_text())
+-            continue
+-        if not buffer and line.strip() in ("exit", "quit"):
+-            print(msg("애프터케어 완료. REPL을 종료합니다.", "Aftercare complete. Exiting REPL."))
++        except EOFError:
++            print(msg("\nREPL을 종료합니다.", "\nExiting REPL."))
+             return 0
++
++        if not buffer:
++            cmd = line.strip()
++            if cmd in ("help", ".help"):
++                print(get_repl_help_text())
++                continue
++            if cmd in ("reset", ".reset"):
++                interp = _fresh_repl_interpreter(interp)
++                print(msg("REPL 세션이 초기화되었습니다.", "REPL session has been reset."))
++                continue
++            if cmd in ("exit", "quit", ".exit", ".quit"):
++                print(msg("애프터케어 완료. REPL을 종료합니다.", "Aftercare complete. Exiting REPL."))
++                return 0
+ 
+         buffer.append(line)
+         code = "\n".join(buffer)
+@@ -129,7 +156,10 @@
+             if not code.strip():
+                 continue
+             try:
+-                interp.run_source(code, filename="<repl>", interactive=True)
++                evaluated = interp.eval_repl(code, filename="<repl>")
++                if evaluated is not None:
++                    val_str, val_type = evaluated
++                    print(f"=> {val_str} ({val_type})")
+             except KeyboardInterrupt:
+                 print(
+                     msg("\n[중단] 실행이 취소되었습니다.", "\n[Interrupted] Execution cancelled."),
+diff --git a/lustyx/__init__.py b/lustyx/__init__.py
+--- a/lustyx/__init__.py
++++ b/lustyx/__init__.py
+@@ -50,6 +50,7 @@
+ from .cli import (
+     REPL_HELP_TEXT,
+     build_arg_parser,
++    get_repl_help_text,
+     is_repl_input_complete,
+     main,
+     run_repl,
+@@ -252,6 +253,7 @@
+     "use_lang",
+     # cli
+     "REPL_HELP_TEXT",
++    "get_repl_help_text",
+     "is_repl_input_complete",
+     "run_repl",
+     "build_arg_parser",
+diff --git a/web/runtime/web_runner.py b/web/runtime/web_runner.py
+--- a/web/runtime/web_runner.py
++++ b/web/runtime/web_runner.py
+@@ -17,16 +17,11 @@
+ from typing import Any, Callable, Optional
+ 
+ import lustyx
+-from lustyx.ast_nodes import ExprStmt
+ from lustyx.i18n import msg, normalize_lang, use_lang
+ from lustyx.errors import (
+     LustError,
+     LustExit,
+     LustRuntimeError,
+-    OverstimulatedError,
+-    _ClimaxSignal,
+-    _DeeperSignal,
+-    _SafewordSignal,
+ )
+ from lustyx.values import (
+     LustDict,
+@@ -408,7 +403,7 @@
+         with self._lang_ctx(lang):
+             return self._repl_reset_impl(debug=debug)
+ 
+-    def _repl_reset_impl(self, debug: bool = True) -> str:
++    def _reset_repl_interpreter(self, debug: bool = True) -> None:
+         self._repl_interp = WebInterpreter(
+             debug=debug,
+             emit_fn=self.emit_fn,
+@@ -417,10 +412,15 @@
+             single_thread=self.single_thread,
+         )
+         self._repl_buffer.clear()
++
++    def _repl_reset_impl(self, debug: bool = True) -> str:
++        self._reset_repl_interpreter(debug=debug)
++        assert self._repl_interp is not None
+         return json.dumps(
+             {
+                 "ok": True,
+                 "needsMore": False,
++                "reset": True,
+                 "inspector": self._repl_interp.get_inspector_state(),
+             },
+             ensure_ascii=False,
+@@ -442,18 +442,42 @@
+             self._sync_workspace(files)
+ 
+         if self._repl_interp is None:
+-            self._repl_interp = WebInterpreter(
+-                debug=debug,
+-                emit_fn=self.emit_fn,
+-                swallow_fn=self.swallow_fn,
+-                sleep_fn=self.sleep_fn,
+-                single_thread=self.single_thread,
+-            )
++            self._reset_repl_interpreter(debug=debug)
+         else:
+             self._repl_interp.debug = debug
+-
+-        if not self._repl_buffer and line.strip() in (".reset", "reset"):
+-            return self.repl_reset(debug=debug)
++        assert self._repl_interp is not None
++
++        if not self._repl_buffer:
++            cmd = line.strip()
++            if cmd in ("help", ".help"):
++                return json.dumps(
++                    {
++                        "ok": True,
++                        "needsMore": False,
++                        "help": lustyx.get_repl_help_text(),
++                        "inspector": self._repl_interp.get_inspector_state(),
++                    },
++                    ensure_ascii=False,
++                )
++            if cmd in (".reset", "reset"):
++                return self._repl_reset_impl(debug=debug)
++            if cmd in ("exit", "quit", ".exit", ".quit"):
++                self._reset_repl_interpreter(debug=debug)
++                assert self._repl_interp is not None
++                return json.dumps(
++                    {
++                        "ok": True,
++                        "needsMore": False,
++                        "exited": True,
++                        "exitCode": 0,
++                        "message": msg(
++                            "애프터케어 완료. REPL 세션을 종료하고 초기화했습니다.",
++                            "Aftercare complete. REPL session ended and reset.",
++                        ),
++                        "inspector": self._repl_interp.get_inspector_state(),
++                    },
++                    ensure_ascii=False,
++                )
+ 
+         self._repl_buffer.append(line)
+         code = "\n".join(self._repl_buffer)
+@@ -481,43 +505,15 @@
+         interp = self._repl_interp
+         result: dict[str, Any] = {"ok": True, "needsMore": False}
+         entry_anchor = self.workspace_root / "__repl__.lx"
+-        interp._host_files.add(entry_anchor.resolve())
+-        interp._tls.file_stack.append(entry_anchor)
+-        prev_redeclare = interp._tls.allow_root_redeclare
+-        interp._tls.allow_root_redeclare = True
+-        cur_line: Optional[int] = None
+         try:
+-            stmts = lustyx.check_syntax(code, interactive=True)
+-            if len(stmts) == 1 and isinstance(stmts[0], ExprStmt):
+-                cur_line = getattr(stmts[0], "line", None)
+-                val = interp.eval_expr(stmts[0].expr, interp.global_env)
+-                if val is not None:
+-                    result["value"] = format_lust_value(val)
+-                    result["valueType"] = lust_type_name(val)
+-            else:
+-                for stmt in stmts:
+-                    cur_line = getattr(stmt, "line", None)
+-                    interp.exec_stmt(stmt, interp.global_env)
++            evaluated = interp.eval_repl(code, filename=entry_anchor)
++            if evaluated is not None:
++                result["value"], result["valueType"] = evaluated
+         except LustExit as sig:
++            self._reset_repl_interpreter(debug=debug)
++            result["exited"] = True
+             result["exitCode"] = sig.code
+-        except _ClimaxSignal:
+-            result = self._error_payload(
+-                LustRuntimeError(msg("'climax'는 pose(position), 화살표 함수(->) 또는 foreplay 블록 내부에서만 사용할 수 있습니다.", "'climax' can only be used inside a pose (position), arrow function (->), or foreplay block.")),
+-                needs_more=False,
+-            )
+-        except (_SafewordSignal, _DeeperSignal):
+-            result = self._error_payload(
+-                LustRuntimeError(msg("'safeword'/'deeper'는 반복문(thrust/caress) 내부에서만 사용할 수 있습니다.", "'safeword'/'deeper' can only be used inside a loop (thrust/caress).")),
+-                needs_more=False,
+-            )
+-        except RecursionError:
+-            result = self._error_payload(
+-                OverstimulatedError(msg("호출 또는 표현식 중첩 깊이가 한도를 초과했습니다.", "Call or expression nesting depth exceeded the limit.")),
+-                needs_more=False,
+-            )
+         except LustError as err:
+-            if isinstance(err, LustRuntimeError):
+-                interp._attach_error_context(err, err.line if err.line is not None else cur_line)
+             result = self._error_payload(err, needs_more=False, workspace_files=self._workspace_files)
+         except Exception as exc:
+             result = {
+@@ -538,8 +534,7 @@
+                 }
+             )
+         finally:
+-            interp._tls.allow_root_redeclare = prev_redeclare
+-            interp._tls.file_stack.pop()
+-            result["inspector"] = interp.get_inspector_state()
++            assert self._repl_interp is not None
++            result["inspector"] = self._repl_interp.get_inspector_state()
+ 
+         return json.dumps(result, ensure_ascii=False)
+diff --git a/web/src/playground/app.js b/web/src/playground/app.js
+--- a/web/src/playground/app.js
++++ b/web/src/playground/app.js
+@@ -109,7 +109,7 @@
+       prestdin_aria: '사전 입력 stdin 버퍼',
+       prestdin_placeholder: '줄 단위로 swallow()에 전달할 입력값을 미리 적어둘 수 있습니다.',
+       repl_welcome:
+-        'Lustyx (.lx) 대화형 REPL — 변수와 함수가 세션 동안 유지됩니다. 여러 줄 블록({ ... })도 자동 인식합니다.',
++        'Lustyx (.lx) 대화형 REPL — 변수와 함수가 세션 동안 유지됩니다. 도움말은 help, 초기화는 reset, 여러 줄 블록({ ... })도 자동 인식합니다.',
+       repl_aria: 'REPL 명령 입력',
+       repl_placeholder: '예: touch x = 21  또는  "velvet".scream()',
+       inspector_note:
+@@ -167,7 +167,7 @@
+       prestdin_aria: 'Preloaded stdin buffer',
+       prestdin_placeholder: 'Enter line-by-line values to feed into swallow() calls.',
+       repl_welcome:
+-        'Lustyx (.lx) Interactive REPL — variables and functions persist across commands. Multi-line blocks ({ ... }) are auto-detected.',
++        'Lustyx (.lx) Interactive REPL — variables and functions persist across commands. Type help for syntax, reset to clear session; multi-line blocks ({ ... }) are auto-detected.',
+       repl_aria: 'REPL command input',
+       repl_placeholder: 'e.g. touch x = 21  or  "velvet".scream()',
+       inspector_note:
+@@ -929,6 +929,20 @@
+           replPrompt.textContent = 'lx>';
+         } else {
+           replPrompt.textContent = res.needsMore ? '...' : 'lx>';
++          if (res.ok && res.help) {
++            const row = document.createElement('div');
++            row.className = 'log-line log-repl-help';
++            row.textContent = res.help;
++            replOutput.appendChild(row);
++            replOutput.scrollTop = replOutput.scrollHeight;
++          }
++          if (res.ok && res.reset) {
++            const row = document.createElement('div');
++            row.className = 'log-line log-system';
++            row.textContent = tr('REPL 세션이 초기화되었습니다.', 'REPL session has been reset.');
++            replOutput.appendChild(row);
++            replOutput.scrollTop = replOutput.scrollHeight;
++          }
+           if (res.ok && res.value !== undefined) {
+             const row = document.createElement('div');
+             row.className = 'log-line log-repl-val';
+@@ -936,16 +950,38 @@
+             replOutput.appendChild(row);
+             replOutput.scrollTop = replOutput.scrollHeight;
+           }
+-          if (res.ok && typeof res.exitCode === 'number' && res.exitCode !== 0) {
+-            appendLogEvent(
+-              replOutput,
+-              {
+-                kind: 'warning',
+-                name: 'ExitCode',
+-                text: tr(`종료 코드 ${res.exitCode}(으)로 종료되었습니다.`, `Exited with code ${res.exitCode}.`),
+-              },
+-              false
+-            );
++          if (res.ok && res.exited) {
++            if (res.message) {
++              const row = document.createElement('div');
++              row.className = 'log-line log-system';
++              row.textContent = res.message;
++              replOutput.appendChild(row);
++              replOutput.scrollTop = replOutput.scrollHeight;
++            } else if (typeof res.exitCode === 'number') {
++              if (res.exitCode !== 0) {
++                appendLogEvent(
++                  replOutput,
++                  {
++                    kind: 'warning',
++                    name: 'ExitCode',
++                    text: tr(
++                      `종료 코드 ${res.exitCode}(으)로 종료되어 REPL 세션이 초기화되었습니다.`,
++                      `Exited with code ${res.exitCode}; REPL session has been reset.`
++                    ),
++                  },
++                  false
++                );
++              } else {
++                const row = document.createElement('div');
++                row.className = 'log-line log-system';
++                row.textContent = tr(
++                  '종료 코드 0으로 종료되어 REPL 세션이 초기화되었습니다.',
++                  'Exited with code 0; REPL session has been reset.'
++                );
++                replOutput.appendChild(row);
++                replOutput.scrollTop = replOutput.scrollHeight;
++              }
++            }
+           }
+         }
+         setRuntimeUiState('ready', readyStatusText);
+diff --git a/web/src/playground/playground.css b/web/src/playground/playground.css
+--- a/web/src/playground/playground.css
++++ b/web/src/playground/playground.css
+@@ -667,6 +667,16 @@
+   color: var(--mint);
+ }
+ 
++.log-repl-help {
++  color: var(--text-secondary);
++  font-family: var(--font-mono);
++  font-size: 0.78rem;
++  line-height: 1.5;
++  background: rgba(234, 225, 238, 0.03);
++  border-left: 3px solid var(--purple);
++  padding: 8px 10px;
++}
++
+ .jump-line-btn {
+   margin-left: auto;
+   flex-shrink: 0;
+diff --git a/docs/07-errors-and-repl.md b/docs/07-errors-and-repl.md
+--- a/docs/07-errors-and-repl.md
++++ b/docs/07-errors-and-repl.md
+@@ -104,9 +104,11 @@
+ 
+ 파일 경로를 주지 않고 실행하면 대화형 REPL(`lx> `)이 시작됩니다. REPL에서는 실험 편의를 위해 `foreplay` 없이도 최상위 문장·표현식을 바로 실행할 수 있습니다.
+ 
+-- **자동 멀티라인 입력**: 괄호(`{}` `()` `[]`), 문자열(`"..."`, `r"..."`, `m"..."`), 블록 주석(`/* ... */`)이 닫히지 않은 상태에서 엔터를 누르면 자동으로 `... ` 프롬프트로 이어집니다.
+-- **내장 REPL 명령**:
+-  - `help`: v1.3.1 문법 요약 도움말 표시
+-  - `exit` 또는 `quit`: REPL 종료 (`Ctrl+C` / `Ctrl+D` 지원)
++- **표현식 자동 출력**: CLI REPL과 웹 플레이그라운드 REPL 모두 단일 표현식을 입력했을 때 결과가 `dry`가 아니면 `=> 값 (타입)` 형식으로 자동 출력합니다 (`moan(...)` 등 `dry`를 반환하는 호출은 중복 출력하지 않습니다).
++- **자동 멀티라인 입력**: 괄호(`{}` `()` `[]`), 문자열(`"..."`, `r"..."`, `m"..."`), 블록 주석(`/* ... */`)이 닫히지 않은 상태에서 엔터를 누르면 자동으로 `... ` 프롬프트로 이어집니다. CLI에서 멀티라인 입력 중 `Ctrl+C`를 누르면 현재 입력 버퍼만 취소됩니다.
++- **내장 REPL 명령 (CLI · 웹 공통)**:
++  - `help` 또는 `.help`: v1.3.1 문법 요약 도움말 표시
++  - `reset` 또는 `.reset`: 현재 REPL 세션의 변수·함수 상태 초기화
++  - `exit` 또는 `quit`: CLI에서는 REPL 종료(`Ctrl+C` / `Ctrl+D` 지원), 웹에서는 애프터케어 안내 후 세션 초기화 (`chamber.retreat(code)` / `foreplay { climax n }` 종료 시에도 웹은 세션을 초기화)
+ - **REPL 재선언**: 대화형 REPL 최상위 스코프에서는 실험 편의를 위해 비-상수(`touch`, `pose` 등) 재선언이 허용되지만, 기존 `touch` 변수를 `chastity`로 승격 재선언하거나 내부 블록/함수에서 중복 선언하는 것은 금지됩니다.
+ - **인스펙트 모드 (`-i`)**: 스크립트에서 발생한 `LustError`나 종료 후 변수·함수 상태를 그대로 유지한 채 `lx>` 프롬프트로 진입해 디버깅할 수 있습니다.
+diff --git a/docs/en/07-errors-and-repl.md b/docs/en/07-errors-and-repl.md
+--- a/docs/en/07-errors-and-repl.md
++++ b/docs/en/07-errors-and-repl.md
+@@ -105,9 +105,11 @@
+ 
+ Launching without a file path opens the interactive REPL (`lx> `). For convenience, REPL allows running top-level statements and expressions directly without wrapping them in `foreplay`.
+ 
+-- **Automatic Multi-line Input**: Pressing Enter while brackets (`{}`, `()`, `[]`), strings (`"..."`, `r"..."`, `m"..."`), or block comments (`/* ... */`) remain open switches to the `... ` continuation prompt automatically.
+-- **Built-in Commands**:
+-  - `help`: Displays a concise v1.3.1 syntax cheat sheet.
+-  - `exit` or `quit`: Exits the REPL (`Ctrl+C` / `Ctrl+D` also supported).
++- **Automatic Expression Echo**: Both the CLI REPL and Web Playground REPL automatically display `=> value (Type)` when a single expression evaluates to a non-`dry` value (calls returning `dry`, such as `moan(...)`, are not echoed redundantly).
++- **Automatic Multi-line Input**: Pressing Enter while brackets (`{}`, `()`, `[]`), strings (`"..."`, `r"..."`, `m"..."`), or block comments (`/* ... */`) remain open switches to the `... ` continuation prompt automatically. Pressing `Ctrl+C` during multi-line input in the CLI cancels only the current buffer.
++- **Built-in Commands (CLI & Web)**:
++  - `help` or `.help`: Displays a concise v1.3.1 syntax cheat sheet.
++  - `reset` or `.reset`: Resets the current REPL session (variables and functions).
++  - `exit` or `quit`: Exits the CLI REPL (`Ctrl+C` / `Ctrl+D` also supported), or prints the aftercare notice and resets the Web REPL session (same reset behavior on `chamber.retreat(code)` / `foreplay { climax n }`).
+ - **REPL Redeclarations**: The REPL root scope allows redeclaring non-constant bindings (`touch`, `pose`, etc.) for experimentation, while still forbidding `touch` → `chastity` promotion and duplicate declarations inside inner blocks/functions.
+ - **Inspect Mode (`-i`)**: Preserves variables and functions after a script finishes (or raises a `LustError`) and drops into `lx>` for live debugging.
+diff --git a/tests/test_lustyx.py b/tests/test_lustyx.py
+--- a/tests/test_lustyx.py
++++ b/tests/test_lustyx.py
+@@ -50,6 +50,7 @@
+     __version__,
+     check_syntax,
+     is_repl_input_complete,
++    run_repl,
+ )
+ 
+ 
+@@ -1452,11 +1453,23 @@
+ 
+         r_repl = subprocess.run(
+             [sys.executable, "-m", "lustyx"],
+-            input="touch a = 40\nmoan(a + 2)\nexit\n",
++            input="touch a = 40\na + 2\nmoan(a + 2)\nreset\na\nhelp\nexit\n",
+             cwd=REPO_ROOT, capture_output=True, text=True, encoding="utf-8",
+         )
+         self.assertEqual(r_repl.returncode, 0, r_repl.stderr)
++        self.assertIn("=> 42 (Number)", r_repl.stdout)
++        self.assertNotIn("=> dry", r_repl.stdout)
+         self.assertIn("42", r_repl.stdout)
++        self.assertIn("REPL 도움말", r_repl.stdout)
++        self.assertIn("LustNameError", r_repl.stderr)
++
++        # CLI REPL multi-line Ctrl+C cancels only the current buffer without exiting
++        buf_out = io.StringIO()
++        with mock.patch("builtins.input", side_effect=["pose tmp() {", KeyboardInterrupt, "1 + 2", "exit"]):
++            with contextlib.redirect_stdout(buf_out):
++                rc_ml = run_repl(debug=False)
++        self.assertEqual(rc_ml, 0)
++        self.assertIn("=> 3 (Number)", buf_out.getvalue())
+ 
+     def test_swallow_swear_and_builtins(self) -> None:
+         with mock.patch("builtins.input", return_value="Velvet"):
+diff --git a/tests/test_web_runtime.py b/tests/test_web_runtime.py
+--- a/tests/test_web_runtime.py
++++ b/tests/test_web_runtime.py
+@@ -214,9 +214,40 @@
+             self.assertEqual(r_err["line"], 2)
+             self.assertTrue(any(e["kind"] == "error" and e.get("file") == "lib/helper.lx" for e in events))
+ 
++            r_help = json.loads(rt.repl_eval("help"))
++            self.assertTrue(r_help["ok"])
++            self.assertIn("REPL 도움말", r_help["help"])
++
++            r_help_en = json.loads(rt.repl_eval(".help", lang="en"))
++            self.assertTrue(r_help_en["ok"])
++            self.assertIn("REPL Help", r_help_en["help"])
++
+             r_reset = json.loads(rt.repl_eval(".reset"))
+             self.assertTrue(r_reset["ok"])
++            self.assertTrue(r_reset["reset"])
+             self.assertEqual(r_reset["inspector"]["globals"], [])
++
++            # exit / quit and chamber.retreat(code) reset the Web REPL session cleanly
++            self.assertTrue(json.loads(rt.repl_eval("touch stay = 99"))["ok"])
++            r_exit = json.loads(rt.repl_eval("exit"))
++            self.assertTrue(r_exit["ok"])
++            self.assertTrue(r_exit["exited"])
++            self.assertEqual(r_exit["exitCode"], 0)
++            self.assertEqual(r_exit["inspector"]["globals"], [])
++
++            self.assertTrue(json.loads(rt.repl_eval('invite "std/chamber" as ch\ntouch tmpv = 1'))["ok"])
++            r_retreat0 = json.loads(rt.repl_eval("ch.retreat(0)"))
++            self.assertTrue(r_retreat0["ok"])
++            self.assertTrue(r_retreat0["exited"])
++            self.assertEqual(r_retreat0["exitCode"], 0)
++            self.assertEqual(r_retreat0["inspector"]["globals"], [])
++
++            self.assertTrue(json.loads(rt.repl_eval("touch tmpv2 = 2"))["ok"])
++            r_climax5 = json.loads(rt.repl_eval("foreplay { climax 5 } aftercare"))
++            self.assertTrue(r_climax5["ok"])
++            self.assertTrue(r_climax5["exited"])
++            self.assertEqual(r_climax5["exitCode"], 5)
++            self.assertEqual(r_climax5["inspector"]["globals"], [])
+ 
+     def test_build_site_artifacts_and_examples_syntax(self) -> None:
+         with tempfile.TemporaryDirectory() as tmp:

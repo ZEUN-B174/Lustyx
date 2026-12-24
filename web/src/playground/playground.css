@@ -667,6 +667,16 @@ body.playground-body {
   color: var(--mint);
 }
 
+.log-repl-help {
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  line-height: 1.5;
+  background: rgba(234, 225, 238, 0.03);
+  border-left: 3px solid var(--purple);
+  padding: 8px 10px;
+}
+
 .jump-line-btn {
   margin-left: auto;
   flex-shrink: 0;

@@ -425,6 +425,69 @@ class Interpreter:
             self._tls.allow_root_redeclare = prev_redeclare
             self._tls.file_stack.pop()
 
+    def eval_repl(self, source: str, filename: str | Path = "<repl>") -> Optional[tuple[str, str]]:
+        """REPL 입력 조각을 평가합니다.
+
+        단일 표현식(ExprStmt)의 평가 결과가 dry(None)가 아닌 경우
+        ``(포맷된 값 문자열, 타입명)`` 튜플을 반환하고, 그 외에는 ``None``을 반환합니다.
+        """
+        stmts = check_syntax(source, interactive=True)
+        if self._tls.module_depth == 0:
+            self._host_files.add(filename.resolve() if isinstance(filename, Path) else filename)
+        self._tls.file_stack.append(filename)
+        prev_redeclare = self._tls.allow_root_redeclare
+        self._tls.allow_root_redeclare = True
+        cur_line: Optional[int] = None
+        try:
+            if len(stmts) == 1 and isinstance(stmts[0], ExprStmt):
+                cur_line = getattr(stmts[0], "line", None)
+                val = self.eval_expr(stmts[0].expr, self.global_env)
+                if val is not None:
+                    return format_lust_value(val, _line=cur_line), lust_type_name(val)
+                return None
+            for stmt in stmts:
+                cur_line = getattr(stmt, "line", None)
+                self.exec_stmt(stmt, self.global_env)
+            return None
+        except _ClimaxSignal:
+            raise self._attach_error_context(
+                LustRuntimeError(
+                    msg(
+                        "'climax'는 pose(position), 화살표 함수(->) 또는 foreplay 블록 내부에서만 사용할 수 있습니다.",
+                        "'climax' can only be used inside a pose (position), arrow function (->), or foreplay block.",
+                    ),
+                    cur_line,
+                ),
+                cur_line,
+            ) from None
+        except (_SafewordSignal, _DeeperSignal):
+            raise self._attach_error_context(
+                LustRuntimeError(
+                    msg(
+                        "'safeword'/'deeper'는 반복문(thrust/caress) 내부에서만 사용할 수 있습니다.",
+                        "'safeword'/'deeper' can only be used inside a loop (thrust/caress).",
+                    ),
+                    cur_line,
+                ),
+                cur_line,
+            ) from None
+        except LustRuntimeError as err:
+            raise self._attach_error_context(err, err.line if err.line is not None else cur_line)
+        except RecursionError:
+            raise self._attach_error_context(
+                OverstimulatedError(
+                    msg(
+                        "호출 또는 표현식 중첩 깊이가 파이썬 실행 한도를 초과했습니다.",
+                        "Call or expression nesting depth exceeded the Python recursion limit.",
+                    ),
+                    cur_line,
+                ),
+                cur_line,
+            ) from None
+        finally:
+            self._tls.allow_root_redeclare = prev_redeclare
+            self._tls.file_stack.pop()
+
     def run_file(self, path: str | Path) -> Any:
         resolved = Path(path).resolve()
         resolved_str = str(resolved)

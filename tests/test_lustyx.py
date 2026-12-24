@@ -50,6 +50,7 @@ from lustyx import (  # noqa: E402
     __version__,
     check_syntax,
     is_repl_input_complete,
+    run_repl,
 )
 
 
@@ -1452,11 +1453,23 @@ class TestCLIReplAndExamples(unittest.TestCase):
 
         r_repl = subprocess.run(
             [sys.executable, "-m", "lustyx"],
-            input="touch a = 40\nmoan(a + 2)\nexit\n",
+            input="touch a = 40\na + 2\nmoan(a + 2)\nreset\na\nhelp\nexit\n",
             cwd=REPO_ROOT, capture_output=True, text=True, encoding="utf-8",
         )
         self.assertEqual(r_repl.returncode, 0, r_repl.stderr)
+        self.assertIn("=> 42 (Number)", r_repl.stdout)
+        self.assertNotIn("=> dry", r_repl.stdout)
         self.assertIn("42", r_repl.stdout)
+        self.assertIn("REPL 도움말", r_repl.stdout)
+        self.assertIn("LustNameError", r_repl.stderr)
+
+        # CLI REPL multi-line Ctrl+C cancels only the current buffer without exiting
+        buf_out = io.StringIO()
+        with mock.patch("builtins.input", side_effect=["pose tmp() {", KeyboardInterrupt, "1 + 2", "exit"]):
+            with contextlib.redirect_stdout(buf_out):
+                rc_ml = run_repl(debug=False)
+        self.assertEqual(rc_ml, 0)
+        self.assertIn("=> 3 (Number)", buf_out.getvalue())
 
     def test_swallow_swear_and_builtins(self) -> None:
         with mock.patch("builtins.input", return_value="Velvet"):

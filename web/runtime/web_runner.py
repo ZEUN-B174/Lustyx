@@ -17,16 +17,11 @@ import time
 from typing import Any, Callable, Optional
 
 import lustyx
-from lustyx.ast_nodes import ExprStmt
 from lustyx.i18n import msg, normalize_lang, use_lang
 from lustyx.errors import (
     LustError,
     LustExit,
     LustRuntimeError,
-    OverstimulatedError,
-    _ClimaxSignal,
-    _DeeperSignal,
-    _SafewordSignal,
 )
 from lustyx.values import (
     LustDict,
@@ -408,7 +403,7 @@ class WebRuntime:
         with self._lang_ctx(lang):
             return self._repl_reset_impl(debug=debug)
 
-    def _repl_reset_impl(self, debug: bool = True) -> str:
+    def _reset_repl_interpreter(self, debug: bool = True) -> None:
         self._repl_interp = WebInterpreter(
             debug=debug,
             emit_fn=self.emit_fn,
@@ -417,10 +412,15 @@ class WebRuntime:
             single_thread=self.single_thread,
         )
         self._repl_buffer.clear()
+
+    def _repl_reset_impl(self, debug: bool = True) -> str:
+        self._reset_repl_interpreter(debug=debug)
+        assert self._repl_interp is not None
         return json.dumps(
             {
                 "ok": True,
                 "needsMore": False,
+                "reset": True,
                 "inspector": self._repl_interp.get_inspector_state(),
             },
             ensure_ascii=False,
@@ -442,18 +442,42 @@ class WebRuntime:
             self._sync_workspace(files)
 
         if self._repl_interp is None:
-            self._repl_interp = WebInterpreter(
-                debug=debug,
-                emit_fn=self.emit_fn,
-                swallow_fn=self.swallow_fn,
-                sleep_fn=self.sleep_fn,
-                single_thread=self.single_thread,
-            )
+            self._reset_repl_interpreter(debug=debug)
         else:
             self._repl_interp.debug = debug
+        assert self._repl_interp is not None
 
-        if not self._repl_buffer and line.strip() in (".reset", "reset"):
-            return self.repl_reset(debug=debug)
+        if not self._repl_buffer:
+            cmd = line.strip()
+            if cmd in ("help", ".help"):
+                return json.dumps(
+                    {
+                        "ok": True,
+                        "needsMore": False,
+                        "help": lustyx.get_repl_help_text(),
+                        "inspector": self._repl_interp.get_inspector_state(),
+                    },
+                    ensure_ascii=False,
+                )
+            if cmd in (".reset", "reset"):
+                return self._repl_reset_impl(debug=debug)
+            if cmd in ("exit", "quit", ".exit", ".quit"):
+                self._reset_repl_interpreter(debug=debug)
+                assert self._repl_interp is not None
+                return json.dumps(
+                    {
+                        "ok": True,
+                        "needsMore": False,
+                        "exited": True,
+                        "exitCode": 0,
+                        "message": msg(
+                            "애프터케어 완료. REPL 세션을 종료하고 초기화했습니다.",
+                            "Aftercare complete. REPL session ended and reset.",
+                        ),
+                        "inspector": self._repl_interp.get_inspector_state(),
+                    },
+                    ensure_ascii=False,
+                )
 
         self._repl_buffer.append(line)
         code = "\n".join(self._repl_buffer)
@@ -481,43 +505,15 @@ class WebRuntime:
         interp = self._repl_interp
         result: dict[str, Any] = {"ok": True, "needsMore": False}
         entry_anchor = self.workspace_root / "__repl__.lx"
-        interp._host_files.add(entry_anchor.resolve())
-        interp._tls.file_stack.append(entry_anchor)
-        prev_redeclare = interp._tls.allow_root_redeclare
-        interp._tls.allow_root_redeclare = True
-        cur_line: Optional[int] = None
         try:
-            stmts = lustyx.check_syntax(code, interactive=True)
-            if len(stmts) == 1 and isinstance(stmts[0], ExprStmt):
-                cur_line = getattr(stmts[0], "line", None)
-                val = interp.eval_expr(stmts[0].expr, interp.global_env)
-                if val is not None:
-                    result["value"] = format_lust_value(val)
-                    result["valueType"] = lust_type_name(val)
-            else:
-                for stmt in stmts:
-                    cur_line = getattr(stmt, "line", None)
-                    interp.exec_stmt(stmt, interp.global_env)
+            evaluated = interp.eval_repl(code, filename=entry_anchor)
+            if evaluated is not None:
+                result["value"], result["valueType"] = evaluated
         except LustExit as sig:
+            self._reset_repl_interpreter(debug=debug)
+            result["exited"] = True
             result["exitCode"] = sig.code
-        except _ClimaxSignal:
-            result = self._error_payload(
-                LustRuntimeError(msg("'climax'는 pose(position), 화살표 함수(->) 또는 foreplay 블록 내부에서만 사용할 수 있습니다.", "'climax' can only be used inside a pose (position), arrow function (->), or foreplay block.")),
-                needs_more=False,
-            )
-        except (_SafewordSignal, _DeeperSignal):
-            result = self._error_payload(
-                LustRuntimeError(msg("'safeword'/'deeper'는 반복문(thrust/caress) 내부에서만 사용할 수 있습니다.", "'safeword'/'deeper' can only be used inside a loop (thrust/caress).")),
-                needs_more=False,
-            )
-        except RecursionError:
-            result = self._error_payload(
-                OverstimulatedError(msg("호출 또는 표현식 중첩 깊이가 한도를 초과했습니다.", "Call or expression nesting depth exceeded the limit.")),
-                needs_more=False,
-            )
         except LustError as err:
-            if isinstance(err, LustRuntimeError):
-                interp._attach_error_context(err, err.line if err.line is not None else cur_line)
             result = self._error_payload(err, needs_more=False, workspace_files=self._workspace_files)
         except Exception as exc:
             result = {
@@ -538,8 +534,7 @@ class WebRuntime:
                 }
             )
         finally:
-            interp._tls.allow_root_redeclare = prev_redeclare
-            interp._tls.file_stack.pop()
-            result["inspector"] = interp.get_inspector_state()
+            assert self._repl_interp is not None
+            result["inspector"] = self._repl_interp.get_inspector_state()
 
         return json.dumps(result, ensure_ascii=False)

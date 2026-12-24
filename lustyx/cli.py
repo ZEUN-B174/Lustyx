@@ -22,8 +22,9 @@ REPL_HELP_TEXT = """\
 Lustyx (.lx) v1.3 REPL 도움말
 ----------------------------------
 REPL 명령어:
-  help            이 도움말 표시
-  exit, quit      REPL 종료 (Ctrl+C / Ctrl+D 가능)
+  help, .help     이 도움말 표시
+  reset, .reset   REPL 세션(변수·함수) 초기화
+  exit, quit      REPL 종료 (웹: 세션 초기화, CLI: Ctrl+C / Ctrl+D 가능)
 
 자주 쓰는 문법 요약:
   touch x = 10            변수 선언      chastity C = 3.14       상수 선언
@@ -47,8 +48,9 @@ REPL_HELP_TEXT_EN = """\
 Lustyx (.lx) v1.3 REPL Help
 ----------------------------------
 REPL commands:
-  help            Show this help message
-  exit, quit      Exit REPL (Ctrl+C / Ctrl+D also supported)
+  help, .help     Show this help message
+  reset, .reset   Reset REPL session (variables & functions)
+  exit, quit      Exit REPL (Web: resets session, CLI: Ctrl+C / Ctrl+D supported)
 
 Quick syntax reference:
   touch x = 10            Variable       chastity C = 3.14       Constant
@@ -95,6 +97,18 @@ def is_repl_input_complete(source: str) -> bool:
     return depth <= 0
 
 
+def _fresh_repl_interpreter(prev: Interpreter) -> Interpreter:
+    """기존 REPL 실행 옵션을 유지한 채 새 Interpreter 인스턴스를 생성합니다."""
+    return Interpreter(
+        debug=prev.debug,
+        max_thrust=prev.max_thrust,
+        max_depth=prev.max_depth,
+        max_range=prev.max_range,
+        script_args=list(prev.script_args),
+        single_thread=prev.single_thread,
+    )
+
+
 def run_repl(debug: bool = True, interp: Optional[Interpreter] = None) -> int:
     """대화형 Lustyx REPL을 실행합니다."""
     if interp is None:
@@ -102,8 +116,8 @@ def run_repl(debug: bool = True, interp: Optional[Interpreter] = None) -> int:
     print(f"Lustyx (.lx) {__version__} Interactive REPL")
     print(
         msg(
-            "도움말은 'help', 종료하려면 'exit' 또는 'quit'을 입력하세요.\n",
-            "Type 'help' for assistance, or 'exit' / 'quit' to leave.\n",
+            "도움말은 'help', 세션 초기화는 'reset', 종료하려면 'exit' 또는 'quit'을 입력하세요.\n",
+            "Type 'help' for assistance, 'reset' to clear the session, or 'exit' / 'quit' to leave.\n",
         )
     )
 
@@ -111,16 +125,29 @@ def run_repl(debug: bool = True, interp: Optional[Interpreter] = None) -> int:
     while True:
         try:
             line = input("... " if buffer else "lx> ")
-        except (EOFError, KeyboardInterrupt):
+        except KeyboardInterrupt:
+            if buffer:
+                buffer.clear()
+                print(msg("\n입력 버퍼를 취소했습니다.", "\nInput cancelled."))
+                continue
+            print(msg("\nREPL을 종료합니다.", "\nExiting REPL."))
+            return 0
+        except EOFError:
             print(msg("\nREPL을 종료합니다.", "\nExiting REPL."))
             return 0
 
-        if not buffer and line.strip() == "help":
-            print(get_repl_help_text())
-            continue
-        if not buffer and line.strip() in ("exit", "quit"):
-            print(msg("애프터케어 완료. REPL을 종료합니다.", "Aftercare complete. Exiting REPL."))
-            return 0
+        if not buffer:
+            cmd = line.strip()
+            if cmd in ("help", ".help"):
+                print(get_repl_help_text())
+                continue
+            if cmd in ("reset", ".reset"):
+                interp = _fresh_repl_interpreter(interp)
+                print(msg("REPL 세션이 초기화되었습니다.", "REPL session has been reset."))
+                continue
+            if cmd in ("exit", "quit", ".exit", ".quit"):
+                print(msg("애프터케어 완료. REPL을 종료합니다.", "Aftercare complete. Exiting REPL."))
+                return 0
 
         buffer.append(line)
         code = "\n".join(buffer)
@@ -129,7 +156,10 @@ def run_repl(debug: bool = True, interp: Optional[Interpreter] = None) -> int:
             if not code.strip():
                 continue
             try:
-                interp.run_source(code, filename="<repl>", interactive=True)
+                evaluated = interp.eval_repl(code, filename="<repl>")
+                if evaluated is not None:
+                    val_str, val_type = evaluated
+                    print(f"=> {val_str} ({val_type})")
             except KeyboardInterrupt:
                 print(
                     msg("\n[중단] 실행이 취소되었습니다.", "\n[Interrupted] Execution cancelled."),

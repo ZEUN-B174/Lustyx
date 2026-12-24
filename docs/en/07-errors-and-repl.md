@@ -105,9 +105,11 @@ python -m lustyx --lang en -q --no-limits heavy.lx
 
 Launching without a file path opens the interactive REPL (`lx> `). For convenience, REPL allows running top-level statements and expressions directly without wrapping them in `foreplay`.
 
-- **Automatic Multi-line Input**: Pressing Enter while brackets (`{}`, `()`, `[]`), strings (`"..."`, `r"..."`, `m"..."`), or block comments (`/* ... */`) remain open switches to the `... ` continuation prompt automatically.
-- **Built-in Commands**:
-  - `help`: Displays a concise v1.3.1 syntax cheat sheet.
-  - `exit` or `quit`: Exits the REPL (`Ctrl+C` / `Ctrl+D` also supported).
+- **Automatic Expression Echo**: Both the CLI REPL and Web Playground REPL automatically display `=> value (Type)` when a single expression evaluates to a non-`dry` value (calls returning `dry`, such as `moan(...)`, are not echoed redundantly).
+- **Automatic Multi-line Input**: Pressing Enter while brackets (`{}`, `()`, `[]`), strings (`"..."`, `r"..."`, `m"..."`), or block comments (`/* ... */`) remain open switches to the `... ` continuation prompt automatically. Pressing `Ctrl+C` during multi-line input in the CLI cancels only the current buffer.
+- **Built-in Commands (CLI & Web)**:
+  - `help` or `.help`: Displays a concise v1.3.1 syntax cheat sheet.
+  - `reset` or `.reset`: Resets the current REPL session (variables and functions).
+  - `exit` or `quit`: Exits the CLI REPL (`Ctrl+C` / `Ctrl+D` also supported), or prints the aftercare notice and resets the Web REPL session (same reset behavior on `chamber.retreat(code)` / `foreplay { climax n }`).
 - **REPL Redeclarations**: The REPL root scope allows redeclaring non-constant bindings (`touch`, `pose`, etc.) for experimentation, while still forbidding `touch` → `chastity` promotion and duplicate declarations inside inner blocks/functions.
 - **Inspect Mode (`-i`)**: Preserves variables and functions after a script finishes (or raises a `LustError`) and drops into `lx>` for live debugging.
