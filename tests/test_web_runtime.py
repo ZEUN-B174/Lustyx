@@ -257,6 +257,18 @@ class TestWebRuntime(unittest.TestCase):
             ):
                 self.assertTrue((dist / "docs" / f"{slug}.html").is_file(), slug)
 
+            self.assertTrue((dist / "en" / "index.html").is_file())
+            self.assertTrue((dist / "en" / "download.html").is_file())
+            self.assertTrue((dist / "en" / "docs" / "mascot.html").is_file())
+            self.assertTrue((dist / "en" / "docs" / "vscode-extension.html").is_file())
+            self.assertTrue((dist / "en" / "search-index.json").is_file())
+            en_home = (dist / "en" / "index.html").read_text(encoding="utf-8")
+            self.assertIn('lang="en"', en_home)
+            self.assertIn('data-target-lang="ko"', en_home)
+            self.assertIn('playground/index.html?lang=en', en_home)
+            ko_home = (dist / "index.html").read_text(encoding="utf-8")
+            self.assertIn('data-target-lang="en"', ko_home)
+            self.assertIn('./en/index.html', ko_home)
             self.assertTrue((dist / "download.html").is_file())
             dl_html = (dist / "download.html").read_text(encoding="utf-8")
             for needle in (
@@ -384,24 +396,27 @@ class TestWebRuntime(unittest.TestCase):
             root = ET.fromstring(sitemap_path.read_text(encoding="utf-8"))
             ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
             url_elems = root.findall("sm:url", ns)
-            self.assertEqual(len(url_elems), 13)
+            self.assertEqual(len(url_elems), 25)
+            en_locs = {u.findtext("{http://www.sitemaps.org/schemas/sitemap/0.9}loc") for u in url_elems}
+            self.assertIn(f"{web_build.SITE_BASE_URL}/en/", en_locs)
+            self.assertIn(f"{web_build.SITE_BASE_URL}/en/download.html", en_locs)
 
             locs = [u.findtext("sm:loc", default="", namespaces=ns) for u in url_elems]
             lastmods = [u.findtext("sm:lastmod", default="", namespaces=ns) for u in url_elems]
             expected_locs = [
-                "https://zeun-b174.github.io/Lustyx/",
-                "https://zeun-b174.github.io/Lustyx/docs/01-basics.html",
-                "https://zeun-b174.github.io/Lustyx/docs/02-control-and-functions.html",
-                "https://zeun-b174.github.io/Lustyx/docs/03-data-structures-and-strings.html",
-                "https://zeun-b174.github.io/Lustyx/docs/04-oop.html",
-                "https://zeun-b174.github.io/Lustyx/docs/05-concurrency-and-safety.html",
-                "https://zeun-b174.github.io/Lustyx/docs/06-modules-and-stdlib.html",
-                "https://zeun-b174.github.io/Lustyx/docs/07-errors-and-repl.html",
-                "https://zeun-b174.github.io/Lustyx/docs/mascot.html",
-                "https://zeun-b174.github.io/Lustyx/docs/vscode-extension.html",
-                "https://zeun-b174.github.io/Lustyx/docs/AGENTS-users.html",
-                "https://zeun-b174.github.io/Lustyx/download.html",
-                "https://zeun-b174.github.io/Lustyx/playground/",
+                f"{web_build.SITE_BASE_URL}/",
+                *(
+                    f"{web_build.SITE_BASE_URL}/{d.out_rel}"
+                    for d in web_build.DOC_SPECS[1:]
+                ),
+                f"{web_build.SITE_BASE_URL}/download.html",
+                f"{web_build.SITE_BASE_URL}/en/",
+                *(
+                    f"{web_build.SITE_BASE_URL}/{d.out_rel}"
+                    for d in web_build.DOC_SPECS_EN[1:]
+                ),
+                f"{web_build.SITE_BASE_URL}/en/download.html",
+                f"{web_build.SITE_BASE_URL}/playground/",
             ]
             self.assertEqual(locs, expected_locs)
             for lm in lastmods:

@@ -60,6 +60,7 @@
   const outputPane = document.getElementById('output-pane');
   const langToggleBtn = document.getElementById('lang-toggle');
   const langToggleLabel = document.getElementById('lang-toggle-label');
+  const docHomeLinks = Array.from(document.querySelectorAll('.pg-header-left .brand-link, .pg-header-left .pg-back-link'));
 
   // UI i18n (ko / en)
   const LANG_STORAGE_KEY = 'lustyx-lang';
@@ -267,6 +268,11 @@
     document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
       const key = el.getAttribute('data-i18n-placeholder');
       if (dict[key] !== undefined) el.placeholder = dict[key];
+    });
+
+    const docsTarget = currentLang === 'en' ? '../en/index.html' : '../index.html';
+    docHomeLinks.forEach((link) => {
+      link.setAttribute('href', docsTarget);
     });
 
     if (langToggleBtn) {

@@ -3,6 +3,9 @@
   'use strict';
 
   const rootPrefix = document.documentElement.dataset.root || './';
+  const langRoot = document.documentElement.dataset.langRoot || rootPrefix;
+  const isEn = (document.documentElement.lang || '').toLowerCase().startsWith('en');
+  const t = (ko, en) => (isEn ? en : ko);
   const announcer = document.getElementById('a11y-announcer');
 
   function announce(message) {
@@ -15,7 +18,7 @@
 
   function toggleCensor(censorEl) {
     const revealed = censorEl.classList.toggle('is-revealed');
-    const label = censorEl.getAttribute('data-censor-label') || censorEl.getAttribute('title') || '스포일러';
+    const label = censorEl.getAttribute('data-censor-label') || censorEl.getAttribute('title') || t('스포일러', 'Spoiler');
     const textEl = censorEl.querySelector('.doc-censor-text');
     censorEl.setAttribute('aria-expanded', String(revealed));
     if (textEl) {
@@ -24,11 +27,15 @@
     censorEl.setAttribute(
       'aria-label',
       revealed
-        ? `${label} — 내용 표시됨 (클릭하여 숨기기)`
-        : `${label} (클릭하여 내용 보기)`
+        ? t(`${label} — 내용 표시됨 (클릭하여 숨기기)`, `${label} — revealed (click to hide)`)
+        : t(`${label} (클릭하여 내용 보기)`, `${label} (click to reveal)`)
     );
     const revealedText = textEl ? (textEl.textContent || '').trim() : '';
-    announce(revealed ? `${label} 내용 표시됨: ${revealedText}` : `${label} 숨겨짐`);
+    announce(
+      revealed
+        ? t(`${label} 내용 표시됨: ${revealedText}`, `${label} revealed: ${revealedText}`)
+        : t(`${label} 숨겨짐`, `${label} hidden`)
+    );
   }
 
   function base64UrlEncode(bytes) {
@@ -68,6 +75,16 @@
       return;
     }
 
+    const langLink = event.target.closest('.header-lang-btn');
+    if (langLink) {
+      const targetLang = langLink.getAttribute('data-target-lang');
+      if (targetLang === 'ko' || targetLang === 'en') {
+        try {
+          window.localStorage.setItem('lustyx-lang', targetLang);
+        } catch (_err) {}
+      }
+    }
+
     const copyLlmsBtn = event.target.closest('[data-action="copy-llms"]');
     if (copyLlmsBtn) {
       const url = copyLlmsBtn.getAttribute('data-llms-url') || `${rootPrefix}llms.txt`;
@@ -78,14 +95,14 @@
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
         const text = await resp.text();
         await navigator.clipboard.writeText(text);
-        labelEl.textContent = '복사됨 ✓';
-        announce('AGENTS.md 마크다운 원문이 클립보드에 복사되었습니다.');
+        labelEl.textContent = t('복사됨 ✓', 'Copied ✓');
+        announce(t('AGENTS.md 마크다운 원문이 클립보드에 복사되었습니다.', 'AGENTS.md Markdown source copied to clipboard.'));
         setTimeout(() => {
           labelEl.textContent = original;
         }, 1600);
       } catch (_err) {
-        labelEl.textContent = '복사 실패';
-        announce('마크다운 복사에 실패했습니다.');
+        labelEl.textContent = t('복사 실패', 'Copy failed');
+        announce(t('마크다운 복사에 실패했습니다.', 'Failed to copy Markdown source.'));
         setTimeout(() => {
           labelEl.textContent = original;
         }, 1600);
@@ -101,14 +118,14 @@
       try {
         await navigator.clipboard.writeText(codeEl.textContent || '');
         const original = copyBtn.textContent;
-        copyBtn.textContent = '복사됨 ✓';
-        announce('코드가 클립보드에 복사되었습니다.');
+        copyBtn.textContent = t('복사됨 ✓', 'Copied ✓');
+        announce(t('코드가 클립보드에 복사되었습니다.', 'Code copied to clipboard.'));
         setTimeout(() => {
           copyBtn.textContent = original;
         }, 1400);
       } catch (_err) {
-        copyBtn.textContent = '복사 실패';
-        announce('코드 복사에 실패했습니다.');
+        copyBtn.textContent = t('복사 실패', 'Copy failed');
+        announce(t('코드 복사에 실패했습니다.', 'Failed to copy code.'));
       }
       return;
     }
@@ -120,7 +137,8 @@
       if (!codeEl) return;
       const code = (codeEl.textContent || '').replace(/\n$/, '');
       const encoded = await encodeSnippetForUrl(code);
-      const targetUrl = `${rootPrefix}playground/index.html#code=${encodeURIComponent(encoded)}&autorun=1`;
+      const langSuffix = isEn ? '&lang=en' : '';
+      const targetUrl = `${rootPrefix}playground/index.html#code=${encodeURIComponent(encoded)}&autorun=1${langSuffix}`;
       if (event.ctrlKey || event.metaKey) {
         window.open(targetUrl, '_blank', 'noopener');
       } else {
@@ -146,7 +164,7 @@
     document.body.classList.remove('sidebar-open');
     if (menuBtn) {
       menuBtn.setAttribute('aria-expanded', 'false');
-      menuBtn.setAttribute('aria-label', '사이드바 메뉴 열기');
+      menuBtn.setAttribute('aria-label', t('사이드바 메뉴 열기', 'Open sidebar menu'));
       if (opts && opts.restoreFocus && wasOpen) {
         menuBtn.focus();
       }
@@ -157,7 +175,7 @@
     menuBtn.addEventListener('click', () => {
       const open = document.body.classList.toggle('sidebar-open');
       menuBtn.setAttribute('aria-expanded', String(open));
-      menuBtn.setAttribute('aria-label', open ? '사이드바 메뉴 닫기' : '사이드바 메뉴 열기');
+      menuBtn.setAttribute('aria-label', open ? t('사이드바 메뉴 닫기', 'Close sidebar menu') : t('사이드바 메뉴 열기', 'Open sidebar menu'));
     });
   }
   if (backdrop) {
@@ -211,7 +229,7 @@
   async function ensureSearchIndex() {
     if (searchIndex) return searchIndex;
     try {
-      const resp = await fetch(`${rootPrefix}search-index.json`);
+      const resp = await fetch(`${langRoot}search-index.json`);
       const raw = await resp.json();
       searchIndex = Array.isArray(raw)
         ? raw.map((item, idx) => {
@@ -422,18 +440,30 @@
     selectedIdx = 0;
     if (searchStatus) {
       if (!terms.length) {
-        searchStatus.textContent = '제목과 본문 내용 전체를 검색합니다 · ↑↓ 이동 · Enter 열기';
+        searchStatus.textContent = t(
+          '제목과 본문 내용 전체를 검색합니다 · ↑↓ 이동 · Enter 열기',
+          'Search headings and full content · ↑↓ navigate · Enter open'
+        );
       } else if (totalMatches === 0) {
-        searchStatus.textContent = '검색 결과 0건';
+        searchStatus.textContent = t('검색 결과 0건', '0 results');
       } else if (totalMatches > itemsToShow.length) {
-        searchStatus.textContent = `검색 결과 ${totalMatches}건 중 상위 ${itemsToShow.length}건 표시`;
+        searchStatus.textContent = t(
+          `검색 결과 ${totalMatches}건 중 상위 ${itemsToShow.length}건 표시`,
+          `Showing top ${itemsToShow.length} of ${totalMatches} results`
+        );
       } else {
-        searchStatus.textContent = `검색 결과 ${totalMatches}건`;
+        searchStatus.textContent = t(
+          `검색 결과 ${totalMatches}건`,
+          `${totalMatches} ${totalMatches === 1 ? 'result' : 'results'}`
+        );
       }
     }
 
     if (itemsToShow.length === 0) {
-      searchResults.innerHTML = `<div class="search-empty">"${escapeHtml(raw)}"에 해당하는 제목 또는 본문 내용이 없습니다.</div>`;
+      searchResults.innerHTML = `<div class="search-empty">${t(
+        `"${escapeHtml(raw)}"에 해당하는 제목 또는 본문 내용이 없습니다.`,
+        `No headings or content matched "${escapeHtml(raw)}".`
+      )}</div>`;
       return;
     }
 
@@ -452,11 +482,11 @@
           : '';
         const badgeHtml =
           terms.length && matchedContent
-            ? '<span class="search-match-badge">본문 일치</span>'
+            ? `<span class="search-match-badge">${t('본문 일치', 'Content match')}</span>`
             : '';
 
         return `
-          <a id="search-option-${idx}" class="search-item${idx === 0 ? ' selected' : ''}" role="option" aria-selected="${idx === 0 ? 'true' : 'false'}" href="${rootPrefix}${item.url}">
+          <a id="search-option-${idx}" class="search-item${idx === 0 ? ' selected' : ''}" role="option" aria-selected="${idx === 0 ? 'true' : 'false'}" href="${langRoot}${item.url}">
             <div class="search-item-top">
               <span class="search-item-title">${titleHtml}</span>
               ${badgeHtml}
