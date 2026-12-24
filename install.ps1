@@ -5,15 +5,22 @@
 .DESCRIPTION
     Downloads the standalone lustyx-windows-x64.exe from GitHub Releases
     (with SHA-256 verification), installs lustyx.exe into
-    %LOCALAPPDATA%\Lustyx\bin, and registers the directory in
-    the current user's PATH.
+    %LOCALAPPDATA%\Lustyx\bin, registers the directory in the current user's
+    PATH, and optionally configures a persistent LUSTYX_LANG default.
 
 .EXAMPLE
+    irm https://raw.githubusercontent.com/ZEUN-B174/Lustyx/main/install.ps1 | iex
+
+.EXAMPLE
+    $env:LUSTYX_LANG = "en"
     irm https://raw.githubusercontent.com/ZEUN-B174/Lustyx/main/install.ps1 | iex
 
 .EXAMPLE
     $env:LUSTYX_VERSION = "v1.3.1"
     irm https://raw.githubusercontent.com/ZEUN-B174/Lustyx/main/install.ps1 | iex
+
+.EXAMPLE
+    .\install.ps1 -Lang en
 
 .EXAMPLE
     .\install.ps1 -FromLocal .\dist\lustyx.exe
@@ -25,6 +32,7 @@ param(
     [string]$Version = $(if ($env:LUSTYX_VERSION) { $env:LUSTYX_VERSION } else { 'latest' }),
     [string]$InstallDir = $(if ($env:LUSTYX_INSTALL_DIR) { $env:LUSTYX_INSTALL_DIR } else { Join-Path $env:LOCALAPPDATA 'Lustyx\bin' }),
     [string]$FromLocal = $(if ($env:LUSTYX_FROM_LOCAL) { $env:LUSTYX_FROM_LOCAL } else { '' }),
+    [string]$Lang = $(if ($env:LUSTYX_LANG) { $env:LUSTYX_LANG } else { '' }),
     [string]$Repo = $(if ($env:LUSTYX_REPO) { $env:LUSTYX_REPO } else { 'ZEUN-B174/Lustyx' }),
     [switch]$NoPath,
     [switch]$Uninstall
@@ -32,11 +40,45 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+$LangExplicit = $PSBoundParameters.ContainsKey('Lang')
+
 if (-not $Uninstall -and $env:LUSTYX_UNINSTALL -match '^(1|true|yes)$') {
     $Uninstall = $true
 }
 if (-not $NoPath -and $env:LUSTYX_NO_PATH -match '^(1|true|yes)$') {
     $NoPath = $true
+}
+
+$StateRegSubKey = 'Software\Lustyx'
+$ManagedLangValueName = 'ScriptManagedLang'
+
+function Resolve-LustyxLang {
+    param([string]$Raw)
+    if ([string]::IsNullOrWhiteSpace($Raw)) { return '' }
+    $cleaned = $Raw.Trim().ToLowerInvariant().Replace('_', '-')
+    $base = ($cleaned -split '-', 2)[0]
+    if ($base -in @('ko', 'en')) {
+        return $base
+    }
+    throw "Unsupported language: '$Raw' (expected 'ko' or 'en')."
+}
+
+function Send-EnvironmentChange {
+    try {
+        if (-not ('LustyxInstaller.NativeEnv' -as [type])) {
+            Add-Type -Namespace 'LustyxInstaller' -Name 'NativeEnv' -MemberDefinition @'
+[DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Auto)]
+public static extern IntPtr SendMessageTimeout(
+    IntPtr hWnd, uint Msg, UIntPtr wParam, string lParam,
+    uint fuFlags, uint uTimeout, out UIntPtr lpdwResult);
+'@
+        }
+        $result = [UIntPtr]::Zero
+        [void][LustyxInstaller.NativeEnv]::SendMessageTimeout(
+            [IntPtr]0xffff, 0x001A, [UIntPtr]::Zero, 'Environment', 0x0002, 5000, [ref]$result)
+    } catch {
+        # Best-effort broadcast; new terminals will still pick up the updated environment.
+    }
 }
 
 function Format-PathEntry {
@@ -69,21 +111,113 @@ function Set-UserPathEntries {
     } finally {
         $key.Close()
     }
+    Send-EnvironmentChange
+}
 
-    try {
-        if (-not ('LustyxInstaller.NativeEnv' -as [type])) {
-            Add-Type -Namespace 'LustyxInstaller' -Name 'NativeEnv' -MemberDefinition @'
-[DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Auto)]
-public static extern IntPtr SendMessageTimeout(
-    IntPtr hWnd, uint Msg, UIntPtr wParam, string lParam,
-    uint fuFlags, uint uTimeout, out UIntPtr lpdwResult);
-'@
+function Set-UserLustyxLang {
+    param(
+        [string]$LangValue,
+        [switch]$Explicit
+    )
+    if ([string]::IsNullOrWhiteSpace($LangValue)) { return $false }
+
+    $existingRegLang = ''
+    $envReadKey = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment', $false)
+    if ($null -ne $envReadKey) {
+        try {
+            $val = $envReadKey.GetValue('LUSTYX_LANG', $null)
+            if ($null -ne $val) { $existingRegLang = [string]$val }
+        } finally {
+            $envReadKey.Close()
         }
-        $result = [UIntPtr]::Zero
-        [void][LustyxInstaller.NativeEnv]::SendMessageTimeout(
-            [IntPtr]0xffff, 0x001A, [UIntPtr]::Zero, 'Environment', 0x0002, 5000, [ref]$result)
-    } catch {
-        # Best-effort broadcast; new terminals will still pick up the updated PATH.
+    }
+
+    $managedLang = ''
+    $stateReadKey = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($StateRegSubKey, $false)
+    if ($null -ne $stateReadKey) {
+        try {
+            $val = $stateReadKey.GetValue($ManagedLangValueName, $null)
+            if ($null -ne $val) { $managedLang = [string]$val }
+        } finally {
+            $stateReadKey.Close()
+        }
+    }
+
+    # If LUSTYX_LANG came only from the inherited environment and matches a manual User env var, leave it unmanaged.
+    if (-not $Explicit -and -not [string]::IsNullOrWhiteSpace($existingRegLang) -and [string]::IsNullOrWhiteSpace($managedLang)) {
+        $normExisting = $existingRegLang.Trim().ToLowerInvariant().Replace('_', '-').Split('-')[0]
+        if ($normExisting -eq $LangValue) {
+            return $false
+        }
+    }
+
+    $envKey = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment', $true)
+    if ($null -eq $envKey) {
+        $envKey = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Environment')
+    }
+    try {
+        $envKey.SetValue('LUSTYX_LANG', $LangValue, [Microsoft.Win32.RegistryValueKind]::String)
+    } finally {
+        $envKey.Close()
+    }
+
+    $stateKey = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($StateRegSubKey, $true)
+    if ($null -eq $stateKey) {
+        $stateKey = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey($StateRegSubKey)
+    }
+    try {
+        $stateKey.SetValue($ManagedLangValueName, $LangValue, [Microsoft.Win32.RegistryValueKind]::String)
+    } finally {
+        $stateKey.Close()
+    }
+
+    $env:LUSTYX_LANG = $LangValue
+    Send-EnvironmentChange
+    Write-Host "[Lustyx] Set User LUSTYX_LANG=$LangValue"
+    return $true
+}
+
+function Remove-ManagedLustyxLang {
+    $stateKey = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($StateRegSubKey, $true)
+    if ($null -eq $stateKey) { return }
+
+    $shouldDeleteStateKey = $false
+    try {
+        $managedVal = $stateKey.GetValue($ManagedLangValueName, $null)
+        if ($null -eq $managedVal) { return }
+        $managedLang = [string]$managedVal
+
+        $envKey = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment', $true)
+        if ($null -ne $envKey) {
+            try {
+                $existingVal = $envKey.GetValue('LUSTYX_LANG', $null)
+                if ($null -ne $existingVal -and ([string]$existingVal).Trim() -ieq $managedLang.Trim()) {
+                    $envKey.DeleteValue('LUSTYX_LANG', $false)
+                    if ($env:LUSTYX_LANG -and $env:LUSTYX_LANG.Trim() -ieq $managedLang.Trim()) {
+                        Remove-Item Env:\LUSTYX_LANG -ErrorAction SilentlyContinue
+                    }
+                    Send-EnvironmentChange
+                    Write-Host "[Lustyx] Removed managed User LUSTYX_LANG ($managedLang)"
+                }
+            } finally {
+                $envKey.Close()
+            }
+        }
+
+        $stateKey.DeleteValue($ManagedLangValueName, $false)
+        if ($stateKey.ValueCount -eq 0 -and $stateKey.SubKeyCount -eq 0) {
+            $shouldDeleteStateKey = $true
+        }
+    } finally {
+        $stateKey.Close()
+    }
+
+    if ($shouldDeleteStateKey) {
+        try {
+            [Microsoft.Win32.Registry]::CurrentUser.DeleteSubKey($StateRegSubKey, $false)
+        } catch {
+            # Ignore if another process recreated values in the meantime.
+        }
     }
 }
 
@@ -171,6 +305,8 @@ if ($Uninstall) {
         Remove-FromUserPath -Dir $InstallDir
     }
 
+    Remove-ManagedLustyxLang
+
     if ($env:LOCALAPPDATA) {
         $cacheDir = Join-Path $env:LOCALAPPDATA 'Lustyx\cache'
         if (Test-Path -LiteralPath $cacheDir) {
@@ -189,6 +325,8 @@ if ($Uninstall) {
     Write-Host '[Lustyx] Uninstall complete.'
     return
 }
+
+$NormalizedLang = Resolve-LustyxLang -Raw $Lang
 
 $assetName = 'lustyx-windows-x64.exe'
 $tempRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("lustyx-install-" + [System.Guid]::NewGuid().ToString('N'))
@@ -270,11 +408,19 @@ try {
         Add-ToUserPath -Dir $InstallDir
     }
 
+    $LangConfigured = $false
+    if (-not [string]::IsNullOrWhiteSpace($NormalizedLang)) {
+        $LangConfigured = Set-UserLustyxLang -LangValue $NormalizedLang -Explicit:$LangExplicit
+    }
+
     Test-ConflictingWizardInstalls -CurrentInstallDir $InstallDir
 
     Write-Host ''
     Write-Host '[Lustyx] Installation complete!'
     Write-Host "  Binary : $destExe"
+    if ($LangConfigured) {
+        Write-Host "  Lang   : LUSTYX_LANG=$NormalizedLang"
+    }
     Write-Host ''
     Write-Host 'Try running (open a new terminal if another window does not see it yet):'
     Write-Host '  lustyx --version'

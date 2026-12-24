@@ -3,7 +3,9 @@
 #
 # Usage:
 #   curl -fsSL https://raw.githubusercontent.com/ZEUN-B174/Lustyx/main/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/ZEUN-B174/Lustyx/main/install.sh | LUSTYX_LANG=en sh
 #   curl -fsSL https://raw.githubusercontent.com/ZEUN-B174/Lustyx/main/install.sh | LUSTYX_VERSION=v1.3.1 sh
+#   sh install.sh --lang en
 #   sh install.sh --from-local ./dist/lustyx
 #   sh install.sh --uninstall
 
@@ -13,8 +15,12 @@ REPO="${LUSTYX_REPO:-ZEUN-B174/Lustyx}"
 VERSION="${LUSTYX_VERSION:-latest}"
 INSTALL_DIR="${LUSTYX_INSTALL_DIR:-$HOME/.local/bin}"
 FROM_LOCAL="${LUSTYX_FROM_LOCAL:-}"
+LANG_CHOICE="${LUSTYX_LANG:-}"
+LANG_EXPLICIT=0
 NO_PATH="${LUSTYX_NO_PATH:-0}"
 UNINSTALL="${LUSTYX_UNINSTALL:-0}"
+
+LANG_MARKER="# Lustyx-Lang"
 
 print_usage() {
     cat <<'EOF'
@@ -24,11 +30,123 @@ Options:
   --version <tag>       Release tag to install (default: latest)
   --dir <path>          Install directory (default: $HOME/.local/bin)
   --from-local <path>   Install from a locally built binary
+  --lang <ko|en>        Set persistent default CLI language (LUSTYX_LANG)
   --repo <owner/name>   GitHub repository (default: ZEUN-B174/Lustyx)
   --no-path             Do not modify shell profile PATH configuration
-  --uninstall           Remove lustyx from install directory
+  --uninstall           Remove lustyx and managed LUSTYX_LANG setting
   -h, --help            Show this help message
 EOF
+}
+
+normalize_lang() {
+    raw="$(printf '%s' "$1" | tr '[:upper:]_' '[:lower:]-' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
+    base="${raw%%-*}"
+    case "$base" in
+        ko|en)
+            printf '%s' "$base"
+            return 0
+            ;;
+        *)
+            echo "[Lustyx] Unsupported language: '$1' (expected 'ko' or 'en')." >&2
+            exit 1
+            ;;
+    esac
+}
+
+resolve_shell_profile() {
+    shell_name="$(basename "${SHELL:-sh}")"
+    case "$shell_name" in
+        zsh)
+            PROFILE_FILE="$HOME/.zshrc"
+            PROFILE_SHELL="zsh"
+            ;;
+        bash)
+            if [ "$(uname -s)" = "Darwin" ]; then
+                PROFILE_FILE="$HOME/.bash_profile"
+            else
+                PROFILE_FILE="$HOME/.bashrc"
+            fi
+            PROFILE_SHELL="bash"
+            ;;
+        fish)
+            PROFILE_FILE="$HOME/.config/fish/config.fish"
+            PROFILE_SHELL="fish"
+            ;;
+        *)
+            PROFILE_FILE="$HOME/.profile"
+            PROFILE_SHELL="sh"
+            ;;
+    esac
+}
+
+append_line_cleanly() {
+    target_file="$1"
+    line_text="$2"
+    if [ -s "$target_file" ] && [ -n "$(tail -c 1 "$target_file" 2>/dev/null || true)" ]; then
+        printf '\n' >> "$target_file"
+    fi
+    printf '%s\n' "$line_text" >> "$target_file"
+}
+
+remove_marked_lines_from_file() {
+    target_file="$1"
+    marker="$2"
+    [ -f "$target_file" ] || return 1
+    grep -Fq -- "$marker" "$target_file" || return 1
+
+    tmp_clean="$(mktemp "${TMPDIR:-/tmp}/lustyx-profile.XXXXXX")"
+    grep -Fv -- "$marker" "$target_file" > "$tmp_clean" || true
+    cat "$tmp_clean" > "$target_file"
+    rm -f "$tmp_clean"
+    return 0
+}
+
+cleanup_managed_lang_profiles() {
+    for candidate in \
+        "$HOME/.zshrc" \
+        "$HOME/.bash_profile" \
+        "$HOME/.bashrc" \
+        "$HOME/.config/fish/config.fish" \
+        "$HOME/.profile"
+    do
+        if remove_marked_lines_from_file "$candidate" "$LANG_MARKER"; then
+            echo "[Lustyx] Removed managed LUSTYX_LANG from: $candidate"
+        fi
+    done
+}
+
+configure_persistent_lang() {
+    lang_val="$1"
+    explicit="$2"
+
+    resolve_shell_profile
+    if [ "$PROFILE_SHELL" = "fish" ]; then
+        mkdir -p "$(dirname "$PROFILE_FILE")"
+        LANG_EXPORT_LINE="set -gx LUSTYX_LANG \"$lang_val\" $LANG_MARKER"
+    else
+        LANG_EXPORT_LINE="export LUSTYX_LANG=\"$lang_val\" $LANG_MARKER"
+    fi
+
+    # If LUSTYX_LANG came only from the environment and the user already manages it manually, keep theirs.
+    if [ "$explicit" -eq 0 ] && [ -f "$PROFILE_FILE" ]; then
+        if ! grep -Fq -- "$LANG_MARKER" "$PROFILE_FILE" && \
+           grep -Eq '(^|[[:space:]])(export[[:space:]]+LUSTYX_LANG=|LUSTYX_LANG=|set[[:space:]]+-gx[[:space:]]+LUSTYX_LANG[[:space:]])' "$PROFILE_FILE"; then
+            return 1
+        fi
+    fi
+
+    if [ -f "$PROFILE_FILE" ] && grep -Fq -- "$LANG_EXPORT_LINE" "$PROFILE_FILE"; then
+        LANG_PROFILE_UPDATED="$PROFILE_FILE"
+        return 0
+    fi
+
+    if [ -f "$PROFILE_FILE" ] && grep -Fq -- "$LANG_MARKER" "$PROFILE_FILE"; then
+        remove_marked_lines_from_file "$PROFILE_FILE" "$LANG_MARKER" || true
+    fi
+
+    append_line_cleanly "$PROFILE_FILE" "$LANG_EXPORT_LINE"
+    LANG_PROFILE_UPDATED="$PROFILE_FILE"
+    return 0
 }
 
 while [ $# -gt 0 ]; do
@@ -46,6 +164,12 @@ while [ $# -gt 0 ]; do
         --from-local)
             [ $# -ge 2 ] || { echo "[Lustyx] Missing value for --from-local" >&2; exit 1; }
             FROM_LOCAL="$2"
+            shift 2
+            ;;
+        --lang)
+            [ $# -ge 2 ] || { echo "[Lustyx] Missing value for --lang" >&2; exit 1; }
+            LANG_CHOICE="$2"
+            LANG_EXPLICIT=1
             shift 2
             ;;
         --repo)
@@ -92,9 +216,16 @@ if [ "$UNINSTALL" = "1" ] || [ "$UNINSTALL" = "true" ] || [ "$UNINSTALL" = "yes"
         rmdir "$CACHE_PARENT" 2>/dev/null || true
     fi
 
+    cleanup_managed_lang_profiles
+
     echo "[Lustyx] Uninstall complete."
     echo "  (If a '# Lustyx' PATH line was added to your shell profile, you may remove it manually.)"
     exit 0
+fi
+
+NORMALIZED_LANG=""
+if [ -n "$LANG_CHOICE" ]; then
+    NORMALIZED_LANG="$(normalize_lang "$LANG_CHOICE")"
 fi
 
 detect_asset() {
@@ -235,42 +366,32 @@ escape_dq() {
     printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g; s/\$/\\$/g; s/`/\\`/g'
 }
 
+PROFILE_SHELL=""
 PROFILE_UPDATED=""
 if [ "$PATH_CONFIGURED" -eq 0 ] && [ "$NO_PATH" != "1" ] && [ "$NO_PATH" != "true" ] && [ "$NO_PATH" != "yes" ]; then
-    SHELL_NAME="$(basename "${SHELL:-sh}")"
+    resolve_shell_profile
     SAFE_INSTALL_DIR="$(escape_dq "$INSTALL_DIR")"
-    case "$SHELL_NAME" in
-        zsh)
-            PROFILE_FILE="$HOME/.zshrc"
-            EXPORT_LINE="export PATH=\"$SAFE_INSTALL_DIR:\$PATH\" # Lustyx"
-            PATH_MATCH_TOKEN="\"$SAFE_INSTALL_DIR:"
-            ;;
-        bash)
-            if [ "$(uname -s)" = "Darwin" ]; then
-                PROFILE_FILE="$HOME/.bash_profile"
-            else
-                PROFILE_FILE="$HOME/.bashrc"
-            fi
-            EXPORT_LINE="export PATH=\"$SAFE_INSTALL_DIR:\$PATH\" # Lustyx"
-            PATH_MATCH_TOKEN="\"$SAFE_INSTALL_DIR:"
-            ;;
+    case "$PROFILE_SHELL" in
         fish)
-            PROFILE_FILE="$HOME/.config/fish/config.fish"
             mkdir -p "$(dirname "$PROFILE_FILE")"
             EXPORT_LINE="fish_add_path \"$SAFE_INSTALL_DIR\" # Lustyx"
             PATH_MATCH_TOKEN="\"$SAFE_INSTALL_DIR\""
             ;;
         *)
-            PROFILE_FILE="$HOME/.profile"
             EXPORT_LINE="export PATH=\"$SAFE_INSTALL_DIR:\$PATH\" # Lustyx"
             PATH_MATCH_TOKEN="\"$SAFE_INSTALL_DIR:"
             ;;
     esac
 
     if [ ! -f "$PROFILE_FILE" ] || { ! grep -Fq -- "$EXPORT_LINE" "$PROFILE_FILE" && ! grep -Fq -- "$PATH_MATCH_TOKEN" "$PROFILE_FILE"; }; then
-        printf '\n%s\n' "$EXPORT_LINE" >> "$PROFILE_FILE"
+        append_line_cleanly "$PROFILE_FILE" "$EXPORT_LINE"
         PROFILE_UPDATED="$PROFILE_FILE"
     fi
+fi
+
+LANG_PROFILE_UPDATED=""
+if [ -n "$NORMALIZED_LANG" ]; then
+    configure_persistent_lang "$NORMALIZED_LANG" "$LANG_EXPLICIT" || true
 fi
 
 echo ""
@@ -278,9 +399,27 @@ echo "[Lustyx] Installation complete!"
 echo "  Binary : $DEST_BIN"
 if [ -n "$PROFILE_UPDATED" ]; then
     echo "  PATH   : Added to $PROFILE_UPDATED"
+fi
+if [ -n "$LANG_PROFILE_UPDATED" ]; then
+    echo "  Lang   : LUSTYX_LANG=$NORMALIZED_LANG (saved to $LANG_PROFILE_UPDATED)"
+fi
+if [ -n "$PROFILE_UPDATED" ] || [ -n "$LANG_PROFILE_UPDATED" ]; then
     echo ""
     echo "Reload your shell or run:"
-    echo "  export PATH=\"$INSTALL_DIR:\$PATH\""
+    if [ -n "$PROFILE_UPDATED" ]; then
+        if [ "$PROFILE_SHELL" = "fish" ]; then
+            echo "  fish_add_path \"$INSTALL_DIR\""
+        else
+            echo "  export PATH=\"$INSTALL_DIR:\$PATH\""
+        fi
+    fi
+    if [ -n "$LANG_PROFILE_UPDATED" ]; then
+        if [ "$PROFILE_SHELL" = "fish" ]; then
+            echo "  set -gx LUSTYX_LANG \"$NORMALIZED_LANG\""
+        else
+            echo "  export LUSTYX_LANG=\"$NORMALIZED_LANG\""
+        fi
+    fi
 fi
 echo ""
 echo "Try running:"
