@@ -1,6 +1,6 @@
 # 06. 모듈 (`invite`) & 표준 라이브러리
 
-Lustyx v1.3.0은 파일 기반 모듈 로딩(`invite` / `from ... invite`), 최상위 비공개(`locked`), 그리고 4종의 내장 표준 모듈을 제공합니다.
+Lustyx v1.3.1은 파일 기반 모듈 로딩(`invite` / `from ... invite`), 최상위 비공개(`locked`), 그리고 4종의 내장 표준 모듈을 제공합니다.
 
 ---
 
@@ -144,7 +144,7 @@ foreplay {
 | `infuse_scent(name, value)` | `String` | 환경 변수 설정 후 `value` 반환 |
 | `clear_scent(name)` | `Bool` | 환경 변수 삭제 후 존재했으면 `hard`, 없었으면 `soft` |
 | `bed()` | `String` | 실행 플랫폼 (`"windows"`, `"linux"`, `"macos"`, Pyodide에서는 `"web"`) |
-| `edition()` | `String` | 인터프리터 버전 (`"1.3.0"`) |
+| `edition()` | `String` | 인터프리터 버전 (`"1.3.1"`) |
 | `is_host()` | `Bool` | 정의 파일이 진입 스크립트면 `hard`, `invite`된 모듈 파일이면 `soft` |
 | `retreat(code=0)` | 즉시 종료 | `0~255` 종료 코드로 `LustExit` 발생 (`punish`로 포착 불가) |
 | `safewords()` | `Dict` | 현재 실행 상한 `{"max_thrust", "max_depth", "max_range"}` 반환 |

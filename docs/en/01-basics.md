@@ -1,6 +1,6 @@
 # 01. Basics & Glossary
 
-This guide covers Lustyx (`.lx`) v1.3.0 core terminology, the execution model (`foreplay` / `aftercare`), comments and newline rules, variables and constants, literals, operators, casting (`as`), and built-in I/O functions.
+This guide covers Lustyx (`.lx`) v1.3.1 core terminology, the execution model (`foreplay` / `aftercare`), comments and newline rules, variables and constants, literals, operators, casting (`as`), and built-in I/O functions.
 
 ---
 

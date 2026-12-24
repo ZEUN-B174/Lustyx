@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Lustyx (.lx) v1.3.0 Language Metadata
+ * Lustyx (.lx) v1.3.1 Language Metadata
  * Aligned with lustyx/ (errors.py, lexer.py, values.py, interpreter.py).
  */
 
@@ -380,7 +380,7 @@ const STDLIB = {
       mth('infuse_scent', 'infuse_scent(name, value)', ['name', 'value'], '환경 변수 설정', '환경 변수 `name`을 `value`로 설정합니다.', 'chamber.infuse_scent("APP_ENV", "dev")', 'String'),
       mth('clear_scent', 'clear_scent(name)', ['name'], '환경 변수 삭제', '환경 변수 `name`을 삭제하고 존재했으면 `hard`를 반환합니다.', 'chamber.clear_scent("APP_ENV")', 'Bool'),
       mth('bed', 'bed()', [], '실행 플랫폼 문자열', '`"windows"`, `"linux"`, `"macos"`, 웹에서는 `"web"`을 반환합니다.', 'chamber.bed()', 'String'),
-      mth('edition', 'edition()', [], '인터프리터 버전 문자열', '현재 Lustyx 버전(`"1.3.0"`)을 반환합니다.', 'chamber.edition()', 'String'),
+      mth('edition', 'edition()', [], '인터프리터 버전 문자열', '현재 Lustyx 버전(`"1.3.1"`)을 반환합니다.', 'chamber.edition()', 'String'),
       mth('is_host', 'is_host()', [], '메인 실행 여부 확인', '정의 파일 기준(진입 스크립트 파일이면 `hard`, `invite`된 모듈 파일이면 메인에서 호출해도 `soft`)으로 반환합니다.', 'probe chamber.is_host() { ... }', 'Bool'),
       mth('retreat', 'retreat(code = 0)', ['code = 0'], '종료 코드로 즉시 종료', '0~255 종료 코드로 `LustExit`를 발생시킵니다(`punish`로 포착 불가).', 'chamber.retreat(0)', 'Dry'),
       mth('safewords', 'safewords()', [], '현재 실행 상한 조회', '`{"max_thrust", "max_depth", "max_range"}` 딕셔너리를 반환합니다.', 'chamber.safewords()', 'Dict'),
@@ -765,7 +765,7 @@ const EN_STDLIB = {
       infuse_scent: ['Set environment variable', 'Sets environment variable `name` to `value`.'],
       clear_scent: ['Delete environment variable', 'Deletes `name` and returns `hard` if it existed.'],
       bed: ['Runtime platform string', 'Returns `"windows"`, `"linux"`, `"macos"`, or `"web"`.'],
-      edition: ['Interpreter version', 'Returns the current Lustyx version string (`"1.3.0"`).'],
+      edition: ['Interpreter version', 'Returns the current Lustyx version string (`"1.3.1"`).'],
       is_host: ['Check if main entry file', 'Returns `hard` if defined in the entry script, `soft` if in an imported module.'],
       retreat: ['Exit with status code', 'Raises `LustExit` with exit code 0-255 (uncatchable by `punish`).'],
       safewords: ['Get runtime limits', 'Returns `{"max_thrust", "max_depth", "max_range"}`.'],

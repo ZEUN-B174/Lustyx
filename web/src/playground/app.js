@@ -772,7 +772,7 @@
       safewordsSummary.textContent = 'v1.3';
       safewordsBody.innerHTML = '<div class="inspector-empty">' + tr('아직 실행 기록이 없습니다.', 'No execution history yet.') + '</div>';
     } else {
-      safewordsSummary.textContent = `v${safewords.version || '1.3.0'} · ${safewords.platform || 'web'}`;
+      safewordsSummary.textContent = `v${safewords.version || '1.3.1'} · ${safewords.platform || 'web'}`;
       const rows = [
         ['max_thrust', safewords.max_thrust === 0 ? tr('무제한 (0)', 'Unlimited (0)') : String(safewords.max_thrust)],
         ['max_depth', String(safewords.max_depth)],

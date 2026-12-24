@@ -1,6 +1,6 @@
 # 07. Error Reference (`Scar`) & CLI / REPL
 
-This guide documents Lustyx v1.3.0's 26-class exception (`Scar`) hierarchy, warnings (`NoAftercareWarning`), CLI options, and interactive REPL usage.
+This guide documents Lustyx v1.3.1's 26-class exception (`Scar`) hierarchy, warnings (`NoAftercareWarning`), CLI options, and interactive REPL usage.
 
 ---
 
@@ -90,7 +90,7 @@ Run `lustyx` when installed globally, or `python -m lustyx` from a local reposit
 | `--max-depth N` | Max call stack depth (`1`-`500`, default `150`) |
 | `--max-range N` | Max elements in range expression List (`0` = unlimited, default `100,000`) |
 | `--no-limits` | Relaxes limits to `max_thrust=0`, `max_range=0`, `max_depth=500` |
-| `-V` / `--version` | Prints version string (`Lustyx 1.3.0`) and exits |
+| `-V` / `--version` | Prints version string (`Lustyx 1.3.1`) and exits |
 | `-h` / `--help` | Prints CLI help and exits |
 
 ```bash
@@ -107,7 +107,7 @@ Launching without a file path opens the interactive REPL (`lx> `). For convenien
 
 - **Automatic Multi-line Input**: Pressing Enter while brackets (`{}`, `()`, `[]`), strings (`"..."`, `r"..."`, `m"..."`), or block comments (`/* ... */`) remain open switches to the `... ` continuation prompt automatically.
 - **Built-in Commands**:
-  - `help`: Displays a concise v1.3.0 syntax cheat sheet.
+  - `help`: Displays a concise v1.3.1 syntax cheat sheet.
   - `exit` or `quit`: Exits the REPL (`Ctrl+C` / `Ctrl+D` also supported).
 - **REPL Redeclarations**: The REPL root scope allows redeclaring non-constant bindings (`touch`, `pose`, etc.) for experimentation, while still forbidding `touch` → `chastity` promotion and duplicate declarations inside inner blocks/functions.
 - **Inspect Mode (`-i`)**: Preserves variables and functions after a script finishes (or raises a `LustError`) and drops into `lx>` for live debugging.

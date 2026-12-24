@@ -1,6 +1,6 @@
 # 06. Modules (`invite`) & Standard Library
 
-Lustyx v1.3.0 provides file-based module loading (`invite` / `from ... invite`), top-level module privacy (`locked`), and 4 built-in standard library modules.
+Lustyx v1.3.1 provides file-based module loading (`invite` / `from ... invite`), top-level module privacy (`locked`), and 4 built-in standard library modules.
 
 ---
 
@@ -144,7 +144,7 @@ Provides 12 runtime control utilities.
 | `infuse_scent(name, value)` | `String` | Sets environment variable `name` and returns `value` |
 | `clear_scent(name)` | `Bool` | Deletes environment variable `name`; returns `hard` if it existed |
 | `bed()` | `String` | Runtime platform (`"windows"`, `"linux"`, `"macos"`, or `"web"` on Pyodide) |
-| `edition()` | `String` | Interpreter version (`"1.3.0"`) |
+| `edition()` | `String` | Interpreter version (`"1.3.1"`) |
 | `is_host()` | `Bool` | `hard` if defined in the entry script, `soft` if in an imported module |
 | `retreat(code=0)` | Exits immediately | Raises `LustExit` with code `0`-`255` (uncatchable by `punish`) |
 | `safewords()` | `Dict` | Current limits `{"max_thrust", "max_depth", "max_range"}` |
