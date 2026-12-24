@@ -40,6 +40,7 @@ from .values import (
     _to_valid_timeout_secs, ensure_dict_key, format_lust_value, is_truthy,
     lust_type_name,
 )
+from .i18n import msg, msg as _i18n_msg
 
 
 _PLAIN_INT_RE = re.compile(r"[0-9]+(?:_[0-9]+)*")
@@ -86,7 +87,7 @@ class Interpreter:
         self.max_range = 0 if (max_range is None or int(max_range) <= 0) else int(max_range)
         depth = self.MAX_CALL_DEPTH if max_depth is None else int(max_depth)
         if not (1 <= depth <= self.MAX_ALLOWED_CALL_DEPTH):
-            raise LustRuntimeError(f"max_depth는 1~{self.MAX_ALLOWED_CALL_DEPTH} 사이여야 합니다 (전달: {depth}).")
+            raise LustRuntimeError(msg(f"max_depth는 1~{self.MAX_ALLOWED_CALL_DEPTH} 사이여야 합니다 (전달: {depth}).", f"max_depth must be between 1 and {self.MAX_ALLOWED_CALL_DEPTH} (got {depth})."))
         self.max_depth = depth
         self._apply_call_depth_limit(depth)
         self.script_args: list[str] = list(script_args) if script_args is not None else []
@@ -237,7 +238,7 @@ class Interpreter:
     @staticmethod
     def _ensure_callable(fn: Any, method_name: str, line: Optional[int] = None) -> None:
         if not _is_callable(fn):
-            raise LustTypeError(f"{method_name}()의 첫 번째 인자는 호출 가능한 함수여야 합니다.", line)
+            raise LustTypeError(msg(f"{method_name}()의 첫 번째 인자는 호출 가능한 함수여야 합니다.", f"First argument of {method_name}() must be a callable function."), line)
 
     def _current_class(self) -> Optional[LustRole]:
         return self._tls.class_stack[-1] if self._tls.class_stack else None
@@ -254,7 +255,7 @@ class Interpreter:
                     stream.write(text + end)
                 stream.flush()
             except UnicodeEncodeError:
-                raise LustRuntimeError("출력할 수 없는 유니코드 문자가 포함되어 있습니다.") from None
+                raise LustRuntimeError(msg("출력할 수 없는 유니코드 문자가 포함되어 있습니다.", "Output contains unencodable Unicode characters.")) from None
 
     def _emit_stdout(self, text: str) -> None:
         self._write_io(text)
@@ -290,13 +291,13 @@ class Interpreter:
             try:
                 return input()
             except EOFError:
-                raise LustRuntimeError("표준 입력(EOF)이 종료되어 swallow()로 더 이상 읽을 수 없습니다.") from None
+                raise LustRuntimeError(msg("표준 입력(EOF)이 종료되어 swallow()로 더 이상 읽을 수 없습니다.", "Reached EOF on stdin; swallow() cannot read further input.")) from None
 
     def _sleep(self, secs: float) -> None:
         try:
             time.sleep(secs)
         except OverflowError:
-            raise LustRuntimeError("refractory(ms) 값이 허용 가능한 대기 시간 범위를 초과했습니다.") from None
+            raise LustRuntimeError(msg("refractory(ms) 값이 허용 가능한 대기 시간 범위를 초과했습니다.", "refractory(ms) value exceeded the allowed wait duration.")) from None
 
     def _create_partner(self, raw_args: tuple[Any, ...], call_kwargs: dict[str, Any]) -> LustPartner:
         return LustPartner(raw_args, self, call_kwargs=call_kwargs)
@@ -328,8 +329,8 @@ class Interpreter:
         def builtin_refractory(ms: Any) -> None:
             secs = _to_valid_timeout_secs(
                 ms,
-                "refractory(ms)에는 0 이상의 유한한 밀리초 숫자가 필요합니다.",
-                "refractory(ms) 값이 허용 가능한 대기 시간 범위를 초과했습니다.",
+                msg("refractory(ms)에는 0 이상의 유한한 밀리초 숫자가 필요합니다.", "refractory(ms) requires a finite non-negative number of milliseconds."),
+                msg("refractory(ms) 값이 허용 가능한 대기 시간 범위를 초과했습니다.", "refractory(ms) value exceeded the allowed wait duration."),
                 divisor=1000.0,
             )
             self._sleep(secs)
@@ -343,12 +344,12 @@ class Interpreter:
             if res is not None:
                 return res
             raise LustTypeError(
-                f"harem()은 List, Harem, Dict 또는 String에서만 생성할 수 있습니다 (전달: {lust_type_name(iterable)})."
+                msg(f"harem()은 List, Harem, Dict 또는 String에서만 생성할 수 있습니다 (전달: {lust_type_name(iterable)}).", f"harem() can only be constructed from List, Harem, Dict, or String (got {lust_type_name(iterable)}).")
             )
 
         def builtin_swear(cond: Any, msg: Any = None) -> bool:
             if not is_truthy(cond):
-                raise SwearError("swear 단언(assertion) 조건이 거짓(soft)입니다." if msg is None else format_lust_value(msg))
+                raise SwearError(_i18n_msg("swear 단언(assertion) 조건이 거짓(soft)입니다.", "swear assertion condition evaluated to soft (false).") if msg is None else format_lust_value(msg))
             return True
 
         builtins = {
@@ -401,7 +402,7 @@ class Interpreter:
                 return last_val
             foreplay_stmt = next((s for s in stmts if isinstance(s, ForeplayStmt)), None)
             if foreplay_stmt is None:
-                raise LustRuntimeError("실행할 메인 블록(foreplay { ... } aftercare)이 없습니다.")
+                raise LustRuntimeError(msg("실행할 메인 블록(foreplay { ... } aftercare)이 없습니다.", "No main block (foreplay { ... } aftercare) to execute."))
             for stmt in stmts:
                 if self._is_hoisted_pose(stmt):
                     cur_line = getattr(stmt, "line", None)
@@ -417,7 +418,7 @@ class Interpreter:
             raise self._attach_error_context(err, err.line if err.line is not None else cur_line)
         except RecursionError:
             raise self._attach_error_context(
-                OverstimulatedError("호출 또는 표현식 중첩 깊이가 파이썬 실행 한도를 초과했습니다."),
+                OverstimulatedError(msg("호출 또는 표현식 중첩 깊이가 파이썬 실행 한도를 초과했습니다.", "Call or expression nesting depth exceeded the Python recursion limit.")),
                 cur_line,
             ) from None
         finally:
@@ -459,7 +460,7 @@ class Interpreter:
                     next_line = getattr(stmts[idx + 1], "line", stmt.line)
                     raise self._attach_error_context(
                         PrematureClimaxError(
-                            f"로직이 끝나지 않았는데 너무 일찍 climax를 호출했습니다 (line {next_line} 이후 도달 불가).",
+                            msg(f"로직이 끝나지 않았는데 너무 일찍 climax를 호출했습니다 (line {next_line} 이후 도달 불가).", f"Called climax too early while statements remain (unreachable code starting at line {next_line})."),
                             stmt.line,
                         ),
                         stmt.line,
@@ -471,7 +472,7 @@ class Interpreter:
         if not stmt.has_aftercare:
             self._emit_warning(
                 "NoAftercareWarning",
-                "foreplay 블록 끝에 aftercare가 누락되었습니다. 끝났으면 애프터케어까지 확실히 하세요.",
+                msg("foreplay 블록 끝에 aftercare가 누락되었습니다. 끝났으면 애프터케어까지 확실히 하세요.", "Missing 'aftercare' at the end of foreplay block. Always finish with proper aftercare."),
             )
 
     def exec_stmt(self, stmt: Any, env: Environment) -> Any:
@@ -489,7 +490,7 @@ class Interpreter:
             raise _ClimaxSignal(self.eval_expr(stmt.value, env) if has_val else None, stmt.line, has_value=has_val)
         handler = self._STMT_DISPATCH.get(stmt_type)
         if handler is None:
-            raise LustRuntimeError(f"알 수 없는 문장입니다: {stmt_type.__name__}", getattr(stmt, "line", None))
+            raise LustRuntimeError(msg(f"알 수 없는 문장입니다: {stmt_type.__name__}", f"Unknown statement type: {stmt_type.__name__}."), getattr(stmt, "line", None))
         return handler(self, stmt, env)
 
     def _exec_foreplay(self, stmt: ForeplayStmt, env: Environment) -> int:
@@ -501,7 +502,7 @@ class Interpreter:
             if not _is_int(code) or not (0 <= code <= 255):
                 err_line = sig.line if sig.line is not None else stmt.line
                 raise self._attach_error_context(
-                    LustTypeError("foreplay의 climax 종료 코드는 0~255 사이의 정수여야 합니다.", err_line),
+                    LustTypeError(msg("foreplay의 climax 종료 코드는 0~255 사이의 정수여야 합니다.", "foreplay climax exit code must be an integer between 0 and 255."), err_line),
                     err_line,
                 ) from None
             if code != 0:
@@ -538,7 +539,7 @@ class Interpreter:
             if self.max_thrust > 0 and iterations > self.max_thrust:
                 raise self._attach_error_context(
                     IgnoredSafewordError(
-                        f"thrust 루프가 {_safe_error_repr(self.max_thrust)}회를 초과하여 강제 중단되었습니다.", stmt.line
+                        msg(f"thrust 루프가 {_safe_error_repr(self.max_thrust)}회를 초과하여 강제 중단되었습니다.", f"thrust loop exceeded {_safe_error_repr(self.max_thrust)} iterations and was forcefully stopped."), stmt.line
                     ),
                     stmt.line,
                 )
@@ -560,7 +561,7 @@ class Interpreter:
             if self.max_thrust > 0 and iterations > self.max_thrust:
                 raise self._attach_error_context(
                     IgnoredSafewordError(
-                        f"caress 루프가 {_safe_error_repr(self.max_thrust)}회를 초과하여 강제 중단되었습니다.",
+                        msg(f"caress 루프가 {_safe_error_repr(self.max_thrust)}회를 초과하여 강제 중단되었습니다.", f"caress loop exceeded {_safe_error_repr(self.max_thrust)} iterations and was forcefully stopped."),
                         stmt.line,
                     ),
                     stmt.line,
@@ -603,7 +604,7 @@ class Interpreter:
         alias = stmt.alias if stmt.alias is not None else mod.name
         if not alias.isidentifier() or alias in KEYWORDS:
             raise ModuleInviteError(
-                f"모듈 이름 '{alias}'를 식별자로 사용할 수 없습니다. 'invite \"{stmt.module_path}\" as 별칭'으로 지정하세요.",
+                msg(f"모듈 이름 '{alias}'를 식별자로 사용할 수 없습니다. 'invite \"{stmt.module_path}\" as 별칭'으로 지정하세요.", f"Module name '{alias}' is not a valid identifier. Use 'invite \"{stmt.module_path}\" as <alias>'."),
                 stmt.line,
             )
         env.define(alias, mod, is_const=True, line=stmt.line, allow_redeclare=self._can_redeclare(env))
@@ -613,10 +614,10 @@ class Interpreter:
         for orig, bind in stmt.items:
             if mod.is_private(orig):
                 raise BoundaryViolationError(
-                    f"모듈 '{mod.name}'의 비공개(locked) 멤버 '{orig}'는 from invite로 가져올 수 없습니다.", stmt.line
+                    msg(f"모듈 '{mod.name}'의 비공개(locked) 멤버 '{orig}'는 from invite로 가져올 수 없습니다.", f"Cannot import locked private member '{orig}' from module '{mod.name}'."), stmt.line
                 )
             if not mod.has_attr(orig):
-                raise ModuleInviteError(f"모듈 '{mod.name}'에 '{orig}' 멤버가 없어 invite할 수 없습니다.", stmt.line)
+                raise ModuleInviteError(msg(f"모듈 '{mod.name}'에 '{orig}' 멤버가 없어 invite할 수 없습니다.", f"Cannot invite '{orig}': module '{mod.name}' has no such member."), stmt.line)
             env.define(bind, mod.get_attr(orig, stmt.line), line=stmt.line, allow_redeclare=self._can_redeclare(env))
 
     @staticmethod
@@ -646,7 +647,7 @@ class Interpreter:
 
     def _load_module(self, raw_path: str, line: int) -> LustModule:
         if not raw_path or not raw_path.strip():
-            raise ModuleInviteError("모듈 경로가 비어 있습니다.", line)
+            raise ModuleInviteError(msg("모듈 경로가 비어 있습니다.", "Module path is empty."), line)
         with self._module_lock:
             if raw_path in self._module_cache:
                 return self._module_cache[raw_path]
@@ -661,7 +662,7 @@ class Interpreter:
             if with_ext.is_file():
                 cand = with_ext
         if not cand.exists() or not cand.is_file():
-            raise ModuleInviteError(f"모듈을 찾을 수 없습니다: '{raw_path}' (탐색 경로: {cand})", line)
+            raise ModuleInviteError(msg(f"모듈을 찾을 수 없습니다: '{raw_path}' (탐색 경로: {cand})", f"Module not found: '{raw_path}' (searched: {cand})."), line)
 
         resolved_path = cand.resolve()
         resolved = str(resolved_path)
@@ -676,7 +677,7 @@ class Interpreter:
                     cur: Optional[int] = loading[0]
                     while cur is not None:
                         if cur == tid:
-                            raise CircularInviteError(f"순환 모듈 invite가 감지되었습니다: '{cand.name}'", line)
+                            raise CircularInviteError(msg(f"순환 모듈 invite가 감지되었습니다: '{cand.name}'", f"Circular module invite detected: '{cand.name}'."), line)
                         target_mod = self._module_waiters.get(cur)
                         if target_mod is None:
                             break
@@ -692,7 +693,7 @@ class Interpreter:
                 try:
                     if not wait_evt.wait(timeout=10.0):
                         raise CircularInviteError(
-                            f"모듈 '{cand.name}' 로딩 대기 중 순환 참조 또는 교착 상태가 감지되었습니다.", line
+                            msg(f"모듈 '{cand.name}' 로딩 대기 중 순환 참조 또는 교착 상태가 감지되었습니다.", f"Circular reference or deadlock detected while waiting for module '{cand.name}' to load."), line
                         )
                 finally:
                     with self._module_lock:
@@ -713,15 +714,15 @@ class Interpreter:
                 self._module_cache[resolved] = mod_obj
             return mod_obj
         except LustSyntaxError as err:
-            raise ModuleInviteError(f"모듈 '{cand.name}' 문법 오류: {err.format_summary()}", line) from None
+            raise ModuleInviteError(msg(f"모듈 '{cand.name}' 문법 오류: {err.format_summary()}", f"Syntax error in module '{cand.name}': {err.format_summary()}"), line) from None
         except LustRuntimeError as err:
             raise self._attach_error_context(err, err.line if err.line is not None else line)
         except RecursionError:
             raise self._attach_error_context(
-                OverstimulatedError("호출 또는 표현식 중첩 깊이가 파이썬 실행 한도를 초과했습니다."), line
+                OverstimulatedError(msg("호출 또는 표현식 중첩 깊이가 파이썬 실행 한도를 초과했습니다.", "Call or expression nesting depth exceeded the Python recursion limit.")), line
             ) from None
         except (OSError, UnicodeDecodeError) as err:
-            raise ModuleInviteError(f"모듈 읽기 실패 ('{raw_path}'): {err}", line)
+            raise ModuleInviteError(msg(f"모듈 읽기 실패 ('{raw_path}'): {err}", f"Failed to read module '{raw_path}': {err}"), line)
         finally:
             self._tls.module_depth = prev_depth
             self._pop_frame(caller_frame, prev_caller_line)
@@ -735,14 +736,14 @@ class Interpreter:
         try:
             return container[idx]
         except (IndexError, OverflowError):
-            raise TooDeepError(f"너무 깊게 찔러서 인덱스를 벗어났습니다: {_safe_error_repr(idx)} (현재 깊이: {len(container)})", line)
+            raise TooDeepError(msg(f"너무 깊게 찔러서 인덱스를 벗어났습니다: {_safe_error_repr(idx)} (현재 깊이: {len(container)})", f"Index out of bounds (went too deep): {_safe_error_repr(idx)} (length: {len(container)})."), line)
 
     @staticmethod
     def _list_set(container: LustList, idx: int, val: Any, line: int) -> None:
         try:
             container[idx] = val
         except (IndexError, OverflowError):
-            raise TooDeepError(f"너무 깊게 찔러서 인덱스를 벗어났습니다: {_safe_error_repr(idx)} (현재 깊이: {len(container)})", line)
+            raise TooDeepError(msg(f"너무 깊게 찔러서 인덱스를 벗어났습니다: {_safe_error_repr(idx)} (현재 깊이: {len(container)})", f"Index out of bounds (went too deep): {_safe_error_repr(idx)} (length: {len(container)})."), line)
 
     @staticmethod
     def _param_arity(params: list[ParamSpec]) -> tuple[int, int]:
@@ -751,17 +752,17 @@ class Interpreter:
     def _exec_role_decl(self, stmt: RoleDecl, env: Environment) -> None:
         if stmt.name in RESERVED_GLOBAL_TYPE_NAMES:
             raise ChastityViolationError(
-                f"내장 타입 또는 예외 타입 이름 '{stmt.name}'은(는) role 이름으로 사용할 수 없습니다.",
+                msg(f"내장 타입 또는 예외 타입 이름 '{stmt.name}'은(는) role 이름으로 사용할 수 없습니다.", f"Built-in type or error type name '{stmt.name}' cannot be used as a role name."),
                 stmt.line,
             )
         parent_role: Optional[LustRole] = None
         if stmt.parent_name is not None:
             candidate = self.eval_expr(stmt.parent_expr, env)
             if not isinstance(candidate, LustRole):
-                raise LustTypeError(f"'{stmt.parent_name}'은(는) 상속 가능한 dom role이 아닙니다.", stmt.line)
+                raise LustTypeError(msg(f"'{stmt.parent_name}'은(는) 상속 가능한 dom role이 아닙니다.", f"'{stmt.parent_name}' is not an inheritable dom role."), stmt.line)
             if not candidate.is_dom:
                 raise LustTypeError(
-                    f"일반 role '{stmt.parent_name}'은(는) 상속할 수 없습니다. 상위 클래스는 'dom role'로 선언하세요.", stmt.line
+                    msg(f"일반 role '{stmt.parent_name}'은(는) 상속할 수 없습니다. 상위 클래스는 'dom role'로 선언하세요.", f"Cannot inherit from plain role '{stmt.parent_name}'. Declare the parent class as 'dom role'."), stmt.line
                 )
             parent_role = candidate
 
@@ -769,7 +770,7 @@ class Interpreter:
         for cname, cexpr in zip(stmt.contracts, stmt.contract_exprs):
             c_obj = self.eval_expr(cexpr, env)
             if not isinstance(c_obj, LustContract):
-                raise LustTypeError(f"'{cname}'은(는) 복종 가능한 contract가 아닙니다.", stmt.line)
+                raise LustTypeError(msg(f"'{cname}'은(는) 복종 가능한 contract가 아닙니다.", f"'{cname}' is not an implementable contract."), stmt.line)
             contracts.append(c_obj)
 
         inst_fields = [f for f in stmt.fields if not f.is_static]
@@ -780,12 +781,12 @@ class Interpreter:
             prev_fd = seen_inst_fields.get(fd.name)
             if prev_fd is not None:
                 if prev_fd.is_const:
-                    raise ChastityViolationError(f"잠겨 있는 상수 필드 '{stmt.name}.{fd.name}'을(를) 다시 선언하여 덮어쓸 수 없습니다.", fd_line)
+                    raise ChastityViolationError(msg(f"잠겨 있는 상수 필드 '{stmt.name}.{fd.name}'을(를) 다시 선언하여 덮어쓸 수 없습니다.", f"Cannot redeclare and overwrite locked constant field '{stmt.name}.{fd.name}'."), fd_line)
             if parent_role is not None and fd.visibility != "locked":
                 for anc in parent_role.lineage():
                     for pfd in anc.field_decls:
                         if not pfd.is_static and pfd.visibility != "locked" and pfd.name == fd.name and pfd.is_const:
-                            raise ChastityViolationError(f"잠겨 있는 상수 필드 '{anc.name}.{fd.name}'을(를) 하위 role에서 재선언할 수 없습니다.", fd_line)
+                            raise ChastityViolationError(msg(f"잠겨 있는 상수 필드 '{anc.name}.{fd.name}'을(를) 하위 role에서 재선언할 수 없습니다.", f"Cannot redeclare locked constant field '{anc.name}.{fd.name}' in a sub role."), fd_line)
             seen_inst_fields[fd.name] = fd
         seen_static_fields: dict[str, RoleFieldDecl] = {}
         for fd in static_fields:
@@ -793,11 +794,11 @@ class Interpreter:
             prev_fd = seen_static_fields.get(fd.name)
             if prev_fd is not None:
                 if prev_fd.is_const:
-                    raise ChastityViolationError(f"잠겨 있는 freeuse 상수 필드 '{stmt.name}.{fd.name}'을(를) 다시 선언하여 덮어쓸 수 없습니다.", fd_line)
+                    raise ChastityViolationError(msg(f"잠겨 있는 freeuse 상수 필드 '{stmt.name}.{fd.name}'을(를) 다시 선언하여 덮어쓸 수 없습니다.", f"Cannot redeclare and overwrite locked freeuse constant field '{stmt.name}.{fd.name}'."), fd_line)
             if parent_role is not None and fd.visibility != "locked":
                 p_sf = parent_role.find_inheritable_static_field(fd.name)
                 if p_sf is not None and p_sf.cell.is_const:
-                    raise ChastityViolationError(f"잠겨 있는 freeuse 상수 필드 '{p_sf.owner.name}.{fd.name}'을(를) 하위 role에서 재선언할 수 없습니다.", fd_line)
+                    raise ChastityViolationError(msg(f"잠겨 있는 freeuse 상수 필드 '{p_sf.owner.name}.{fd.name}'을(를) 하위 role에서 재선언할 수 없습니다.", f"Cannot redeclare locked freeuse constant field '{p_sf.owner.name}.{fd.name}' in a sub role."), fd_line)
             seen_static_fields[fd.name] = fd
 
         role_obj = LustRole(
@@ -810,9 +811,9 @@ class Interpreter:
         for md in stmt.methods:
             if md.name == "moan_as":
                 if md.visibility != "exposed":
-                    raise LustTypeError("moan_as()는 exposed(공개) 메서드로 선언해야 합니다.", md.line)
+                    raise LustTypeError(msg("moan_as()는 exposed(공개) 메서드로 선언해야 합니다.", "moan_as() must be declared as an exposed (public) method."), md.line)
                 if self._param_arity(md.params)[0] > 0:
-                    raise LustTypeError(f"moan_as()는 필수 매개변수 없이 호출될 수 있어야 합니다 ('{stmt.name}.moan_as').", md.line)
+                    raise LustTypeError(msg(f"moan_as()는 필수 매개변수 없이 호출될 수 있어야 합니다 ('{stmt.name}.moan_as').", f"moan_as() must be callable with no required parameters ('{stmt.name}.moan_as')."), md.line)
             fn = LustFunction(
                 md.name, md.params, md.body, True, env, gag=md.gag, blindfold=md.blindfold,
                 source_file=self._current_exec_file(),
@@ -821,12 +822,12 @@ class Interpreter:
             if md.is_static:
                 if md.name in role_obj.methods:
                     raise DisobedienceError(
-                        f"role '{stmt.name}'에 같은 이름의 인스턴스 메서드와 freeuse(정적) 메서드 '{md.name}'를 함께 선언할 수 없습니다.",
+                        msg(f"role '{stmt.name}'에 같은 이름의 인스턴스 메서드와 freeuse(정적) 메서드 '{md.name}'를 함께 선언할 수 없습니다.", f"Cannot declare both instance method and freeuse (static) method '{md.name}' in role '{stmt.name}'."),
                         md.line,
                     )
                 if parent_role is not None and parent_role.find_inheritable_method(md.name) is not None:
                     raise DisobedienceError(
-                        f"상위 dom의 인스턴스 메서드 '{md.name}'와 같은 이름의 freeuse(정적) 메서드를 선언할 수 없습니다.",
+                        msg(f"상위 dom의 인스턴스 메서드 '{md.name}'와 같은 이름의 freeuse(정적) 메서드를 선언할 수 없습니다.", f"Cannot declare freeuse (static) method '{md.name}' with the same name as parent dom's instance method."),
                         md.line,
                     )
                 p_st = parent_role.find_inheritable_static_method(md.name) if (parent_role and md.visibility != "locked") else None
@@ -835,21 +836,21 @@ class Interpreter:
                 continue
             if md.name in role_obj.static_methods:
                 raise DisobedienceError(
-                    f"role '{stmt.name}'에 같은 이름의 freeuse(정적) 메서드와 인스턴스 메서드 '{md.name}'를 함께 선언할 수 없습니다.",
+                    msg(f"role '{stmt.name}'에 같은 이름의 freeuse(정적) 메서드와 인스턴스 메서드 '{md.name}'를 함께 선언할 수 없습니다.", f"Cannot declare both freeuse (static) method and instance method '{md.name}' in role '{stmt.name}'."),
                     md.line,
                 )
             if parent_role is not None and parent_role.find_inheritable_static_method(md.name) is not None:
                 raise DisobedienceError(
-                    f"상위 dom의 freeuse(정적) 메서드 '{md.name}'와 같은 이름의 인스턴스 메서드를 선언할 수 없습니다.",
+                    msg(f"상위 dom의 freeuse(정적) 메서드 '{md.name}'와 같은 이름의 인스턴스 메서드를 선언할 수 없습니다.", f"Cannot declare instance method '{md.name}' with the same name as parent dom's freeuse (static) method."),
                     md.line,
                 )
             p_m = parent_role.find_inheritable_method(md.name) if parent_role is not None else None
             if md.is_override:
                 if md.visibility == "locked":
-                    raise DisobedienceError(f"locked(비공개) 메서드 '{stmt.name}.{md.name}'에는 obey를 사용할 수 없습니다.", md.line)
+                    raise DisobedienceError(msg(f"locked(비공개) 메서드 '{stmt.name}.{md.name}'에는 obey를 사용할 수 없습니다.", f"Cannot use 'obey' on locked (private) method '{stmt.name}.{md.name}'."), md.line)
                 if p_m is None:
                     raise DisobedienceError(
-                        f"'{stmt.name}.{md.name}'에 obey를 선언했지만 상위 dom 클래스에 오버라이드할 수 있는 메서드가 없습니다.", md.line
+                        msg(f"'{stmt.name}.{md.name}'에 obey를 선언했지만 상위 dom 클래스에 오버라이드할 수 있는 메서드가 없습니다.", f"'{stmt.name}.{md.name}' is marked 'obey', but no overridable method exists in the parent dom role."), md.line
                     )
             acc_owner = (p_m.access_owner or p_m.owner_class) if (md.visibility != "locked" and p_m is not None) else role_obj
             role_obj.methods[md.name] = RoleMethod(fn, md.visibility, role_obj, acc_owner)
@@ -860,16 +861,16 @@ class Interpreter:
                 if found is None or found.visibility != "exposed":
                     if found is None and role_obj.find_method(sig.name) is None:
                         raise ContractBreachError(
-                            f"role '{stmt.name}'이(가) contract '{contract.name}'의 필수 메서드 '{sig.name}'를 구현하지 않았습니다.", stmt.line
+                            msg(f"role '{stmt.name}'이(가) contract '{contract.name}'의 필수 메서드 '{sig.name}'를 구현하지 않았습니다.", f"Role '{stmt.name}' does not implement required method '{sig.name}' of contract '{contract.name}'."), stmt.line
                         )
                     raise ContractBreachError(
-                        f"contract '{contract.name}'의 규약 메서드 '{sig.name}'는 exposed(공개)로 구현해야 합니다.", stmt.line
+                        msg(f"contract '{contract.name}'의 규약 메서드 '{sig.name}'는 exposed(공개)로 구현해야 합니다.", f"Contract method '{sig.name}' of contract '{contract.name}' must be implemented as exposed (public)."), stmt.line
                     )
                 sig_min, sig_max = self._param_arity(sig.params)
                 impl_min, impl_max = self._param_arity(found.fn.params)
                 if not (impl_min <= sig_min and impl_max >= sig_max):
                     raise ContractBreachError(
-                        f"contract '{contract.name}'의 '{sig.name}'은(는) 매개변수 {len(sig.params)}개 규약과 호환되지 않습니다 (구현: {len(found.fn.params)}개).",
+                        msg(f"contract '{contract.name}'의 '{sig.name}'은(는) 매개변수 {len(sig.params)}개 규약과 호환되지 않습니다 (구현: {len(found.fn.params)}개).", f"Method '{sig.name}' does not match contract '{contract.name}' signature: expected {len(sig.params)} parameters (implemented: {len(found.fn.params)})."),
                         stmt.line,
                     )
 
@@ -914,26 +915,26 @@ class Interpreter:
             if isinstance(obj, LustRole):
                 obj.set_static_field(target.attr, val, caller, line)
                 return
-            raise LustTypeError("role 또는 인스턴스의 필드에만 대입할 수 있습니다.", line)
+            raise LustTypeError(msg("role 또는 인스턴스의 필드에만 대입할 수 있습니다.", "Attribute assignment is only allowed on role or instance fields."), line)
         if isinstance(target, IndexExpr):
             container = self.eval_expr(target.obj, env)
             idx = self.eval_expr(target.index, env)
             if isinstance(container, LustList):
                 if not _is_int(idx):
-                    raise LustTypeError("리스트 인덱스는 정수여야 합니다.", line)
+                    raise LustTypeError(msg("리스트 인덱스는 정수여야 합니다.", "List index must be an integer."), line)
                 self._write_index_slot(container, idx, val, line)
                 return
             if isinstance(container, LustDict):
                 self._write_index_slot(container, ensure_dict_key(idx, line), val, line)
                 return
-        raise LustTypeError("인덱스 대입은 리스트 또는 딕셔너리에만 가능합니다.", line)
+        raise LustTypeError(msg("인덱스 대입은 리스트 또는 딕셔너리에만 가능합니다.", "Index assignment is only supported on List or Dict."), line)
 
     def _mutate_index(self, target: IndexExpr, env: Environment, line: int, fn: Callable[[Any], Any]) -> None:
         container = self.eval_expr(target.obj, env)
         idx = self.eval_expr(target.index, env)
         if isinstance(container, LustList):
             if not _is_int(idx):
-                raise LustTypeError("리스트 인덱스는 정수여야 합니다.", line)
+                raise LustTypeError(msg("리스트 인덱스는 정수여야 합니다.", "List index must be an integer."), line)
             container.ensure_uncollared(line)
             cur = self._list_get(container, idx, line)
             self._write_index_slot(container, idx, fn(cur), line)
@@ -943,7 +944,7 @@ class Interpreter:
             cur = container.get_required(key, line, check_uncollared=True)
             self._write_index_slot(container, key, fn(cur), line)
             return
-        raise LustTypeError("인덱스 변경은 리스트 또는 딕셔너리에만 가능합니다.", line)
+        raise LustTypeError(msg("인덱스 변경은 리스트 또는 딕셔너리에만 가능합니다.", "Index mutation is only supported on List or Dict."), line)
 
     def _mutate_member(
         self, target: MemberExpr, env: Environment, line: int,
@@ -958,7 +959,7 @@ class Interpreter:
             cell = obj._resolve_writable_static_cell(target.attr, caller, line)
             cell.value = compute(cell.value)
         else:
-            raise LustTypeError("role 또는 인스턴스의 필드에만 변경 연산을 적용할 수 있습니다.", line)
+            raise LustTypeError(msg("role 또는 인스턴스의 필드에만 변경 연산을 적용할 수 있습니다.", "Attribute mutation is only allowed on role or instance fields."), line)
 
     def _exec_compound_assign(self, stmt: CompoundAssignStmt, env: Environment) -> None:
         def _compute(cur: Any) -> Any:
@@ -975,15 +976,15 @@ class Interpreter:
         delta = 1 if stmt.op == "harder" else -1
         def _inc(cur: Any, label: str) -> Any:
             if not _is_number(cur):
-                raise LustTypeError(f"'{stmt.op}'는 숫자 {label}에만 사용할 수 있습니다.", stmt.line)
+                raise LustTypeError(msg(f"'{stmt.op}'는 숫자 {label}에만 사용할 수 있습니다.", f"'{stmt.op}' can only be used on numeric {label}s."), stmt.line)
             return cur + delta
 
         if isinstance(stmt.target, VarExpr):
-            env.mutate(stmt.target.name, lambda cur: _inc(cur, "변수"), stmt.line)
+            env.mutate(stmt.target.name, lambda cur: _inc(cur, msg("변수", "variable")), stmt.line)
         elif isinstance(stmt.target, IndexExpr):
-            self._mutate_index(stmt.target, env, stmt.line, lambda cur: _inc(cur, "요소"))
+            self._mutate_index(stmt.target, env, stmt.line, lambda cur: _inc(cur, msg("요소", "element")))
         elif isinstance(stmt.target, MemberExpr):
-            self._mutate_member(stmt.target, env, stmt.line, lambda cur: _inc(cur, "필드"))
+            self._mutate_member(stmt.target, env, stmt.line, lambda cur: _inc(cur, msg("필드", "field")))
 
     def _iter_caress_entries(self, stmt: CaressStmt, env: Environment) -> Iterator[tuple[Any, ...]]:
         if isinstance(stmt.iterable, RangeExpr):
@@ -998,7 +999,7 @@ class Interpreter:
                 seq = target.to_list() if isinstance(target, LustHarem) else list(target)
             else:
                 raise LustTypeError(
-                    f"caress 반복 대상은 List, Dict, Harem, String 또는 범위여야 합니다 (전달: {lust_type_name(target)}).", stmt.line
+                    msg(f"caress 반복 대상은 List, Dict, Harem, String 또는 범위여야 합니다 (전달: {lust_type_name(target)}).", f"caress target must be a List, Dict, Harem, String, or range (got {lust_type_name(target)})."), stmt.line
                 )
         for idx, val in enumerate(seq):
             yield (val,) if stmt.second_var is None else (idx, val)
@@ -1009,7 +1010,7 @@ class Interpreter:
                 try:
                     self.exec_block(stmt.try_body, env)
                 except RecursionError:
-                    raise OverstimulatedError("호출 또는 표현식 중첩 깊이가 파이썬 실행 한도를 초과했습니다.", stmt.line) from None
+                    raise OverstimulatedError(msg("호출 또는 표현식 중첩 깊이가 파이썬 실행 한도를 초과했습니다.", "Call or expression nesting depth exceeded the Python recursion limit."), stmt.line) from None
             except LustRuntimeError as err:
                 self._attach_error_context(err, stmt.line)
                 scar = LustScar(err)
@@ -1021,7 +1022,7 @@ class Interpreter:
                     for name in clause.err_types:
                         t_obj = env.get(name, clause.line)
                         if not isinstance(t_obj, LustErrorType):
-                            raise LustTypeError(f"punish 대상 '{name}'은(는) 유효한 예외 타입(ErrorType)이 아닙니다.", clause.line)
+                            raise LustTypeError(msg(f"punish 대상 '{name}'은(는) 유효한 예외 타입(ErrorType)이 아닙니다.", f"punish target '{name}' is not a valid ErrorType."), clause.line)
                         if scar.matches_type(t_obj):
                             matched = clause
                             break
@@ -1044,7 +1045,7 @@ class Interpreter:
         if stmt.value is None:
             if not self._tls.active_errors:
                 raise self._attach_error_context(
-                    LustRuntimeError("단독 'spank'는 punish 블록 내부에서만 사용할 수 있습니다.", stmt.line), stmt.line
+                    LustRuntimeError(msg("단독 'spank'는 punish 블록 내부에서만 사용할 수 있습니다.", "Bare 'spank' (re-raise) can only be used inside a punish block."), stmt.line), stmt.line
                 )
             raise self._tls.active_errors[-1]
         val = self.eval_expr(stmt.value, env)
@@ -1078,7 +1079,7 @@ class Interpreter:
             for arg in expr.args:
                 if isinstance(arg, KeywordArg):
                     if arg.name in kw_args:
-                        raise LustTypeError(f"키워드 인자 '{arg.name}'가 중복 전달되었습니다.", arg.line)
+                        raise LustTypeError(msg(f"키워드 인자 '{arg.name}'가 중복 전달되었습니다.", f"Duplicate keyword argument: '{arg.name}'."), arg.line)
                     kw_args[arg.name] = self.eval_expr(arg.value, env)
                 else:
                     pos_args.append(self.eval_expr(arg, env))
@@ -1087,7 +1088,7 @@ class Interpreter:
             return self.eval_expr(expr.true_expr if is_truthy(self.eval_expr(expr.condition, env)) else expr.false_expr, env)
         handler = self._EXPR_DISPATCH.get(expr_type)
         if handler is None:
-            raise LustRuntimeError(f"알 수 없는 표현식입니다: {expr_type.__name__}", getattr(expr, "line", None))
+            raise LustRuntimeError(msg(f"알 수 없는 표현식입니다: {expr_type.__name__}", f"Unknown expression type: {expr_type.__name__}."), getattr(expr, "line", None))
         return handler(self, expr, env)
 
     def _eval_moan_string(self, expr: MoanStringExpr, env: Environment) -> str:
@@ -1118,11 +1119,11 @@ class Interpreter:
         if expr.op == "not": return not is_truthy(val)
         if expr.op in ("+", "-"):
             if not _is_number(val):
-                raise LustTypeError(f"단항 '{expr.op}' 연산자는 숫자에만 사용할 수 있습니다.", expr.line)
+                raise LustTypeError(msg(f"단항 '{expr.op}' 연산자는 숫자에만 사용할 수 있습니다.", f"Unary '{expr.op}' operator can only be used on Numbers."), expr.line)
             return +val if expr.op == "+" else -val
         if expr.op == "~":
             if not _is_int(val):
-                raise LustTypeError("비트 NOT('~') 연산자는 정수에만 사용할 수 있습니다.", expr.line)
+                raise LustTypeError(msg("비트 NOT('~') 연산자는 정수에만 사용할 수 있습니다.", "Bitwise NOT ('~') operator can only be used on integers."), expr.line)
             return ~val
         return None
 
@@ -1133,7 +1134,7 @@ class Interpreter:
         if isinstance(target, LustErrorType): return isinstance(val, LustScar) and val.matches_type(target)
         if isinstance(target, LustRole): return isinstance(val, LustInstance) and val.role.is_sub_of(target)
         if isinstance(target, LustContract): return isinstance(val, LustInstance) and target in val.role.all_contracts()
-        raise LustTypeError("fits 오른쪽에는 내장 타입(Type), 예외 타입(ErrorType), role 또는 contract만 올 수 있습니다.", expr.line)
+        raise LustTypeError(msg("fits 오른쪽에는 내장 타입(Type), 예외 타입(ErrorType), role 또는 contract만 올 수 있습니다.", "Right-hand side of 'fits' must be a built-in Type, ErrorType, role, or contract."), expr.line)
 
     def _eval_range(self, expr: RangeExpr, env: Environment) -> LustList:
         return LustList(self._eval_range_obj(expr, env, check_limit=True))
@@ -1154,24 +1155,24 @@ class Interpreter:
             right,
             left,
             line=line,
-            str_err_msg="문자열 대상 'in' 연산의 왼쪽 피연산자는 문자열(String)이어야 합니다.",
+            str_err_msg=msg("문자열 대상 'in' 연산의 왼쪽 피연산자는 문자열(String)이어야 합니다.", "Left operand of 'in' with a String must be a String."),
         )
 
     def _eval_range_obj(self, expr: RangeExpr, env: Environment, *, check_limit: bool) -> range:
         start = self.eval_expr(expr.start, env)
         end = self.eval_expr(expr.end, env)
         step = self.eval_expr(expr.step, env) if expr.step is not None else 1
-        if not _is_int(start): raise LustTypeError("범위 시작값은 정수여야 합니다.", expr.line)
-        if not _is_int(end): raise LustTypeError("범위 끝값은 정수여야 합니다.", expr.line)
-        if not _is_int(step): raise LustTypeError("범위 보폭(pace)은 정수여야 합니다.", expr.line)
-        if step == 0: raise LustRuntimeError("범위 보폭(pace)은 0이 될 수 없습니다.", expr.line)
+        if not _is_int(start): raise LustTypeError(msg("범위 시작값은 정수여야 합니다.", "Range start value must be an integer."), expr.line)
+        if not _is_int(end): raise LustTypeError(msg("범위 끝값은 정수여야 합니다.", "Range end value must be an integer."), expr.line)
+        if not _is_int(step): raise LustTypeError(msg("범위 보폭(pace)은 정수여야 합니다.", "Range step (pace) must be an integer."), expr.line)
+        if step == 0: raise LustRuntimeError(msg("범위 보폭(pace)은 0이 될 수 없습니다.", "Range step (pace) cannot be 0."), expr.line)
         stop = (end + 1 if step > 0 else end - 1) if expr.inclusive else end
         if check_limit and self.max_range > 0:
             count = 0 if ((step > 0 and start >= stop) or (step < 0 and start <= stop)) else (abs(stop - start) - 1) // abs(step) + 1
             if count > self.max_range:
                 c_str = _safe_error_repr(count)
                 limit_str = _safe_error_repr(self.max_range)
-                raise RangeLimitError(f"범위가 너무 깊습니다: {c_str}개 (최대 {limit_str}개까지 허용).", expr.line)
+                raise RangeLimitError(msg(f"범위가 너무 깊습니다: {c_str}개 (최대 {limit_str}개까지 허용).", f"Range is too large: {c_str} items (maximum allowed: {limit_str})."), expr.line)
         return range(start, stop, step)
 
     def _eval_binary(self, op: str, left: Any, right: Any, line: int) -> Any:
@@ -1184,47 +1185,47 @@ class Interpreter:
             if isinstance(left, list) and isinstance(right, list): return LustList(list(left) + list(right))
             if _is_number(left) and _is_number(right):
                 try: return left + right
-                except OverflowError: raise LustRuntimeError("수치 연산 결과가 허용 범위를 초과했습니다.", line)
-            raise LustTypeError("더하기(+)는 같은 타입(숫자/문자열/리스트)끼리만 가능합니다.", line)
+                except OverflowError: raise LustRuntimeError(msg("수치 연산 결과가 허용 범위를 초과했습니다.", "Numeric operation result overflowed the allowed range."), line)
+            raise LustTypeError(msg("더하기(+)는 같은 타입(숫자/문자열/리스트)끼리만 가능합니다.", "Addition (+) is only supported between matching types (Number, String, or List)."), line)
         if op in ("<", "<=", ">", ">="):
             if (_is_number(left) and _is_number(right)) or (isinstance(left, str) and isinstance(right, str)):
                 return left < right if op == "<" else left <= right if op == "<=" else left > right if op == ">" else left >= right
-            raise LustTypeError(f"연산자 '{op}'는 숫자끼리 또는 문자열끼리만 사용할 수 있습니다.", line)
+            raise LustTypeError(msg(f"연산자 '{op}'는 숫자끼리 또는 문자열끼리만 사용할 수 있습니다.", f"Operator '{op}' can only compare Numbers with Numbers or Strings with Strings."), line)
         if op in ("&", "|", "^", "<<", ">>"):
             if not (_is_int(left) and _is_int(right)):
-                raise LustTypeError(f"비트 연산자 '{op}'는 정수(Number)끼리만 사용할 수 있습니다.", line)
+                raise LustTypeError(msg(f"비트 연산자 '{op}'는 정수(Number)끼리만 사용할 수 있습니다.", f"Bitwise operator '{op}' can only be used on integers."), line)
             if op == "&": return left & right
             if op == "|": return left | right
             if op == "^": return left ^ right
-            if right < 0: raise LustRuntimeError(f"비트 시프트('{op}') 횟수는 음수일 수 없습니다.", line)
+            if right < 0: raise LustRuntimeError(msg(f"비트 시프트('{op}') 횟수는 음수일 수 없습니다.", f"Bitwise shift ('{op}') count cannot be negative."), line)
             if op == "<<":
                 if left != 0 and (right > self.MAX_BIT_LIMIT or left.bit_length() + right > self.MAX_BIT_LIMIT):
-                    raise LustRuntimeError("비트 시프트 결과가 허용 한도(100,000비트)를 초과했습니다.", line)
+                    raise LustRuntimeError(msg("비트 시프트 결과가 허용 한도(100,000비트)를 초과했습니다.", "Bitwise shift result exceeded the allowed limit (100,000 bits)."), line)
                 return left << right
             return left >> right
         if op in ("-", "*", "/", "~/", "%", "**"):
             if not (_is_number(left) and _is_number(right)):
-                raise LustTypeError(f"연산자 '{op}'는 숫자끼리만 사용할 수 있습니다.", line)
+                raise LustTypeError(msg(f"연산자 '{op}'는 숫자끼리만 사용할 수 있습니다.", f"Operator '{op}' can only be used on Numbers."), line)
             try:
                 if op == "-": return left - right
                 if op == "*": return left * right
                 if op in ("/", "~/", "%") and right == 0:
-                    raise LustRuntimeError("0으로 나머지를 구할 수 없습니다." if op == "%" else "0으로 나눌 수 없습니다.", line)
+                    raise LustRuntimeError(msg("0으로 나머지를 구할 수 없습니다.", "Modulo by zero is not allowed.") if op == "%" else msg("0으로 나눌 수 없습니다.", "Division by zero is not allowed."), line)
                 if op == "/": return left / right
                 if op == "~/": return left // right
                 if op == "%": return left % right
                 if isinstance(left, int) and isinstance(right, int) and right > 0 and abs(left) >= 2 and right * abs(left).bit_length() > self.MAX_BIT_LIMIT:
-                    raise LustRuntimeError("거듭제곱 결과가 허용 한도를 초과했습니다.", line)
+                    raise LustRuntimeError(msg("거듭제곱 결과가 허용 한도를 초과했습니다.", "Exponentiation result exceeded the allowed limit."), line)
                 try:
                     res = left ** right
                 except ZeroDivisionError:
-                    raise LustRuntimeError("0을 음수 거듭제곱할 수 없습니다.", line)
+                    raise LustRuntimeError(msg("0을 음수 거듭제곱할 수 없습니다.", "Cannot raise 0 to a negative power."), line)
                 if isinstance(res, complex):
-                    raise LustRuntimeError("음수의 실수 거듭제곱(복소수)은 지원하지 않습니다.", line)
+                    raise LustRuntimeError(msg("음수의 실수 거듭제곱(복소수)은 지원하지 않습니다.", "Raising a negative number to a fractional power (complex result) is not supported."), line)
                 return res
             except (OverflowError, MemoryError):
-                raise LustRuntimeError("수치 연산 결과가 허용 범위를 초과했습니다.", line)
-        raise LustRuntimeError(f"지원하지 않는 연산자입니다: '{op}'", line)
+                raise LustRuntimeError(msg("수치 연산 결과가 허용 범위를 초과했습니다.", "Numeric operation result overflowed the allowed range."), line)
+        raise LustRuntimeError(msg(f"지원하지 않는 연산자입니다: '{op}'", f"Unsupported operator: '{op}'."), line)
 
     def _eval_cast(self, val: Any, target: str, line: Optional[int]) -> Any:
         if target == "String": return format_lust_value(val, _line=line)
@@ -1234,34 +1235,34 @@ class Interpreter:
             if isinstance(val, (int, float)): return val
             if isinstance(val, str):
                 text = val.strip()
-                if not text: raise LustTypeError(f"'{val}'을(를) Number로 roleplay할 수 없습니다.", line)
+                if not text: raise LustTypeError(msg(f"'{val}'을(를) Number로 roleplay할 수 없습니다.", f"Cannot cast (roleplay) '{val}' to Number."), line)
                 body = text[1:] if text[0] in "+-" else text
                 is_plain_int = bool(_PLAIN_INT_RE.fullmatch(body))
                 try: return int(text)
                 except ValueError:
-                    if is_plain_int: raise LustRuntimeError("정수 문자열의 자릿수가 허용 한도를 초과했습니다.", line)
+                    if is_plain_int: raise LustRuntimeError(msg("정수 문자열의 자릿수가 허용 한도를 초과했습니다.", "Integer string digit count exceeded the allowed limit."), line)
                 try: return float(text)
                 except (ValueError, OverflowError): pass
-            raise LustTypeError(f"'{_safe_error_repr(val)}'을(를) Number로 roleplay할 수 없습니다.", line)
+            raise LustTypeError(msg(f"'{_safe_error_repr(val)}'을(를) Number로 roleplay할 수 없습니다.", f"Cannot cast (roleplay) '{_safe_error_repr(val)}' to Number."), line)
         if target == "Harem":
             res = self._try_to_harem(val, line=line)
             if res is not None:
                 return res
-            raise LustTypeError(f"'{_safe_error_repr(val)}'을(를) Harem로 roleplay할 수 없습니다.", line)
+            raise LustTypeError(msg(f"'{_safe_error_repr(val)}'을(를) Harem로 roleplay할 수 없습니다.", f"Cannot cast (roleplay) '{_safe_error_repr(val)}' to Harem."), line)
         if target == "List":
             if isinstance(val, LustList): return LustList(val)
             if isinstance(val, LustHarem): return val.to_list()
             if isinstance(val, LustDict): return LustList(val.keys())
             if isinstance(val, str): return LustList(list(val))
-            raise LustTypeError(f"'{_safe_error_repr(val)}'을(를) List로 roleplay할 수 없습니다.", line)
-        raise LustTypeError(f"알 수 없는 형변환(as) 대상 타입입니다: '{target}' (String, Number, Bool, List, Harem 지원)", line)
+            raise LustTypeError(msg(f"'{_safe_error_repr(val)}'을(를) List로 roleplay할 수 없습니다.", f"Cannot cast (roleplay) '{_safe_error_repr(val)}' to List."), line)
+        raise LustTypeError(msg(f"알 수 없는 형변환(as) 대상 타입입니다: '{target}' (String, Number, Bool, List, Harem 지원)", f"Unknown cast (as) target type: '{target}' (supported: String, Number, Bool, List, Harem)."), line)
 
     def _eval_index(self, obj: Any, idx: Any, line: int) -> Any:
         if isinstance(obj, LustDict):
             return obj.get_required(ensure_dict_key(idx, line), line)
         if isinstance(obj, (list, str)) and _is_int(idx):
             return self._list_get(obj, idx, line)
-        raise LustTypeError("인덱스 접근은 리스트/문자열(정수) 또는 딕셔너리(키)에만 가능합니다.", line)
+        raise LustTypeError(msg("인덱스 접근은 리스트/문자열(정수) 또는 딕셔너리(키)에만 가능합니다.", "Indexing is only supported on List/String (integer index) or Dict (key)."), line)
 
     # --- Member Resolution (68 Collection & String Methods + Scar Attributes) ---
 
@@ -1277,7 +1278,7 @@ class Interpreter:
         if isinstance(obj, LustCuffs):
             if attr == "tie_up": return LustBuiltin("Cuffs.tie_up", obj.tie_up)
             if attr == "untie": return LustBuiltin("Cuffs.untie", obj.untie)
-            raise LustRuntimeError(f"Cuffs 객체에 메서드 '{attr}'가 없습니다.", line)
+            raise LustRuntimeError(msg(f"Cuffs 객체에 메서드 '{attr}'가 없습니다.", f"Cuffs object has no method '{attr}'."), line)
         if isinstance(obj, LustPartner):
             if attr == "name": return obj.name
             if attr == "status": return obj.status
@@ -1285,7 +1286,7 @@ class Interpreter:
             if attr == "is_satisfied": return LustBuiltin("Partner.is_satisfied", obj.is_satisfied)
             if attr == "is_ruined": return LustBuiltin("Partner.is_ruined", obj.is_ruined)
             if attr == "finish": return LustBuiltin("Partner.finish", lambda timeout=None: obj.finish(timeout))
-            raise LustRuntimeError(f"Partner 객체에 속성 또는 메서드 '{attr}'가 없습니다.", line)
+            raise LustRuntimeError(msg(f"Partner 객체에 속성 또는 메서드 '{attr}'가 없습니다.", f"Partner object has no attribute or method '{attr}'."), line)
         if isinstance(obj, LustOrgy):
             if attr == "partners": return obj.partners
             if attr == "depth": return LustBuiltin("Orgy.depth", obj.depth)
@@ -1294,21 +1295,21 @@ class Interpreter:
                     return obj.dispatch(fn, *args, **kwargs)
                 return LustBuiltin("Orgy.dispatch", _dispatch)
             if attr == "finish": return LustBuiltin("Orgy.finish", lambda timeout=None: obj.finish(timeout))
-            raise LustRuntimeError(f"Orgy 객체에 속성 또는 메서드 '{attr}'가 없습니다.", line)
+            raise LustRuntimeError(msg(f"Orgy 객체에 속성 또는 메서드 '{attr}'가 없습니다.", f"Orgy object has no attribute or method '{attr}'."), line)
         if isinstance(obj, LustScar):
             if attr in ("kind", "message", "line", "file", "trace", "trace_text"):
                 return getattr(obj, attr)
             compat = self._resolve_builtin_member(obj.summary, attr, line)
             if compat is not None:
                 return compat
-            raise LustRuntimeError(f"스카(Scar) 객체에 속성 '{attr}'가 없습니다.", line)
+            raise LustRuntimeError(msg(f"스카(Scar) 객체에 속성 '{attr}'가 없습니다.", f"Scar object has no attribute '{attr}'."), line)
         if isinstance(obj, (LustList, LustDict, LustHarem, str)):
             member = self._resolve_builtin_member(obj, attr, line)
             if member is not None:
                 return member
-            label = "리스트" if isinstance(obj, LustList) else "딕셔너리" if isinstance(obj, LustDict) else "하렘(Harem)" if isinstance(obj, LustHarem) else "문자열"
-            raise LustRuntimeError(f"{label}에 메서드 '{attr}'가 없습니다.", line)
-        raise LustTypeError(f"{lust_type_name(obj)} 타입에는 속성 또는 메서드 '{attr}'에 접근할 수 없습니다.", line)
+            label = msg("리스트", "List") if isinstance(obj, LustList) else msg("딕셔너리", "Dict") if isinstance(obj, LustDict) else msg("하렘(Harem)", "Harem") if isinstance(obj, LustHarem) else msg("문자열", "String")
+            raise LustRuntimeError(msg(f"{label}에 메서드 '{attr}'가 없습니다.", f"{label} has no method '{attr}'."), line)
+        raise LustTypeError(msg(f"{lust_type_name(obj)} 타입에는 속성 또는 메서드 '{attr}'에 접근할 수 없습니다.", f"Cannot access attribute or method '{attr}' on type {lust_type_name(obj)}."), line)
 
     def _resolve_builtin_member(self, obj: Any, attr: str, line: int) -> Optional[LustBuiltin]:
         return resolve_builtin_member(self, obj, attr, line)
@@ -1321,20 +1322,20 @@ class Interpreter:
     ) -> dict[str, Any]:
         """Validate positional and keyword arguments before pushing callee frame."""
         if len(pos_args) > len(params):
-            raise LustTypeError(f"'{fn_label}'은(는) 최대 {len(params)}개의 위치 인자만 받습니다 (전달: {len(pos_args)}개).", line)
+            raise LustTypeError(msg(f"'{fn_label}'은(는) 최대 {len(params)}개의 위치 인자만 받습니다 (전달: {len(pos_args)}개).", f"'{fn_label}' accepts at most {len(params)} positional arguments (got {len(pos_args)})."), line)
         param_names = {p.name for p in params}
         for k in kw_args:
             if k not in param_names:
-                raise LustTypeError(f"'{fn_label}'은(는) 알 수 없는 키워드 인자 '{k}'를 받을 수 없습니다.", line)
+                raise LustTypeError(msg(f"'{fn_label}'은(는) 알 수 없는 키워드 인자 '{k}'를 받을 수 없습니다.", f"'{fn_label}' got an unexpected keyword argument '{k}'."), line)
         bound: dict[str, Any] = {}
         for i, val in enumerate(pos_args):
             p_name = params[i].name
             if p_name in kw_args:
-                raise LustTypeError(f"'{fn_label}'의 매개변수 '{p_name}'에 위치 인자와 키워드 인자가 동시에 전달되었습니다.", line)
+                raise LustTypeError(msg(f"'{fn_label}'의 매개변수 '{p_name}'에 위치 인자와 키워드 인자가 동시에 전달되었습니다.", f"'{fn_label}' got multiple values for parameter '{p_name}'."), line)
             bound[p_name] = val
         for p in params:
             if p.name not in bound and p.name not in kw_args and p.default is None:
-                raise LustTypeError(f"'{fn_label}' 호출 시 필수 매개변수 '{p.name}'이(가) 누락되었습니다.", line)
+                raise LustTypeError(msg(f"'{fn_label}' 호출 시 필수 매개변수 '{p.name}'이(가) 누락되었습니다.", f"'{fn_label}' missing required parameter '{p.name}'."), line)
         return bound
 
     def _bind_user_params(
@@ -1371,15 +1372,15 @@ class Interpreter:
         if not has_var_kw:
             for k in kw_args:
                 if k not in kw_params:
-                    raise LustTypeError(f"'{callee.name}()'은(는) 알 수 없는 키워드 인자 '{k}'를 받을 수 없습니다.", line)
+                    raise LustTypeError(msg(f"'{callee.name}()'은(는) 알 수 없는 키워드 인자 '{k}'를 받을 수 없습니다.", f"'{callee.name}()' got an unexpected keyword argument '{k}'."), line)
         if not has_var_pos and len(pos_args) > len(pos_params):
             raise LustTypeError(
-                f"'{callee.name}()'은(는) 최대 {len(pos_params)}개의 위치 인자만 받습니다 (전달: {len(pos_args)}개).", line
+                msg(f"'{callee.name}()'은(는) 최대 {len(pos_params)}개의 위치 인자만 받습니다 (전달: {len(pos_args)}개).", f"'{callee.name}()' accepts at most {len(pos_params)} positional arguments (got {len(pos_args)})."), line
             )
         for p in pos_params[:len(pos_args)]:
             if p.kind == inspect.Parameter.POSITIONAL_OR_KEYWORD and p.name in kw_args:
                 raise LustTypeError(
-                    f"'{callee.name}()'의 매개변수 '{p.name}'에 위치 인자와 키워드 인자가 동시에 전달되었습니다.", line
+                    msg(f"'{callee.name}()'의 매개변수 '{p.name}'에 위치 인자와 키워드 인자가 동시에 전달되었습니다.", f"'{callee.name}()' got multiple values for parameter '{p.name}'."), line
                 )
         for p in params:
             if p.kind in (inspect.Parameter.VAR_POSITIONAL, inspect.Parameter.VAR_KEYWORD):
@@ -1392,11 +1393,11 @@ class Interpreter:
             if p.kind in (inspect.Parameter.POSITIONAL_OR_KEYWORD, inspect.Parameter.KEYWORD_ONLY):
                 if p.name in kw_args:
                     continue
-            raise LustTypeError(f"'{callee.name}()' 호출 시 필수 매개변수 '{p.name}'이(가) 누락되었습니다.", line)
+            raise LustTypeError(msg(f"'{callee.name}()' 호출 시 필수 매개변수 '{p.name}'이(가) 누락되었습니다.", f"'{callee.name}()' missing required parameter '{p.name}'."), line)
         try:
             sig.bind(*pos_args, **kw_args)
         except TypeError:
-            raise LustTypeError(f"'{callee.name}()' 호출 중 인자 오류가 발생했습니다.", line) from None
+            raise LustTypeError(msg(f"'{callee.name}()' 호출 중 인자 오류가 발생했습니다.", f"Argument error while calling '{callee.name}()'."), line) from None
         return pos_args, kw_args
 
     def _invoke_user_fn(
@@ -1406,7 +1407,7 @@ class Interpreter:
         next_depth = self._tls.call_depth + 1
         if next_depth > self.max_depth:
             err = self._attach_error_context(
-                OverstimulatedError(f"호출 깊이가 너무 깊어 한도({self.max_depth}회)를 초과했습니다.", line), line
+                OverstimulatedError(msg(f"호출 깊이가 너무 깊어 한도({self.max_depth}회)를 초과했습니다.", f"Maximum call depth ({self.max_depth}) exceeded."), line), line
             )
             if fn.blindfold: raise BlindfoldedError() from None
             raise err
@@ -1436,7 +1437,7 @@ class Interpreter:
         except RecursionError:
             if fn.blindfold: raise BlindfoldedError() from None
             raise self._attach_error_context(
-                OverstimulatedError("재귀 호출 깊이가 파이썬 실행 한도를 초과했습니다.", line), line
+                OverstimulatedError(msg("재귀 호출 깊이가 파이썬 실행 한도를 초과했습니다.", "Recursion depth exceeded the Python execution limit."), line), line
             ) from None
         finally:
             if fn.gag:
@@ -1469,7 +1470,7 @@ class Interpreter:
             if callee.name not in CALLABLE_CAST_TYPES:
                 raise self._attach_error_context(
                     LustTypeError(
-                        f"타입 '{callee.name}'은(는) 직접 호출할 수 없습니다 (String, Number, Bool, List, Harem만 호출 가능).",
+                        msg(f"타입 '{callee.name}'은(는) 직접 호출할 수 없습니다 (String, Number, Bool, List, Harem만 호출 가능).", f"Type '{callee.name}' is not directly callable (only String, Number, Bool, List, and Harem are callable)."),
                         line,
                     ),
                     line,
@@ -1477,16 +1478,16 @@ class Interpreter:
             next_depth = self._tls.call_depth + 1
             if next_depth > self.max_depth:
                 raise self._attach_error_context(
-                    OverstimulatedError(f"호출 깊이가 너무 깊어 한도({self.max_depth}회)를 초과했습니다.", line), line
+                    OverstimulatedError(msg(f"호출 깊이가 너무 깊어 한도({self.max_depth}회)를 초과했습니다.", f"Maximum call depth ({self.max_depth}) exceeded."), line), line
                 )
             self._tls.call_depth = next_depth
             caller_frame, prev_caller_line = self._push_frame(f"{callee.name}()", self._current_exec_file(), line, line)
             try:
                 if kw:
-                    raise LustTypeError(f"'{callee.name}()'은(는) 키워드 인자를 받을 수 없습니다.", line)
+                    raise LustTypeError(msg(f"'{callee.name}()'은(는) 키워드 인자를 받을 수 없습니다.", f"'{callee.name}()' does not accept keyword arguments."), line)
                 if len(args) > 1:
                     raise LustTypeError(
-                        f"'{callee.name}()'은(는) 최대 1개의 위치 인자만 받습니다 (전달: {len(args)}개).", line
+                        msg(f"'{callee.name}()'은(는) 최대 1개의 위치 인자만 받습니다 (전달: {len(args)}개).", f"'{callee.name}()' accepts at most 1 positional argument (got {len(args)})."), line
                     )
                 if not args:
                     if callee.name == "String": return ""
@@ -1499,7 +1500,7 @@ class Interpreter:
                 raise self._attach_error_context(err, line)
             except RecursionError:
                 raise self._attach_error_context(
-                    OverstimulatedError("재귀 호출 깊이가 파이썬 실행 한도를 초과했습니다.", line), line
+                    OverstimulatedError(msg("재귀 호출 깊이가 파이썬 실행 한도를 초과했습니다.", "Recursion depth exceeded the Python execution limit."), line), line
                 ) from None
             finally:
                 self._pop_frame(caller_frame, prev_caller_line)
@@ -1509,7 +1510,7 @@ class Interpreter:
             next_depth = self._tls.call_depth + 1
             if next_depth > self.max_depth:
                 raise self._attach_error_context(
-                    OverstimulatedError(f"호출 깊이가 너무 깊어 한도({self.max_depth}회)를 초과했습니다.", line), line
+                    OverstimulatedError(msg(f"호출 깊이가 너무 깊어 한도({self.max_depth}회)를 초과했습니다.", f"Maximum call depth ({self.max_depth}) exceeded."), line), line
                 )
             self._tls.call_depth = next_depth
             caller_frame, prev_caller_line = self._push_frame(callee.name, self._current_exec_file(), line, line)
@@ -1520,21 +1521,21 @@ class Interpreter:
                 raise self._attach_error_context(err, line)
             except RecursionError:
                 raise self._attach_error_context(
-                    OverstimulatedError("재귀 호출 깊이가 파이썬 실행 한도를 초과했습니다.", line), line
+                    OverstimulatedError(msg("재귀 호출 깊이가 파이썬 실행 한도를 초과했습니다.", "Recursion depth exceeded the Python execution limit."), line), line
                 ) from None
             except TypeError:
-                raise self._attach_error_context(LustTypeError(f"'{callee.name}()' 호출 중 인자 오류가 발생했습니다.", line), line) from None
+                raise self._attach_error_context(LustTypeError(msg(f"'{callee.name}()' 호출 중 인자 오류가 발생했습니다.", f"Argument error while calling '{callee.name}()'."), line), line) from None
             finally:
                 self._pop_frame(caller_frame, prev_caller_line)
                 self._tls.call_depth -= 1
 
-        raise self._attach_error_context(LustTypeError(f"호출할 수 없는 대상입니다: {_safe_error_repr(callee)}", line), line)
+        raise self._attach_error_context(LustTypeError(msg(f"호출할 수 없는 대상입니다: {_safe_error_repr(callee)}", f"Object is not callable: {_safe_error_repr(callee)}."), line), line)
 
     def _instantiate_role(self, role_cls: LustRole, args: list[Any], kw: dict[str, Any], line: Optional[int]) -> LustInstance:
         next_depth = self._tls.call_depth + 1
         if next_depth > self.max_depth:
             raise self._attach_error_context(
-                OverstimulatedError(f"호출 깊이가 너무 깊어 한도({self.max_depth}회)를 초과했습니다.", line), line
+                OverstimulatedError(msg(f"호출 깊이가 너무 깊어 한도({self.max_depth}회)를 초과했습니다.", f"Maximum call depth ({self.max_depth}) exceeded."), line), line
             )
         self._tls.call_depth = next_depth
         caller_frame, prev_caller_line = self._push_frame(f"{role_cls.name}()", self._current_exec_file(), None, line)
@@ -1582,13 +1583,13 @@ class Interpreter:
                 init_ret = self.call_function(BoundMethod(inst, init_m), args, line, kwargs=kw)
                 if init_ret is not None:
                     raise LustTypeError(
-                        f"'{role_cls.name}.init()' 생성자는 값을 반환할 수 없습니다 (단독 'climax'만 허용).",
+                        msg(f"'{role_cls.name}.init()' 생성자는 값을 반환할 수 없습니다 (단독 'climax'만 허용).", f"Constructor '{role_cls.name}.init()' cannot return a value (only bare 'climax' is allowed)."),
                         line,
                     )
             elif args or kw:
                 if len(args) > len(auto_slots):
                     raise LustTypeError(
-                        f"role '{role_cls.name}' 자동 생성자는 최대 {len(auto_slots)}개의 인자만 받을 수 있습니다 (전달: {len(args)}개).",
+                        msg(f"role '{role_cls.name}' 자동 생성자는 최대 {len(auto_slots)}개의 인자만 받을 수 있습니다 (전달: {len(args)}개).", f"Auto-constructor for role '{role_cls.name}' accepts at most {len(auto_slots)} arguments (got {len(args)})."),
                         line,
                     )
                 assigned: set[str] = set()
@@ -1598,28 +1599,28 @@ class Interpreter:
                 by_name = {fname: slot for fname, slot in auto_slots}
                 for k, v in kw.items():
                     if k in assigned:
-                        raise LustTypeError(f"role '{role_cls.name}' 자동 생성자의 필드 '{k}'에 위치 인자와 키워드 인자가 동시에 전달되었습니다.", line)
+                        raise LustTypeError(msg(f"role '{role_cls.name}' 자동 생성자의 필드 '{k}'에 위치 인자와 키워드 인자가 동시에 전달되었습니다.", f"Auto-constructor for role '{role_cls.name}' got multiple values for field '{k}'."), line)
                     if k not in by_name:
                         if caller is not None and role_cls.is_sub_of(caller) and (caller, k) in inst.locked_fields:
-                            raise LustTypeError(f"role '{role_cls.name}' 자동 생성자는 exposed 가변(touch) 필드만 초기화할 수 있습니다 ('{k}'는 locked 필드입니다).", line)
+                            raise LustTypeError(msg(f"role '{role_cls.name}' 자동 생성자는 exposed 가변(touch) 필드만 초기화할 수 있습니다 ('{k}'는 locked 필드입니다).", f"Auto-constructor for role '{role_cls.name}' can only initialize exposed mutable (touch) fields ('{k}' is a locked field)."), line)
                         non_auto = inst.fields.get(k)
                         if non_auto is not None:
                             if non_auto.visibility != "exposed":
                                 _check_member_access(k, non_auto.visibility, non_auto.owner, caller, line, non_auto.access_owner)
-                                raise LustTypeError(f"role '{role_cls.name}' 자동 생성자는 exposed 가변(touch) 필드만 초기화할 수 있습니다 ('{k}'는 {non_auto.visibility} 필드입니다).", line)
+                                raise LustTypeError(msg(f"role '{role_cls.name}' 자동 생성자는 exposed 가변(touch) 필드만 초기화할 수 있습니다 ('{k}'는 {non_auto.visibility} 필드입니다).", f"Auto-constructor for role '{role_cls.name}' can only initialize exposed mutable (touch) fields ('{k}' is a {non_auto.visibility} field)."), line)
                             if non_auto.cell.is_const:
-                                raise ChastityViolationError(f"잠겨 있는 상수 필드 '{role_cls.name}.{k}'는 자동 생성자 키워드 인자로 덮어쓸 수 없습니다.", line)
+                                raise ChastityViolationError(msg(f"잠겨 있는 상수 필드 '{role_cls.name}.{k}'는 자동 생성자 키워드 인자로 덮어쓸 수 없습니다.", f"Locked constant field '{role_cls.name}.{k}' cannot be overwritten via auto-constructor keyword argument."), line)
                         fl = inst._find_any_locked_slot(k)
                         if fl is not None:
                             _check_member_access(k, "locked", fl.owner, caller, line)
-                        raise LustTypeError(f"role '{role_cls.name}' 자동 생성자에 알 수 없는 필드 키워드 인자 '{k}'가 전달되었습니다.", line)
+                        raise LustTypeError(msg(f"role '{role_cls.name}' 자동 생성자에 알 수 없는 필드 키워드 인자 '{k}'가 전달되었습니다.", f"Auto-constructor for role '{role_cls.name}' got an unknown field keyword argument '{k}'."), line)
                     by_name[k].cell.value = v
             return inst
         except LustRuntimeError as exc:
             raise self._attach_error_context(exc, line)
         except RecursionError:
             raise self._attach_error_context(
-                OverstimulatedError("재귀 호출 깊이가 파이썬 실행 한도를 초과했습니다.", line), line
+                OverstimulatedError(msg("재귀 호출 깊이가 파이썬 실행 한도를 초과했습니다.", "Recursion depth exceeded the Python execution limit."), line), line
             ) from None
         finally:
             self._pop_frame(caller_frame, prev_caller_line)

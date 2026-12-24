@@ -19,6 +19,7 @@ from .values import (
     _MISSING_ATTR,
     _find_locked_owner,
 )
+from .i18n import msg
 
 
 # =============================================================================
@@ -55,14 +56,14 @@ class Environment:
     def _check_parent_definable(self, name: str, line: Optional[int]) -> None:
         if self.parent is not None and name in RESERVED_GLOBAL_TYPE_NAMES:
             raise ChastityViolationError(
-                f"내장 타입 또는 예외 타입 이름 '{name}'은(는) 어떤 스코프에서도 재선언하거나 가릴 수 없습니다.",
+                msg(f"내장 타입 또는 예외 타입 이름 '{name}'은(는) 어떤 스코프에서도 재선언하거나 가릴 수 없습니다.", f"Cannot redeclare or shadow built-in type or error type '{name}' in any scope."),
                 line,
             )
         if self.protected_parent is not None:
             with self.protected_parent._lock:
                 pcell = self.protected_parent.cells.get(name)
                 if pcell is not None and pcell.is_const:
-                    raise ChastityViolationError(f"잠겨 있는 상수 '{name}'을(를) 다시 선언하여 덮어쓸 수 없습니다.", line)
+                    raise ChastityViolationError(msg(f"잠겨 있는 상수 '{name}'을(를) 다시 선언하여 덮어쓸 수 없습니다.", f"Cannot redeclare and overwrite locked constant '{name}'."), line)
 
     def check_definable(self, name: str, line: Optional[int] = None, *, allow_redeclare: bool = False) -> None:
         self._check_parent_definable(name, line)
@@ -70,10 +71,10 @@ class Environment:
             existing = self.cells.get(name)
             if existing is not None:
                 if existing.is_const:
-                    raise ChastityViolationError(f"잠겨 있는 상수 '{name}'을(를) 다시 선언하여 덮어쓸 수 없습니다.", line)
+                    raise ChastityViolationError(msg(f"잠겨 있는 상수 '{name}'을(를) 다시 선언하여 덮어쓸 수 없습니다.", f"Cannot redeclare and overwrite locked constant '{name}'."), line)
                 if not allow_redeclare:
                     raise LustRuntimeError(
-                        f"같은 스코프에 '{name}'이(가) 이미 선언되어 있습니다. 값을 변경하려면 '{name} = ...'로 대입하세요.",
+                        msg(f"같은 스코프에 '{name}'이(가) 이미 선언되어 있습니다. 값을 변경하려면 '{name} = ...'로 대입하세요.", f"'{name}' is already declared in the same scope. Use '{name} = ...' to update its value."),
                         line,
                     )
 
@@ -83,15 +84,15 @@ class Environment:
             existing = self.cells.get(name)
             if existing is not None:
                 if existing.is_const:
-                    raise ChastityViolationError(f"잠겨 있는 상수 '{name}'을(를) 다시 선언하여 덮어쓸 수 없습니다.", line)
+                    raise ChastityViolationError(msg(f"잠겨 있는 상수 '{name}'을(를) 다시 선언하여 덮어쓸 수 없습니다.", f"Cannot redeclare and overwrite locked constant '{name}'."), line)
                 if is_const:
                     raise LustRuntimeError(
-                        f"같은 스코프에 이미 선언된 '{name}'을(를) chastity 상수로 재선언할 수 없습니다.",
+                        msg(f"같은 스코프에 이미 선언된 '{name}'을(를) chastity 상수로 재선언할 수 없습니다.", f"Cannot redeclare '{name}' as a chastity constant in the same scope."),
                         line,
                     )
                 if not allow_redeclare:
                     raise LustRuntimeError(
-                        f"같은 스코프에 '{name}'이(가) 이미 선언되어 있습니다. 값을 변경하려면 '{name} = ...'로 대입하세요.",
+                        msg(f"같은 스코프에 '{name}'이(가) 이미 선언되어 있습니다. 값을 변경하려면 '{name} = ...'로 대입하세요.", f"'{name}' is already declared in the same scope. Use '{name} = ...' to update its value."),
                         line,
                     )
             self.cells[name] = VariableCell(value=value, is_const=is_const)
@@ -136,7 +137,7 @@ class Environment:
             return self.bound_class, None
         owner = _find_locked_owner(inst, scope_role, name, include_methods=allow_methods)
         if owner is not None:
-            return _MISSING_ATTR, BoundaryViolationError(f"잠겨 있는(locked) 멤버 '{owner.name}.{name}'에 외부에서 무단 접근했습니다.", line)
+            return _MISSING_ATTR, BoundaryViolationError(msg(f"잠겨 있는(locked) 멤버 '{owner.name}.{name}'에 외부에서 무단 접근했습니다.", f"Unauthorized external access to locked member '{owner.name}.{name}'."), line)
         return _MISSING_ATTR, None
 
     def _lookup_env_chain(self, name: str, line: Optional[int], *, allow_methods: bool) -> Any:
@@ -155,7 +156,7 @@ class Environment:
             env = env.parent
         if deferred_err is not None:
             raise deferred_err
-        raise LustNameError(f"정의되지 않은 이름입니다: '{name}'", line)
+        raise LustNameError(msg(f"정의되지 않은 이름입니다: '{name}'", f"Undefined name: '{name}'."), line)
 
     def resolve_cell(self, name: str, line: Optional[int] = None) -> VariableCell:
         return self._lookup_env_chain(name, line, allow_methods=False)
@@ -166,7 +167,7 @@ class Environment:
     def _resolve_writable_cell(self, name: str, line: Optional[int] = None) -> VariableCell:
         cell = self.resolve_cell(name, line)
         if cell.is_const:
-            raise ChastityViolationError(f"chastity 상수 '{name}'에는 다시 대입할 수 없습니다.", line)
+            raise ChastityViolationError(msg(f"chastity 상수 '{name}'에는 다시 대입할 수 없습니다.", f"Cannot reassign chastity constant '{name}'."), line)
         return cell
 
     def assign(self, name: str, value: Any, line: Optional[int] = None) -> None:

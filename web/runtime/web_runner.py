@@ -7,6 +7,7 @@ lustyx 패키지 코어를 수정하지 않고 브라우저(Emscripten/Pyodide) 
 
 from __future__ import annotations
 
+from contextlib import nullcontext
 import json
 from pathlib import Path
 import platform
@@ -17,6 +18,7 @@ from typing import Any, Callable, Optional
 
 import lustyx
 from lustyx.ast_nodes import ExprStmt
+from lustyx.i18n import msg, normalize_lang, use_lang
 from lustyx.errors import (
     LustError,
     LustExit,
@@ -46,7 +48,7 @@ def _preview_value(val: Any, _seen: set[int]) -> str:
     if isinstance(val, bool):
         return "hard" if val else "soft"
     if isinstance(val, int) and val.bit_length() >= 14000:
-        return "(초대형 정수)"
+        return msg("(초대형 정수)", "(huge integer)")
     if isinstance(val, LustInstance):
         return f"<{val.role.name} instance>"
     if isinstance(val, LustScar):
@@ -141,7 +143,7 @@ class WebInterpreter(lustyx.Interpreter):
     def _read_stdin(self, prompt_text: str) -> str:
         if self._swallow_fn is None:
             raise LustRuntimeError(
-                "현재 환경에서는 대화형 swallow() 입력 브리지가 연결되어 있지 않습니다."
+                msg("현재 환경에서는 대화형 swallow() 입력 브리지가 연결되어 있지 않습니다.", "Interactive swallow() input bridge is not connected in this environment.")
             )
         with self._stdin_lock:
             try:
@@ -149,7 +151,7 @@ class WebInterpreter(lustyx.Interpreter):
             except LustError:
                 raise
             except Exception as err:
-                raise LustRuntimeError(f"swallow() 입력 오류: {err}") from None
+                raise LustRuntimeError(msg(f"swallow() 입력 오류: {err}", f"swallow() input error: {err}")) from None
 
     def _sleep(self, secs: float) -> None:
         if self._sleep_fn is not None:
@@ -201,7 +203,7 @@ class WebInterpreter(lustyx.Interpreter):
                     "kind": "orgy",
                     "name": f"orgy({depth}): " + ", ".join(partners[:4]) + ("…" if depth > 4 else ""),
                     "status": snap["status"],
-                    "detail": f"작업 대기 {snap['pending_tasks']}건",
+                    "detail": msg(f"작업 대기 {snap['pending_tasks']}건", f"{snap['pending_tasks']} pending tasks"),
                 }
             )
 
@@ -239,21 +241,31 @@ class WebRuntime:
         swallow_fn: Optional[Callable[[str], str]] = None,
         sleep_fn: Optional[Callable[[float], None]] = None,
         single_thread: Optional[bool] = None,
+        lang: Optional[str] = None,
     ) -> None:
         self.workspace_root = Path(workspace_root)
         self.emit_fn = emit_fn or (lambda _evt: None)
         self.swallow_fn = swallow_fn
         self.sleep_fn = sleep_fn
         self.single_thread = single_thread
+        self.lang: Optional[str] = normalize_lang(lang, strict=True) if lang is not None else None
         self._repl_interp: Optional[WebInterpreter] = None
         self._repl_buffer: list[str] = []
         self._workspace_files: dict[str, str] = {}
+
+    def set_lang(self, lang: Optional[str]) -> Optional[str]:
+        self.lang = normalize_lang(lang, strict=True) if lang is not None else None
+        return self.lang
+
+    def _lang_ctx(self, lang: Optional[str] = None):
+        effective = self.lang if lang is None else normalize_lang(lang, strict=True)
+        return use_lang(effective) if effective is not None else nullcontext()
 
     def _safe_workspace_path(self, rel_name: str) -> Path:
         cleaned = rel_name.replace("\\", "/").lstrip("/")
         parts = [p for p in cleaned.split("/") if p and p != "."]
         if not parts or any(p == ".." for p in parts):
-            raise LustRuntimeError(f"허용되지 않는 워크스페이스 파일 이름입니다: {rel_name}")
+            raise LustRuntimeError(msg(f"허용되지 않는 워크스페이스 파일 이름입니다: {rel_name}", f"Disallowed workspace filename: {rel_name}"))
         return self.workspace_root.joinpath(*parts)
 
     def _sync_workspace(self, files: dict[str, str]) -> None:
@@ -332,6 +344,16 @@ class WebRuntime:
         files_json: str,
         entry_file: str = "main.lx",
         debug: bool = True,
+        lang: Optional[str] = None,
+    ) -> str:
+        with self._lang_ctx(lang):
+            return self._run_workspace_impl(files_json, entry_file=entry_file, debug=debug)
+
+    def _run_workspace_impl(
+        self,
+        files_json: str,
+        entry_file: str = "main.lx",
+        debug: bool = True,
     ) -> str:
         interp = WebInterpreter(
             debug=debug,
@@ -349,13 +371,13 @@ class WebRuntime:
             self._sync_workspace(files)
             entry_path = self._safe_workspace_path(entry_file)
             if not entry_path.is_file():
-                raise LustRuntimeError(f"실행할 파일 '{entry_file}'을 찾을 수 없습니다.")
+                raise LustRuntimeError(msg(f"실행할 파일 '{entry_file}'을 찾을 수 없습니다.", f"Entry file '{entry_file}' not found."))
             interp.run_file(entry_path)
         except LustExit as sig:
             result["exitCode"] = sig.code
         except RecursionError:
             result = self._error_payload(
-                OverstimulatedError("호출 또는 표현식 중첩 깊이가 한도를 초과했습니다.")
+                OverstimulatedError(msg("호출 또는 표현식 중첩 깊이가 한도를 초과했습니다.", "Call or expression nesting depth exceeded the limit."))
             )
         except LustError as err:
             result = self._error_payload(err, workspace_files=files)
@@ -373,7 +395,7 @@ class WebRuntime:
                     "errorType": exc.__class__.__name__,
                     "line": None,
                     "message": str(exc),
-                    "text": f"내부 런타임 오류 ({exc.__class__.__name__}): {exc}",
+                    "text": msg(f"내부 런타임 오류 ({exc.__class__.__name__}): {exc}", f"Internal runtime error ({exc.__class__.__name__}): {exc}"),
                 }
             )
         finally:
@@ -382,7 +404,11 @@ class WebRuntime:
 
         return json.dumps(result, ensure_ascii=False)
 
-    def repl_reset(self, debug: bool = True) -> str:
+    def repl_reset(self, debug: bool = True, lang: Optional[str] = None) -> str:
+        with self._lang_ctx(lang):
+            return self._repl_reset_impl(debug=debug)
+
+    def _repl_reset_impl(self, debug: bool = True) -> str:
         self._repl_interp = WebInterpreter(
             debug=debug,
             emit_fn=self.emit_fn,
@@ -400,7 +426,17 @@ class WebRuntime:
             ensure_ascii=False,
         )
 
-    def repl_eval(self, line: str, debug: bool = True, files_json: Optional[str] = None) -> str:
+    def repl_eval(
+        self,
+        line: str,
+        debug: bool = True,
+        files_json: Optional[str] = None,
+        lang: Optional[str] = None,
+    ) -> str:
+        with self._lang_ctx(lang):
+            return self._repl_eval_impl(line, debug=debug, files_json=files_json)
+
+    def _repl_eval_impl(self, line: str, debug: bool = True, files_json: Optional[str] = None) -> str:
         if files_json is not None:
             files: dict[str, str] = json.loads(files_json)
             self._sync_workspace(files)
@@ -466,17 +502,17 @@ class WebRuntime:
             result["exitCode"] = sig.code
         except _ClimaxSignal:
             result = self._error_payload(
-                LustRuntimeError("'climax'는 pose(position), 화살표 함수(->) 또는 foreplay 블록 내부에서만 사용할 수 있습니다."),
+                LustRuntimeError(msg("'climax'는 pose(position), 화살표 함수(->) 또는 foreplay 블록 내부에서만 사용할 수 있습니다.", "'climax' can only be used inside a pose (position), arrow function (->), or foreplay block.")),
                 needs_more=False,
             )
         except (_SafewordSignal, _DeeperSignal):
             result = self._error_payload(
-                LustRuntimeError("'safeword'/'deeper'는 반복문(thrust/caress) 내부에서만 사용할 수 있습니다."),
+                LustRuntimeError(msg("'safeword'/'deeper'는 반복문(thrust/caress) 내부에서만 사용할 수 있습니다.", "'safeword'/'deeper' can only be used inside a loop (thrust/caress).")),
                 needs_more=False,
             )
         except RecursionError:
             result = self._error_payload(
-                OverstimulatedError("호출 또는 표현식 중첩 깊이가 한도를 초과했습니다."),
+                OverstimulatedError(msg("호출 또는 표현식 중첩 깊이가 한도를 초과했습니다.", "Call or expression nesting depth exceeded the limit.")),
                 needs_more=False,
             )
         except LustError as err:
@@ -498,7 +534,7 @@ class WebRuntime:
                     "errorType": exc.__class__.__name__,
                     "line": None,
                     "message": str(exc),
-                    "text": f"내부 런타임 오류 ({exc.__class__.__name__}): {exc}",
+                    "text": msg(f"내부 런타임 오류 ({exc.__class__.__name__}): {exc}", f"Internal runtime error ({exc.__class__.__name__}): {exc}"),
                 }
             )
         finally:

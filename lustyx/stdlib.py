@@ -31,6 +31,7 @@ from .values import (
     is_truthy,
     lust_type_name,
 )
+from .i18n import msg
 
 if TYPE_CHECKING:
     from .interpreter import Interpreter
@@ -39,37 +40,37 @@ if TYPE_CHECKING:
 def _build_pleasure_module() -> LustModule:
     def _req_num(val: Any, fn_name: str) -> Any:
         if not _is_number(val):
-            raise LustTypeError(f"{fn_name}에는 숫자만 전달할 수 있습니다.")
+            raise LustTypeError(msg(f"{fn_name}에는 숫자만 전달할 수 있습니다.", f"{fn_name} only accepts Numbers."))
         return val
 
     def _pleasure_agg(fn: Callable[..., Any], fn_name: str, args: tuple[Any, ...]) -> Any:
         if not args:
-            raise LustTypeError(f"{fn_name}에는 최소 1개의 숫자가 필요합니다.")
+            raise LustTypeError(msg(f"{fn_name}에는 최소 1개의 숫자가 필요합니다.", f"{fn_name} requires at least 1 Number."))
         seq = list(args[0]) if (len(args) == 1 and isinstance(args[0], list)) else args
         if not seq:
-            raise DryCollectionError(f"비어 있는 리스트에서는 {fn_name}을 구할 수 없습니다.")
+            raise DryCollectionError(msg(f"비어 있는 리스트에서는 {fn_name}을 구할 수 없습니다.", f"Cannot compute {fn_name} of an empty List."))
         for item in seq:
             _req_num(item, fn_name)
             if isinstance(item, float) and math.isnan(item):
-                raise LustRuntimeError(f"{fn_name} 계산 오류: NaN 값은 비교할 수 없습니다.")
+                raise LustRuntimeError(msg(f"{fn_name} 계산 오류: NaN 값은 비교할 수 없습니다.", f"{fn_name} error: cannot compare NaN values."))
         return fn(seq)
 
     def p_root(x: Any) -> float:
         v = _req_num(x, "root()")
-        if v < 0: raise LustRuntimeError("root()에 음수를 전달할 수 없습니다.")
+        if v < 0: raise LustRuntimeError(msg("root()에 음수를 전달할 수 없습니다.", "Cannot pass a negative number to root()."))
         try: return math.sqrt(v)
-        except (ValueError, OverflowError) as err: raise LustRuntimeError(f"root() 계산 오류: {err}")
+        except (ValueError, OverflowError) as err: raise LustRuntimeError(msg(f"root() 계산 오류: {err}", f"root() error: {err}"))
 
     def p_escalate(x: Any, y: Any) -> float:
         try: return math.pow(_req_num(x, "escalate()"), _req_num(y, "escalate()"))
-        except (ValueError, OverflowError) as err: raise LustRuntimeError(f"escalate() 계산 오류: {err}")
+        except (ValueError, OverflowError) as err: raise LustRuntimeError(msg(f"escalate() 계산 오류: {err}", f"escalate() error: {err}"))
 
     def p_smooth(x: Any, *rest: Any) -> Any:
         v = _req_num(x, "smooth()")
         if rest and not (len(rest) == 1 and _is_int(rest[0])):
-            raise LustTypeError("smooth()의 자릿수 인자는 정수여야 합니다 (최대 2개 인자).")
+            raise LustTypeError(msg("smooth()의 자릿수 인자는 정수여야 합니다 (최대 2개 인자).", "smooth() digits argument must be an integer (max 2 arguments)."))
         if isinstance(v, float) and not math.isfinite(v):
-            raise LustRuntimeError("smooth() 계산 오류: 비유한 부동소수점(inf/nan)은 반올림할 수 없습니다.")
+            raise LustRuntimeError(msg("smooth() 계산 오류: 비유한 부동소수점(inf/nan)은 반올림할 수 없습니다.", "smooth() error: cannot round non-finite floats (inf/nan)."))
         try:
             if not rest:
                 return round(v)
@@ -81,10 +82,10 @@ def _build_pleasure_module() -> LustModule:
                     return v
                 if v == 0 or abs(v).bit_length() < abs(digits) * 3:
                     return 0
-                raise OverflowError("자릿수(digits) 범위가 허용 한도를 초과했습니다.")
+                raise OverflowError(msg("자릿수(digits) 범위가 허용 한도를 초과했습니다.", "digits argument is out of the allowed range."))
             return round(v, digits)
         except (ValueError, OverflowError) as err:
-            raise LustRuntimeError(f"smooth() 계산 오류: {err}")
+            raise LustRuntimeError(msg(f"smooth() 계산 오류: {err}", f"smooth() error: {err}"))
 
     def _math_unary(fn: Callable[[Any], Any], label: str) -> Callable[[Any], Any]:
         def _wrapped(x: Any) -> Any:
@@ -92,25 +93,25 @@ def _build_pleasure_module() -> LustModule:
             try:
                 return fn(val)
             except (ValueError, OverflowError) as err:
-                raise LustRuntimeError(f"{label} 계산 오류: {err}")
+                raise LustRuntimeError(msg(f"{label} 계산 오류: {err}", f"{label} error: {err}"))
         return _wrapped
 
     def p_restrain(v: Any, lo: Any, hi: Any) -> Any:
         _req_num(v, "restrain()"); _req_num(lo, "restrain()"); _req_num(hi, "restrain()")
         if any(isinstance(x, float) and math.isnan(x) for x in (v, lo, hi)):
-            raise LustRuntimeError("restrain(v, lo, hi) 계산 오류: NaN 값은 전달할 수 없습니다.")
-        if lo > hi: raise LustRuntimeError("restrain(v, lo, hi)의 하한(lo)은 상한(hi)보다 클 수 없습니다.")
+            raise LustRuntimeError(msg("restrain(v, lo, hi) 계산 오류: NaN 값은 전달할 수 없습니다.", "restrain(v, lo, hi) error: NaN values are not allowed."))
+        if lo > hi: raise LustRuntimeError(msg("restrain(v, lo, hi)의 하한(lo)은 상한(hi)보다 클 수 없습니다.", "restrain(v, lo, hi): lower bound (lo) cannot exceed upper bound (hi)."))
         return max(lo, min(hi, v))
 
     def p_roulette(a: Any, b: Any) -> int:
-        if not (_is_int(a) and _is_int(b)): raise LustTypeError("roulette(a, b)에는 정수 2개가 필요합니다.")
-        if a > b: raise LustRuntimeError("roulette(a, b)의 시작값은 끝값보다 클 수 없습니다.")
+        if not (_is_int(a) and _is_int(b)): raise LustTypeError(msg("roulette(a, b)에는 정수 2개가 필요합니다.", "roulette(a, b) requires 2 integers."))
+        if a > b: raise LustRuntimeError(msg("roulette(a, b)의 시작값은 끝값보다 클 수 없습니다.", "roulette(a, b): start value cannot exceed end value."))
         return random.randint(a, b)
 
     def p_pick(seq: Any) -> Any:
-        if not isinstance(seq, list): raise LustTypeError("pick()에는 리스트를 넘겨야 합니다.")
+        if not isinstance(seq, list): raise LustTypeError(msg("pick()에는 리스트를 넘겨야 합니다.", "pick() requires a List."))
         snap = list(seq)
-        if not snap: raise DryCollectionError("비어 있는 리스트에서는 아무것도 pick()할 수 없습니다.")
+        if not snap: raise DryCollectionError(msg("비어 있는 리스트에서는 아무것도 pick()할 수 없습니다.", "Cannot pick() from an empty List."))
         return random.choice(snap)
 
     return LustModule(
@@ -158,53 +159,53 @@ def _build_afterglow_module() -> LustModule:
     def _parse_dt(val: Any, fn_name: str) -> datetime.datetime:
         if _is_number(val):
             if isinstance(val, float) and not math.isfinite(val):
-                raise LustTypeError(f"{fn_name}에는 유한한 epoch 숫자 또는 ISO 문자열이 필요합니다.")
+                raise LustTypeError(msg(f"{fn_name}에는 유한한 epoch 숫자 또는 ISO 문자열이 필요합니다.", f"{fn_name} requires a finite epoch Number or ISO String."))
             try: return datetime.datetime.fromtimestamp(float(val))
-            except (OverflowError, OSError, ValueError) as err: raise LustRuntimeError(f"{fn_name}: 유효하지 않은 타임스탬프입니다 ({err}).")
+            except (OverflowError, OSError, ValueError) as err: raise LustRuntimeError(msg(f"{fn_name}: 유효하지 않은 타임스탬프입니다 ({err}).", f"{fn_name}: invalid timestamp ({err})."))
         if isinstance(val, str):
             text = val.strip()
             if text.endswith(("Z", "z")): text = text[:-1] + "+00:00"
             try: return datetime.datetime.fromisoformat(text)
-            except ValueError as err: raise LustRuntimeError(f"{fn_name}: ISO 날짜/시각 문자열 파싱 실패 ({err}).")
+            except ValueError as err: raise LustRuntimeError(msg(f"{fn_name}: ISO 날짜/시각 문자열 파싱 실패 ({err}).", f"{fn_name}: failed to parse ISO date/time string ({err})."))
         if isinstance(val, LustDict):
             iso = val.get("iso")
             if isinstance(iso, str):
                 return _parse_dt(iso, fn_name)
-        raise LustTypeError(f"{fn_name}에는 epoch 숫자, ISO 문자열 또는 날짜 딕셔너리가 필요합니다.")
+        raise LustTypeError(msg(f"{fn_name}에는 epoch 숫자, ISO 문자열 또는 날짜 딕셔너리가 필요합니다.", f"{fn_name} requires an epoch Number, ISO String, or date Dict."))
 
     def a_lingered(start_ms: Any) -> int:
-        if not _is_number(start_ms): raise LustTypeError("afterglow.lingered_ms(start_ms)에는 숫자가 필요합니다.")
+        if not _is_number(start_ms): raise LustTypeError(msg("afterglow.lingered_ms(start_ms)에는 숫자가 필요합니다.", "afterglow.lingered_ms(start_ms) requires a Number."))
         return int(time.time() * 1000) - start_ms
 
     def a_dress_time(val: Any, fmt: Any = "%Y-%m-%d %H:%M:%S") -> str:
-        if not isinstance(fmt, str): raise LustTypeError("afterglow.dress_time()의 서식(fmt)은 문자열이어야 합니다.")
+        if not isinstance(fmt, str): raise LustTypeError(msg("afterglow.dress_time()의 서식(fmt)은 문자열이어야 합니다.", "afterglow.dress_time() format (fmt) must be a String."))
         try: return _parse_dt(val, "afterglow.dress_time()").strftime(fmt)
-        except ValueError as err: raise LustRuntimeError(f"afterglow.dress_time(): 잘못된 날짜 서식입니다 ({err}).")
+        except ValueError as err: raise LustRuntimeError(msg(f"afterglow.dress_time(): 잘못된 날짜 서식입니다 ({err}).", f"afterglow.dress_time(): invalid date format ({err})."))
 
     def a_read_time(text: Any, fmt: Any = None) -> LustDict:
-        if not isinstance(text, str): raise LustTypeError("afterglow.read_time()의 첫 번째 인자는 문자열이어야 합니다.")
+        if not isinstance(text, str): raise LustTypeError(msg("afterglow.read_time()의 첫 번째 인자는 문자열이어야 합니다.", "First argument to afterglow.read_time() must be a String."))
         if fmt is None: return _dt_to_dict(_parse_dt(text, "afterglow.read_time()"))
-        if not isinstance(fmt, str): raise LustTypeError("afterglow.read_time()의 서식(fmt)은 문자열이거나 dry여야 합니다.")
+        if not isinstance(fmt, str): raise LustTypeError(msg("afterglow.read_time()의 서식(fmt)은 문자열이거나 dry여야 합니다.", "afterglow.read_time() format (fmt) must be a String or dry."))
         try: return _dt_to_dict(datetime.datetime.strptime(text, fmt))
-        except ValueError as err: raise LustRuntimeError(f"afterglow.read_time(): 날짜 파싱 실패 ({err}).")
+        except ValueError as err: raise LustRuntimeError(msg(f"afterglow.read_time(): 날짜 파싱 실패 ({err}).", f"afterglow.read_time(): failed to parse date ({err})."))
 
     def a_drift(val: Any, delta: Any) -> str:
         dt = _parse_dt(val, "afterglow.drift()")
-        if not isinstance(delta, LustDict): raise LustTypeError("afterglow.drift()의 두 번째 인자는 딕셔너리여야 합니다.")
+        if not isinstance(delta, LustDict): raise LustTypeError(msg("afterglow.drift()의 두 번째 인자는 딕셔너리여야 합니다.", "Second argument to afterglow.drift() must be a Dict."))
         allowed = {"weeks", "days", "hours", "minutes", "seconds", "milliseconds"}
         kw: dict[str, float] = {}
         for k, v in delta.items():
             if not isinstance(k, str) or k not in allowed:
-                raise LustTypeError(f"afterglow.drift(): 지원하지 않는 시간 단위 '{_safe_error_repr(k)}'입니다.")
+                raise LustTypeError(msg(f"afterglow.drift(): 지원하지 않는 시간 단위 '{_safe_error_repr(k)}'입니다.", f"afterglow.drift(): unsupported time unit '{_safe_error_repr(k)}'."))
             if not _is_number(v) or (isinstance(v, float) and not math.isfinite(v)):
-                raise LustTypeError(f"afterglow.drift(): '{k}' 값은 유한한 숫자여야 합니다.")
+                raise LustTypeError(msg(f"afterglow.drift(): '{k}' 값은 유한한 숫자여야 합니다.", f"afterglow.drift(): '{k}' must be a finite Number."))
             try: fv = float(v)
-            except OverflowError as err: raise LustRuntimeError(f"afterglow.drift(): 날짜 범위를 벗어났습니다 ({err}).")
+            except OverflowError as err: raise LustRuntimeError(msg(f"afterglow.drift(): 날짜 범위를 벗어났습니다 ({err}).", f"afterglow.drift(): date out of range ({err})."))
             if not math.isfinite(fv):
-                raise LustRuntimeError("afterglow.drift(): 날짜 범위를 벗어났습니다.")
+                raise LustRuntimeError(msg("afterglow.drift(): 날짜 범위를 벗어났습니다.", "afterglow.drift(): date out of range."))
             kw[k] = fv
         try: shifted = dt + datetime.timedelta(**kw)
-        except OverflowError as err: raise LustRuntimeError(f"afterglow.drift(): 날짜 범위를 벗어났습니다 ({err}).")
+        except OverflowError as err: raise LustRuntimeError(msg(f"afterglow.drift(): 날짜 범위를 벗어났습니다 ({err}).", f"afterglow.drift(): date out of range ({err})."))
         spec = "seconds" if shifted.microsecond == 0 else ("milliseconds" if shifted.microsecond % 1000 == 0 else "microseconds")
         return shifted.isoformat(timespec=spec)
 
@@ -219,9 +220,9 @@ def _build_afterglow_module() -> LustModule:
 
     def a_mark_date(year: Any, month: Any, day: Any, hour: Any = 0, minute: Any = 0, second: Any = 0) -> LustDict:
         for label, v in (("year", year), ("month", month), ("day", day), ("hour", hour), ("minute", minute), ("second", second)):
-            if not _is_int(v): raise LustTypeError(f"afterglow.mark_date(): '{label}'은(는) 정수여야 합니다.")
+            if not _is_int(v): raise LustTypeError(msg(f"afterglow.mark_date(): '{label}'은(는) 정수여야 합니다.", f"afterglow.mark_date(): '{label}' must be an integer."))
         try: return _dt_to_dict(datetime.datetime(year, month, day, hour, minute, second))
-        except (ValueError, OverflowError) as err: raise LustRuntimeError(f"afterglow.mark_date(): 유효하지 않은 날짜입니다 ({err}).")
+        except (ValueError, OverflowError) as err: raise LustRuntimeError(msg(f"afterglow.mark_date(): 유효하지 않은 날짜입니다 ({err}).", f"afterglow.mark_date(): invalid date ({err})."))
 
     return LustModule(
         "afterglow",
@@ -248,23 +249,23 @@ def _build_pillowtalk_module() -> LustModule:
     def _to_json(val: Any, seen: set[int]) -> Any:
         if val is None or isinstance(val, (bool, int, str)): return val
         if isinstance(val, float):
-            if not math.isfinite(val): raise PillowtalkError("NaN 또는 Infinity는 JSON으로 직렬화할 수 없습니다.")
+            if not math.isfinite(val): raise PillowtalkError(msg("NaN 또는 Infinity는 JSON으로 직렬화할 수 없습니다.", "NaN or Infinity cannot be serialized to JSON."))
             return val
         if isinstance(val, (list, LustDict)):
             oid = id(val)
-            if oid in seen: raise PillowtalkError("순환 참조가 있는 컬렉션은 JSON으로 직렬화할 수 없습니다.")
+            if oid in seen: raise PillowtalkError(msg("순환 참조가 있는 컬렉션은 JSON으로 직렬화할 수 없습니다.", "Collections with circular references cannot be serialized to JSON."))
             seen.add(oid)
             try:
                 if isinstance(val, list): return [_to_json(x, seen) for x in list(val)]
                 out: dict[str, Any] = {}
                 for k, v in val.items():
                     if not isinstance(k, str):
-                        raise PillowtalkError(f"JSON 객체의 키는 문자열(String)이어야 합니다 (현재 키 타입: {lust_type_name(k)}).")
+                        raise PillowtalkError(msg(f"JSON 객체의 키는 문자열(String)이어야 합니다 (현재 키 타입: {lust_type_name(k)}).", f"JSON object keys must be Strings (got {lust_type_name(k)})."))
                     out[k] = _to_json(v, seen)
                 return out
             finally:
                 seen.discard(oid)
-        raise PillowtalkError(f"JSON으로 직렬화할 수 없는 타입입니다: {lust_type_name(val)}.")
+        raise PillowtalkError(msg(f"JSON으로 직렬화할 수 없는 타입입니다: {lust_type_name(val)}.", f"Type is not JSON serializable: {lust_type_name(val)}."))
 
     def _from_json(val: Any) -> Any:
         if isinstance(val, dict): return LustDict((k, _from_json(v)) for k, v in val.items())
@@ -273,31 +274,31 @@ def _build_pillowtalk_module() -> LustModule:
 
     def pt_murmur(value: Any, indent: Any = None, sort_keys: Any = False) -> str:
         if indent is not None and not (_is_int(indent) and indent >= 0):
-            raise LustTypeError("pillowtalk.murmur()의 indent는 0 이상의 정수이거나 dry여야 합니다.")
+            raise LustTypeError(msg("pillowtalk.murmur()의 indent는 0 이상의 정수이거나 dry여야 합니다.", "pillowtalk.murmur() indent must be a non-negative integer or dry."))
         if indent is not None and indent > 64:
-            raise PillowtalkError("pillowtalk.murmur()의 indent는 64 이하의 정수여야 합니다.")
+            raise PillowtalkError(msg("pillowtalk.murmur()의 indent는 64 이하의 정수여야 합니다.", "pillowtalk.murmur() indent must be an integer <= 64."))
         try:
             return json.dumps(_to_json(value, set()), ensure_ascii=False, indent=indent, sort_keys=is_truthy(sort_keys), allow_nan=False)
         except RecursionError:
-            raise PillowtalkError("JSON 중첩 깊이가 허용 한도를 초과했습니다.") from None
+            raise PillowtalkError(msg("JSON 중첩 깊이가 허용 한도를 초과했습니다.", "JSON nesting depth exceeded the allowed limit.")) from None
         except (TypeError, ValueError, OverflowError, MemoryError) as err:
-            raise PillowtalkError(f"JSON 직렬화 실패: {err}")
+            raise PillowtalkError(msg(f"JSON 직렬화 실패: {err}", f"JSON serialization failed: {err}"))
 
     def pt_decipher(text: Any) -> Any:
-        if not isinstance(text, str): raise LustTypeError("pillowtalk.decipher()에는 JSON 문자열이 필요합니다.")
-        def _bad_const(tok: str) -> Any: raise PillowtalkError(f"표준 JSON에서 허용되지 않는 상수입니다: '{tok}'")
+        if not isinstance(text, str): raise LustTypeError(msg("pillowtalk.decipher()에는 JSON 문자열이 필요합니다.", "pillowtalk.decipher() requires a JSON String."))
+        def _bad_const(tok: str) -> Any: raise PillowtalkError(msg(f"표준 JSON에서 허용되지 않는 상수입니다: '{tok}'", f"Constant not allowed in standard JSON: '{tok}'."))
         def _parse_f(tok: str) -> float:
             v = float(tok)
-            if not math.isfinite(v): raise PillowtalkError(f"표준 JSON에서 허용 범위를 벗어난 부동소수점입니다: '{tok}'")
+            if not math.isfinite(v): raise PillowtalkError(msg(f"표준 JSON에서 허용 범위를 벗어난 부동소수점입니다: '{tok}'", f"Float value out of range in standard JSON: '{tok}'."))
             return v
         try:
             return _from_json(json.loads(text, parse_constant=_bad_const, parse_float=_parse_f))
         except PillowtalkError:
             raise
         except RecursionError:
-            raise PillowtalkError("JSON 중첩 깊이가 허용 한도를 초과했습니다.") from None
+            raise PillowtalkError(msg("JSON 중첩 깊이가 허용 한도를 초과했습니다.", "JSON nesting depth exceeded the allowed limit.")) from None
         except ValueError as err:
-            raise PillowtalkError(f"JSON 파싱 실패: {err}")
+            raise PillowtalkError(msg(f"JSON 파싱 실패: {err}", f"JSON parsing failed: {err}"))
 
     return LustModule(
         "pillowtalk",
@@ -309,7 +310,7 @@ def _build_pillowtalk_module() -> LustModule:
 def _build_chamber_module(interp: Interpreter) -> LustModule:
     def _require_env_name(name: Any, fn_name: str) -> str:
         if not isinstance(name, str) or not name:
-            raise LustTypeError(f"chamber.{fn_name}()의 환경변수 이름은 비어 있지 않은 문자열이어야 합니다.")
+            raise LustTypeError(msg(f"chamber.{fn_name}()의 환경변수 이름은 비어 있지 않은 문자열이어야 합니다.", f"Environment variable name for chamber.{fn_name}() must be a non-empty String."))
         return name
 
     def c_scent(name: Any, default: Any = None) -> Any:
@@ -317,11 +318,11 @@ def _build_chamber_module(interp: Interpreter) -> LustModule:
 
     def c_infuse(name: Any, value: Any) -> str:
         key = _require_env_name(name, "infuse_scent")
-        if not isinstance(value, str): raise LustTypeError("chamber.infuse_scent()의 값은 문자열이어야 합니다.")
+        if not isinstance(value, str): raise LustTypeError(msg("chamber.infuse_scent()의 값은 문자열이어야 합니다.", "chamber.infuse_scent() value must be a String."))
         try:
             os.environ[key] = value
         except ValueError as err:
-            raise LustRuntimeError(f"chamber.infuse_scent(): 유효하지 않은 환경변수 이름 또는 값입니다 ({err}).")
+            raise LustRuntimeError(msg(f"chamber.infuse_scent(): 유효하지 않은 환경변수 이름 또는 값입니다 ({err}).", f"chamber.infuse_scent(): invalid environment variable name or value ({err})."))
         return value
 
     def c_clear(name: Any) -> bool:
@@ -334,7 +335,7 @@ def _build_chamber_module(interp: Interpreter) -> LustModule:
 
     def c_retreat(code: Any = 0) -> None:
         if not _is_int(code) or not (0 <= code <= 255):
-            raise LustTypeError("chamber.retreat(code)에는 0~255 사이의 정수 종료 코드가 필요합니다.")
+            raise LustTypeError(msg("chamber.retreat(code)에는 0~255 사이의 정수 종료 코드가 필요합니다.", "chamber.retreat(code) requires an integer exit code between 0 and 255."))
         raise LustExit(code)
 
     def c_safewords() -> LustDict:
@@ -342,22 +343,22 @@ def _build_chamber_module(interp: Interpreter) -> LustModule:
 
     def c_set_safewords(cfg: Any) -> LustDict:
         if not isinstance(cfg, LustDict):
-            raise LustTypeError("chamber.set_safewords()에는 딕셔너리({max_thrust, max_depth, max_range})가 필요합니다.")
+            raise LustTypeError(msg("chamber.set_safewords()에는 딕셔너리({max_thrust, max_depth, max_range})가 필요합니다.", "chamber.set_safewords() requires a Dict ({max_thrust, max_depth, max_range})."))
         nt = nr = nd = None
         for k, v in cfg.items():
             if k == "max_thrust":
                 if v is None: nt = 0
                 elif _is_int(v) and v >= 0: nt = v
-                else: raise LustTypeError("max_thrust는 0 이상의 정수 또는 dry(무제한)여야 합니다.")
+                else: raise LustTypeError(msg("max_thrust는 0 이상의 정수 또는 dry(무제한)여야 합니다.", "max_thrust must be a non-negative integer or dry (unlimited)."))
             elif k == "max_range":
                 if v is None: nr = 0
                 elif _is_int(v) and v >= 0: nr = v
-                else: raise LustTypeError("max_range는 0 이상의 정수 또는 dry(무제한)여야 합니다.")
+                else: raise LustTypeError(msg("max_range는 0 이상의 정수 또는 dry(무제한)여야 합니다.", "max_range must be a non-negative integer or dry (unlimited)."))
             elif k == "max_depth":
                 if _is_int(v) and 1 <= v <= interp.MAX_ALLOWED_CALL_DEPTH: nd = v
-                else: raise LustTypeError(f"max_depth는 1 이상 {interp.MAX_ALLOWED_CALL_DEPTH} 이하의 정수여야 합니다.")
+                else: raise LustTypeError(msg(f"max_depth는 1 이상 {interp.MAX_ALLOWED_CALL_DEPTH} 이하의 정수여야 합니다.", f"max_depth must be an integer between 1 and {interp.MAX_ALLOWED_CALL_DEPTH}."))
             else:
-                raise LustTypeError(f"알 수 없는 실행 상한 설정 키입니다: '{_safe_error_repr(k)}' (max_thrust, max_depth, max_range 지원).")
+                raise LustTypeError(msg(f"알 수 없는 실행 상한 설정 키입니다: '{_safe_error_repr(k)}' (max_thrust, max_depth, max_range 지원).", f"Unknown runtime limit key: '{_safe_error_repr(k)}' (supported: max_thrust, max_depth, max_range)."))
         if nt is not None: interp.max_thrust = nt
         if nr is not None: interp.max_range = nr
         if nd is not None:

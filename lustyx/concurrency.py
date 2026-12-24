@@ -12,6 +12,7 @@ import weakref
 
 from .containers import LustList, _is_callable, _is_int, _is_number
 from .errors import LustExit, LustRuntimeError, LustTypeError, TangledBondageError
+from .i18n import msg
 
 if TYPE_CHECKING:
     from .interpreter import Interpreter
@@ -36,23 +37,23 @@ class LustCuffs:
         self._owner_name: Optional[str] = None
 
     def _owner_desc(self) -> str:
-        return f"다른 partner('{self._owner_name}')" if self._owner_name else "다른 partner"
+        return msg(f"다른 partner('{self._owner_name}')", f"another partner ('{self._owner_name}')") if self._owner_name else msg("다른 partner", "another partner")
 
     def tie_up(self, timeout: Any = 2.0) -> None:
         wait_secs = _to_valid_timeout_secs(
             timeout,
-            "tie_up(timeout)에는 0 이상의 유한한 숫자가 필요합니다.",
-            "tie_up(timeout) 값이 허용 가능한 대기 시간 범위를 초과했습니다.",
+            msg("tie_up(timeout)에는 0 이상의 유한한 숫자가 필요합니다.", "tie_up(timeout) requires a finite non-negative number."),
+            msg("tie_up(timeout) 값이 허용 가능한 대기 시간 범위를 초과했습니다.", "tie_up(timeout) value exceeded the allowed wait duration."),
         )
         tid = threading.get_ident()
         with self._meta_lock:
             if self._owner == tid:
-                raise TangledBondageError("이미 본인이 채워둔 수갑(cuffs)을 또 잠그려다 스스로 얽혔습니다 (Self-Deadlock).")
+                raise TangledBondageError(msg("이미 본인이 채워둔 수갑(cuffs)을 또 잠그려다 스스로 얽혔습니다 (Self-Deadlock).", "Self-deadlock: tried to tie_up cuffs already held by the current partner."))
         acquired = self._lock.acquire(timeout=wait_secs)
         if not acquired:
             with self._meta_lock:
                 desc = self._owner_desc()
-            raise TangledBondageError(f"{desc}가 수갑(cuffs)을 풀어주지 않아 데드락 타임아웃이 발생했습니다.")
+            raise TangledBondageError(msg(f"{desc}가 수갑(cuffs)을 풀어주지 않아 데드락 타임아웃이 발생했습니다.", f"Deadlock timeout: {desc} did not release cuffs in time."))
         with self._meta_lock:
             self._owner = tid
             self._owner_name = _current_partner_label()
@@ -61,9 +62,9 @@ class LustCuffs:
         tid = threading.get_ident()
         with self._meta_lock:
             if self._owner is None:
-                raise TangledBondageError("묶여 있지도 않은 수갑(cuffs)을 풀려고 했습니다.")
+                raise TangledBondageError(msg("묶여 있지도 않은 수갑(cuffs)을 풀려고 했습니다.", "Tried to untie cuffs that are not currently locked."))
             if self._owner != tid:
-                raise TangledBondageError(f"{self._owner_desc()}가 채운 수갑을 무단으로 풀 수 없습니다.")
+                raise TangledBondageError(msg(f"{self._owner_desc()}가 채운 수갑을 무단으로 풀 수 없습니다.", f"Cannot untie cuffs locked by {self._owner_desc()}."))
             self._owner = None
             self._owner_name = None
             self._lock.release()
@@ -91,8 +92,8 @@ def _validate_wait_timeout(timeout: Any, label: str, line: Optional[int] = None)
         return None
     return _to_valid_timeout_secs(
         timeout,
-        f"{label}(timeout)에는 0 이상의 유한한 숫자 또는 dry가 필요합니다.",
-        f"{label}(timeout) 값이 허용 가능한 대기 시간 범위를 초과했습니다.",
+        msg(f"{label}(timeout)에는 0 이상의 유한한 숫자 또는 dry가 필요합니다.", f"{label}(timeout) requires a finite non-negative number or dry."),
+        msg(f"{label}(timeout) 값이 허용 가능한 대기 시간 범위를 초과했습니다.", f"{label}(timeout) value exceeded the allowed wait duration."),
         line,
     )
 
@@ -106,17 +107,17 @@ class LustPartner:
         self, raw_args: tuple[Any, ...], interpreter: Interpreter, call_kwargs: Optional[dict[str, Any]] = None
     ) -> None:
         if not raw_args:
-            raise LustTypeError("partner()에는 실행할 함수(pose, 화살표 함수 또는 role 메서드)가 필요합니다.")
+            raise LustTypeError(msg("partner()에는 실행할 함수(pose, 화살표 함수 또는 role 메서드)가 필요합니다.", "partner() requires a callable function (pose, arrow function, or role method)."))
         if isinstance(raw_args[0], str):
             if not raw_args[0].strip():
-                raise LustTypeError("partner()의 이름은 비어 있지 않은 문자열이어야 합니다.")
+                raise LustTypeError(msg("partner()의 이름은 비어 있지 않은 문자열이어야 합니다.", "partner() name must be a non-empty String."))
             if len(raw_args) < 2:
-                raise LustTypeError("partner(name, fn, *args)에는 이름 뒤에 실행할 함수를 넘겨야 합니다.")
+                raise LustTypeError(msg("partner(name, fn, *args)에는 이름 뒤에 실행할 함수를 넘겨야 합니다.", "partner(name, fn, *args) requires a callable function after the name."))
             name, fn, call_args = raw_args[0], raw_args[1], list(raw_args[2:])
         else:
             name, fn, call_args = interpreter._next_partner_name(), raw_args[0], list(raw_args[1:])
         if not _is_callable(fn):
-            raise LustTypeError("partner()에는 pose, 화살표 함수 또는 role 메서드를 넘겨야 합니다.")
+            raise LustTypeError(msg("partner()에는 pose, 화살표 함수 또는 role 메서드를 넘겨야 합니다.", "partner() requires a pose, arrow function, or role method."))
 
         self._name = name
         self._lock = threading.Lock()
@@ -143,7 +144,7 @@ class LustPartner:
                     fn, call_args, kw, parent_gag, parent_files,
                     parent_module_depth=parent_module_depth,
                     parent_class=parent_class,
-                    restore_tls=restore_tls, err_prefix=f"partner '{self._name}' 실행 중 오류",
+                    restore_tls=restore_tls, err_prefix=msg(f"partner '{self._name}' 실행 중 오류", f"Error while running partner '{self._name}'"),
                 )
                 with self._lock:
                     if ok:
@@ -199,7 +200,7 @@ class LustPartner:
             deferred = self._deferred
         if own_tid == tid or self._thread is threading.current_thread():
             raise TangledBondageError(
-                f"partner '{self._name}'이(가) 자기 자신의 종료를 기다리려다 스스로 얽혔습니다 (Self-Deadlock).", _line
+                msg(f"partner '{self._name}'이(가) 자기 자신의 종료를 기다리려다 스스로 얽혔습니다 (Self-Deadlock).", f"Self-deadlock: partner '{self._name}' tried to wait for itself."), _line
             )
         if deferred is not None:
             with self._lock:
@@ -208,7 +209,7 @@ class LustPartner:
         else:
             if not self._done.wait(timeout=wait_secs):
                 raise TangledBondageError(
-                    f"partner '{self._name}'이(가) 제한 시간({timeout}초) 내에 끝나지 않아 타임아웃이 발생했습니다.", _line
+                    msg(f"partner '{self._name}'이(가) 제한 시간({timeout}초) 내에 끝나지 않아 타임아웃이 발생했습니다.", f"Timeout: partner '{self._name}' did not finish within {timeout}s."), _line
                 )
             if self._thread is not None:
                 self._thread.join()
@@ -218,7 +219,7 @@ class LustPartner:
             return val
         if isinstance(err, (LustRuntimeError, LustExit)):
             raise err
-        raise LustRuntimeError(f"partner '{self._name}' 실행 중 오류: {err}", _line)
+        raise LustRuntimeError(msg(f"partner '{self._name}' 실행 중 오류: {err}", f"Error in partner '{self._name}': {err}"), _line)
 
     def __repr__(self) -> str:
         return f"<Partner {self._name} ({self.status})>"
@@ -244,17 +245,17 @@ class LustOrgy:
     def _parse_partners(partners: Any, interpreter: Interpreter) -> list[str]:
         if _is_int(partners):
             if partners < 1:
-                raise LustTypeError("orgy(partners)의 파트너 수는 1 이상의 정수여야 합니다.")
+                raise LustTypeError(msg("orgy(partners)의 파트너 수는 1 이상의 정수여야 합니다.", "orgy(partners) count must be an integer >= 1."))
             return [interpreter._next_partner_name() for _ in range(partners)]
         if isinstance(partners, list):
             snap = list(partners)
             if not snap:
-                raise LustTypeError("orgy(partners)에는 최소 1명 이상의 파트너가 필요합니다.")
+                raise LustTypeError(msg("orgy(partners)에는 최소 1명 이상의 파트너가 필요합니다.", "orgy(partners) requires at least 1 partner."))
             for item in snap:
                 if not isinstance(item, str) or not item.strip():
-                    raise LustTypeError("orgy(partners)의 파트너 이름은 모두 비어 있지 않은 문자열이어야 합니다.")
+                    raise LustTypeError(msg("orgy(partners)의 파트너 이름은 모두 비어 있지 않은 문자열이어야 합니다.", "All partner names in orgy(partners) must be non-empty Strings."))
             return snap
-        raise LustTypeError("orgy(partners)에는 1 이상의 정수 또는 파트너 이름 문자열 리스트가 필요합니다.")
+        raise LustTypeError(msg("orgy(partners)에는 1 이상의 정수 또는 파트너 이름 문자열 리스트가 필요합니다.", "orgy(partners) requires an integer >= 1 or a List of partner name Strings."))
 
     @staticmethod
     def _worker_loop(q: queue.Queue[Optional[_OrgyTask]], lock: threading.Lock, worker_tids: set[int]) -> None:
@@ -315,7 +316,7 @@ class LustOrgy:
 
     def dispatch(self, fn: Any, /, *args: Any, **kwargs: Any) -> None:
         if not _is_callable(fn):
-            raise LustTypeError("orgy.dispatch()에는 pose, 화살표 함수 또는 role 메서드를 넘겨야 합니다.")
+            raise LustTypeError(msg("orgy.dispatch()에는 pose, 화살표 함수 또는 role 메서드를 넘겨야 합니다.", "orgy.dispatch() requires a pose, arrow function, or role method."))
         parent_gag = self._interpreter._tls.gag_depth
         parent_files = list(self._interpreter._tls.file_stack)
         parent_module_depth = self._interpreter._tls.module_depth
@@ -328,7 +329,7 @@ class LustOrgy:
                     fn, arg_list, kw, parent_gag, parent_files,
                     parent_module_depth=parent_module_depth,
                     parent_class=parent_class,
-                    restore_tls=self._single_thread, err_prefix="orgy 작업 실행 중 오류",
+                    restore_tls=self._single_thread, err_prefix=msg("orgy 작업 실행 중 오류", "Error while running orgy task"),
                 )
                 if ok:
                     task.value = val
@@ -341,7 +342,7 @@ class LustOrgy:
         task = _OrgyTask(_exec_task)
         with self._lock:
             if self._finished or self._closing:
-                raise LustRuntimeError("이미 finish()로 종료된 orgy 풀에는 작업을 추가할 수 없습니다.")
+                raise LustRuntimeError(msg("이미 finish()로 종료된 orgy 풀에는 작업을 추가할 수 없습니다.", "Cannot dispatch tasks to an orgy pool that has already finished."))
             self._tasks.append(task)
         if not self._single_thread:
             self._queue.put(task)
@@ -353,12 +354,12 @@ class LustOrgy:
         with self._lock:
             if tid in self._worker_tids:
                 raise TangledBondageError(
-                    "orgy 풀의 partner가 자기 자신이 속한 orgy의 finish()를 기다리려다 스스로 얽혔습니다 (Self-Deadlock).", _line
+                    msg("orgy 풀의 partner가 자기 자신이 속한 orgy의 finish()를 기다리려다 스스로 얽혔습니다 (Self-Deadlock).", "Self-deadlock: a partner inside an orgy pool tried to wait on its own orgy.finish()."), _line
                 )
         if self._single_thread:
             with self._lock:
                 if self._finished:
-                    raise LustRuntimeError("이미 finish()로 종료된 orgy 풀입니다.", _line)
+                    raise LustRuntimeError(msg("이미 finish()로 종료된 orgy 풀입니다.", "This orgy pool has already been closed with finish()."), _line)
                 self._finished = True
                 tasks = list(self._tasks)
                 self._tasks.clear()
@@ -373,7 +374,7 @@ class LustOrgy:
             deadline = None if wait_secs is None else (time.monotonic() + wait_secs)
             with self._lock:
                 if self._finished or self._closing:
-                    raise LustRuntimeError("이미 finish()로 종료된 orgy 풀입니다.", _line)
+                    raise LustRuntimeError(msg("이미 finish()로 종료된 orgy 풀입니다.", "This orgy pool has already been closed with finish()."), _line)
                 self._closing = True
                 tasks = list(self._tasks)
             try:
@@ -384,7 +385,7 @@ class LustOrgy:
                         rem = deadline - time.monotonic()
                         if not task.done.wait(timeout=max(0.0, rem)):
                             raise TangledBondageError(
-                                f"orgy 풀이 제한 시간({timeout}초) 내에 모든 작업을 끝내지 못해 타임아웃이 발생했습니다.", _line
+                                msg(f"orgy 풀이 제한 시간({timeout}초) 내에 모든 작업을 끝내지 못해 타임아웃이 발생했습니다.", f"Timeout: orgy pool did not complete all tasks within {timeout}s."), _line
                             )
             except BaseException:
                 with self._lock:
@@ -405,7 +406,7 @@ class LustOrgy:
             if not task.ok:
                 if isinstance(task.error, BaseException):
                     raise task.error
-                raise LustRuntimeError("orgy 작업이 비정상적으로 종료되었습니다.", _line)
+                raise LustRuntimeError(msg("orgy 작업이 비정상적으로 종료되었습니다.", "An orgy task terminated abnormally."), _line)
             results.append(task.value)
         return results
 

@@ -1795,5 +1795,107 @@ class TestCLIReplAndExamples(unittest.TestCase):
         run_code("swear((1 fits Number) == hard and 1 fits Number == hard and 1 < 2 and 2 < 3)")
 
 
+    def test_i18n_english_errors_and_cli(self) -> None:
+        import re as _re
+        from lustyx import get_lang, set_lang, use_lang
+
+        hangul = _re.compile(r"[가-힣]")
+        self.assertEqual(get_lang(), "ko")
+
+        with use_lang("en"):
+            self.assertEqual(get_lang(), "en")
+
+            for bad_src in (
+                'touch s = "unterminated',
+                "foreplay { touch = 1 } aftercare",
+                "touch 123 = 1",
+                "@unknown pose f() {}",
+            ):
+                with self.assertRaises(LustSyntaxError) as ctx:
+                    check_syntax(bad_src)
+                self.assertFalse(hangul.search(str(ctx.exception)), str(ctx.exception))
+
+            error_cases = [
+                ("foreplay { moan(no_such_var) } aftercare", LustNameError),
+                ("foreplay { chastity c = 1; c = 2 } aftercare", ChastityViolationError),
+                ("foreplay { moan(1 / 0) } aftercare", LustRuntimeError),
+                ("foreplay { touch xs = []; xs.pull_out() } aftercare", DryPullOutError),
+                ("foreplay { swear(soft) } aftercare", SwearError),
+                ('foreplay { moan("abc".holds(123)) } aftercare', LustTypeError),
+                (
+                    """
+                    role Vault { locked chastity secret = 7 }
+                    foreplay { touch v = Vault(); moan(v.secret) } aftercare
+                    """,
+                    BoundaryViolationError,
+                ),
+                (
+                    """
+                    foreplay { touch c = cuffs(); c.untie() } aftercare
+                    """,
+                    TangledBondageError,
+                ),
+                (
+                    """
+                    invite "std/pleasure" as p
+                    foreplay { p.root(-1) } aftercare
+                    """,
+                    LustRuntimeError,
+                ),
+                (
+                    """
+                    @blindfold
+                    pose secret_boom() { moan(1 / 0) }
+                    foreplay { secret_boom() } aftercare
+                    """,
+                    BlindfoldedError,
+                ),
+                (
+                    """
+                    pose inner() { moan(1 / 0) }
+                    pose outer() { inner() }
+                    foreplay { outer() } aftercare
+                    """,
+                    LustRuntimeError,
+                ),
+            ]
+            for src_code, expected_cls in error_cases:
+                with self.assertRaises(expected_cls) as ctx:
+                    run_code(src_code)
+                full_msg = str(ctx.exception)
+                self.assertFalse(hangul.search(full_msg), full_msg)
+
+            with self.assertRaises(LustRuntimeError) as ctx:
+                run_code("pose inner() { moan(1 / 0) }\nforeplay { inner() } aftercare")
+            self.assertIn("Stack trace (most recent call last):", str(ctx.exception))
+
+            proc_help = subprocess.run(
+                [sys.executable, "-m", "lustyx", "--lang", "en", "--help"],
+                cwd=str(REPO_ROOT),
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+            )
+            self.assertEqual(proc_help.returncode, 0)
+            self.assertIn("Tree-walking interpreter", proc_help.stdout)
+            self.assertFalse(hangul.search(proc_help.stdout), proc_help.stdout)
+
+            proc_err = subprocess.run(
+                [sys.executable, "-m", "lustyx", "--lang", "en", "-"],
+                input="foreplay { moan(missing_ident) } aftercare",
+                cwd=str(REPO_ROOT),
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+            )
+            self.assertNotEqual(proc_err.returncode, 0)
+            self.assertIn("Undefined name: 'missing_ident'", proc_err.stderr)
+            self.assertFalse(hangul.search(proc_err.stderr), proc_err.stderr)
+
+        self.assertEqual(get_lang(), "ko")
+        with self.assertRaises(ValueError):
+            set_lang("fr")
+
+
 if __name__ == "__main__":
     unittest.main()

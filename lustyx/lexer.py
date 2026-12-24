@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from typing import Any, Optional
 
 from .errors import LustSyntaxError
+from .i18n import msg
 
 
 # =============================================================================
@@ -181,7 +182,7 @@ class Lexer:
             elif ch == "/" and self._peek(1) == "*":
                 end_pos = _scan_block_comment_end(self.source, self.pos)
                 if end_pos < 0:
-                    raise LustSyntaxError("닫히지 않은 블록 주석(/* ... */)입니다.", self.line)
+                    raise LustSyntaxError(msg("닫히지 않은 블록 주석(/* ... */)입니다.", "Unterminated block comment (/* ... */)."), self.line)
                 self.line += self.source.count("\n", self.pos, end_pos)
                 self.pos = end_pos
             else:
@@ -189,20 +190,20 @@ class Lexer:
 
     def _read_escape(self, start_line: int) -> str:
         if self.pos >= self.length:
-            raise LustSyntaxError("문자열 이스케이프 시퀀스가 끝나지 않았습니다.", start_line)
+            raise LustSyntaxError(msg("문자열 이스케이프 시퀀스가 끝나지 않았습니다.", "Unterminated string escape sequence."), start_line)
         esc = self._advance()
         if esc in _SIMPLE_ESCAPES:
             return _SIMPLE_ESCAPES[esc]
         if esc in ("x", "u"):
             if esc == "u" and self._peek() == "{":
-                raise LustSyntaxError("가변 길이 유니코드 이스케이프('\\u{...}')는 지원하지 않습니다.", self.line)
+                raise LustSyntaxError(msg("가변 길이 유니코드 이스케이프('\\u{...}')는 지원하지 않습니다.", "Variable-length Unicode escape ('\\u{...}') is not supported."), self.line)
             width = 2 if esc == "x" else 4
             hex_str = self.source[self.pos : self.pos + width]
             if len(hex_str) < width or not all(c in "0123456789abcdefABCDEF" for c in hex_str):
-                raise LustSyntaxError(f"잘못된 '\\{esc}{'X'*width}' 이스케이프 시퀀스입니다.", self.line)
+                raise LustSyntaxError(msg(f"잘못된 '\\{esc}{'X'*width}' 이스케이프 시퀀스입니다.", f"Invalid '\\{esc}{'X'*width}' escape sequence."), self.line)
             self.pos += width
             return chr(int(hex_str, 16))
-        raise LustSyntaxError(f"알 수 없는 문자열 이스케이프 시퀀스: '\\{esc}'", self.line)
+        raise LustSyntaxError(msg(f"알 수 없는 문자열 이스케이프 시퀀스: '\\{esc}'", f"Unknown string escape sequence: '\\{esc}'."), self.line)
 
     def _read_string(self, quote: str, *, raw: bool = False) -> Token:
         start_line = self.line
@@ -217,7 +218,7 @@ class Lexer:
             if ch == "\\":
                 if raw:
                     if self.pos >= self.length:
-                        raise LustSyntaxError("닫히지 않은 raw 문자열 리터럴입니다.", start_line)
+                        raise LustSyntaxError(msg("닫히지 않은 raw 문자열 리터럴입니다.", "Unterminated raw string literal."), start_line)
                     chars.append("\\" + self._advance())
                 else:
                     chars.append(self._read_escape(start_line))
@@ -225,7 +226,7 @@ class Lexer:
                 chars.append(ch)
         if self.pos >= self.length:
             raise LustSyntaxError(
-                "닫히지 않은 raw 문자열 리터럴입니다." if raw else "닫히지 않은 문자열 리터럴입니다.",
+                msg("닫히지 않은 raw 문자열 리터럴입니다.", "Unterminated raw string literal.") if raw else msg("닫히지 않은 문자열 리터럴입니다.", "Unterminated string literal."),
                 start_line,
             )
         self._advance()
@@ -236,16 +237,16 @@ class Lexer:
         old_pos = self.pos
         end_pos, err_kind = _scan_moan_expr_end(self.source, old_pos)
         if err_kind == "escape":
-            raise LustSyntaxError("문자열 이스케이프 시퀀스가 끝나지 않았습니다.", start_line)
+            raise LustSyntaxError(msg("문자열 이스케이프 시퀀스가 끝나지 않았습니다.", "Unterminated string escape sequence."), start_line)
         if err_kind == "str":
-            raise LustSyntaxError("닫히지 않은 문자열 리터럴입니다.", start_line)
+            raise LustSyntaxError(msg("닫히지 않은 문자열 리터럴입니다.", "Unterminated string literal."), start_line)
         if err_kind == "moan":
-            raise LustSyntaxError("닫히지 않은 moan-string 리터럴입니다.", start_line)
+            raise LustSyntaxError(msg("닫히지 않은 moan-string 리터럴입니다.", "Unterminated moan-string literal."), start_line)
         if err_kind == "comment":
             c_line = self.line + self.source.count("\n", old_pos, end_pos)
-            raise LustSyntaxError("닫히지 않은 블록 주석(/* ... */)입니다.", c_line)
+            raise LustSyntaxError(msg("닫히지 않은 블록 주석(/* ... */)입니다.", "Unterminated block comment (/* ... */)."), c_line)
         if err_kind == "expr":
-            raise LustSyntaxError("moan-string 보간 '{...}'가 닫히지 않았습니다.", expr_start_line)
+            raise LustSyntaxError(msg("moan-string 보간 '{...}'가 닫히지 않았습니다.", "Unterminated moan-string interpolation '{...}'."), expr_start_line)
         self.line += self.source.count("\n", old_pos, end_pos)
         self.pos = end_pos
         return self.source[old_pos : end_pos - 1], expr_start_line
@@ -276,7 +277,7 @@ class Lexer:
                     _flush()
                     expr_src, expr_line = self._scan_moan_expr_source(start_line)
                     if not expr_src.strip():
-                        raise LustSyntaxError("moan-string 보간 '{}' 안의 표현식이 비어 있습니다.", expr_line)
+                        raise LustSyntaxError(msg("moan-string 보간 '{}' 안의 표현식이 비어 있습니다.", "Empty expression inside moan-string interpolation '{}'."), expr_line)
                     parts.append(("expr", (expr_src, expr_line)))
             elif ch == "}":
                 self._advance()
@@ -284,11 +285,11 @@ class Lexer:
                     self._advance()
                     lit_buf.append("}")
                 else:
-                    raise LustSyntaxError("moan-string 안에 짝이 맞지 않는 '}'가 있습니다.", self.line)
+                    raise LustSyntaxError(msg("moan-string 안에 짝이 맞지 않는 '}'가 있습니다.", "Unmatched '}' inside moan-string."), self.line)
             else:
                 lit_buf.append(self._advance())
         if self.pos >= self.length:
-            raise LustSyntaxError("닫히지 않은 moan-string 리터럴입니다.", start_line)
+            raise LustSyntaxError(msg("닫히지 않은 moan-string 리터럴입니다.", "Unterminated moan-string literal."), start_line)
         self._advance()
         _flush()
         return Token("MOAN_STRING", parts, start_line, self.line)
@@ -310,8 +311,8 @@ class Lexer:
             while self.pos < self.length and (self._peek() in valid or self._peek() == "_"):
                 digits.append(self._advance())
             if self.pos < self.length and (self._peek().isalnum() or self._peek() == "_"):
-                raise LustSyntaxError(f"잘못된 0{prefix} 진수 리터럴입니다.", start_line)
-            return Token("NUMBER", int(_clean_digits("".join(digits), f"잘못된 0{prefix} 진수 리터럴입니다."), base), start_line, self.line)
+                raise LustSyntaxError(msg(f"잘못된 0{prefix} 진수 리터럴입니다.", f"Invalid 0{prefix} radix numeric literal."), start_line)
+            return Token("NUMBER", int(_clean_digits("".join(digits), msg(f"잘못된 0{prefix} 진수 리터럴입니다.", f"Invalid 0{prefix} radix numeric literal.")), base), start_line, self.line)
 
         is_float = False
         while self.pos < self.length and (_is_ascii_digit(self._peek()) or self._peek() == "_"):
@@ -329,23 +330,23 @@ class Lexer:
             exp_digits: list[str] = []
             while self.pos < self.length and (_is_ascii_digit(self._peek()) or self._peek() == "_"):
                 exp_digits.append(self._advance())
-            _clean_digits("".join(exp_digits), "잘못된 지수 표기 숫자 리터럴입니다.")
+            _clean_digits("".join(exp_digits), msg("잘못된 지수 표기 숫자 리터럴입니다.", "Invalid scientific notation numeric literal."))
         if self.pos < self.length and (self._peek().isalpha() or self._peek() == "_"):
-            raise LustSyntaxError("숫자 리터럴 뒤에 잘못된 문자가 이어집니다.", start_line)
+            raise LustSyntaxError(msg("숫자 리터럴 뒤에 잘못된 문자가 이어집니다.", "Invalid trailing character after numeric literal."), start_line)
 
         raw = self.source[start : self.pos]
         if "__" in raw or raw.endswith("_") or "._" in raw or "_." in raw or "e_" in raw.lower() or "_e" in raw.lower():
-            raise LustSyntaxError(f"잘못된 숫자 리터럴입니다: '{raw}'", start_line)
+            raise LustSyntaxError(msg(f"잘못된 숫자 리터럴입니다: '{raw}'", f"Invalid numeric literal: '{raw}'."), start_line)
         clean = raw.replace("_", "")
         if not is_float and len(clean) > 1 and clean.startswith("0"):
             raise LustSyntaxError(
-                f"10진수 정수 리터럴은 불필요한 선행 0으로 시작할 수 없습니다: '{raw}' (8진수는 0o 접두어 사용)",
+                msg(f"10진수 정수 리터럴은 불필요한 선행 0으로 시작할 수 없습니다: '{raw}' (8진수는 0o 접두어 사용)", f"Decimal integer literals cannot have leading zeros: '{raw}' (use 0o prefix for octal)."),
                 start_line,
             )
         try:
             val: int | float = float(clean) if is_float else int(clean)
         except ValueError as err:
-            raise LustSyntaxError(f"잘못된 숫자 리터럴입니다: '{raw}' ({err})", start_line)
+            raise LustSyntaxError(msg(f"잘못된 숫자 리터럴입니다: '{raw}' ({err})", f"Invalid numeric literal: '{raw}' ({err})."), start_line)
         return Token("NUMBER", val, start_line, self.line)
 
     def _read_ident(self) -> Token:
@@ -386,4 +387,4 @@ class Lexer:
                         self._advance()
                         tokens.append(Token(SINGLE_OPS[ch], ch, line, self.line))
                     else:
-                        raise LustSyntaxError(f"인식할 수 없는 문자입니다: {ch!r}", line)
+                        raise LustSyntaxError(msg(f"인식할 수 없는 문자입니다: {ch!r}", f"Unrecognized character: {ch!r}."), line)

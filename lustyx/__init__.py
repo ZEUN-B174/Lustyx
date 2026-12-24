@@ -88,6 +88,7 @@ from .errors import (
     TangledBondageError,
     TooDeepError,
 )
+from .i18n import DEFAULT_LANG, SUPPORTED_LANGS, get_lang, set_lang, use_lang
 from .interpreter import Interpreter
 from .lexer import (
     KEYWORDS,
@@ -243,6 +244,12 @@ __all__ = [
     "Environment",
     # interpreter
     "Interpreter",
+    # i18n
+    "DEFAULT_LANG",
+    "SUPPORTED_LANGS",
+    "get_lang",
+    "set_lang",
+    "use_lang",
     # cli
     "REPL_HELP_TEXT",
     "is_repl_input_complete",

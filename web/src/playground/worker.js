@@ -11,6 +11,7 @@ const LUSTYX_FILES = [
   'containers.py',
   'environment.py',
   'errors.py',
+  'i18n.py',
   'interpreter.py',
   'lexer.py',
   'methods.py',

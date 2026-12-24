@@ -230,13 +230,13 @@ class TestWebRuntime(unittest.TestCase):
             self.assertTrue((dist / "playground" / "runtime" / "manifest.json").is_file())
             manifest = json.loads((dist / "playground" / "runtime" / "manifest.json").read_text(encoding="utf-8"))
             self.assertEqual(manifest["version"], lustyx.__version__)
-            self.assertEqual(len(manifest["files"]), 15)
+            self.assertEqual(len(manifest["files"]), 16)
             self.assertFalse((dist / "playground" / "runtime" / "lustscript").exists())
 
             pkg_dir = dist / "playground" / "runtime" / "lustyx"
             self.assertTrue(pkg_dir.is_dir())
             py_files = sorted(p.name for p in pkg_dir.glob("*.py"))
-            self.assertEqual(len(py_files), 15)
+            self.assertEqual(len(py_files), 16)
             self.assertIn("interpreter.py", py_files)
             self.assertIn("methods.py", py_files)
             self.assertIn("stdlib.py", py_files)
@@ -635,6 +635,39 @@ class TestWebRuntime(unittest.TestCase):
             pg_css = (dist / "playground" / "playground.css").read_text(encoding="utf-8")
             self.assertIn(":focus-visible", pg_css)
             self.assertIn("prefers-reduced-motion", pg_css)
+
+
+    def test_web_runtime_english_i18n(self) -> None:
+        import re as _re
+
+        hangul = _re.compile(r"[가-힣]")
+        with tempfile.TemporaryDirectory() as tmp:
+            rt = web_runner.WebRuntime(workspace_root=tmp, single_thread=True, lang="en")
+            res = json.loads(
+                rt.run_workspace(
+                    json.dumps({"main.lx": "foreplay { moan(not_defined) } aftercare"}),
+                    "main.lx",
+                )
+            )
+            self.assertFalse(res["ok"])
+            self.assertEqual(res["errorType"], "LustNameError")
+            self.assertIn("Undefined name", res["message"])
+            self.assertFalse(hangul.search(res["fullError"]), res["fullError"])
+
+            res_missing = json.loads(
+                rt.run_workspace(json.dumps({"a.lx": "foreplay {} aftercare"}), "missing.lx")
+            )
+            self.assertFalse(res_missing["ok"])
+            self.assertIn("not found", res_missing["message"])
+            self.assertFalse(hangul.search(res_missing["fullError"]), res_missing["fullError"])
+
+            res_repl = json.loads(rt.repl_eval("climax 1"))
+            self.assertFalse(res_repl["ok"])
+            self.assertFalse(hangul.search(res_repl["fullError"]), res_repl["fullError"])
+
+            res_ko = json.loads(rt.repl_eval("moan(1 / 0)", lang="ko"))
+            self.assertFalse(res_ko["ok"])
+            self.assertTrue(hangul.search(res_ko["message"]), res_ko["message"])
 
 
 if __name__ == "__main__":
