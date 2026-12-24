@@ -14,6 +14,7 @@ const {
   STDLIB,
   FORBIDDEN_METHODS,
   FORBIDDEN_BUILTINS,
+  tr,
 } = require('./languageData');
 const { parseLustyx, parseExpression } = require('./parser');
 
@@ -23,46 +24,46 @@ const RESERVED_GLOBAL_NAMES = new Set([
 ]);
 
 const FOREIGN_STMT_MAP = {
-  def: { rep: 'pose', msg: "'def' 대신 'pose'로 함수를 선언하세요." },
-  function: { rep: 'pose', msg: "'function' 대신 'pose'로 함수를 선언하세요." },
-  let: { rep: 'touch', msg: "'let' 대신 'touch'로 변수를 선언하세요." },
-  var: { rep: 'touch', msg: "'var' 대신 'touch'로 변수를 선언하세요." },
-  const: { rep: 'chastity', msg: "'const' 대신 'chastity'로 상수를 선언하세요." },
-  if: { rep: 'probe', msg: "'if' 대신 'probe'를 사용하세요." },
-  elif: { rep: 'deny probe', msg: "'elif' 대신 'deny probe'를 사용하세요." },
-  else: { rep: 'deny', msg: "'else' 대신 'deny'를 사용하세요." },
-  while: { rep: 'thrust', msg: "'while' 대신 'thrust'를 사용하세요." },
-  for: { rep: 'caress', msg: "'for' 대신 'caress'를 사용하세요." },
-  return: { rep: 'climax', msg: "'return' 대신 'climax'를 사용하세요." },
-  break: { rep: 'safeword', msg: "'break' 대신 'safeword'를 사용하세요." },
-  continue: { rep: 'deeper', msg: "'continue' 대신 'deeper'를 사용하세요." },
-  try: { rep: 'beg', msg: "'try' 대신 'beg'를 사용하세요." },
-  catch: { rep: 'punish', msg: "'catch' 대신 'punish'를 사용하세요." },
-  except: { rep: 'punish', msg: "'except' 대신 'punish'를 사용하세요." },
-  finally: { rep: 'soothe', msg: "'finally' 대신 'soothe'를 사용하세요." },
-  throw: { rep: 'spank', msg: "'throw' 대신 'spank'를 사용하세요." },
-  raise: { rep: 'spank', msg: "'raise' 대신 'spank'를 사용하세요." },
-  class: { rep: 'role', msg: "'class' 대신 'role' (또는 상속 부모는 'dom role')을 사용하세요." },
-  extends: { rep: 'sub', msg: "'extends' 대신 'sub'를 사용하세요." },
-  implements: { rep: 'submits_to', msg: "'implements' 대신 'submits_to'를 사용하세요." },
-  interface: { rep: 'contract', msg: "'interface' 대신 'contract'를 사용하세요." },
-  public: { rep: 'exposed', msg: "'public' 대신 'exposed'를 사용하세요." },
-  private: { rep: 'locked', msg: "'private' 대신 'locked'를 사용하세요." },
-  protected: { rep: 'intimate', msg: "'protected' 대신 'intimate'를 사용하세요." },
-  static: { rep: 'freeuse', msg: "'static' 대신 'freeuse'를 사용하세요." },
-  override: { rep: 'obey', msg: "'override' 대신 'obey'를 사용하세요." },
+  def: { rep: 'pose', msg: "'def' 대신 'pose'로 함수를 선언하세요.", msgEn: "Use 'pose' instead of 'def' to declare a function." },
+  function: { rep: 'pose', msg: "'function' 대신 'pose'로 함수를 선언하세요.", msgEn: "Use 'pose' instead of 'function' to declare a function." },
+  let: { rep: 'touch', msg: "'let' 대신 'touch'로 변수를 선언하세요.", msgEn: "Use 'touch' instead of 'let' to declare a variable." },
+  var: { rep: 'touch', msg: "'var' 대신 'touch'로 변수를 선언하세요.", msgEn: "Use 'touch' instead of 'var' to declare a variable." },
+  const: { rep: 'chastity', msg: "'const' 대신 'chastity'로 상수를 선언하세요.", msgEn: "Use 'chastity' instead of 'const' to declare a constant." },
+  if: { rep: 'probe', msg: "'if' 대신 'probe'를 사용하세요.", msgEn: "Use 'probe' instead of 'if'." },
+  elif: { rep: 'deny probe', msg: "'elif' 대신 'deny probe'를 사용하세요.", msgEn: "Use 'deny probe' instead of 'elif'." },
+  else: { rep: 'deny', msg: "'else' 대신 'deny'를 사용하세요.", msgEn: "Use 'deny' instead of 'else'." },
+  while: { rep: 'thrust', msg: "'while' 대신 'thrust'를 사용하세요.", msgEn: "Use 'thrust' instead of 'while'." },
+  for: { rep: 'caress', msg: "'for' 대신 'caress'를 사용하세요.", msgEn: "Use 'caress' instead of 'for'." },
+  return: { rep: 'climax', msg: "'return' 대신 'climax'를 사용하세요.", msgEn: "Use 'climax' instead of 'return'." },
+  break: { rep: 'safeword', msg: "'break' 대신 'safeword'를 사용하세요.", msgEn: "Use 'safeword' instead of 'break'." },
+  continue: { rep: 'deeper', msg: "'continue' 대신 'deeper'를 사용하세요.", msgEn: "Use 'deeper' instead of 'continue'." },
+  try: { rep: 'beg', msg: "'try' 대신 'beg'를 사용하세요.", msgEn: "Use 'beg' instead of 'try'." },
+  catch: { rep: 'punish', msg: "'catch' 대신 'punish'를 사용하세요.", msgEn: "Use 'punish' instead of 'catch'." },
+  except: { rep: 'punish', msg: "'except' 대신 'punish'를 사용하세요.", msgEn: "Use 'punish' instead of 'except'." },
+  finally: { rep: 'soothe', msg: "'finally' 대신 'soothe'를 사용하세요.", msgEn: "Use 'soothe' instead of 'finally'." },
+  throw: { rep: 'spank', msg: "'throw' 대신 'spank'를 사용하세요.", msgEn: "Use 'spank' instead of 'throw'." },
+  raise: { rep: 'spank', msg: "'raise' 대신 'spank'를 사용하세요.", msgEn: "Use 'spank' instead of 'raise'." },
+  class: { rep: 'role', msg: "'class' 대신 'role' (또는 상속 부모는 'dom role')을 사용하세요.", msgEn: "Use 'role' (or 'dom role' for an inheritable base class) instead of 'class'." },
+  extends: { rep: 'sub', msg: "'extends' 대신 'sub'를 사용하세요.", msgEn: "Use 'sub' instead of 'extends'." },
+  implements: { rep: 'submits_to', msg: "'implements' 대신 'submits_to'를 사용하세요.", msgEn: "Use 'submits_to' instead of 'implements'." },
+  interface: { rep: 'contract', msg: "'interface' 대신 'contract'를 사용하세요.", msgEn: "Use 'contract' instead of 'interface'." },
+  public: { rep: 'exposed', msg: "'public' 대신 'exposed'를 사용하세요.", msgEn: "Use 'exposed' instead of 'public'." },
+  private: { rep: 'locked', msg: "'private' 대신 'locked'를 사용하세요.", msgEn: "Use 'locked' instead of 'private'." },
+  protected: { rep: 'intimate', msg: "'protected' 대신 'intimate'를 사용하세요.", msgEn: "Use 'intimate' instead of 'protected'." },
+  static: { rep: 'freeuse', msg: "'static' 대신 'freeuse'를 사용하세요.", msgEn: "Use 'freeuse' instead of 'static'." },
+  override: { rep: 'obey', msg: "'override' 대신 'obey'를 사용하세요.", msgEn: "Use 'obey' instead of 'override'." },
 };
 
 const FOREIGN_EXPR_MAP = {
-  this: { rep: 'self', msg: "'this' 대신 'self'를 사용하세요." },
-  super: { rep: 'master', msg: "'super' 대신 'master'를 사용하세요." },
-  true: { rep: 'hard', msg: "'true' 대신 'hard'를 사용하세요." },
-  True: { rep: 'hard', msg: "'True' 대신 'hard'를 사용하세요." },
-  false: { rep: 'soft', msg: "'false' 대신 'soft'를 사용하세요." },
-  False: { rep: 'soft', msg: "'False' 대신 'soft'를 사용하세요." },
-  None: { rep: 'dry', msg: "'None' 대신 'dry'를 사용하세요." },
-  null: { rep: 'dry', msg: "'null' 대신 'dry'를 사용하세요." },
-  undefined: { rep: 'dry', msg: "'undefined' 대신 'dry'를 사용하세요." },
+  this: { rep: 'self', msg: "'this' 대신 'self'를 사용하세요.", msgEn: "Use 'self' instead of 'this'." },
+  super: { rep: 'master', msg: "'super' 대신 'master'를 사용하세요.", msgEn: "Use 'master' instead of 'super'." },
+  true: { rep: 'hard', msg: "'true' 대신 'hard'를 사용하세요.", msgEn: "Use 'hard' instead of 'true'." },
+  True: { rep: 'hard', msg: "'True' 대신 'hard'를 사용하세요.", msgEn: "Use 'hard' instead of 'True'." },
+  false: { rep: 'soft', msg: "'false' 대신 'soft'를 사용하세요.", msgEn: "Use 'soft' instead of 'false'." },
+  False: { rep: 'soft', msg: "'False' 대신 'soft'를 사용하세요.", msgEn: "Use 'soft' instead of 'False'." },
+  None: { rep: 'dry', msg: "'None' 대신 'dry'를 사용하세요.", msgEn: "Use 'dry' instead of 'None'." },
+  null: { rep: 'dry', msg: "'null' 대신 'dry'를 사용하세요.", msgEn: "Use 'dry' instead of 'null'." },
+  undefined: { rep: 'dry', msg: "'undefined' 대신 'dry'를 사용하세요.", msgEn: "Use 'dry' instead of 'undefined'." },
 };
 
 class LineIndex {
@@ -553,13 +554,13 @@ function analyzeDocument(text, options = {}) {
     currentScope().set(name, entry);
   };
 
-  const checkDefinableName = (name, start, end, kindLabel = '이름', ownPredeclared = null) => {
+  const checkDefinableName = (name, start, end, kindLabel = tr('이름', 'name'), ownPredeclared = null) => {
     declaredNameOffsets.add(start);
     if (RESERVED_GLOBAL_NAMES.has(name)) {
       addLocalDiag(
         start,
         end,
-        `ChastityViolationError: 내장 타입 또는 예외 타입 이름 '${name}'은(는) 어떤 스코프에서도 재선언하거나 가릴 수 없습니다.`,
+        tr(`ChastityViolationError: 내장 타입 또는 예외 타입 이름 '${name}'은(는) 어떤 스코프에서도 재선언하거나 가릴 수 없습니다.`, `ChastityViolationError: Cannot redeclare or shadow built-in type or error type '${name}' in any scope.`),
         'chastity-violation',
         'error'
       );
@@ -569,7 +570,7 @@ function analyzeDocument(text, options = {}) {
       addLocalDiag(
         start,
         end,
-        `ChastityViolationError: 전역 내장 함수 '${name}'은(는) ${kindLabel}(으)로 가릴 수 없습니다.`,
+        tr(`ChastityViolationError: 전역 내장 함수 '${name}'은(는) ${kindLabel}(으)로 가릴 수 없습니다.`, `ChastityViolationError: Cannot shadow global built-in function '${name}' with a ${kindLabel}.`),
         'chastity-violation',
         'error'
       );
@@ -581,7 +582,7 @@ function analyzeDocument(text, options = {}) {
         addLocalDiag(
           start,
           end,
-          `ChastityViolationError: chastity 상수 '${name}'을(를) 다시 선언하여 덮어쓸 수 없습니다.`,
+          tr(`ChastityViolationError: chastity 상수 '${name}'을(를) 다시 선언하여 덮어쓸 수 없습니다.`, `ChastityViolationError: Cannot redeclare and overwrite chastity constant '${name}'.`),
           'chastity-violation',
           'error'
         );
@@ -589,7 +590,7 @@ function analyzeDocument(text, options = {}) {
         addLocalDiag(
           start,
           end,
-          `LustRuntimeError: 같은 스코프에 '${name}'이(가) 이미 선언되어 있습니다. 값을 변경하려면 '${name} = ...'로 대입하세요.`,
+          tr(`LustRuntimeError: 같은 스코프에 '${name}'이(가) 이미 선언되어 있습니다. 값을 변경하려면 '${name} = ...'로 대입하세요.`, `LustRuntimeError: '${name}' is already declared in the same scope. Use '${name} = ...' to update its value.`),
           'duplicate-declaration',
           'error'
         );
@@ -669,11 +670,11 @@ function analyzeDocument(text, options = {}) {
           addLocalDiag(
             expr.opStart,
             expr.opEnd,
-            "'all_the_way'는 향후 메이저 버전에서 지원이 중단될 수 있는 구 문법입니다. 대신 'till'을 사용하세요.",
+            tr("'all_the_way'는 향후 메이저 버전에서 지원이 중단될 수 있는 구 문법입니다. 대신 'till'을 사용하세요.", "'all_the_way' is deprecated and may be removed in a future major version. Use 'till' instead."),
             'deprecated-keyword',
             'warning',
             {
-              title: "'all_the_way'를 'till'로 치환",
+              title: tr("'all_the_way'를 'till'로 치환", "Replace 'all_the_way' with 'till'"),
               replaceStart: expr.opStart,
               replaceEnd: expr.opEnd,
               replaceText: 'till',
@@ -690,11 +691,11 @@ function analyzeDocument(text, options = {}) {
           addLocalDiag(
             expr.opStart,
             expr.opEnd,
-            "'roleplay_as'는 향후 메이저 버전에서 지원이 중단될 수 있는 구 문법입니다. 대신 'as'를 사용하세요.",
+            tr("'roleplay_as'는 향후 메이저 버전에서 지원이 중단될 수 있는 구 문법입니다. 대신 'as'를 사용하세요.", "'roleplay_as' is deprecated and may be removed in a future major version. Use 'as' instead."),
             'deprecated-keyword',
             'warning',
             {
-              title: "'roleplay_as'를 'as'로 치환",
+              title: tr("'roleplay_as'를 'as'로 치환", "Replace 'roleplay_as' with 'as'"),
               replaceStart: expr.opStart,
               replaceEnd: expr.opEnd,
               replaceText: 'as',
@@ -721,10 +722,10 @@ function analyzeDocument(text, options = {}) {
           addLocalDiag(
             expr.start,
             expr.end,
-            "JS의 'console.log'는 지원되지 않습니다. 대신 'moan'을 사용하세요.",
+            tr("JS의 'console.log'는 지원되지 않습니다. 대신 'moan'을 사용하세요.", "JavaScript's 'console.log' is not supported. Use 'moan' instead."),
             'foreign-console',
             'error',
-            { title: "'console.log'를 'moan'으로 변경", replaceStart: expr.start, replaceEnd: expr.end, replaceText: 'moan' }
+            { title: tr("'console.log'를 'moan'으로 변경", "Replace 'console.log' with 'moan'"), replaceStart: expr.start, replaceEnd: expr.end, replaceText: 'moan' }
           );
           return;
         }
@@ -746,7 +747,7 @@ function analyzeDocument(text, options = {}) {
               fm.reason,
               'forbidden-method',
               'error',
-              { title: `'.${expr.attr}'를 '.${rep}'로 변경`, replaceStart: expr.attrTok.start, replaceEnd: expr.attrTok.end, replaceText: rep }
+              { title: tr(`'.${expr.attr}'를 '.${rep}'로 변경`, `Replace '.${expr.attr}' with '.${rep}'`), replaceStart: expr.attrTok.start, replaceEnd: expr.attrTok.end, replaceText: rep }
             );
           }
         }
@@ -775,7 +776,7 @@ function analyzeDocument(text, options = {}) {
               'error',
               cname === 'len'
                 ? null
-                : { title: `'${cname}'을(를) '${fb.replacement}'로 변경`, replaceStart: expr.callee.start, replaceEnd: expr.callee.end, replaceText: fb.replacement }
+                : { title: tr(`'${cname}'을(를) '${fb.replacement}'로 변경`, `Replace '${cname}' with '${fb.replacement}'`), replaceStart: expr.callee.start, replaceEnd: expr.callee.end, replaceText: fb.replacement }
             );
           } else {
             checkExpr(expr.callee);
@@ -793,11 +794,11 @@ function analyzeDocument(text, options = {}) {
           addLocalDiag(
             expr.legacyKwStart,
             expr.legacyKwEnd,
-            "'one_night'는 향후 메이저 버전에서 지원이 중단될 수 있는 구 문법입니다. 대신 '(매개변수) -> ...' 또는 'x -> ...' 화살표 함수를 사용하세요.",
+            tr("'one_night'는 향후 메이저 버전에서 지원이 중단될 수 있는 구 문법입니다. 대신 '(매개변수) -> ...' 또는 'x -> ...' 화살표 함수를 사용하세요.", "'one_night' is deprecated and may be removed in a future major version. Use arrow functions '(params) -> ...' or 'x -> ...' instead."),
             'deprecated-keyword',
             'warning',
             {
-              title: "'one_night' 키워드 제거",
+              title: tr("'one_night' 키워드 제거", "Remove 'one_night' keyword"),
               replaceStart: expr.legacyKwStart,
               replaceEnd: typeof expr.legacyRemoveEnd === 'number' ? expr.legacyRemoveEnd : expr.legacyKwEnd,
               replaceText: '',
@@ -808,7 +809,7 @@ function analyzeDocument(text, options = {}) {
         scopeStack.push(new Map());
         for (const p of expr.params) {
           if (p.defaultExpr) checkExpr(p.defaultExpr);
-          checkDefinableName(p.name, p.tok.start, p.tok.end, '매개변수');
+          checkDefinableName(p.name, p.tok.start, p.tok.end, tr('매개변수', 'parameter'));
           const vEntry = {
             name: p.name,
             isConst: false,
@@ -846,10 +847,10 @@ function analyzeDocument(text, options = {}) {
           addLocalDiag(
             expr.start,
             expr.end,
-            fe.msg,
+            tr(fe.msg, fe.msgEn),
             'foreign-literal',
             'error',
-            { title: `'${name}'을(를) '${fe.rep}'로 변경`, replaceStart: expr.start, replaceEnd: expr.end, replaceText: fe.rep }
+            { title: tr(`'${name}'을(를) '${fe.rep}'로 변경`, `Replace '${name}' with '${fe.rep}'`), replaceStart: expr.start, replaceEnd: expr.end, replaceText: fe.rep }
           );
           return;
         }
@@ -858,10 +859,10 @@ function analyzeDocument(text, options = {}) {
           addLocalDiag(
             expr.start,
             expr.end,
-            fs.msg,
+            tr(fs.msg, fs.msgEn),
             'foreign-keyword',
             'error',
-            { title: `'${name}'을(를) '${fs.rep}'로 변경`, replaceStart: expr.start, replaceEnd: expr.end, replaceText: fs.rep }
+            { title: tr(`'${name}'을(를) '${fs.rep}'로 변경`, `Replace '${name}' with '${fs.rep}'`), replaceStart: expr.start, replaceEnd: expr.end, replaceText: fs.rep }
           );
           return;
         }
@@ -878,12 +879,12 @@ function analyzeDocument(text, options = {}) {
           ];
           const suggestion = suggestClosest(name, candidates);
           const qf = suggestion
-            ? { title: `'${suggestion}'(으)로 수정`, replaceStart: expr.start, replaceEnd: expr.end, replaceText: suggestion }
+            ? { title: tr(`'${suggestion}'(으)로 수정`, `Change to '${suggestion}'`), replaceStart: expr.start, replaceEnd: expr.end, replaceText: suggestion }
             : null;
           addLocalDiag(
             expr.start,
             expr.end,
-            `정의되지 않은 식별자 '${name}'입니다.${suggestion ? ` ('${suggestion}'을(를) 의도하셨나요?)` : ''}`,
+            tr(`정의되지 않은 식별자 '${name}'입니다.${suggestion ? ` ('${suggestion}'을(를) 의도하셨나요?)` : ''}`, `Undefined identifier '${name}'.${suggestion ? ` (Did you mean '${suggestion}'?)` : ''}`),
             'undefined-identifier',
             'error',
             qf
@@ -1047,7 +1048,7 @@ function analyzeDocument(text, options = {}) {
         addLocalDiag(
           stmt.start,
           stmt.end,
-          'PrematureClimaxError: 같은 블록 내 climax 뒤에 도달할 수 없는 코드가 있습니다.',
+          tr('PrematureClimaxError: 같은 블록 내 climax 뒤에 도달할 수 없는 코드가 있습니다.', 'PrematureClimaxError: Unreachable code after climax in the same block.'),
           'premature-climax',
           'error'
         );
@@ -1076,10 +1077,10 @@ function analyzeDocument(text, options = {}) {
           addLocalDiag(
             stmt.blockEnd - 1,
             stmt.blockEnd,
-            'NoAftercareWarning: foreplay 블록 끝에 aftercare가 누락되었습니다.',
+            tr('NoAftercareWarning: foreplay 블록 끝에 aftercare가 누락되었습니다.', "NoAftercareWarning: Missing 'aftercare' at the end of foreplay block."),
             'no-aftercare',
             'warning',
-            { title: 'aftercare 키워드 추가', insertOffset: stmt.blockEnd, insertText: ' aftercare' }
+            { title: tr('aftercare 키워드 추가', "Add 'aftercare' keyword"), insertOffset: stmt.blockEnd, insertText: ' aftercare' }
           );
         }
         const reuseRoot = scopeStack.length === 1;
@@ -1098,7 +1099,7 @@ function analyzeDocument(text, options = {}) {
         const alias = stmt.alias || defaultModuleAlias(stmt.modulePath);
         const aliasStart = (stmt.aliasTok || { start: stmt.pathStart }).start;
         const aliasEnd = (stmt.aliasTok || { end: stmt.pathEnd }).end;
-        checkDefinableName(alias, aliasStart, aliasEnd, '모듈 별칭');
+        checkDefinableName(alias, aliasStart, aliasEnd, tr('모듈 별칭', 'module alias'));
         const imp = {
           modulePath: stmt.modulePath,
           alias,
@@ -1135,7 +1136,7 @@ function analyzeDocument(text, options = {}) {
               addLocalDiag(
                 item.origTok.start,
                 item.origTok.end,
-                `ModuleInviteError: 표준 모듈 '${stmt.modulePath}'에 '${item.orig}' 멤버가 없습니다.`,
+                tr(`ModuleInviteError: 표준 모듈 '${stmt.modulePath}'에 '${item.orig}' 멤버가 없습니다.`, `ModuleInviteError: Standard module '${stmt.modulePath}' has no member '${item.orig}'.`),
                 'unknown-module-member',
                 'error'
               );
@@ -1143,7 +1144,7 @@ function analyzeDocument(text, options = {}) {
               inferred = mem.isProperty ? mem.returnType : 'Position';
             }
           }
-          checkDefinableName(item.bind, item.bindTok.start, item.bindTok.end, 'invite 멤버');
+          checkDefinableName(item.bind, item.bindTok.start, item.bindTok.end, tr('invite 멤버', 'invited member'));
           const vEntry = {
             name: item.bind,
             isConst: false,
@@ -1165,7 +1166,7 @@ function analyzeDocument(text, options = {}) {
         return;
       }
       case 'VarDeclStmt': {
-        checkDefinableName(stmt.name, stmt.nameTok.start, stmt.nameTok.end, '변수');
+        checkDefinableName(stmt.name, stmt.nameTok.start, stmt.nameTok.end, tr('변수', 'variable'));
         if (stmt.value) checkExpr(stmt.value);
         const inferredType = stmt.value ? inferAstType(stmt.value, ctx) : 'Dry';
         const vEntry = {
@@ -1208,7 +1209,7 @@ function analyzeDocument(text, options = {}) {
             addLocalDiag(
               stmt.target.start,
               stmt.target.end,
-              `ChastityViolationError: chastity 상수 '${tName}'에는 다시 대입할 수 없습니다.`,
+              tr(`ChastityViolationError: chastity 상수 '${tName}'에는 다시 대입할 수 없습니다.`, `ChastityViolationError: Cannot reassign chastity constant '${tName}'.`),
               'chastity-violation',
               'error'
             );
@@ -1217,16 +1218,16 @@ function analyzeDocument(text, options = {}) {
               addLocalDiag(
                 stmt.target.start,
                 stmt.target.end,
-                `선언되지 않은 변수 '${tName}'에 대입했습니다. 'touch ${tName} = ...'로 먼저 선언하세요.`,
+                tr(`선언되지 않은 변수 '${tName}'에 대입했습니다. 'touch ${tName} = ...'로 먼저 선언하세요.`, `Assignment to undeclared variable '${tName}'. Declare it first with 'touch ${tName} = ...'.`),
                 'undeclared-assign',
                 'error',
-                { title: `'touch ' 추가하여 변수 선언`, insertOffset: stmt.start, insertText: 'touch ' }
+                { title: tr(`'touch ' 추가하여 변수 선언`, `Add 'touch ' to declare variable`), insertOffset: stmt.start, insertText: 'touch ' }
               );
             } else {
               addLocalDiag(
                 stmt.target.start,
                 stmt.target.end,
-                `정의되지 않은 변수 '${tName}'를 변경하려고 했습니다.`,
+                tr(`정의되지 않은 변수 '${tName}'를 변경하려고 했습니다.`, `Attempted to mutate undefined variable '${tName}'.`),
                 'undefined-identifier',
                 'error'
               );
@@ -1247,11 +1248,11 @@ function analyzeDocument(text, options = {}) {
           addLocalDiag(
             stmt.kwStart,
             stmt.kwEnd,
-            "'tease'는 향후 메이저 버전에서 지원이 중단될 수 있는 구 문법입니다. 대신 'probe'를 사용하세요.",
+            tr("'tease'는 향후 메이저 버전에서 지원이 중단될 수 있는 구 문법입니다. 대신 'probe'를 사용하세요.", "'tease' is deprecated and may be removed in a future major version. Use 'probe' instead."),
             'deprecated-keyword',
             'warning',
             {
-              title: "'tease'를 'probe'로 치환",
+              title: tr("'tease'를 'probe'로 치환", "Replace 'tease' with 'probe'"),
               replaceStart: stmt.kwStart,
               replaceEnd: stmt.kwEnd,
               replaceText: 'probe',
@@ -1263,11 +1264,11 @@ function analyzeDocument(text, options = {}) {
           addLocalDiag(
             stmt.elseKwStart,
             stmt.elseKwEnd,
-            "'rough'는 향후 메이저 버전에서 지원이 중단될 수 있는 구 문법입니다. 대신 'deny'를 사용하세요.",
+            tr("'rough'는 향후 메이저 버전에서 지원이 중단될 수 있는 구 문법입니다. 대신 'deny'를 사용하세요.", "'rough' is deprecated and may be removed in a future major version. Use 'deny' instead."),
             'deprecated-keyword',
             'warning',
             {
-              title: "'rough'를 'deny'로 치환",
+              title: tr("'rough'를 'deny'로 치환", "Replace 'rough' with 'deny'"),
               replaceStart: stmt.elseKwStart,
               replaceEnd: stmt.elseKwEnd,
               replaceText: 'deny',
@@ -1298,11 +1299,11 @@ function analyzeDocument(text, options = {}) {
             addLocalDiag(
               stmt.defaultKwStart,
               stmt.defaultKwEnd,
-              "'rough'는 향후 메이저 버전에서 지원이 중단될 수 있는 구 문법입니다. 대신 'deny'를 사용하세요.",
+              tr("'rough'는 향후 메이저 버전에서 지원이 중단될 수 있는 구 문법입니다. 대신 'deny'를 사용하세요.", "'rough' is deprecated and may be removed in a future major version. Use 'deny' instead."),
               'deprecated-keyword',
               'warning',
               {
-                title: "'rough'를 'deny'로 치환",
+                title: tr("'rough'를 'deny'로 치환", "Replace 'rough' with 'deny'"),
                 replaceStart: stmt.defaultKwStart,
                 replaceEnd: stmt.defaultKwEnd,
                 replaceText: 'deny',
@@ -1325,7 +1326,7 @@ function analyzeDocument(text, options = {}) {
         checkExpr(stmt.iterable);
         scopeStack.push(new Map());
         const addLoopVar = (tok) => {
-          checkDefinableName(tok.value, tok.start, tok.end, '반복 변수');
+          checkDefinableName(tok.value, tok.start, tok.end, tr('반복 변수', 'loop variable'));
           const vEntry = {
             name: tok.value,
             isConst: false,
@@ -1355,11 +1356,11 @@ function analyzeDocument(text, options = {}) {
           addLocalDiag(
             stmt.kwStart,
             stmt.kwEnd,
-            "'position'은 향후 메이저 버전에서 지원이 중단될 수 있는 구 문법입니다. 대신 'pose'를 사용하세요.",
+            tr("'position'은 향후 메이저 버전에서 지원이 중단될 수 있는 구 문법입니다. 대신 'pose'를 사용하세요.", "'position' is deprecated and may be removed in a future major version. Use 'pose' instead."),
             'deprecated-keyword',
             'warning',
             {
-              title: "'position'을 'pose'로 치환",
+              title: tr("'position'을 'pose'로 치환", "Replace 'position' with 'pose'"),
               replaceStart: stmt.kwStart,
               replaceEnd: stmt.kwEnd,
               replaceText: 'pose',
@@ -1369,7 +1370,7 @@ function analyzeDocument(text, options = {}) {
         }
         const isTopLevel = scopeStack.length === 1 && !inForeplay;
         const fnObj = predeclared.get(stmt) || buildPositionObj(stmt, isLocked, isTopLevel, scopeStart, scopeEnd);
-        checkDefinableName(stmt.name, stmt.nameTok.start, stmt.nameTok.end, '함수', fnObj);
+        checkDefinableName(stmt.name, stmt.nameTok.start, stmt.nameTok.end, tr('함수', 'function'), fnObj);
         functions.push(fnObj);
         if (isTopLevel) functionsByName.set(stmt.name, fnObj);
         defineSymbol(stmt.name, fnObj);
@@ -1377,7 +1378,7 @@ function analyzeDocument(text, options = {}) {
         scopeStack.push(new Map());
         for (const p of stmt.params) {
           if (p.defaultExpr) checkExpr(p.defaultExpr);
-          checkDefinableName(p.name, p.tok.start, p.tok.end, '매개변수');
+          checkDefinableName(p.name, p.tok.start, p.tok.end, tr('매개변수', 'parameter'));
           const vEntry = {
             name: p.name,
             isConst: false,
@@ -1406,11 +1407,11 @@ function analyzeDocument(text, options = {}) {
             addLocalDiag(
               cm.kwStart,
               cm.kwEnd,
-              "'position'은 향후 메이저 버전에서 지원이 중단될 수 있는 구 문법입니다. 대신 'pose'를 사용하세요.",
+              tr("'position'은 향후 메이저 버전에서 지원이 중단될 수 있는 구 문법입니다. 대신 'pose'를 사용하세요.", "'position' is deprecated and may be removed in a future major version. Use 'pose' instead."),
               'deprecated-keyword',
               'warning',
               {
-                title: "'position'을 'pose'로 치환",
+                title: tr("'position'을 'pose'로 치환", "Replace 'position' with 'pose'"),
                 replaceStart: cm.kwStart,
                 replaceEnd: cm.kwEnd,
                 replaceText: 'pose',
@@ -1441,7 +1442,7 @@ function analyzeDocument(text, options = {}) {
             addLocalDiag(
               stmt.nameTok.start,
               stmt.nameTok.end,
-              `LustTypeError: 일반 role '${stmt.parentName}'은(는) 상속할 수 없습니다. 상위 클래스는 'dom role'로 선언하세요.`,
+              tr(`LustTypeError: 일반 role '${stmt.parentName}'은(는) 상속할 수 없습니다. 상위 클래스는 'dom role'로 선언하세요.`, `LustTypeError: Cannot inherit from plain role '${stmt.parentName}'. Declare the parent class as 'dom role'.`),
               'non-dom-inherit',
               'error'
             );
@@ -1468,11 +1469,11 @@ function analyzeDocument(text, options = {}) {
             addLocalDiag(
               m.kwStart,
               m.kwEnd,
-              "'position'은 향후 메이저 버전에서 지원이 중단될 수 있는 구 문법입니다. 대신 'pose'를 사용하세요.",
+              tr("'position'은 향후 메이저 버전에서 지원이 중단될 수 있는 구 문법입니다. 대신 'pose'를 사용하세요.", "'position' is deprecated and may be removed in a future major version. Use 'pose' instead."),
               'deprecated-keyword',
               'warning',
               {
-                title: "'position'을 'pose'로 치환",
+                title: tr("'position'을 'pose'로 치환", "Replace 'position' with 'pose'"),
                 replaceStart: m.kwStart,
                 replaceEnd: m.kwEnd,
                 replaceText: 'pose',
@@ -1485,7 +1486,7 @@ function analyzeDocument(text, options = {}) {
               addLocalDiag(
                 m.nameTok.start,
                 m.nameTok.end,
-                `DisobedienceError: locked(비공개) 메서드 '${stmt.name}.${m.name}'에는 obey를 사용할 수 없습니다.`,
+                tr(`DisobedienceError: locked(비공개) 메서드 '${stmt.name}.${m.name}'에는 obey를 사용할 수 없습니다.`, `DisobedienceError: Cannot use 'obey' on locked (private) method '${stmt.name}.${m.name}'.`),
                 'disobedience',
                 'error'
               );
@@ -1493,7 +1494,7 @@ function analyzeDocument(text, options = {}) {
               addLocalDiag(
                 m.nameTok.start,
                 m.nameTok.end,
-                `DisobedienceError: '${stmt.name}.${m.name}'에 obey를 선언했지만 상속받은 상위 dom 클래스가 없습니다.`,
+                tr(`DisobedienceError: '${stmt.name}.${m.name}'에 obey를 선언했지만 상속받은 상위 dom 클래스가 없습니다.`, `DisobedienceError: '${stmt.name}.${m.name}' is marked 'obey', but this role does not inherit from a parent dom role.`),
                 'disobedience',
                 'error'
               );
@@ -1503,7 +1504,7 @@ function analyzeDocument(text, options = {}) {
                 addLocalDiag(
                   m.nameTok.start,
                   m.nameTok.end,
-                  `DisobedienceError: 상위 dom '${stmt.parentName}'에 오버라이드 가능한 '${m.name}' 메서드가 없습니다.`,
+                  tr(`DisobedienceError: 상위 dom '${stmt.parentName}'에 오버라이드 가능한 '${m.name}' 메서드가 없습니다.`, `DisobedienceError: Parent dom role '${stmt.parentName}' has no overridable method '${m.name}'.`),
                   'disobedience',
                   'error'
                 );
@@ -1513,7 +1514,7 @@ function analyzeDocument(text, options = {}) {
           scopeStack.push(new Map());
           for (const p of m.params) {
             if (p.defaultExpr) checkExpr(p.defaultExpr);
-            checkDefinableName(p.name, p.tok.start, p.tok.end, '매개변수');
+            checkDefinableName(p.name, p.tok.start, p.tok.end, tr('매개변수', 'parameter'));
             const vEntry = {
               name: p.name,
               isConst: false,
@@ -1566,7 +1567,7 @@ function analyzeDocument(text, options = {}) {
               addLocalDiag(
                 stmt.nameTok.start,
                 stmt.nameTok.end,
-                `ContractBreachError: role '${stmt.name}'이(가) contract '${cname}'의 exposed 메서드 '${sig.name}'를 구현하지 않았습니다.`,
+                tr(`ContractBreachError: role '${stmt.name}'이(가) contract '${cname}'의 exposed 메서드 '${sig.name}'를 구현하지 않았습니다.`, `ContractBreachError: Role '${stmt.name}' does not implement exposed method '${sig.name}' required by contract '${cname}'.`),
                 'contract-breach',
                 'error'
               );
@@ -1578,7 +1579,7 @@ function analyzeDocument(text, options = {}) {
               addLocalDiag(
                 stmt.nameTok.start,
                 stmt.nameTok.end,
-                `ContractBreachError: contract '${cname}'의 '${sig.name}'은(는) 매개변수 ${sig.maxParams}개 규약과 호환되지 않습니다 (구현: ${impl.maxParams}개).`,
+                tr(`ContractBreachError: contract '${cname}'의 '${sig.name}'은(는) 매개변수 ${sig.maxParams}개 규약과 호환되지 않습니다 (구현: ${impl.maxParams}개).`, `ContractBreachError: Method '${sig.name}' does not match contract '${cname}' parameter count (${sig.maxParams} required, ${impl.maxParams} implemented).`),
                 'contract-breach',
                 'error'
               );
@@ -1599,12 +1600,12 @@ function analyzeDocument(text, options = {}) {
             for (const et of pc.errTypes) {
               const meta = ERROR_TYPES[et.value];
               if (!meta || !meta.catchable) {
-                addLocalDiag(et.start, et.end, `punish 절에서 포착할 수 없는 예외 타입 '${et.value}'입니다.`, 'invalid-punish-type', 'error');
+                addLocalDiag(et.start, et.end, tr(`punish 절에서 포착할 수 없는 예외 타입 '${et.value}'입니다.`, `Error type '${et.value}' cannot be caught in a punish clause.`), 'invalid-punish-type', 'error');
               }
             }
           }
           scopeStack.push(new Map());
-          checkDefinableName(pc.errName, pc.errNameTok.start, pc.errNameTok.end, '예외 변수');
+          checkDefinableName(pc.errName, pc.errNameTok.start, pc.errNameTok.end, tr('예외 변수', 'error variable'));
           const vEntry = {
             name: pc.errName,
             isConst: false,
@@ -1686,10 +1687,10 @@ function analyzeDocument(text, options = {}) {
         addLocalDiag(
           start,
           start + word.length,
-          info.msg,
+          tr(info.msg, info.msgEn),
           'foreign-keyword',
           'error',
-          { title: `'${word}'을(를) '${info.rep}'로 변경`, replaceStart: start, replaceEnd: start + word.length, replaceText: info.rep }
+          { title: tr(`'${word}'을(를) '${info.rep}'로 변경`, `Replace '${word}' with '${info.rep}'`), replaceStart: start, replaceEnd: start + word.length, replaceText: info.rep }
         );
         existingForeignOffsets.add(start);
       }

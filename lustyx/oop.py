@@ -11,6 +11,7 @@ from .errors import (
     LustNameError,
     LustRuntimeError,
 )
+from .i18n import msg
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -66,13 +67,13 @@ def _check_member_access(
         if caller_class is not None and caller_class.is_sub_of(access_owner or owner):
             return
         raise BoundaryViolationError(
-            f"친밀한(intimate) 멤버 '{owner.name}.{member_name}'는 상속 관계 내부에서만 접근할 수 있습니다.", line
+            msg(f"친밀한(intimate) 멤버 '{owner.name}.{member_name}'는 상속 관계 내부에서만 접근할 수 있습니다.", f"Intimate member '{owner.name}.{member_name}' can only be accessed within the inheritance hierarchy."), line
         )
     if visibility == "locked":
         if caller_class is owner:
             return
         raise BoundaryViolationError(
-            f"잠겨 있는(locked) 멤버 '{owner.name}.{member_name}'에 외부에서 무단 접근했습니다.", line
+            msg(f"잠겨 있는(locked) 멤버 '{owner.name}.{member_name}'에 외부에서 무단 접근했습니다.", f"Unauthorized external access to locked member '{owner.name}.{member_name}'."), line
         )
 
 
@@ -297,16 +298,16 @@ class LustRole:
                 _check_member_access(name, "locked", owner, caller_class, line)
         if optional:
             return _MISSING_ATTR
-        raise LustRuntimeError(f"role '{self.name}'에 freeuse(정적) 속성 또는 메서드 '{name}'가 없습니다.", line)
+        raise LustRuntimeError(msg(f"role '{self.name}'에 freeuse(정적) 속성 또는 메서드 '{name}'가 없습니다.", f"Role '{self.name}' has no freeuse (static) attribute or method '{name}'."), line)
 
     def _resolve_writable_static_cell(
         self, name: str, caller_class: Optional[LustRole], line: Optional[int] = None,
     ) -> VariableCell:
         cell = self.resolve_static_field_cell(name, caller_class, line)
         if cell is None:
-            raise LustRuntimeError(f"role '{self.name}'에 존재하지 않는 freeuse(정적) 필드 '{name}'에 대입할 수 없습니다.", line)
+            raise LustRuntimeError(msg(f"role '{self.name}'에 존재하지 않는 freeuse(정적) 필드 '{name}'에 대입할 수 없습니다.", f"Cannot assign to non-existent freeuse (static) field '{name}' on role '{self.name}'."), line)
         if cell.is_const:
-            raise ChastityViolationError(f"잠겨 있는 freeuse 상수 필드 '{self.name}.{name}'에 억지로 손을 댔습니다.", line)
+            raise ChastityViolationError(msg(f"잠겨 있는 freeuse 상수 필드 '{self.name}.{name}'에 억지로 손을 댔습니다.", f"Cannot modify locked freeuse constant field '{self.name}.{name}'."), line)
         return cell
 
     def set_static_field(
@@ -348,16 +349,16 @@ class MasterProxy:
     def get_attr(self, name: str, caller_class: Optional[LustRole] = None, line: Optional[int] = None) -> BoundMethod:
         if self.current_role.parent is None:
             raise LustRuntimeError(
-                f"'{self.current_role.name}'에는 상위 dom 클래스가 없어 master.{name}에 접근할 수 없습니다.", line
+                msg(f"'{self.current_role.name}'에는 상위 dom 클래스가 없어 master.{name}에 접근할 수 없습니다.", f"'{self.current_role.name}' has no parent dom role to access master.{name}."), line
             )
         method = self.current_role.parent.find_inheritable_method(name)
         if method is None:
             raw_m = self.current_role.parent.find_method(name)
             if raw_m is not None and raw_m.visibility == "locked":
                 raise BoundaryViolationError(
-                    f"상위 dom의 잠겨 있는(locked) 메서드 '{raw_m.owner_class.name}.{name}'에는 master로도 접근할 수 없습니다.", line
+                    msg(f"상위 dom의 잠겨 있는(locked) 메서드 '{raw_m.owner_class.name}.{name}'에는 master로도 접근할 수 없습니다.", f"Cannot access parent dom's locked method '{raw_m.owner_class.name}.{name}' even via master."), line
                 )
-            raise LustNameError(f"상위 dom 클래스 '{self.current_role.parent.name}'에 메서드 '{name}'가 없습니다.", line)
+            raise LustNameError(msg(f"상위 dom 클래스 '{self.current_role.parent.name}'에 메서드 '{name}'가 없습니다.", f"Parent dom role '{self.current_role.parent.name}' has no method '{name}'."), line)
         if caller_class is not None:
             _check_member_access(name, method.visibility, method.owner_class, caller_class, line, method.access_owner)
         return BoundMethod(self.instance, method)
@@ -452,7 +453,7 @@ class LustInstance:
         owner = _find_locked_owner(self, self.role, name, include_methods=True)
         if owner is not None:
             _check_member_access(name, "locked", owner, caller_class, line)
-        raise LustRuntimeError(f"'{self.role.name}' 인스턴스에 속성 또는 메서드 '{name}'가 없습니다.", line)
+        raise LustRuntimeError(msg(f"'{self.role.name}' 인스턴스에 속성 또는 메서드 '{name}'가 없습니다.", f"'{self.role.name}' instance has no attribute or method '{name}'."), line)
 
     def _resolve_writable_cell(self, name: str, caller_class: Optional[LustRole], line: Optional[int] = None) -> VariableCell:
         own_locked = self._resolve_own_locked_member(name, caller_class, allow_methods=False)
@@ -463,9 +464,9 @@ class LustInstance:
             owner = _find_locked_owner(self, self.role, name, include_methods=False)
             if owner is not None:
                 _check_member_access(name, "locked", owner, caller_class, line)
-            raise LustRuntimeError(f"'{self.role.name}' 인스턴스에 존재하지 않는 필드 '{name}'에 대입할 수 없습니다.", line)
+            raise LustRuntimeError(msg(f"'{self.role.name}' 인스턴스에 존재하지 않는 필드 '{name}'에 대입할 수 없습니다.", f"Cannot assign to non-existent field '{name}' on '{self.role.name}' instance."), line)
         if cell.is_const:
-            raise ChastityViolationError(f"잠겨 있는 상수 필드 '{self.role.name}.{name}'에 억지로 손을 댔습니다.", line)
+            raise ChastityViolationError(msg(f"잠겨 있는 상수 필드 '{self.role.name}.{name}'에 억지로 손을 댔습니다.", f"Cannot modify locked constant field '{self.role.name}.{name}'."), line)
         return cell
 
     def set_field(self, name: str, value: Any, caller_class: Optional[LustRole], line: Optional[int] = None) -> None:

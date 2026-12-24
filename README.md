@@ -1,5 +1,7 @@
 # Lustyx (`.lx`) v1.3.0
 
+**한국어** | [English](README.en.md)
+
 공식 홈페이지: https://zeun-b174.github.io/Lustyx/
 
 컴퓨터공학의 핵심 개념(렉시컬 스코프, 클로저, 데코레이터, OOP·상속·규약·접근 제어, 동시성 뮤텍스·워커·스레드 풀, 구조화 예외·스택 트레이스, 수학/날짜/JSON/런타임 표준 모듈)을 **Lustyx** 어휘와 세계관으로 구현한 순수 Python 재귀 하강(Recursive-Descent) 인터프리터입니다. 왜 이딴걸 만들었는지 궁금하시다면 아니 원래는 걍 심심풀이로 만들려던거였는데 llm이랑 신나서 대화하다가 이지경까지 옴;
@@ -18,7 +20,7 @@
 
 Windows(x64), Linux(x64 / ARM64), macOS(Apple Silicon / Intel) 단일 실행 파일을 SHA-256 검증 후 전역 설치합니다. 설치 후 어느 폴더에서나 `lustyx` 명령으로 실행할 수 있습니다.
 
-> **Windows 설치 마법사 (GUI, 비개발자 권장):** 터미널 없이 설치하려면 [GitHub Releases](https://github.com/ZEUN-B174/Lustyx/releases/latest)에서 `lustyx-setup-windows-x64.exe`를 내려받아 실행하세요. 관리자 권한 없이 사용자 범위로 설치되며 PATH 자동 등록, `.lx` 전용 보라색 하트 파일 아이콘(`lustyx-file.ico`)·더블클릭 실행 연결, 시작 메뉴(REPL·예제·문서), 기존 `install.ps1` 설치본 자동 정리 및 Windows 앱 제거를 지원합니다.
+> **Windows 설치 마법사 (GUI, 비개발자 권장):** 터미널 없이 설치하려면 [GitHub Releases](https://github.com/ZEUN-B174/Lustyx/releases/latest)에서 `lustyx-setup-windows-x64.exe`를 내려받아 실행하세요. 관리자 권한 없이 사용자 범위로 설치되며 PATH 자동 등록, `.lx` 전용 보라색 하트 파일 아이콘(`lustyx-file.ico`)·더블클릭 실행 연결, 시작 메뉴(REPL·문서), 기존 `install.ps1` 설치본 자동 정리 및 Windows 앱 제거를 지원합니다.
 
 ```powershell
 # Windows (PowerShell)

@@ -63,31 +63,31 @@
     "commands": [
       {
         "command": "lustyx.runFile",
-        "title": "Lustyx: 파일 실행",
-        "shortTitle": "Lustyx 파일 실행",
+        "title": "%command.runFile.title%",
+        "shortTitle": "%command.runFile.shortTitle%",
         "icon": "$(play)"
       },
       {
         "command": "lustyx.runFileExecutable",
-        "title": "Lustyx: 파일 실행 (exe / lustyx)",
-        "shortTitle": "Lustyx 파일 실행 (exe)",
+        "title": "%command.runFileExecutable.title%",
+        "shortTitle": "%command.runFileExecutable.shortTitle%",
         "icon": "$(terminal)"
       },
       {
         "command": "lustyx.runFilePython",
-        "title": "Lustyx: 파일 실행 (Python / python -m lustyx)",
-        "shortTitle": "Lustyx 파일 실행 (Python)",
+        "title": "%command.runFilePython.title%",
+        "shortTitle": "%command.runFilePython.shortTitle%",
         "icon": "$(play-circle)"
       },
       {
         "command": "lustyx.checkFile",
-        "title": "Lustyx: 문법 검사 (--check)",
-        "shortTitle": "Lustyx 문법 검사 (--check)",
+        "title": "%command.checkFile.title%",
+        "shortTitle": "%command.checkFile.shortTitle%",
         "icon": "$(check)"
       },
       {
         "command": "lustyx.syncCodeRunner",
-        "title": "Lustyx: Code Runner에 .lx 실행기 동기화",
+        "title": "%command.syncCodeRunner.title%",
         "icon": "$(sync)"
       }
     ],
@@ -164,15 +164,30 @@
     "configuration": {
       "title": "Lustyx",
       "properties": {
+        "lustyx.language": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "ko",
+            "en"
+          ],
+          "enumDescriptions": [
+            "%config.language.enum.auto%",
+            "%config.language.enum.ko%",
+            "%config.language.enum.en%"
+          ],
+          "default": "auto",
+          "description": "%config.language.description%"
+        },
         "lustyx.diagnostics.enable": {
           "type": "boolean",
           "default": true,
-          "description": "Enable live static diagnostics and Quick Fixes for Lustyx (.lx) files."
+          "description": "%config.diagnostics.enable.description%"
         },
         "lustyx.diagnostics.checkUndefined": {
           "type": "boolean",
           "default": true,
-          "description": "Report undeclared identifiers and assignments without 'touch' in Lustyx (.lx) files."
+          "description": "%config.diagnostics.checkUndefined.description%"
         },
         "lustyx.runner.mode": {
           "type": "string",
@@ -182,42 +197,42 @@
             "python"
           ],
           "enumDescriptions": [
-            "자동 감지 (워크스페이스에 lustyx 패키지가 있으면 Python, 아니면 전역 lustyx 실행 파일 우선)",
-            "전역 단일 실행 파일 (lustyx)로 실행",
-            "Python + lustyx 패키지(-m lustyx)로 실행"
+            "%config.runner.mode.enum.auto%",
+            "%config.runner.mode.enum.executable%",
+            "%config.runner.mode.enum.python%"
           ],
           "default": "auto",
-          "description": "Default runtime mode for 'Lustyx: 파일 실행' (Play button / Command Palette)."
+          "description": "%config.runner.mode.description%"
         },
         "lustyx.runner.executablePath": {
           "type": "string",
           "default": "",
-          "description": "Optional path to the standalone 'lustyx' executable. Leave empty to auto-detect from PATH or default install directories."
+          "description": "%config.runner.executablePath.description%"
         },
         "lustyx.runner.pythonPath": {
           "type": "string",
           "default": "",
-          "description": "Optional path or command for Python (e.g. 'python', 'python3', or full path). Leave empty for auto-detection."
+          "description": "%config.runner.pythonPath.description%"
         },
         "lustyx.runner.interpreterPath": {
           "type": "string",
           "default": "",
-          "description": "Optional path to the 'lustyx' package root (or lustyx/__main__.py, supports ${workspaceFolder}). Leave empty to search automatically near the file or workspace."
+          "description": "%config.runner.interpreterPath.description%"
         },
         "lustyx.runner.quiet": {
           "type": "boolean",
           "default": false,
-          "description": "Pass -q (--quiet) to suppress whisper() debug logs when running .lx files."
+          "description": "%config.runner.quiet.description%"
         },
         "lustyx.runner.saveBeforeRun": {
           "type": "boolean",
           "default": true,
-          "description": "Automatically save dirty .lx files before executing or checking syntax."
+          "description": "%config.runner.saveBeforeRun.description%"
         },
         "lustyx.runner.clearTerminal": {
           "type": "boolean",
           "default": false,
-          "description": "Clear the Lustyx integrated terminal before each run."
+          "description": "%config.runner.clearTerminal.description%"
         },
         "lustyx.runner.extraArgs": {
           "type": "array",
@@ -225,12 +240,12 @@
             "type": "string"
           },
           "default": [],
-          "description": "Additional CLI flags passed before the .lx file path when running (e.g. [\"-i\"] to enter REPL after execution)."
+          "description": "%config.runner.extraArgs.description%"
         },
         "lustyx.runner.integrateCodeRunner": {
           "type": "boolean",
           "default": true,
-          "description": "Automatically register the .lx executor in Code Runner (code-runner.executorMapByFileExtension) when the Code Runner extension is installed."
+          "description": "%config.runner.integrateCodeRunner.description%"
         }
       }
     }

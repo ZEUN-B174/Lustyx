@@ -172,7 +172,17 @@ class TestProjectSync(unittest.TestCase):
                     continue
                 json.loads(jf.read_text(encoding="utf-8-sig"))
 
-        pkg = json.loads((VSCODE_DIR / "package.json").read_text(encoding="utf-8"))
+        pkg_raw = (VSCODE_DIR / "package.json").read_text(encoding="utf-8")
+        pkg = json.loads(pkg_raw)
+        self.assertFalse(re.search(r"[가-힣]", pkg_raw), "package.json should localize strings via package.nls*.json")
+        nls_en = json.loads((VSCODE_DIR / "package.nls.json").read_text(encoding="utf-8"))
+        nls_ko = json.loads((VSCODE_DIR / "package.nls.ko.json").read_text(encoding="utf-8"))
+        self.assertEqual(set(nls_en.keys()), set(nls_ko.keys()))
+        nls_refs = set(re.findall(r"%([A-Za-z0-9_.-]+)%", pkg_raw))
+        self.assertTrue(nls_refs, "package.json should reference package.nls.json keys")
+        self.assertEqual(nls_refs, set(nls_en.keys()))
+        snippets_raw = (VSCODE_DIR / "snippets" / "lustyx.code-snippets").read_text(encoding="utf-8")
+        self.assertFalse(re.search(r"[가-힣]", snippets_raw), "lustyx.code-snippets descriptions should be in English")
         self.assertIsInstance(pkg.get("icon"), str)
         self.assertTrue(pkg["icon"].strip())
         pkg_paths = [pkg["main"], pkg["icon"]]
@@ -258,6 +268,9 @@ class TestProjectSync(unittest.TestCase):
                     "[Content_Types].xml",
                     "extension.vsixmanifest",
                     "extension/package.json",
+                    "extension/package.nls.json",
+                    "extension/package.nls.ko.json",
+                    "extension/README.en.md",
                     "extension/extension.js",
                     "extension/parser.js",
                     "extension/analyzer.js",
@@ -347,6 +360,17 @@ class TestProjectSync(unittest.TestCase):
         self.assertIn(r'Name: "{localappdata}\Lustyx\cache"', iss_text)
         self.assertIn("CleanupLegacyScriptInstall", iss_text)
         self.assertIn("lustyx-file.ico", iss_text)
+        self.assertLess(
+            iss_text.index('Name: "english"'),
+            iss_text.index('Name: "korean"'),
+            "english must be first in [Languages] so third-language Windows falls back to English",
+        )
+        self.assertIn("https://zeun-b174.github.io/Lustyx/en/", iss_text)
+        self.assertIn("LUSTYX_LANG", iss_text)
+        self.assertIn('Parameters: "--lang en"', iss_text)
+        self.assertNotIn("velvet_trial.lx", iss_text)
+        self.assertNotIn("OpenSample", iss_text)
+        self.assertNotIn(r"{app}\examples", iss_text)
 
         for key in ("LicenseFile=", "SetupIconFile="):
             m = re.search(rf"^{key}(.+)$", iss_text, re.M)
@@ -375,6 +399,11 @@ class TestProjectSync(unittest.TestCase):
         self.assertIn("DoNotExpandEnvironmentNames", ps1_text)
         self.assertIn("ExpandString", ps1_text)
         self.assertIn(r"Programs\Lustyx\bin\lustyx.exe", ps1_text)
+        self.assertIn("--lang en", ps1_text)
+        self.assertIn("LUSTYX_LANG=en", ps1_text)
+        sh_text = (REPO_ROOT / "install.sh").read_text(encoding="utf-8")
+        self.assertIn("--lang en", sh_text)
+        self.assertIn("LUSTYX_LANG=en", sh_text)
 
         release_raw = (REPO_ROOT / ".github" / "workflows" / "release.yml").read_bytes()
         self.assertNotIn(b"\r\n", release_raw, "release.yml must use LF line endings")
@@ -387,6 +416,10 @@ class TestProjectSync(unittest.TestCase):
             "timeout-minutes:",
             "lustyx-setup-windows-x64",
             r"installer\windows\lustyx.iss",
+            "### English",
+            "### 한국어",
+            "https://zeun-b174.github.io/Lustyx/en/",
+            "--lang en --help",
         ):
             self.assertIn(needle, release_text, needle)
         self.assertNotIn("brew install ccache", release_text)

@@ -41,7 +41,7 @@
   <link rel="stylesheet" href="./playground.css" />
 </head>
 <body class="playground-body">
-  <a class="skip-link" href="#pg-workspace">에디터로 건너뛰기</a>
+  <a class="skip-link" href="#pg-workspace" data-i18n="skip_to_editor">에디터로 건너뛰기</a>
   <header class="pg-header">
     <div class="pg-header-left">
       <a class="brand-link" href="../index.html">
@@ -52,66 +52,72 @@
         <span class="brand-badge">v1.3 Web</span>
       </a>
       <a class="pg-back-link" href="../index.html">
-        <span class="pg-back-full"><span aria-hidden="true">← </span>공식 문서</span>
-        <span class="pg-back-short"><span aria-hidden="true">← </span>문서</span>
+        <span class="pg-back-full"><span aria-hidden="true">← </span><span data-i18n="docs_full">공식 문서</span></span>
+        <span class="pg-back-short"><span aria-hidden="true">← </span><span data-i18n="docs_short">문서</span></span>
       </a>
     </div>
 
     <div class="pg-header-center">
-      <select id="example-select" class="pg-select" aria-label="예제 프리셋 선택">
-        <option value="hello_world">예제: hello_world.lx (풀 기능)</option>
-        <option value="hello">예제: hello.lx (입문)</option>
-        <option value="velvet_trial">예제: velvet_trial.lx (대화형 게임)</option>
-        <option value="demo">예제: demo.lx (종합 데모)</option>
-        <option value="multifile">예제: 멀티파일 invite 데모</option>
-        <option value="concurrency_inspector">예제: 동시성 &amp; 인스펙터 체험</option>
+      <select id="example-select" class="pg-select" aria-label="예제 프리셋 선택" data-i18n-aria="example_select_aria">
+        <option value="hello_world" data-i18n="ex_hello_world">예제: hello_world.lx (풀 기능)</option>
+        <option value="hello" data-i18n="ex_hello">예제: hello.lx (입문)</option>
+        <option value="velvet_trial" data-i18n="ex_velvet_trial">예제: velvet_trial.lx (대화형 게임)</option>
+        <option value="demo" data-i18n="ex_demo">예제: demo.lx (종합 데모)</option>
+        <option value="multifile" data-i18n="ex_multifile">예제: 멀티파일 invite 데모</option>
+        <option value="concurrency_inspector" data-i18n="ex_concurrency">예제: 동시성 &amp; 인스펙터 체험</option>
       </select>
       <button id="run-btn" class="btn btn-primary" type="button" disabled>
         <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="4 3 20 12 4 21 4 3"/></svg>
-        <span>실행</span>
-        <span class="run-kbd-hint" style="opacity:.78;font-size:.73rem;">Ctrl+Enter</span>
+        <span class="run-btn-text">
+          <span data-i18n="btn_run">실행</span>
+          <span class="run-kbd-hint">Ctrl+Enter</span>
+        </span>
       </button>
       <button id="stop-btn" class="btn btn-stop" type="button" disabled>
         <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1"/></svg>
-        <span>중지</span>
+        <span data-i18n="btn_stop">중지</span>
       </button>
     </div>
 
     <div class="pg-header-right">
-      <label class="quiet-toggle" title="--quiet: whisper() 디버그 로그 숨기기">
+      <label class="quiet-toggle" title="--quiet: whisper() 디버그 로그 숨기기" data-i18n-title="quiet_title">
         <input id="quiet-toggle" type="checkbox" />
         <span>Quiet</span>
       </label>
-      <button id="save-btn" class="btn btn-ghost" type="button" title="현재 파일을 컴퓨터에 저장 (Ctrl+S)">
+      <button id="save-btn" class="btn btn-ghost" type="button" title="현재 파일을 컴퓨터에 저장 (Ctrl+S)" data-i18n-title="save_title">
         <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-        <span class="pg-btn-label">저장</span>
+        <span class="pg-btn-label" data-i18n="btn_save">저장</span>
       </button>
-      <button id="share-btn" class="btn btn-ghost" type="button" title="현재 코드를 URL로 공유">
-        <span class="pg-share-full">공유 링크</span>
-        <span class="pg-share-short" aria-hidden="true">공유</span>
+      <button id="share-btn" class="btn btn-ghost" type="button" title="현재 코드를 URL로 공유" data-i18n-title="share_title">
+        <span class="pg-share-full" data-i18n="share_full">공유 링크</span>
+        <span class="pg-share-short" aria-hidden="true" data-i18n="share_short">공유</span>
+      </button>
+      <button id="lang-toggle" class="btn pg-lang-btn" type="button" title="언어 전환 (한국어 / English)" aria-label="한국어 — Switch to English">
+        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        <span id="lang-toggle-label">한국어</span>
       </button>
     </div>
   </header>
 
-  <div class="mobile-view-tabs" id="mobile-view-tabs" role="tablist" aria-label="모바일 작업 화면 전환">
+  <div class="mobile-view-tabs" id="mobile-view-tabs" role="tablist" aria-label="모바일 작업 화면 전환" data-i18n-aria="mobile_tabs_aria">
     <button class="mobile-view-tab active" type="button" data-mobile-view="editor" role="tab" aria-selected="true">
-      코드 에디터
+      <span data-i18n="mobile_editor">코드 에디터</span>
     </button>
     <button class="mobile-view-tab" type="button" data-mobile-view="output" role="tab" aria-selected="false">
-      콘솔 · REPL <span class="tab-badge" id="mobile-output-badge">0</span>
+      <span data-i18n="mobile_output">콘솔 · REPL</span> <span class="tab-badge" id="mobile-output-badge">0</span>
     </button>
     <button class="mobile-view-tab" type="button" data-mobile-view="split" role="tab" aria-selected="false">
-      분할
+      <span data-i18n="mobile_split">분할</span>
     </button>
   </div>
 
   <main class="pg-workspace" id="pg-workspace" data-mobile-view="editor">
-    <h1 class="sr-only">Lustyx (.lx) 웹 플레이그라운드 — Alili IDE</h1>
+    <h1 class="sr-only" data-i18n="h1_title">Lustyx (.lx) 웹 플레이그라운드 — Alili IDE</h1>
     <!-- Left: Multi-file Monaco Editor -->
     <section class="pg-editor-pane" id="editor-pane">
       <div class="file-tabs-bar" id="file-tabs-bar"></div>
       <div class="editor-host" id="editor-host">
-        <div class="editor-loading">Alili 에디터를 불러오는 중...</div>
+        <div class="editor-loading" data-i18n="editor_loading">Alili 에디터를 불러오는 중...</div>
       </div>
       <footer class="editor-statusbar">
         <div class="status-group">
@@ -119,10 +125,10 @@
             <span class="status-dot" id="runtime-dot" aria-hidden="true"></span>
             <span id="runtime-status" aria-live="polite">Pyodide 런타임 준비 중...</span>
           </span>
-          <span class="status-pill" id="sab-badge" title="SharedArrayBuffer 실시간 swallow() 입력 지원 상태"></span>
+          <span class="status-pill" id="sab-badge" title="SharedArrayBuffer 실시간 swallow() 입력 지원 상태" data-i18n-title="sab_title"></span>
         </div>
         <div class="status-group">
-          <button id="diag-summary" class="diag-btn" type="button" title="첫 번째 진단 항목으로 이동">
+          <button id="diag-summary" class="diag-btn" type="button" title="첫 번째 진단 항목으로 이동" data-i18n-title="diag_title">
             진단 0
           </button>
           <span id="cursor-pos">Ln 1, Col 1</span>
@@ -141,70 +147,71 @@
   aria-valuenow="50"
   tabindex="0"
   aria-label="에디터와 출력 패널 크기 조절"
+  data-i18n-aria="splitter_aria"
 ></div>
 
     <!-- Right: Console / REPL / Inspector -->
     <section class="pg-output-pane" id="output-pane">
       <div class="panel-tabs-bar">
-        <div class="panel-tabs" role="tablist" aria-label="출력 패널 탭">
+        <div class="panel-tabs" role="tablist" aria-label="출력 패널 탭" data-i18n-aria="output_tabs_aria">
           <button id="tab-console" class="panel-tab active" data-panel="console" role="tab" aria-selected="true" aria-controls="panel-console">
-            콘솔 <span class="tab-badge" id="console-count">0</span>
+            <span data-i18n="tab_console">콘솔</span> <span class="tab-badge" id="console-count">0</span>
           </button>
           <button id="tab-repl" class="panel-tab" data-panel="repl" role="tab" aria-selected="false" aria-controls="panel-repl">
             REPL
           </button>
           <button id="tab-inspector" class="panel-tab" data-panel="inspector" role="tab" aria-selected="false" aria-controls="panel-inspector">
-            인스펙터
+            <span data-i18n="tab_inspector">인스펙터</span>
           </button>
         </div>
         <div class="panel-tools">
           <span id="elapsed-label"></span>
-          <button id="clear-console-btn" class="mini-btn" type="button">지우기</button>
-          <button id="reset-repl-btn" class="mini-btn" type="button" style="display:none;">세션 초기화</button>
+          <button id="clear-console-btn" class="mini-btn" type="button" data-i18n="btn_clear">지우기</button>
+          <button id="reset-repl-btn" class="mini-btn" type="button" style="display:none;" data-i18n="btn_reset_repl">세션 초기화</button>
         </div>
       </div>
 
       <!-- Console View -->
       <div class="panel-view active" id="panel-console" role="tabpanel" aria-labelledby="tab-console">
         <div class="console-output" id="console-output">
-          <div class="console-placeholder">
+          <div class="console-placeholder" data-i18n-html="console_placeholder">
             <strong>실행</strong> 버튼 또는 <code>Ctrl + Enter</code>로 Lustyx 코드를 브라우저에서 바로 실행하세요.<br />
             <code>moan</code>, <code>whisper</code>, <code>whimper</code>, <code>WARNING</code>, <code>LustError</code>가 채널별로 실시간 표시됩니다.
           </div>
         </div>
 
         <div class="stdin-bar" id="stdin-bar">
-          <div class="stdin-prompt-label" id="stdin-prompt-label">swallow() 입력 대기 중...</div>
+          <div class="stdin-prompt-label" id="stdin-prompt-label" data-i18n="stdin_waiting">swallow() 입력 대기 중...</div>
           <form class="stdin-form" id="stdin-form">
-            <input id="stdin-input" class="stdin-input" type="text" autocomplete="off" aria-label="swallow 표준 입력" placeholder="값을 입력하고 Enter를 누르세요..." />
-            <button class="btn btn-primary" type="submit">전송</button>
+            <input id="stdin-input" class="stdin-input" type="text" autocomplete="off" aria-label="swallow 표준 입력" data-i18n-aria="stdin_aria" placeholder="값을 입력하고 Enter를 누르세요..." data-i18n-placeholder="stdin_placeholder" />
+            <button class="btn btn-primary" type="submit" data-i18n="btn_send">전송</button>
           </form>
         </div>
 
         <details class="prestdin-box" id="prestdin-box">
-          <summary>사전 입력(stdin) 버퍼 — 실시간 입력 불가 환경 또는 자동 입력 테스트용</summary>
-          <textarea id="prestdin-textarea" aria-label="사전 입력 stdin 버퍼" placeholder="줄 단위로 swallow()에 전달할 입력값을 미리 적어둘 수 있습니다."></textarea>
+          <summary data-i18n="prestdin_summary">사전 입력(stdin) 버퍼 — 실시간 입력 불가 환경 또는 자동 입력 테스트용</summary>
+          <textarea id="prestdin-textarea" aria-label="사전 입력 stdin 버퍼" data-i18n-aria="prestdin_aria" placeholder="줄 단위로 swallow()에 전달할 입력값을 미리 적어둘 수 있습니다." data-i18n-placeholder="prestdin_placeholder"></textarea>
         </details>
       </div>
 
       <!-- Interactive REPL View -->
       <div class="panel-view" id="panel-repl" role="tabpanel" aria-labelledby="tab-repl">
         <div class="console-output" id="repl-output">
-          <div class="log-line log-system">
+          <div class="log-line log-system" data-i18n="repl_welcome">
             Lustyx (.lx) 대화형 REPL — 변수와 함수가 세션 동안 유지됩니다. 여러 줄 블록({ ... })도 자동 인식합니다.
           </div>
         </div>
         <form class="repl-input-bar" id="repl-form">
           <span class="repl-prompt" id="repl-prompt">lx&gt;</span>
-          <input id="repl-input" class="repl-input" type="text" autocomplete="off" aria-label="REPL 명령 입력" placeholder='예: touch x = 21  또는  "velvet".scream()' />
-          <button class="btn btn-primary" type="submit" id="repl-submit" disabled>전송</button>
+          <input id="repl-input" class="repl-input" type="text" autocomplete="off" aria-label="REPL 명령 입력" data-i18n-aria="repl_aria" placeholder='예: touch x = 21  또는  "velvet".scream()' data-i18n-placeholder="repl_placeholder" />
+          <button class="btn btn-primary" type="submit" id="repl-submit" disabled data-i18n="btn_send">전송</button>
         </form>
       </div>
 
       <!-- Runtime Inspector View -->
       <div class="panel-view" id="panel-inspector" role="tabpanel" aria-labelledby="tab-inspector">
         <div class="inspector-scroll" id="inspector-scroll">
-          <div class="inspector-note">
+          <div class="inspector-note" data-i18n-html="inspector_note">
             브라우저(Pyodide WASM) 환경에서는 OS 스레드 대신 싱글스레드 지연 순차 폴백으로
             <code>partner</code>와 <code>orgy</code>를 실행합니다.
             코드 실행 후 동시성 워커, 실행 안전장치(<code>safewords</code>), 최상위 변수가 여기에 시각화됩니다.
@@ -212,31 +219,31 @@
 
           <div class="inspector-card">
             <div class="inspector-card-head">
-              <span>동시성 워커 (Partner · Orgy)</span>
+              <span data-i18n="inspector_workers_title">동시성 워커 (Partner · Orgy)</span>
               <span id="workers-summary" class="tab-badge">0개</span>
             </div>
             <div class="inspector-card-body" id="workers-body">
-              <div class="inspector-empty">실행된 partner/orgy 워커가 없습니다.</div>
+              <div class="inspector-empty" data-i18n="inspector_workers_empty">실행된 partner/orgy 워커가 없습니다.</div>
             </div>
           </div>
 
           <div class="inspector-card">
             <div class="inspector-card-head">
-              <span>실행 안전장치 (chamber.safewords)</span>
+              <span data-i18n="inspector_safewords_title">실행 안전장치 (chamber.safewords)</span>
               <span id="safewords-summary" class="tab-badge">v1.3</span>
             </div>
             <div class="inspector-card-body" id="safewords-body">
-              <div class="inspector-empty">아직 실행 기록이 없습니다.</div>
+              <div class="inspector-empty" data-i18n="inspector_safewords_empty">아직 실행 기록이 없습니다.</div>
             </div>
           </div>
 
           <div class="inspector-card">
             <div class="inspector-card-head">
-              <span>최상위 심볼 (global_env)</span>
+              <span data-i18n="inspector_globals_title">최상위 심볼 (global_env)</span>
               <span id="globals-summary" class="tab-badge">0개</span>
             </div>
             <div class="inspector-card-body" id="globals-body">
-              <div class="inspector-empty">선언된 최상위 심볼이 없습니다.</div>
+              <div class="inspector-empty" data-i18n="inspector_globals_empty">선언된 최상위 심볼이 없습니다.</div>
             </div>
           </div>
         </div>

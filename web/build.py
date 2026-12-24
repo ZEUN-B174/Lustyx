@@ -51,6 +51,7 @@ class DocSpec:
     description: str = ""
     is_home: bool = False
     is_download: bool = False
+    lang: str = "ko"
 
 
 DOC_SPECS: List[DocSpec] = [
@@ -166,6 +167,145 @@ DOWNLOAD_SPEC = DocSpec(
     description="Windows 설치 마법사(.exe), macOS/Linux 단독 실행 파일, VS Code 확장(.vsix), AI 에이전트용 AGENTS.md를 한곳에서 내려받으세요.",
     is_download=True,
 )
+
+DOC_SPECS_EN: List[DocSpec] = [
+    DocSpec(
+        slug="home",
+        src_path=REPO_ROOT / "README.en.md",
+        out_rel="en/index.html",
+        nav_num="00",
+        nav_title="Overview & Cheat Sheet",
+        page_title="Lustyx (.lx) — Official Docs & Web Interpreter",
+        description="Official documentation and browser Pyodide WASM Web Playground for Lustyx (.lx), a zero-dependency Python interpreter.",
+        is_home=True,
+        lang="en",
+    ),
+    DocSpec(
+        slug="01-basics",
+        src_path=REPO_ROOT / "docs" / "en" / "01-basics.md",
+        out_rel="en/docs/01-basics.html",
+        nav_num="01",
+        nav_title="Basics & Glossary",
+        page_title="01. Basics & Glossary — Lustyx",
+        description="Lustyx (.lx) basics: glossary, variables/constants (touch/chastity), literals, moan-strings, operators, and casting (as).",
+        lang="en",
+    ),
+    DocSpec(
+        slug="02-control-and-functions",
+        src_path=REPO_ROOT / "docs" / "en" / "02-control-and-functions.md",
+        out_rel="en/docs/02-control-and-functions.html",
+        nav_num="02",
+        nav_title="Control Flow, Functions & Errors",
+        page_title="02. Control Flow, Functions & Exceptions — Lustyx",
+        description="Lustyx (.lx) control flow (probe/fantasy/thrust/caress), functions (pose), arrow lambdas (->), decorators, and beg/punish/soothe.",
+        lang="en",
+    ),
+    DocSpec(
+        slug="03-data-structures-and-strings",
+        src_path=REPO_ROOT / "docs" / "en" / "03-data-structures-and-strings.md",
+        out_rel="en/docs/03-data-structures-and-strings.html",
+        nav_num="03",
+        nav_title="Data Structures & Strings",
+        page_title="03. Data Structures (List · Dict · Harem) & Strings — Lustyx",
+        description="Lustyx (.lx) List, Dict, Harem, and String fundamentals, 68 dedicated methods, and collar/uncollar locking.",
+        lang="en",
+    ),
+    DocSpec(
+        slug="04-oop",
+        src_path=REPO_ROOT / "docs" / "en" / "04-oop.md",
+        out_rel="en/docs/04-oop.html",
+        nav_num="04",
+        nav_title="OOP (Role & Contract)",
+        page_title="04. Object-Oriented Programming (Role · Inheritance · Contract) — Lustyx",
+        description="Lustyx (.lx) OOP guide: dom role, sub inheritance, contracts, exposed/intimate/locked visibility, and freeuse static members.",
+        lang="en",
+    ),
+    DocSpec(
+        slug="05-concurrency-and-safety",
+        src_path=REPO_ROOT / "docs" / "en" / "05-concurrency-and-safety.md",
+        out_rel="en/docs/05-concurrency-and-safety.html",
+        nav_num="05",
+        nav_title="Concurrency & Safety Limits",
+        page_title="05. Concurrency (Cuffs · Partner · Orgy) & Safety Limits — Lustyx",
+        description="Lustyx (.lx) concurrency (cuffs mutex, partner workers, orgy thread pool) and runtime safety limits (safewords).",
+        lang="en",
+    ),
+    DocSpec(
+        slug="06-modules-and-stdlib",
+        src_path=REPO_ROOT / "docs" / "en" / "06-modules-and-stdlib.md",
+        out_rel="en/docs/06-modules-and-stdlib.html",
+        nav_num="06",
+        nav_title="Modules & Standard Library",
+        page_title="06. Modules (invite) & Standard Library — Lustyx",
+        description="Lustyx (.lx) module system (invite / from ... invite) and 4 built-in standard modules (pleasure, afterglow, pillowtalk, chamber).",
+        lang="en",
+    ),
+    DocSpec(
+        slug="07-errors-and-repl",
+        src_path=REPO_ROOT / "docs" / "en" / "07-errors-and-repl.md",
+        out_rel="en/docs/07-errors-and-repl.html",
+        nav_num="07",
+        nav_title="Error Reference & CLI / REPL",
+        page_title="07. Error Reference (Scar) & CLI / REPL — Lustyx",
+        description="Lustyx (.lx) 26-class custom exception hierarchy, NoAftercareWarning, CLI flags (--lang), and interactive REPL guide.",
+        lang="en",
+    ),
+    DocSpec(
+        slug="mascot",
+        src_path=REPO_ROOT / "docs" / "en" / "mascot.md",
+        out_rel="en/docs/mascot.html",
+        nav_num='<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
+        nav_title="Official Mascot (Erxe Alili)",
+        page_title="Official Mascot — Erxe Alili — Lustyx",
+        description="Profile, visual design, lore, and fan-work guidelines for Lustyx (.lx) official mascot Erxe Alili.",
+        lang="en",
+    ),
+    DocSpec(
+        slug="vscode-extension",
+        src_path=REPO_ROOT / "lustyx-vscode" / "README.en.md",
+        out_rel="en/docs/vscode-extension.html",
+        nav_num="VS",
+        nav_title="VS Code Extension",
+        page_title="VS Code Extension Guide — Lustyx",
+        description="Official Lustyx (.lx) VS Code extension: syntax highlighting, IntelliSense, real-time parser diagnostics, Quick Fixes, and one-click run.",
+        lang="en",
+    ),
+    DocSpec(
+        slug="AGENTS-users",
+        src_path=REPO_ROOT / "docs" / "en" / "AGENTS-users.md",
+        out_rel="en/docs/AGENTS-users.html",
+        nav_num="AI",
+        nav_title="AI Agent Guide",
+        page_title="AI Agent Guide (Users) — Lustyx",
+        description="Ruleset and /llms.txt reference for AI agents writing and verifying Lustyx (.lx) scripts via the global CLI.",
+        lang="en",
+    ),
+]
+
+DOWNLOAD_SPEC_EN = DocSpec(
+    slug="download",
+    src_path=REPO_ROOT / "web" / "build.py",
+    out_rel="en/download.html",
+    nav_num="DL",
+    nav_title="Download",
+    page_title="Download (.exe · CLI · VS Code · AGENTS.md) — Lustyx",
+    description="Download the Windows installer (.exe), standalone binaries for macOS/Linux, VS Code extension (.vsix), and AGENTS.md.",
+    is_download=True,
+    lang="en",
+)
+
+_KO_SPEC_BY_SLUG: Dict[str, DocSpec] = {d.slug: d for d in DOC_SPECS}
+
+
+def _site_prefixes(doc: DocSpec) -> Tuple[str, str]:
+    depth = doc.out_rel.count("/")
+    root_prefix = "./" if depth == 0 else "../" * depth
+    if doc.lang == "en":
+        en_depth = depth - 1
+        lang_root = "./" if en_depth <= 0 else "../" * en_depth
+    else:
+        lang_root = root_prefix
+    return root_prefix, lang_root
 
 
 # =============================================================================
@@ -436,9 +576,10 @@ def rewrite_href(href: str, doc: DocSpec) -> str:
     if href.startswith(("http://", "https://", "mailto:", "#")):
         return href
 
-    root_prefix = "./" if "/" not in doc.out_rel else "../"
+    root_prefix, lang_root = _site_prefixes(doc)
     path_part, sep, frag = href.partition("#")
     anchor = f"#{frag}" if sep else ""
+    lang_qs = "&lang=en" if doc.lang == "en" else ""
 
     # Example .lx files -> open directly in Web Playground
     example_map = {
@@ -449,38 +590,42 @@ def rewrite_href(href: str, doc: DocSpec) -> str:
     }
     clean_name = Path(path_part).name
     if clean_name in example_map and path_part.endswith(".lx"):
-        return f"{root_prefix}playground/index.html?example={example_map[clean_name]}"
+        return f"{root_prefix}playground/index.html?example={example_map[clean_name]}{lang_qs}"
 
-    if path_part.startswith(("assets/", "../assets/")):
+    if path_part.startswith(("assets/", "../assets/", "../../assets/")):
         return f"{root_prefix}assets/{Path(path_part).name}{anchor}"
-    if path_part in ("logo.png", "../logo.png"):
+    if path_part in ("logo.png", "../logo.png", "../../logo.png"):
         return f"{root_prefix}assets/erxe-alili-profile.png{anchor}"
-    if path_part in ("../README.md", "README.md"):
-        return f"{root_prefix}index.html{anchor}"
-    if path_part == "lustyx-vscode/README.md":
-        return f"{root_prefix}docs/vscode-extension.html{anchor}"
+    if path_part in ("README.en.md", "../README.en.md", "../../README.en.md"):
+        return f"{root_prefix}en/index.html{anchor}"
+    if path_part in ("../README.md", "../../README.md", "README.md"):
+        if doc.lang == "en" and doc.is_home and path_part == "README.md":
+            return f"{root_prefix}index.html{anchor}"
+        return f"{lang_root}index.html{anchor}"
+    if path_part in ("lustyx-vscode/README.md", "lustyx-vscode/README.en.md"):
+        return f"{lang_root}docs/vscode-extension.html{anchor}"
     if path_part in ("lustyx-vscode/", "lustyx-vscode"):
         return f"{GITHUB_REPO_URL}/tree/main/lustyx-vscode"
-    if path_part in ("docs/AGENTS-users.md", "AGENTS-users.md", "../docs/AGENTS-users.md"):
-        return f"{root_prefix}docs/AGENTS-users.html{anchor}"
-    if path_part in ("AGENTS.md", "../AGENTS.md"):
+    if path_part in ("docs/AGENTS-users.md", "docs/en/AGENTS-users.md", "AGENTS-users.md", "../docs/AGENTS-users.md"):
+        return f"{lang_root}docs/AGENTS-users.html{anchor}"
+    if path_part in ("AGENTS.md", "../AGENTS.md", "../../AGENTS.md"):
         return f"{GITHUB_REPO_URL}/blob/main/AGENTS.md{anchor}"
-    if path_part in ("THIRD_PARTY_NOTICES.md", "../THIRD_PARTY_NOTICES.md"):
+    if path_part in ("THIRD_PARTY_NOTICES.md", "../THIRD_PARTY_NOTICES.md", "../../THIRD_PARTY_NOTICES.md"):
         return f"{GITHUB_REPO_URL}/blob/main/THIRD_PARTY_NOTICES.md{anchor}"
-    if path_part in ("LICENSE", "../LICENSE"):
+    if path_part in ("LICENSE", "../LICENSE", "../../LICENSE"):
         if doc.slug == "vscode-extension" and path_part == "LICENSE":
             return f"{GITHUB_REPO_URL}/blob/main/lustyx-vscode/LICENSE{anchor}"
         return f"{GITHUB_REPO_URL}/blob/main/LICENSE{anchor}"
-    if path_part.startswith("docs/") and path_part.endswith(".md"):
+    if path_part.startswith(("docs/en/", "docs/")) and path_part.endswith(".md"):
         stem = Path(path_part).stem
-        return f"{root_prefix}docs/{stem}.html{anchor}"
+        return f"{lang_root}docs/{stem}.html{anchor}"
     if path_part.endswith(".md") and "/" not in path_part:
         stem = Path(path_part).stem
-        return f"{root_prefix}docs/{stem}.html{anchor}"
+        return f"{lang_root}docs/{stem}.html{anchor}"
     if path_part.startswith("../"):
-        rel = path_part[3:]
+        rel = path_part.lstrip("./")
         if rel.endswith(".md") and rel.startswith("docs/"):
-            return f"{root_prefix}docs/{Path(rel).stem}.html{anchor}"
+            return f"{lang_root}docs/{Path(rel).stem}.html{anchor}"
         return f"{GITHUB_REPO_URL}/blob/main/{rel}{anchor}"
 
     return href
@@ -640,9 +785,13 @@ def render_inline(text: str, doc: DocSpec) -> str:
 
     # 2c. Safe inline <details><summary>...</summary>...</details> rendered as clickable censor bar
     def repl_details(m: re.Match[str]) -> str:
-        summary_raw = m.group(1).strip() or "스포일러"
+        default_label = "Spoiler" if doc.lang == "en" else "스포일러"
+        summary_raw = m.group(1).strip() or default_label
         summary_attr = html.escape(summary_raw, quote=True)
-        aria_collapsed = html.escape(f"{summary_raw} (클릭하여 내용 보기)", quote=True)
+        aria_collapsed = html.escape(
+            f"{summary_raw} (click to reveal)" if doc.lang == "en" else f"{summary_raw} (클릭하여 내용 보기)",
+            quote=True,
+        )
         body = format_emphasis(m.group(2).strip())
         return stash(
             f'<span class="doc-censor" role="button" tabindex="0" aria-expanded="false" '
@@ -748,10 +897,15 @@ def convert_markdown(md_text: str, doc: DocSpec) -> Tuple[str, List[Dict[str, ob
             is_lust = lang in ("lustyx", "lx", "lust")
             rendered_code = highlight_lustyx(code_body) if is_lust else html.escape(code_body)
             lang_label = "lustyx (.lx)" if is_lust else (lang or "text")
+            is_en_doc = doc.lang == "en"
+            run_aria = "Run code in Web Playground" if is_en_doc else "웹 플레이그라운드에서 코드 실행"
+            run_label = "Run" if is_en_doc else "실행"
+            copy_aria = "Copy code" if is_en_doc else "코드 복사"
+            copy_label = "Copy" if is_en_doc else "복사"
             run_btn_html = (
-                '<button class="code-btn code-btn-run" type="button" data-action="run-code" aria-label="웹 플레이그라운드에서 코드 실행">'
+                f'<button class="code-btn code-btn-run" type="button" data-action="run-code" aria-label="{run_aria}">'
                 '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="4 3 20 12 4 21 4 3"/></svg>'
-                '실행</button>'
+                f'{run_label}</button>'
                 if is_lust
                 else ""
             )
@@ -760,7 +914,7 @@ def convert_markdown(md_text: str, doc: DocSpec) -> Tuple[str, List[Dict[str, ob
                 f'<div class="code-header">'
                 f'<span class="code-lang">{html.escape(lang_label)}</span>'
                 f'<div class="code-actions">{run_btn_html}'
-                f'<button class="code-btn" type="button" data-action="copy-code" aria-label="코드 복사">복사</button>'
+                f'<button class="code-btn" type="button" data-action="copy-code" aria-label="{copy_aria}">{copy_label}</button>'
                 f'</div></div>'
                 f'<pre tabindex="0"><code>{rendered_code}</code></pre>'
                 f'</div>'
@@ -781,8 +935,9 @@ def convert_markdown(md_text: str, doc: DocSpec) -> Tuple[str, List[Dict[str, ob
             slug = github_slugify(raw_title, used_slugs)
             plain_title = strip_md_inline(raw_title)
             headings.append({"level": level, "id": slug, "title": plain_title})
+            sec_aria = "Section link" if doc.lang == "en" else "섹션 링크"
             anchor_link = (
-                f'<a class="heading-anchor" href="#{html.escape(slug, quote=True)}" aria-label="섹션 링크">#</a>'
+                f'<a class="heading-anchor" href="#{html.escape(slug, quote=True)}" aria-label="{sec_aria}">#</a>'
                 if level >= 2
                 else ""
             )
@@ -823,8 +978,9 @@ def convert_markdown(md_text: str, doc: DocSpec) -> Tuple[str, List[Dict[str, ob
                 padded = r + [""] * max(0, len(headers) - len(r))
                 tds = "".join(f"<td>{render_inline(c, doc)}</td>" for c in padded[: len(headers)])
                 tbody_rows.append(f"<tr>{tds}</tr>")
+            tbl_aria = "Table" if doc.lang == "en" else "표"
             out.append(
-                f'<div class="table-wrap" tabindex="0" role="region" aria-label="표"><table><thead><tr>{thead}</tr></thead>'
+                f'<div class="table-wrap" tabindex="0" role="region" aria-label="{tbl_aria}"><table><thead><tr>{thead}</tr></thead>'
                 f'<tbody>{"".join(tbody_rows)}</tbody></table></div>'
             )
             continue
@@ -931,15 +1087,18 @@ def parse_list_block(lines: List[str], start: int, doc: DocSpec) -> Tuple[str, i
 # =============================================================================
 
 def render_json_ld(doc: DocSpec, canonical_url: str) -> str:
+    is_en = doc.lang == "en"
+    lang_tag = "en-US" if is_en else "ko-KR"
+    home_url = f"{SITE_BASE_URL}/en/" if is_en else f"{SITE_BASE_URL}/"
     website_id = f"{SITE_BASE_URL}/#website"
     website_node: Dict[str, object] = {
         "@type": "WebSite",
         "@id": website_id,
         "name": SITE_NAME,
-        "alternateName": ["Lustyx (.lx)", "Lustyx 공식 문서"],
-        "url": f"{SITE_BASE_URL}/",
-        "inLanguage": "ko-KR",
-        "description": DOC_SPECS[0].description,
+        "alternateName": ["Lustyx (.lx)", "Lustyx Official Docs" if is_en else "Lustyx 공식 문서"],
+        "url": home_url,
+        "inLanguage": lang_tag,
+        "description": DOC_SPECS_EN[0].description if is_en else DOC_SPECS[0].description,
     }
     graph: List[Dict[str, object]] = [website_node]
     if doc.is_home:
@@ -1000,7 +1159,7 @@ def render_json_ld(doc: DocSpec, canonical_url: str) -> str:
                 "headline": doc.page_title,
                 "description": doc.description or doc.page_title,
                 "url": canonical_url,
-                "inLanguage": "ko-KR",
+                "inLanguage": lang_tag,
                 "isPartOf": {"@id": website_id},
             }
         )
@@ -1027,7 +1186,9 @@ def render_json_ld(doc: DocSpec, canonical_url: str) -> str:
     return json.dumps(payload, ensure_ascii=False).replace("</", "<\\/")
 
 
-def render_download_content() -> Tuple[str, List[Dict[str, object]]]:
+def render_download_content(lang: str = "ko") -> Tuple[str, List[Dict[str, object]]]:
+    if lang == "en":
+        return _render_download_content_en()
     dl_base = f"{GITHUB_REPO_URL}/releases/latest/download"
     svg_download = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>'
     svg_copy = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>'
@@ -1060,7 +1221,7 @@ def render_download_content() -> Tuple[str, List[Dict[str, object]]]:
   <h2 id="dl-recommended-title" class="dl-hero-title">Windows 설치 마법사 (GUI)</h2>
   <p class="dl-hero-desc">
     사용자 범위로 설치되며 <code>PATH</code> 자동 등록, <code>.lx</code> 전용 아이콘(<code>lustyx-file.ico</code>) 및 더블클릭 실행 연결,
-    시작 메뉴(REPL·예제·문서), Windows 앱 제거를 모두 자동으로 설정합니다.
+    시작 메뉴(REPL·문서), Windows 앱 제거를 모두 자동으로 설정합니다.
   </p>
   <div class="dl-actions">
     <a class="btn btn-primary" href="{dl_base}/lustyx-setup-windows-x64.exe">{svg_download}<span>lustyx-setup-windows-x64.exe 다운로드</span></a>
@@ -1174,18 +1335,183 @@ def render_download_content() -> Tuple[str, List[Dict[str, object]]]:
     return article_html, headings
 
 
+def _render_download_content_en() -> Tuple[str, List[Dict[str, object]]]:
+    dl_base = f"{GITHUB_REPO_URL}/releases/latest/download"
+    svg_download = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>'
+    svg_copy = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>'
+    svg_external = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="20" x2="20" y2="4"/><polyline points="10 4 20 4 20 14"/></svg>'
+    svg_arrow_right = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="12" x2="20" y2="12"/><polyline points="13 5 20 12 13 19"/></svg>'
+
+    ps_cmd = "irm https://raw.githubusercontent.com/ZEUN-B174/Lustyx/main/install.ps1 | iex"
+    sh_cmd = "curl -fsSL https://raw.githubusercontent.com/ZEUN-B174/Lustyx/main/install.sh | sh"
+    vsix_cmd = "code --install-extension lustyx-vscode.vsix"
+
+    headings: List[Dict[str, object]] = [
+        {"level": 1, "id": "download-title", "title": "Download Lustyx (.lx)"},
+        {"level": 2, "id": "dl-recommended-title", "title": "Windows Installer (GUI)"},
+        {"level": 2, "id": "binaries", "title": "Standalone Binaries & Other OS"},
+        {"level": 2, "id": "quick-install", "title": "One-Line Terminal Install"},
+        {"level": 2, "id": "vscode-extension", "title": "VS Code Extension (.vsix)"},
+        {"level": 2, "id": "ai-agent-guide", "title": "AI Agent Guide (AGENTS.md · /llms.txt)"},
+    ]
+
+    article_html = f"""
+<h1 id="download-title">Download Lustyx (.lx)</h1>
+<p>Download standalone native executables (no Python required), the VS Code extension, and the AI agent ruleset (<code>AGENTS.md</code>) all in one place.</p>
+
+<section class="dl-hero-card" aria-labelledby="dl-recommended-title">
+  <div class="dl-badge-row">
+    <span class="dl-badge is-primary">Windows x64 Recommended</span>
+    <span class="dl-badge">v{html.escape(LUSTYX_VERSION)}</span>
+    <span class="dl-badge">No Admin Required</span>
+  </div>
+  <h2 id="dl-recommended-title" class="dl-hero-title">Windows Installer (GUI)</h2>
+  <p class="dl-hero-desc">
+    Installs per-user and automatically configures <code>PATH</code>, the custom <code>.lx</code> icon (<code>lustyx-file.ico</code>), double-click execution,
+    Start Menu shortcuts (REPL, docs), and standard Windows uninstall support.
+  </p>
+  <div class="dl-actions">
+    <a class="btn btn-primary" href="{dl_base}/lustyx-setup-windows-x64.exe">{svg_download}<span>Download lustyx-setup-windows-x64.exe</span></a>
+    <a class="btn btn-ghost" href="{dl_base}/lustyx-windows-x64.exe">Portable standalone .exe</a>
+    <a class="btn btn-ghost" href="{GITHUB_REPO_URL}/releases/latest" target="_blank" rel="noopener"><span>All GitHub Releases</span>{svg_external}</a>
+  </div>
+  <p class="dl-note">
+    Because this is an unsigned open-source binary, Windows SmartScreen may show a warning.
+    Click <em>More info → Run anyway</em> or verify integrity via <a href="{dl_base}/SHA256SUMS.txt">SHA256SUMS.txt</a>.
+  </p>
+</section>
+
+<h2 id="binaries">Standalone Binaries &amp; Other OS<a class="heading-anchor" href="#binaries" aria-label="Section link">#</a></h2>
+<p>Fixed asset names published on the latest release (<code>releases/latest</code>). Drop the binary anywhere and run immediately with zero setup.</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Platform binary downloads">
+  <table>
+    <thead>
+      <tr>
+        <th>Platform</th>
+        <th>Architecture / Format</th>
+        <th>Download</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Windows (Recommended)</td>
+        <td>x64 GUI Installer (includes <code>PATH</code> &amp; <code>.lx</code> file association)</td>
+        <td><a href="{dl_base}/lustyx-setup-windows-x64.exe"><code>lustyx-setup-windows-x64.exe</code></a></td>
+      </tr>
+      <tr>
+        <td>Windows</td>
+        <td>x64 Portable Executable (ARM64 emulation compatible)</td>
+        <td><a href="{dl_base}/lustyx-windows-x64.exe"><code>lustyx-windows-x64.exe</code></a></td>
+      </tr>
+      <tr>
+        <td>macOS</td>
+        <td>Apple Silicon (ARM64)</td>
+        <td><a href="{dl_base}/lustyx-macos-arm64"><code>lustyx-macos-arm64</code></a></td>
+      </tr>
+      <tr>
+        <td>macOS</td>
+        <td>Intel (x64)</td>
+        <td><a href="{dl_base}/lustyx-macos-x64"><code>lustyx-macos-x64</code></a></td>
+      </tr>
+      <tr>
+        <td>Linux</td>
+        <td>x64 (<code>x86_64</code>)</td>
+        <td><a href="{dl_base}/lustyx-linux-x64"><code>lustyx-linux-x64</code></a></td>
+      </tr>
+      <tr>
+        <td>Linux</td>
+        <td>ARM64 (<code>aarch64</code>)</td>
+        <td><a href="{dl_base}/lustyx-linux-arm64"><code>lustyx-linux-arm64</code></a></td>
+      </tr>
+      <tr>
+        <td>Checksums</td>
+        <td>SHA-256 checksums for all release assets</td>
+        <td><a href="{dl_base}/SHA256SUMS.txt"><code>SHA256SUMS.txt</code></a></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<h2 id="quick-install">One-Line Terminal Install<a class="heading-anchor" href="#quick-install" aria-label="Section link">#</a></h2>
+<p>Install or update the global <code>lustyx</code> command from your terminal. On macOS, <code>com.apple.quarantine</code> is cleared automatically.</p>
+<div class="code-block">
+  <div class="code-header">
+    <span class="code-lang">powershell (Windows)</span>
+    <div class="code-actions"><button class="code-btn" type="button" data-action="copy-code" aria-label="Copy code">Copy</button></div>
+  </div>
+  <pre tabindex="0"><code>{html.escape(ps_cmd)}</code></pre>
+</div>
+<div class="code-block">
+  <div class="code-header">
+    <span class="code-lang">sh (macOS / Linux)</span>
+    <div class="code-actions"><button class="code-btn" type="button" data-action="copy-code" aria-label="Copy code">Copy</button></div>
+  </div>
+  <pre tabindex="0"><code>{html.escape(sh_cmd)}</code></pre>
+</div>
+
+<h2 id="vscode-extension">VS Code Extension (.vsix)<a class="heading-anchor" href="#vscode-extension" aria-label="Section link">#</a></h2>
+<div class="dl-card">
+  <p>Provides syntax highlighting, IntelliSense, real-time parser diagnostics &amp; Quick Fixes (ko/en), Alili Dark theme, and custom <code>.lx</code> file icons.</p>
+  <div class="dl-actions">
+    <a class="btn btn-primary" href="{dl_base}/lustyx-vscode.vsix">{svg_download}<span>Download lustyx-vscode.vsix</span></a>
+    <a class="btn btn-ghost" href="./docs/vscode-extension.html"><span>Installation Guide</span>{svg_arrow_right}</a>
+  </div>
+</div>
+<div class="code-block">
+  <div class="code-header">
+    <span class="code-lang">bash (manual install)</span>
+    <div class="code-actions"><button class="code-btn" type="button" data-action="copy-code" aria-label="Copy code">Copy</button></div>
+  </div>
+  <pre tabindex="0"><code>{html.escape(vsix_cmd)}</code></pre>
+</div>
+
+<h2 id="ai-agent-guide">AI Agent Guide (AGENTS.md · /llms.txt)<a class="heading-anchor" href="#ai-agent-guide" aria-label="Section link">#</a></h2>
+<div class="dl-card">
+  <p>
+    Save as <code>AGENTS.md</code> in your <code>.lx</code> project root or pass <code>{SITE_BASE_URL}/en/llms.txt</code> to an AI assistant
+    so it writes valid Lustyx code without Python/JS syntax mix-ups.
+  </p>
+  <div class="dl-actions">
+    <a class="btn btn-primary" href="./llms.txt" download="AGENTS.md">{svg_download}<span>Download AGENTS.md</span></a>
+    <button class="btn btn-ghost" type="button" data-action="copy-llms" data-llms-url="./llms.txt">{svg_copy}<span>Copy Markdown</span></button>
+    <a class="btn btn-ghost" href="./docs/AGENTS-users.html"><span>Read Guide</span>{svg_arrow_right}</a>
+    <a class="btn btn-ghost" href="./llms.txt"><span>Raw /en/llms.txt</span>{svg_external}</a>
+  </div>
+</div>
+"""
+    return article_html, headings
+
+
 def render_doc_page(
     doc: DocSpec,
     article_html: str,
     headings: List[Dict[str, object]],
     prev_doc: Optional[DocSpec],
     next_doc: Optional[DocSpec],
+    all_specs: Optional[List[DocSpec]] = None,
 ) -> str:
-    root_prefix = "./" if "/" not in doc.out_rel else "../"
+    is_en = doc.lang == "en"
+    specs = all_specs if all_specs is not None else (DOC_SPECS_EN if is_en else DOC_SPECS)
+    root_prefix, lang_root = _site_prefixes(doc)
+    pg_href = f"{root_prefix}playground/index.html?lang=en" if is_en else f"{root_prefix}playground/index.html"
+    pg_ex = lambda name: f"{root_prefix}playground/index.html?example={name}&lang=en" if is_en else f"{root_prefix}playground/index.html?example={name}"
 
-    # Sidebar nav items
+    if is_en:
+        counterpart_rel = doc.out_rel[3:] if doc.out_rel.startswith("en/") else doc.out_rel
+        lang_switch_href = f"{root_prefix}{counterpart_rel}"
+        lang_switch_label = "English"
+        lang_switch_aria = "English — 한국어로 전환"
+        lang_switch_title = "Switch language (English / 한국어)"
+        lang_switch_target = "ko"
+    else:
+        lang_switch_href = f"{root_prefix}en/{doc.out_rel}"
+        lang_switch_label = "한국어"
+        lang_switch_aria = "한국어 — Switch to English"
+        lang_switch_title = "언어 전환 (한국어 / English)"
+        lang_switch_target = "en"
+
     sidebar_items: List[str] = []
-    for item in DOC_SPECS:
+    for item in specs:
         href = f"{root_prefix}{item.out_rel}"
         is_active = item.slug == doc.slug
         active = " active" if is_active else ""
@@ -1196,7 +1522,6 @@ def render_doc_page(
             f'<span>{html.escape(item.nav_title)}</span></a></li>'
         )
 
-    # Right-side TOC (h2 & h3)
     toc_entries = [h for h in headings if h["level"] in (2, 3)]
     toc_html = ""
     if toc_entries:
@@ -1205,9 +1530,9 @@ def render_doc_page(
             f'{html.escape(str(h["title"]))}</a></li>'
             for h in toc_entries
         )
-        toc_html = f'<div class="toc-title">이 페이지 목차</div><ul class="toc-list">{lis}</ul>'
+        toc_title = "On this page" if is_en else "이 페이지 목차"
+        toc_html = f'<div class="toc-title">{toc_title}</div><ul class="toc-list">{lis}</ul>'
 
-    # Home Hero Banner
     svg_play = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="4 3 20 12 4 21 4 3"/></svg>'
     svg_search = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>'
     svg_menu = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>'
@@ -1218,10 +1543,37 @@ def render_doc_page(
     svg_arrow_right = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="12" x2="20" y2="12"/><polyline points="13 5 20 12 13 19"/></svg>'
     svg_download = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>'
     svg_copy = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>'
+    svg_globe = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>'
 
     hero_html = ""
     if doc.is_home:
-        hero_html = f"""
+        if is_en:
+            hero_html = f"""
+        <section class="hero-banner">
+          <div class="hero-eyebrow">Alili Edition · Python Standard Library &amp; Browser WASM</div>
+          <h1 class="hero-title">Lustyx (.lx)</h1>
+          <p class="hero-desc">
+            A zero-dependency pure-Python interpreter and browser-based Web IDE in one place.
+            Click <strong>Run</strong> on any code block in the docs to execute it immediately in the Web Playground.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="{pg_href}">{svg_play}<span>Open Web Playground</span></a>
+            <a class="btn btn-ghost" href="./download.html">{svg_download}<span>Download (.exe)</span></a>
+            <a class="btn btn-ghost" href="./docs/01-basics.html"><span>Start with Basics</span>{svg_arrow_right}</a>
+          </div>
+          <div class="hero-meta">
+            <span>52 Keywords</span>
+            <span class="hero-meta-sep">·</span>
+            <span>26 Custom Exceptions</span>
+            <span class="hero-meta-sep">·</span>
+            <span>OOP · Concurrency · Modules</span>
+            <span class="hero-meta-sep">·</span>
+            <span>Serverless WASM</span>
+          </div>
+        </section>
+        """
+        else:
+            hero_html = f"""
         <section class="hero-banner">
           <div class="hero-eyebrow">Alili Edition · Python 표준 라이브러리 &amp; 브라우저 WASM</div>
           <h1 class="hero-title">Lustyx (.lx)</h1>
@@ -1230,7 +1582,7 @@ def render_doc_page(
             문서의 모든 예제 코드 블록에서 <strong>실행</strong> 버튼을 누르면 즉시 웹 플레이그라운드에서 실행됩니다.
           </p>
           <div class="hero-actions">
-            <a class="btn btn-primary" href="./playground/index.html">{svg_play}<span>웹 플레이그라운드 열기</span></a>
+            <a class="btn btn-primary" href="{pg_href}">{svg_play}<span>웹 플레이그라운드 열기</span></a>
             <a class="btn btn-ghost" href="./download.html">{svg_download}<span>다운로드 (.exe)</span></a>
             <a class="btn btn-ghost" href="./docs/01-basics.html"><span>기초 문법 시작하기</span>{svg_arrow_right}</a>
           </div>
@@ -1248,16 +1600,32 @@ def render_doc_page(
 
     agents_bar_html = ""
     if doc.slug == "AGENTS-users":
-        agents_bar_html = f"""
+        llms_href = f"{lang_root}llms.txt"
+        if is_en:
+            agents_bar_html = f"""
+        <section class="agents-action-bar" aria-label="Download and copy AI agent guide">
+          <p class="agents-action-desc">
+            This guide mirrors the raw AI agent ruleset at <code>/en/llms.txt</code>.
+            Save it as <code>AGENTS.md</code> in your project root or pass the link to your AI assistant.
+          </p>
+          <div class="dl-actions">
+            <a class="btn btn-primary" href="{llms_href}" download="AGENTS.md">{svg_download}<span>Download AGENTS.md</span></a>
+            <button class="btn btn-ghost" type="button" data-action="copy-llms" data-llms-url="{llms_href}">{svg_copy}<span>Copy Markdown</span></button>
+            <a class="btn btn-ghost" href="{llms_href}"><span>Raw /en/llms.txt</span>{svg_external}</a>
+          </div>
+        </section>
+        """
+        else:
+            agents_bar_html = f"""
         <section class="agents-action-bar" aria-label="AI 에이전트 가이드 다운로드 및 복사">
           <p class="agents-action-desc">
             이 문서는 AI 에이전트용 원문(<code>/llms.txt</code>)과 동일합니다.
             프로젝트 루트에 <code>AGENTS.md</code>로 저장하거나 AI에게 링크를 넘겨 사용하세요.
           </p>
           <div class="dl-actions">
-            <a class="btn btn-primary" href="../llms.txt" download="AGENTS.md">{svg_download}<span>AGENTS.md 다운로드</span></a>
-            <button class="btn btn-ghost" type="button" data-action="copy-llms" data-llms-url="../llms.txt">{svg_copy}<span>마크다운 복사</span></button>
-            <a class="btn btn-ghost" href="../llms.txt"><span>/llms.txt 원문</span>{svg_external}</a>
+            <a class="btn btn-primary" href="{llms_href}" download="AGENTS.md">{svg_download}<span>AGENTS.md 다운로드</span></a>
+            <button class="btn btn-ghost" type="button" data-action="copy-llms" data-llms-url="{llms_href}">{svg_copy}<span>마크다운 복사</span></button>
+            <a class="btn btn-ghost" href="{llms_href}"><span>/llms.txt 원문</span>{svg_external}</a>
           </div>
         </section>
         """
@@ -1273,10 +1641,11 @@ def render_doc_page(
     dl_sidebar_cls = " active" if doc.is_download else ""
     dl_sidebar_aria = ' aria-current="page"' if doc.is_download else ""
 
-    # Prev / Next Pager
+    prev_label = "← Previous" if is_en else "← 이전 문서"
+    next_label = "Next →" if is_en else "다음 문서 →"
     prev_card = (
         f'<a class="pager-card prev" href="{root_prefix}{prev_doc.out_rel}">'
-        f'<span class="pager-label">← 이전 문서</span>'
+        f'<span class="pager-label">{prev_label}</span>'
         f'<span class="pager-title">{html.escape(prev_doc.nav_title)}</span></a>'
         if prev_doc
         else "<div></div>"
@@ -1284,33 +1653,89 @@ def render_doc_page(
     if next_doc:
         next_card = (
             f'<a class="pager-card next" href="{root_prefix}{next_doc.out_rel}">'
-            f'<span class="pager-label">다음 문서 →</span>'
+            f'<span class="pager-label">{next_label}</span>'
             f'<span class="pager-title">{html.escape(next_doc.nav_title)}</span></a>'
         )
     else:
         next_card = (
-            f'<a class="pager-card next" href="{root_prefix}playground/index.html">'
-            f'<span class="pager-label">직접 실행해 보기 →</span>'
-            f'<span class="pager-title">Lustyx 웹 플레이그라운드</span></a>'
+            f'<a class="pager-card next" href="{pg_href}">'
+            f'<span class="pager-label">{"Try it live →" if is_en else "직접 실행해 보기 →"}</span>'
+            f'<span class="pager-title">{"Lustyx Web Playground" if is_en else "Lustyx 웹 플레이그라운드"}</span></a>'
         )
 
-    canonical_url = f"{SITE_BASE_URL}/" if doc.is_home else f"{SITE_BASE_URL}/{doc.out_rel}"
+    canonical_url = (
+        f"{SITE_BASE_URL}/en/"
+        if (doc.is_home and is_en)
+        else (f"{SITE_BASE_URL}/" if doc.is_home else f"{SITE_BASE_URL}/{doc.out_rel}")
+    )
     og_image_url = f"{SITE_BASE_URL}/assets/og-docs.png"
-    meta_desc = doc.description or doc.page_title
-    esc_title = html.escape(doc.page_title, quote=True)
-    esc_desc = html.escape(meta_desc, quote=True)
-    esc_url = html.escape(canonical_url, quote=True)
+    og_locale = "en_US" if is_en else "ko_KR"
+    esc_title = html.escape(doc.page_title)
+    esc_desc = html.escape(doc.description or doc.page_title, quote=True)
+    esc_canon = html.escape(canonical_url, quote=True)
     esc_img = html.escape(og_image_url, quote=True)
-    esc_alt = html.escape(f"{doc.page_title} 미리보기 이미지", quote=True)
+    esc_alt = html.escape(
+        f"{doc.page_title} preview image" if is_en else f"{doc.page_title} 미리보기 이미지",
+        quote=True,
+    )
     json_ld = render_json_ld(doc, canonical_url)
 
+    skip_label = "Skip to content" if is_en else "본문으로 건너뛰기"
+    menu_aria = "Open sidebar menu" if is_en else "사이드바 메뉴 열기"
+    nav_aria = "Primary navigation" if is_en else "주요 메뉴"
+    nav_home = "Home" if is_en else "홈"
+    nav_guide = "Guide" if is_en else "가이드"
+    nav_dl = "Download" if is_en else "다운로드"
+    nav_pg = "Playground" if is_en else "플레이그라운드"
+    search_label = "Search docs" if is_en else "문서 검색"
+    pg_btn_aria = "Open Web Playground" if is_en else "웹 플레이그라운드 열기"
+    sidebar_aria = "Documentation navigation" if is_en else "문서 목차"
+    sidebar_guide_title = "Official Guide" if is_en else "공식 가이드"
+    sidebar_run_title = "Download &amp; Run" if is_en else "다운로드 &amp; 실행"
+    sidebar_dl_label = "Download (.exe · CLI)" if is_en else "다운로드 (.exe · CLI)"
+    sidebar_ide_label = "Web Interpreter IDE" if is_en else "웹 인터프리터 IDE"
+    sidebar_multi_label = "Multi-file invite demo" if is_en else "멀티파일 invite 데모"
+    sidebar_gh_label = "GitHub Repository" if is_en else "GitHub 저장소"
+    pager_aria = "Document navigation" if is_en else "문서 이동"
+    toc_aria = "Table of contents" if is_en else "페이지 목차"
+    search_dialog_aria = "Quick documentation search" if is_en else "문서 빠른 검색"
+    search_input_aria = "Enter search query" if is_en else "문서 검색어 입력"
+    search_placeholder = (
+        "Search headings, text, methods, or errors... (e.g. collar, NoAftercareWarning)"
+        if is_en
+        else "제목, 본문 내용, 메서드, 에러명으로 검색... (예: collar, 영구 잠금, NoAftercareWarning)"
+    )
+    search_close_aria = "Close search" if is_en else "검색 닫기"
+    search_results_aria = "Search results" if is_en else "검색 결과"
+
+    if is_en:
+        footer_html = f"""
+      <footer class="docs-footer" aria-label="License and third-party notices">
+        <p>
+          Code &amp; Docs: <a href="{GITHUB_REPO_URL}/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>
+          (© 2026 ZEUN) ·
+          Mascot &amp; Logo: <a href="{lang_root}docs/mascot.html#license--fan-work-guidelines">Fan-Work Guidelines</a> ·
+          <a href="{GITHUB_REPO_URL}/blob/main/THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener">Third-Party Notices</a>
+        </p>
+      </footer>"""
+    else:
+        footer_html = f"""
+      <footer class="docs-footer" aria-label="라이선스 및 서드파티 고지">
+        <p>
+          코드·문서: <a href="{GITHUB_REPO_URL}/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>
+          (© 2026 ZEUN) ·
+          마스코트·로고: <a href="{lang_root}docs/mascot.html#라이선스--2차-창작-가이드라인">2차 창작 가이드라인</a> ·
+          <a href="{GITHUB_REPO_URL}/blob/main/THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener">서드파티 고지</a>
+        </p>
+      </footer>"""
+
     return f"""<!DOCTYPE html>
-<html lang="ko" data-root="{root_prefix}">
+<html lang="{doc.lang}" data-root="{root_prefix}" data-lang-root="{lang_root}">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="google-site-verification" content="SQCMf-94-kRSaZ7CA9lF3iP7HyTflYq62Da4VXypwgw" />
-  <title>{html.escape(doc.page_title)}</title>
+  <title>{esc_title}</title>
   <meta name="application-name" content="{SITE_NAME}" />
   <meta name="apple-mobile-web-app-title" content="{SITE_NAME}" />
   <link rel="icon" href="{root_prefix}favicon.ico" sizes="any" />
@@ -1319,11 +1744,11 @@ def render_doc_page(
   <link rel="apple-touch-icon" href="{root_prefix}assets/favicon.png" />
   <meta name="description" content="{esc_desc}" />
   <meta name="theme-color" content="#e86a92" />
-  <link rel="canonical" href="{esc_url}" />
+  <link rel="canonical" href="{esc_canon}" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="{SITE_NAME}" />
-  <meta property="og:locale" content="ko_KR" />
-  <meta property="og:url" content="{esc_url}" />
+  <meta property="og:locale" content="{og_locale}" />
+  <meta property="og:url" content="{esc_canon}" />
   <meta property="og:title" content="{esc_title}" />
   <meta property="og:description" content="{esc_desc}" />
   <meta property="og:image" content="{esc_img}" />
@@ -1345,58 +1770,61 @@ def render_doc_page(
   <link rel="stylesheet" href="{root_prefix}assets/velvet.css" />
 </head>
 <body>
-  <a class="skip-link" href="#main-content">본문으로 건너뛰기</a>
+  <a class="skip-link" href="#main-content">{skip_label}</a>
   <header class="site-header">
     <div class="header-left">
-      <button id="menu-toggle" class="menu-toggle" type="button" aria-label="사이드바 메뉴 열기" aria-controls="docs-sidebar">{svg_menu}</button>
-      <a class="brand-link" href="{root_prefix}index.html">
+      <button id="menu-toggle" class="menu-toggle" type="button" aria-label="{menu_aria}" aria-controls="docs-sidebar">{svg_menu}</button>
+      <a class="brand-link" href="{lang_root}index.html">
         <span class="brand-icon" aria-hidden="true">
           <img src="{root_prefix}assets/lustyx-dark.svg" width="18" height="18" alt="" />
         </span>
         <span>Lustyx</span>
         <span class="brand-badge">v{LUSTYX_SHORT_VERSION}</span>
       </a>
-      <nav class="nav-links" aria-label="주요 메뉴">
-        <a class="nav-link{home_nav_cls}" href="{root_prefix}index.html"{home_nav_aria}>홈</a>
-        <a class="nav-link{guide_nav_cls}" href="{root_prefix}docs/01-basics.html"{guide_nav_aria}>가이드</a>
-        <a class="nav-link{dl_nav_cls}" href="{root_prefix}download.html"{dl_nav_aria}>다운로드</a>
-        <a class="nav-link" href="{root_prefix}playground/index.html">플레이그라운드</a>
+      <nav class="nav-links" aria-label="{nav_aria}">
+        <a class="nav-link{home_nav_cls}" href="{lang_root}index.html"{home_nav_aria}>{nav_home}</a>
+        <a class="nav-link{guide_nav_cls}" href="{lang_root}docs/01-basics.html"{guide_nav_aria}>{nav_guide}</a>
+        <a class="nav-link{dl_nav_cls}" href="{lang_root}download.html"{dl_nav_aria}>{nav_dl}</a>
+        <a class="nav-link" href="{pg_href}">{nav_pg}</a>
       </nav>
     </div>
 
     <div class="header-right">
       <button id="search-trigger" class="search-trigger" type="button" aria-keyshortcuts="Control+K">
         {svg_search}
-        <span class="search-label">문서 검색</span>
+        <span class="search-label">{search_label}</span>
         <kbd>Ctrl K</kbd>
       </button>
-      <a class="btn btn-primary header-pg-btn" href="{root_prefix}playground/index.html" aria-label="웹 플레이그라운드 열기">
-        <span class="header-pg-full">{svg_play}<span>플레이그라운드</span></span>
+      <a class="btn btn-primary header-pg-btn" href="{pg_href}" aria-label="{pg_btn_aria}">
+        <span class="header-pg-full">{svg_play}<span>{nav_pg}</span></span>
         <span class="header-pg-short" aria-hidden="true">IDE</span>
       </a>
       <a class="btn btn-ghost header-github-btn" href="{GITHUB_REPO_URL}" target="_blank" rel="noopener">GitHub</a>
+      <a class="btn header-lang-btn" href="{lang_switch_href}" data-target-lang="{lang_switch_target}" title="{lang_switch_title}" aria-label="{lang_switch_aria}">
+        {svg_globe}<span>{lang_switch_label}</span>
+      </a>
     </div>
   </header>
 
   <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
 
   <div class="docs-shell">
-    <aside id="docs-sidebar" class="docs-sidebar" aria-label="문서 목차">
+    <aside id="docs-sidebar" class="docs-sidebar" aria-label="{sidebar_aria}">
       <div class="sidebar-group">
-        <div class="sidebar-title">공식 가이드</div>
+        <div class="sidebar-title">{sidebar_guide_title}</div>
         <ul class="sidebar-list">
           {"".join(sidebar_items)}
         </ul>
       </div>
       <div class="sidebar-group">
-        <div class="sidebar-title">다운로드 &amp; 실행</div>
+        <div class="sidebar-title">{sidebar_run_title}</div>
         <ul class="sidebar-list">
-          <li><a class="sidebar-link{dl_sidebar_cls}" href="{root_prefix}download.html"{dl_sidebar_aria}><span class="sidebar-num">{svg_download}</span><span>다운로드 (.exe · CLI)</span></a></li>
-          <li><a class="sidebar-link" href="{root_prefix}playground/index.html"><span class="sidebar-num">{svg_play}</span><span>웹 인터프리터 IDE</span></a></li>
-          <li><a class="sidebar-link" href="{root_prefix}playground/index.html?example=hello_world"><span class="sidebar-num">{svg_file}</span><span>hello_world.lx</span></a></li>
-          <li><a class="sidebar-link" href="{root_prefix}playground/index.html?example=velvet_trial"><span class="sidebar-num">{svg_file}</span><span>velvet_trial.lx</span></a></li>
-          <li><a class="sidebar-link" href="{root_prefix}playground/index.html?example=multifile"><span class="sidebar-num">{svg_layers}</span><span>멀티파일 invite 데모</span></a></li>
-          <li><a class="sidebar-link" href="{GITHUB_REPO_URL}" target="_blank" rel="noopener"><span class="sidebar-num">{svg_external}</span><span>GitHub 저장소</span></a></li>
+          <li><a class="sidebar-link{dl_sidebar_cls}" href="{lang_root}download.html"{dl_sidebar_aria}><span class="sidebar-num">{svg_download}</span><span>{sidebar_dl_label}</span></a></li>
+          <li><a class="sidebar-link" href="{pg_href}"><span class="sidebar-num">{svg_play}</span><span>{sidebar_ide_label}</span></a></li>
+          <li><a class="sidebar-link" href="{pg_ex('hello_world')}"><span class="sidebar-num">{svg_file}</span><span>hello_world.lx</span></a></li>
+          <li><a class="sidebar-link" href="{pg_ex('velvet_trial')}"><span class="sidebar-num">{svg_file}</span><span>velvet_trial.lx</span></a></li>
+          <li><a class="sidebar-link" href="{pg_ex('multifile')}"><span class="sidebar-num">{svg_layers}</span><span>{sidebar_multi_label}</span></a></li>
+          <li><a class="sidebar-link" href="{GITHUB_REPO_URL}" target="_blank" rel="noopener"><span class="sidebar-num">{svg_external}</span><span>{sidebar_gh_label}</span></a></li>
         </ul>
       </div>
     </aside>
@@ -1407,35 +1835,28 @@ def render_doc_page(
       <article class="markdown-body">
         {article_html}
       </article>
-      <nav class="pager" aria-label="문서 이동">
+      <nav class="pager" aria-label="{pager_aria}">
         {prev_card}
         {next_card}
       </nav>
-      <footer class="docs-footer" aria-label="라이선스 및 서드파티 고지">
-        <p>
-          코드·문서: <a href="{GITHUB_REPO_URL}/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>
-          (© 2026 ZEUN) ·
-          마스코트·로고: <a href="{root_prefix}docs/mascot.html#라이선스--2차-창작-가이드라인">2차 창작 가이드라인</a> ·
-          <a href="{GITHUB_REPO_URL}/blob/main/THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener">서드파티 고지</a>
-        </p>
-      </footer>
+      {footer_html}
     </main>
 
-    <aside class="docs-toc" aria-label="페이지 목차">
+    <aside class="docs-toc" aria-label="{toc_aria}">
       {toc_html}
     </aside>
   </div>
 
-  <div id="search-backdrop" class="search-backdrop" role="dialog" aria-modal="true" aria-label="문서 빠른 검색" aria-hidden="true">
+  <div id="search-backdrop" class="search-backdrop" role="dialog" aria-modal="true" aria-label="{search_dialog_aria}" aria-hidden="true">
     <div class="search-modal">
       <div class="search-input-wrap">
         {svg_search}
-        <input id="search-input" class="search-input" type="text" role="combobox" aria-label="문서 검색어 입력" aria-expanded="true" aria-controls="search-results" aria-autocomplete="list" placeholder="제목, 본문 내용, 메서드, 에러명으로 검색... (예: collar, 영구 잠금, NoAftercareWarning)" autocomplete="off" />
+        <input id="search-input" class="search-input" type="text" role="combobox" aria-label="{search_input_aria}" aria-expanded="true" aria-controls="search-results" aria-autocomplete="list" placeholder="{search_placeholder}" autocomplete="off" />
         <kbd class="search-esc-kbd">ESC</kbd>
-        <button id="search-close" class="search-close-btn" type="button" aria-label="검색 닫기">{svg_close}</button>
+        <button id="search-close" class="search-close-btn" type="button" aria-label="{search_close_aria}">{svg_close}</button>
       </div>
       <div id="search-status" class="search-status" aria-live="polite"></div>
-      <div id="search-results" class="search-results" role="listbox" aria-label="검색 결과"></div>
+      <div id="search-results" class="search-results" role="listbox" aria-label="{search_results_aria}"></div>
     </div>
   </div>
 
@@ -1446,8 +1867,6 @@ def render_doc_page(
 """
 
 
-# =============================================================================
-# Build Pipeline
 # =============================================================================
 
 def build_vscode_lang_bundle() -> str:
@@ -1558,36 +1977,670 @@ foreplay {
 } aftercare
 """
 
+    hello_world_code_en = r"""// ============================================================
+// Hello, World! — Lustyx (.lx) v1.3.0 Over-Engineered Edition
+// ============================================================
+
+chastity TARGET = "World"
+
+contract GreetingRitual {
+    exposed pose prepare_part(word, delay_ms)
+    exposed pose deliver(message)
+}
+
+dom role BaseGreeter {
+    locked touch secret_bang = "!"
+
+    exposed pose get_bang() {
+        climax self.secret_bang
+    }
+
+    exposed pose deliver(message) {
+        moan(message)
+    }
+}
+
+role HelloGreeter sub BaseGreeter submits_to GreetingRitual {
+    // @gag: forces all moan() output inside to be muted
+    @gag
+    exposed pose cleanse(raw_text) {
+        moan("Mmph...! (This message is muted by @gag)")
+        climax raw_text.undress()
+    }
+
+    exposed pose prepare_part(word, delay_ms) {
+        refractory(delay_ms)
+        climax self.cleanse(word)
+    }
+
+    obey exposed pose deliver(message) {
+        whisper("Initiating final output ritual...")
+        master.deliver(message)
+    }
+}
+
+foreplay {
+    touch greeter = HelloGreeter()
+
+    // 1) Verify chastity constant protection
+    beg {
+        TARGET = "Goodbye"
+    } punish (ChastityViolationError as err) {
+        whimper("Blocked constant mutation ->", err.message)
+    }
+
+    // 2) Prepare word fragments via partner workers + collect with .finish()
+    touch p_hello = partner("hello", greeter.prepare_part, "   Hello   ", 25)
+    touch p_world = partner("world", greeter.prepare_part, m"  {TARGET.purr()}  ", 15)
+    touch parts = [p_hello.finish(), p_world.finish().swap("world", "World")]
+
+    // 3) Assemble "Hello, World" with collar + collection methods
+    parts.slide_in("intruder")
+    parts.collar("hello_key")
+
+    beg {
+        parts.slide_in("trespasser")
+    } punish (CollarViolationError as err) {
+        whimper("Blocked collar mutation ->", err.message)
+    }
+
+    parts.uncollar("hello_key")
+    touch greeting = parts.hold_back().lace(", ") + greeter.get_bang()
+
+    // 4) Final output (prints "Hello, World!" cleanly with -q)
+    greeter.deliver(greeting)
+} aftercare
+"""
+
+    demo_code_en = r"""// ============================================================
+// Lustyx (.lx) v1.3.0 Comprehensive Feature Demo
+// Run: python -m lustyx --lang en demo.lx
+// ============================================================
+
+invite "std/pleasure" as pleasure
+invite "std/afterglow" as glow
+invite "std/pillowtalk" as pillowtalk
+invite "std/chamber" as chamber
+from "std/pleasure" invite (PI as CIRCLE_PI, smooth)
+
+chastity MANOR_NAME = "Velvet Manor"
+
+// --- Decorators & Functions ---
+@gag
+pose silent_helper(tag) {
+    moan("This line is muted by @gag:", tag)
+    climax m"[{tag}] done"
+}
+
+@blindfold
+pose secret_gate(allow) {
+    probe not allow {
+        spank "Top-secret internal error message"
+    }
+    climax "granted"
+}
+
+pose score_calc(base, bonus = 10, mult = 1) {
+    climax (base + bonus) * mult
+}
+
+pose make_accumulator(start = 0) {
+    touch total = start
+    climax (delta = 1) -> {
+        total += delta
+        climax total
+    }
+}
+
+// --- OOP: Contract, dom role, role, freeuse, obey, master, locked isolation ---
+contract VaultSpec {
+    exposed pose reveal()
+}
+
+dom role DomVault {
+    freeuse chastity TAG = "Velvet Vault"
+    freeuse touch opened = 0
+    locked touch secret = "Parent Dom's private secret"
+
+    freeuse exposed pose bump(step = 1) {
+        DomVault.opened += step
+        climax DomVault.opened
+    }
+
+    exposed pose read_dom_secret() {
+        climax self.secret
+    }
+
+    exposed pose describe() {
+        climax m"DomVault({DomVault.TAG})"
+    }
+}
+
+role SubVault sub DomVault submits_to VaultSpec {
+    exposed touch label = "alpha"
+    locked touch secret = "Child Sub's isolated secret"
+
+    exposed pose read_sub_secret() {
+        climax self.secret
+    }
+
+    obey exposed pose describe() {
+        climax m"{master.describe()} -> {self.label}"
+    }
+
+    exposed pose reveal() {
+        climax m"{self.describe()} | dom={self.read_dom_secret()} | sub={self.read_sub_secret()}"
+    }
+
+    exposed pose moan_as() {
+        climax m"<SubVault:{self.label}>"
+    }
+}
+
+foreplay {
+    moan(m"=== [1] Literals & Operators ({MANOR_NAME}) ===")
+    touch hex_val = 0xff
+    touch bin_val = 0b1010
+    touch raw_path = r"C:\velvet\secrets\notes.lx"
+    touch quo = 17 ~/ 5
+    touch bits = (0b1100 & 0b1010) | (1 << 2)
+    touch casted = ("42" as Number) + 8
+    swear(quo == 3 and casted == 50, "Arithmetic and casting check")
+    swear(hard != 1 and (hard fits Bool) and (dry fits Dry), "Strict type separation check")
+    moan(m"hex={hex_val}, bin={bin_val}, 17~/5={quo}, bits={bits}, path={raw_path}")
+
+    moan("\n=== [2] Control Flow: probe / fantasy / thrust / caress ===")
+    touch tier = 2
+    fantasy tier {
+        scene 1 {
+            moan("Tier: Silver")
+        }
+        scene 2, 3 {
+            moan("Tier: Gold/Platinum")
+        }
+        deny {
+            moan("Tier: Guest")
+        }
+    }
+
+    touch countdown = 3
+    touch ticks = []
+    thrust countdown > 0 {
+        ticks.slide_in(countdown)
+        countdown gentler
+    }
+    touch odds = []
+    caress _, n in 1 till 9 pace 2 {
+        probe n == 5 { deeper }
+        odds.slide_in(n)
+    }
+    moan("countdown:", ticks, "| odds (skip 5):", odds)
+
+    moan("\n=== [3] Functions, Closures, @gag / @blindfold ===")
+    moan("Keyword args:", score_calc(5, mult=3))
+    touch acc = make_accumulator(100)
+    moan("Closure sum:", acc(10), acc(5))
+    moan("gag return:", silent_helper("mute"))
+    beg {
+        secret_gate(soft)
+    } punish (BlindfoldedError as err) {
+        moan("blindfold caught:", err.kind, "| line:", err.line)
+    }
+
+    moan("\n=== [4] Collections (List/Dict/Harem/String) & collar ===")
+    touch lst = [4, 1, 3, 2]
+    lst.tame().flip()
+    touch picked = lst.pull_out()
+    moan("sort+flip+pull_out:", picked, "| remaining:", lst.lace("-"))
+
+    touch cfg = {"host": "127.0.0.1", "port": 8080}
+    touch cfg2 = cfg.entangle({"port": 9000, "tls": hard})
+    moan("Dict peek:", cfg2.peek("missing", "N/A"), "| pairs:", cfg2.pairs())
+
+    touch h1 = harem([1, 2, hard])
+    touch h2 = harem([2, 3])
+    moan("Harem overlap:", h1.overlap(h2).lineup(), "| entangle:", h1.entangle(h2).lineup())
+
+    touch locked_box = ["secret"].collar("k1")
+    beg {
+        locked_box.slide_in("x")
+    } punish (CollarViolationError as err) {
+        moan("collar guard:", err.kind)
+    }
+    touch unlocked_copy = locked_box.mirror()
+    unlocked_copy.slide_in("copied")
+    moan("mirror copy:", unlocked_copy, "| original collared:", locked_box.is_collared())
+
+    moan("\n=== [5] OOP: Auto-constructor, moan_as, locked isolation, fits ===")
+    touch vault = SubVault("main-wing")
+    DomVault.bump(3)
+    moan("Instance:", vault, "| fits Contract:", vault fits VaultSpec)
+    moan("Isolation:", vault.reveal(), "| opened:", DomVault.opened)
+
+    moan("\n=== [6] Structured Exceptions (beg / punish / soothe / spank) ===")
+    beg {
+        touch empty = []
+        empty.pull_out()
+    } punish (DryPullOutError as scar) {
+        moan("Caught:", scar.kind, "| msg holds pull_out:", scar.holds("pull_out"))
+    } soothe {
+        moan("soothe cleanup block finished")
+    }
+
+    moan("\n=== [7] Concurrency: cuffs / partner / orgy ===")
+    touch lock = cuffs()
+    touch counter = [0]
+    touch pool = orgy(["Luna", "Aria"])
+    caress x in 1 till 4 {
+        pool.dispatch((v) -> {
+            lock.tie_up(2.0)
+            beg {
+                counter[0] += v
+            } soothe {
+                lock.untie()
+            }
+            climax v * 10
+        }, x)
+    }
+    touch pool_res = pool.finish(5.0)
+    moan("orgy results:", pool_res, "| sum:", counter[0])
+
+    moan("\n=== [8] Standard Library Modules ===")
+    moan("pleasure:", smooth(CIRCLE_PI, 4), pleasure.restrain(120, 0, 100))
+    touch dt = glow.mark_date(2026, 12, 25, 20, 0, 0)
+    moan("afterglow:", glow.dress_time(glow.drift(dt, {"days": 1}), "%Y-%m-%d %H:%M"))
+    touch js = pillowtalk.murmur({"manor": MANOR_NAME, "ok": hard})
+    moan("pillowtalk:", pillowtalk.decipher(js)["manor"])
+    moan("chamber:", chamber.edition(), chamber.bed(), "is_host=", chamber.is_host())
+} aftercare
+"""
+
+    velvet_trial_code_en = r"""// ============================================================
+// Velvet Trial (velvet_trial.lx) — Lustyx v1.3.0
+// Interactive Turn-Based Trial Simulator
+// ============================================================
+
+invite "std/pleasure" as pleasure
+
+contract TrialMaster {
+    exposed pose prepare_round(round_num)
+    exposed pose set_mood(task_name, delay_ms)
+}
+
+dom role ManorDom {
+    exposed touch house = "Velvet Manor"
+    exposed touch master_name = ""
+    intimate touch base_intensity = 12
+    locked touch dom_note = "Enduring to the very end is impressive. You have earned a special reward tonight."
+
+    pose init(master_name) {
+        self.master_name = master_name
+    }
+
+    exposed pose set_mood(task_name, delay_ms) {
+        refractory(delay_ms)
+        climax m"[Ready] {task_name}"
+    }
+
+    exposed pose prepare_round(round_num) {
+        moan(m"\n[{self.master_name} @ {self.house}] Round {round_num} begins.")
+        climax self.base_intensity + (round_num * 3)
+    }
+
+    exposed pose share_note() {
+        climax self.dom_note
+    }
+}
+
+role VelvetDom sub ManorDom submits_to TrialMaster {
+    exposed touch motto = ""
+    locked touch favor = 0
+
+    pose init(master_name, motto) {
+        master.init(master_name)
+        self.motto = motto
+    }
+
+    obey exposed pose prepare_round(round_num) {
+        touch power = master.prepare_round(round_num)
+        moan(m"  \"{self.motto}\" (Round intensity: {power})")
+        climax power
+    }
+
+    exposed pose reward_favor(amount) {
+        self.favor += amount
+        climax self.favor
+    }
+
+    exposed pose get_favor() {
+        climax self.favor
+    }
+
+    // @gag: mutes all moan() output inside
+    @gag
+    exposed pose gagged_endure(player_name) {
+        moan(m"{player_name}: Mmph...! Hold on...!")
+        climax "Endured in complete silence behind the gag without making a sound."
+    }
+
+    // @blindfold: hides error location and details on failure
+    @blindfold
+    exposed pose blind_roulette(roll) {
+        probe roll < 45 {
+            spank "An unexpected strike landed out of the darkness!"
+        }
+        climax "A gentle touch and reward emerged from the darkness! (+35 Obedience)"
+    }
+}
+
+pose show_status(round_num, max_rounds, stamina, composure, obedience) {
+    moan("------------------------------------------------------------")
+    moan(m" [Round {round_num}/{max_rounds}] Stamina: {stamina} | Composure: {composure} | Obedience: {obedience} / 100")
+    moan("------------------------------------------------------------")
+}
+
+foreplay {
+    moan("============================================================")
+    moan("            VELVET MANOR : MIDNIGHT TRIAL (.lx)             ")
+    moan("============================================================")
+
+    touch player = swallow("Enter challenger name (press Enter for 'Ariha'): ").undress()
+    probe player.depth() == 0 {
+        player = "Ariha"
+    }
+
+    chastity max_rounds = 5
+    chastity target_obedience = 100
+
+    touch stamina = 100
+    touch composure = 100
+    touch obedience = 0
+    touch used_safeword = soft
+    touch memory_logs = []
+
+    touch dom_master = VelvetDom("Arcana", "Mercy is granted only to those who keep discipline.")
+
+    // Prepare the chamber using parallel partner workers
+    moan(m"\nPreparing the chamber for {player}...")
+    touch p1 = partner("curtain", dom_master.set_mood, "Drawing velvet curtains", 25)
+    touch p2 = partner("candle", dom_master.set_mood, "Lighting the candles", 15)
+    touch p3 = partner("scroll", dom_master.set_mood, "Unrolling the rules scroll", 20)
+    whisper("Worker states:", p1.status, "/", p2.status, "/", p3.status)
+
+    caress ready_msg in [p1.finish(), p2.finish(), p3.finish() + " (Unsealed)"] {
+        moan(" ", ready_msg)
+    }
+
+    // Main game loop
+    touch round_num = 1
+    thrust round_num <= max_rounds and stamina > 0 and composure > 0 {
+        touch power = dom_master.prepare_round(round_num)
+        show_status(round_num, max_rounds, stamina, composure, obedience)
+
+        moan("  [1] Obey obediently     (Steady obedience gain / stamina cost)")
+        moan("  [2] Endure gagged       (@gag muted endurance / high gain / heavy cost)")
+        moan("  [3] Blindfold roulette  (@blindfold high-risk gamble)")
+        moan("  [4] Catch your breath   (Recover stamina & composure / slight obedience drop)")
+        moan("  [safeword]              (Stop trial immediately and proceed to aftercare)")
+
+        touch valid_choice = soft
+        thrust not valid_choice {
+            beg {
+                touch cmd = swallow("\nChoose (1-4 or safeword) > ").undress().purr()
+                fantasy cmd {
+                    scene "safeword" {
+                        moan("\n  [SAFEWORD TRIGGERED] All commands halted immediately.")
+                        used_safeword = hard
+                        valid_choice = hard
+                    }
+                    scene "1" {
+                        touch gain = 20 + (round_num * 2)
+                        stamina -= power
+                        obedience += gain
+                        memory_logs.slide_in(m"R{round_num}: Obeyed calmly (Obedience +{gain})")
+                        dom_master.reward_favor(10)
+                        moan(m"  -> Lowered your gaze and obeyed smoothly. (Obedience +{gain}, Stamina -{power})")
+                        valid_choice = hard
+                    }
+                    scene "2" {
+                        touch gag_res = dom_master.gagged_endure(player)
+                        moan("  ->", gag_res)
+                        stamina -= (power + 6)
+                        composure -= 14
+                        obedience += 33
+                        memory_logs.slide_in(m"R{round_num}: Endured silently under @gag (Obedience +33)")
+                        dom_master.reward_favor(20)
+                        moan("  -> Obedience surged, though stamina and composure took a heavy toll.")
+                        valid_choice = hard
+                    }
+                    scene "3" {
+                        touch roll = pleasure.roulette(0, 99)
+                        moan("  -> Blindfolded, holding your breath in the dark...")
+                        refractory(30)
+                        beg {
+                            touch win_msg = dom_master.blind_roulette(roll)
+                            moan("  -> [SUCCESS]", win_msg)
+                            obedience += 35
+                            composure += 5
+                            memory_logs.slide_in(m"R{round_num}: @blindfold roulette jackpot (Obedience +35)")
+                            dom_master.reward_favor(25)
+                        } punish (BlindfoldedError as blind_err) {
+                            whimper("  [BLINDFOLD]", blind_err)
+                            moan("  -> Unable to see what happened, you endured a harsh punishment...")
+                            stamina -= (power + 10)
+                            composure -= 18
+                            obedience += 10
+                            memory_logs.slide_in(m"R{round_num}: @blindfold roulette miss (hidden punishment)")
+                        }
+                        valid_choice = hard
+                    }
+                    scene "4" {
+                        stamina += 18
+                        composure += 16
+                        obedience -= 5
+                        memory_logs.slide_in(m"R{round_num}: Paused to catch breath and recover")
+                        moan("  -> Took a deep breath, recovering Stamina (+18) and Composure (+16). (Obedience -5)")
+                        valid_choice = hard
+                    }
+                    deny {
+                        spank "Invalid input. Please enter 1-4 or safeword."
+                    }
+                }
+            } punish (SpankError as input_err) {
+                whimper(input_err)
+            }
+        }
+
+        probe used_safeword {
+            safeword
+        }
+
+        stamina = pleasure.restrain(stamina, 0, 100)
+        composure = pleasure.restrain(composure, 0, 100)
+        probe obedience < 0 {
+            obedience = 0
+        }
+
+        probe obedience >= target_obedience {
+            moan("\n  ★ Reached 100 Obedience! Master nods in satisfaction.")
+            safeword
+        }
+
+        round_num harder
+    }
+
+    // Tally final score with orgy pool + cuffs mutex
+    moan("\n============================================================")
+    moan("                   TRIAL RESULTS & TALLY                    ")
+    moan("============================================================")
+
+    touch score_lock = cuffs()
+    touch maids = orgy(["Maid-A", "Maid-B"])
+    touch score_box = [(obedience * 2) + dom_master.get_favor()]
+
+    maids.dispatch(() -> {
+        refractory(20)
+        score_lock.tie_up(2.0)
+        beg {
+            score_box[0] += stamina
+            whisper("Maid-A: Added remaining stamina bonus")
+        } soothe {
+            score_lock.untie()
+        }
+    })
+    maids.dispatch(() -> {
+        refractory(15)
+        score_lock.tie_up(2.0)
+        beg {
+            score_box[0] += composure
+            whisper("Maid-B: Added remaining composure bonus")
+        } soothe {
+            score_lock.untie()
+        }
+    })
+    maids.finish(5.0)
+    touch total_score = score_box[0]
+
+    probe used_safeword {
+        moan("  [Ending: Safe Rest] Your safeword was respected and the trial stopped at once.")
+        moan(m"  A warm blanket and chamomile tea are waiting for you, {player}.")
+    } deny probe obedience >= target_obedience {
+        moan(m"  [Ending: Complete Devotion] Congratulations, {player}! You passed every trial.")
+        moan(m"  Master's secret note -> \"{dom_master.share_note()}\"")
+    } deny probe stamina <= 0 or composure <= 0 {
+        moan("  [Ending: Beyond Limits] Exhausted, you sank to the floor.")
+        moan("  Master quietly halts the trial and helps you back up.")
+    } deny {
+        moan("  [Ending: Unfinished Night] All 5 rounds passed, just shy of full obedience.")
+        moan("  Perhaps bolder choices await next time.")
+    }
+
+    moan(m"\n  Final Stats -> Stamina: {stamina} | Composure: {composure} | Obedience: {obedience}")
+    moan(m"  Master Favor: {dom_master.get_favor()} | Total Score: {total_score}")
+
+    memory_logs.collar("aftercare_seal")
+    moan("\n[Tonight's Memory Log]")
+    caress log_entry in memory_logs {
+        moan(" -", log_entry)
+    }
+    moan("============================================================")
+} aftercare
+"""
+
+    multifile_main_en = r"""// Multi-file invite / from ... invite demo
+// Click the 'atelier.lx' tab above to inspect and edit the module!
+invite "./atelier.lx" as atelier
+from "./atelier.lx" invite house_motto
+
+foreplay {
+    moan("=== Running multi-file module invite ===")
+    moan(house_motto())
+
+    touch guest = atelier.VelvetGuest("Aria", 3)
+    moan(m"Welcome: {guest}")
+    guest.toast()
+} aftercare
+"""
+
+    multifile_atelier_en = r"""// atelier.lx — Custom module imported by main.lx
+chastity MANOR_NAME = "Velvet Manor"
+locked touch internal_secret = "private to module"
+
+pose house_motto() {
+    climax m"[{MANOR_NAME}] Total immersion, thorough aftercare."
+}
+
+role VelvetGuest {
+    exposed touch name = "Guest"
+    exposed touch tier = 1
+
+    exposed pose moan_as() {
+        climax m"{self.name} (Tier {self.tier})"
+    }
+
+    exposed pose toast() {
+        whisper("Multi-file module method invoked")
+        moan(m"{self.name} raises a glass in the {MANOR_NAME} lounge!")
+    }
+}
+"""
+
+    concurrency_inspector_code_en = r"""// Concurrency workers (partner · orgy · cuffs) & Inspector demo
+// Run the code, then open the 'Inspector' tab to see workers, safewords, and globals!
+
+invite "std/chamber" as ch
+
+pose prepare_token(label) {
+    refractory(20)
+    climax label.scream()
+}
+
+foreplay {
+    touch lock = cuffs()
+    touch p1 = partner("Aria", prepare_token, "velvet")
+    touch p2 = partner("Luna", prepare_token, "manor")
+    moan("Partner results:", p1.finish(), p2.finish())
+
+    touch pool = orgy(["Sera", "Kira"])
+    touch box = [0]
+    caress n in 1 till 4 {
+        pool.dispatch((v) -> {
+            lock.tie_up(2.0)
+            beg {
+                box[0] += v
+            } soothe {
+                lock.untie()
+            }
+            climax v * 10
+        }, n)
+    }
+    moan("Pool results:", pool.finish(), "| Sum:", box[0])
+    moan("Safewords:", ch.safewords())
+} aftercare
+"""
+
     examples = {
         "hello": {
             "entry": "hello.lx",
             "files": {"hello.lx": hello_code},
+            "files_en": {"hello.lx": hello_code},
             "note": "hello.lx 예제를 불러왔습니다.",
+            "note_en": "Loaded hello.lx quick start example.",
         },
         "hello_world": {
             "entry": "hello_world.lx",
             "files": {"hello_world.lx": hello_world_code},
+            "files_en": {"hello_world.lx": hello_world_code_en},
             "note": "hello_world.lx 풀 기능 예제를 불러왔습니다.",
+            "note_en": "Loaded hello_world.lx full feature example.",
         },
         "velvet_trial": {
             "entry": "velvet_trial.lx",
             "files": {"velvet_trial.lx": velvet_trial_code},
+            "files_en": {"velvet_trial.lx": velvet_trial_code_en},
             "note": "velvet_trial.lx 대화형 게임을 불러왔습니다. 실행 후 콘솔에서 직접 입력해 보세요!",
+            "note_en": "Loaded velvet_trial.lx interactive game. Click Run and interact in the console!",
         },
         "demo": {
             "entry": "demo.lx",
             "files": {"demo.lx": demo_code},
+            "files_en": {"demo.lx": demo_code_en},
             "note": f"demo.lx v{LUSTYX_SHORT_VERSION} 종합 데모를 불러왔습니다.",
+            "note_en": f"Loaded demo.lx v{LUSTYX_SHORT_VERSION} comprehensive feature demo.",
         },
         "multifile": {
             "entry": "main.lx",
             "files": {"main.lx": multifile_main, "atelier.lx": multifile_atelier},
+            "files_en": {"main.lx": multifile_main_en, "atelier.lx": multifile_atelier_en},
             "note": "멀티파일 워크스페이스(main.lx + atelier.lx)를 불러왔습니다.",
+            "note_en": "Loaded multi-file workspace (main.lx + atelier.lx).",
         },
         "concurrency_inspector": {
             "entry": "concurrency_demo.lx",
             "files": {"concurrency_demo.lx": concurrency_inspector_code},
+            "files_en": {"concurrency_demo.lx": concurrency_inspector_code_en},
             "note": "실행 후 우측 '인스펙터' 탭에서 워커와 실행 상한, 전역 심볼을 확인해 보세요!",
+            "note_en": "Run the code and open the Inspector tab to inspect workers, safewords, and globals!",
         },
     }
     return (
@@ -1614,7 +2667,7 @@ class _SearchSectionExtractor(HTMLParser):
             "title": doc.nav_title,
             "pageTitle": doc.page_title,
             "sectionPath": doc.page_title,
-            "url": doc.out_rel,
+            "url": doc.out_rel[3:] if (doc.lang == "en" and doc.out_rel.startswith("en/")) else doc.out_rel,
             "level": 1,
             "keywords": " ".join(str(h["title"]) for h in headings[:8]),
             "content": "",
@@ -1712,7 +2765,7 @@ class _SearchSectionExtractor(HTMLParser):
                     "title": title,
                     "pageTitle": self.doc.nav_title,
                     "sectionPath": section_path,
-                    "url": f"{self.doc.out_rel}#{slug}",
+                    "url": f"{self.doc.out_rel[3:] if (self.doc.lang == 'en' and self.doc.out_rel.startswith('en/')) else self.doc.out_rel}#{slug}",
                     "level": level,
                     "keywords": "",
                     "content": "",
@@ -1754,8 +2807,14 @@ def _format_lastmod(path: Path) -> str:
 def build_sitemap_xml(docs: List[DocSpec]) -> str:
     entries: List[Tuple[str, str]] = []
     for doc in docs:
-        loc = f"{SITE_BASE_URL}/" if doc.is_home else f"{SITE_BASE_URL}/{doc.out_rel}"
-        entries.append((loc, _format_lastmod(doc.src_path)))
+        if doc.is_home:
+            loc = f"{SITE_BASE_URL}/en/" if doc.lang == "en" else f"{SITE_BASE_URL}/"
+        else:
+            loc = f"{SITE_BASE_URL}/{doc.out_rel}"
+        src_for_mtime = doc.src_path
+        if not src_for_mtime.is_file() and doc.lang == "en" and doc.slug in _KO_SPEC_BY_SLUG:
+            src_for_mtime = _KO_SPEC_BY_SLUG[doc.slug].src_path
+        entries.append((loc, _format_lastmod(src_for_mtime)))
 
     playground_index = SRC_ROOT / "playground" / "index.html"
     if playground_index.is_file():
@@ -1879,9 +2938,9 @@ def build_site(out_dir: Optional[Path] = None, *, quiet: bool = False) -> Path:
         # Add page, headings, and full section content to quick search index
         search_index.extend(extract_search_entries(doc, article_html, headings))
 
-    # Add dedicated download page
-    dl_html, dl_headings = render_download_content()
-    dl_page_html = render_doc_page(DOWNLOAD_SPEC, dl_html, dl_headings, None, None)
+    # Add dedicated download page (ko)
+    dl_html, dl_headings = render_download_content("ko")
+    dl_page_html = render_doc_page(DOWNLOAD_SPEC, dl_html, dl_headings, None, None, available_docs)
     (dist_root / DOWNLOAD_SPEC.out_rel).write_text(dl_page_html, encoding="utf-8")
     search_index.extend(extract_search_entries(DOWNLOAD_SPEC, dl_html, dl_headings))
 
@@ -1890,8 +2949,53 @@ def build_site(out_dir: Optional[Path] = None, *, quiet: bool = False) -> Path:
         encoding="utf-8",
     )
 
+    # Build English documentation pages (/en/) + /en/search-index.json + /en/llms.txt
+    (dist_root / "en" / "docs").mkdir(parents=True, exist_ok=True)
+    user_agents_md_en = REPO_ROOT / "docs" / "en" / "AGENTS-users.md"
+    if user_agents_md_en.is_file():
+        shutil.copy2(user_agents_md_en, dist_root / "en" / "llms.txt")
+    elif user_agents_md.is_file():
+        shutil.copy2(user_agents_md, dist_root / "en" / "llms.txt")
+    search_index_en: List[Dict[str, object]] = []
+    available_docs_en: List[DocSpec] = [
+        d
+        for d in DOC_SPECS_EN
+        if d.src_path.is_file() or (d.slug in _KO_SPEC_BY_SLUG and _KO_SPEC_BY_SLUG[d.slug].src_path.is_file())
+    ]
+    for idx, doc in enumerate(available_docs_en):
+        is_fallback = not doc.src_path.is_file()
+        src_file = _KO_SPEC_BY_SLUG[doc.slug].src_path if is_fallback else doc.src_path
+        md_text = src_file.read_text(encoding="utf-8-sig")
+        article_html, headings = convert_markdown(md_text, doc)
+        if is_fallback:
+            article_html = (
+                '<div class="lang-fallback-note" role="note">'
+                '<strong>Note:</strong> The English translation for this guide is coming soon. '
+                'Showing the Korean original below in the meantime.'
+                '</div>\n'
+                + article_html
+            )
+        prev_doc = available_docs_en[idx - 1] if idx > 0 else None
+        next_doc = available_docs_en[idx + 1] if idx + 1 < len(available_docs_en) else None
+
+        page_html = render_doc_page(doc, article_html, headings, prev_doc, next_doc, available_docs_en)
+        out_path = dist_root / doc.out_rel
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(page_html, encoding="utf-8")
+        search_index_en.extend(extract_search_entries(doc, article_html, headings))
+
+    dl_html_en, dl_headings_en = render_download_content("en")
+    dl_page_html_en = render_doc_page(DOWNLOAD_SPEC_EN, dl_html_en, dl_headings_en, None, None, available_docs_en)
+    (dist_root / DOWNLOAD_SPEC_EN.out_rel).write_text(dl_page_html_en, encoding="utf-8")
+    search_index_en.extend(extract_search_entries(DOWNLOAD_SPEC_EN, dl_html_en, dl_headings_en))
+
+    (dist_root / "en" / "search-index.json").write_text(
+        json.dumps(search_index_en, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+
     (dist_root / "sitemap.xml").write_text(
-        build_sitemap_xml([*available_docs, DOWNLOAD_SPEC]),
+        build_sitemap_xml([*available_docs, DOWNLOAD_SPEC, *available_docs_en, DOWNLOAD_SPEC_EN]),
         encoding="utf-8",
     )
     (dist_root / "robots.txt").write_text(

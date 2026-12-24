@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Any, Optional
+from .i18n import msg
 
 
 # =============================================================================
@@ -46,7 +47,7 @@ class LustError(Exception):
         summary = self.format_summary()
         if self._is_blindfolded or not self.trace:
             return summary
-        lines = [summary, "  스택 추적 (최근 호출이 아래):"]
+        lines = [summary, msg("  스택 추적 (최근 호출이 아래):", "  Stack trace (most recent call last):")]
         for frame in self.trace:
             loc = f"{frame.file}:{frame.line}" if frame.line is not None else frame.file
             lines.append(f"    at {frame.name} ({loc})")
@@ -87,7 +88,7 @@ class BlindfoldedError(LustRuntimeError):
 
     def __init__(self) -> None:
         super().__init__(
-            "??? (blindfolded: 눈이 가려져 에러 발생 위치와 상세 원인을 알 수 없습니다.)",
+            msg("??? (blindfolded: 눈이 가려져 에러 발생 위치와 상세 원인을 알 수 없습니다.)", "??? (blindfolded: error location and details are hidden.)"),
             line=None,
             file=None,
             trace=[],

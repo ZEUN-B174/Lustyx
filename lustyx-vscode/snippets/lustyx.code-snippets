@@ -6,7 +6,7 @@
       "    $0",
       "} aftercare"
     ],
-    "description": "Lustyx v1.2 메인 의식(foreplay ... aftercare) 블록"
+    "description": "Lustyx v1.3 main entry block (foreplay ... aftercare)"
   },
   "Probe Condition": {
     "prefix": "probe",
@@ -15,7 +15,7 @@
       "    $0",
       "}"
     ],
-    "description": "probe 조건문 블록"
+    "description": "probe conditional block"
   },
   "Probe Deny Branch": {
     "prefix": "probe-deny",
@@ -26,7 +26,7 @@
       "    $0",
       "}"
     ],
-    "description": "probe ... deny 분기 조건문"
+    "description": "probe ... deny conditional branch"
   },
   "Fantasy Switch": {
     "prefix": "fantasy",
@@ -40,7 +40,7 @@
       "    }",
       "}"
     ],
-    "description": "fantasy / scene / deny 값 분기문"
+    "description": "fantasy / scene / deny value match block"
   },
   "Thrust Loop": {
     "prefix": "thrust",
@@ -49,7 +49,7 @@
       "    $0",
       "}"
     ],
-    "description": "thrust 조건 반복문 (while)"
+    "description": "thrust conditional loop (while)"
   },
   "Caress Loop": {
     "prefix": "caress",
@@ -58,7 +58,7 @@
       "    $0",
       "}"
     ],
-    "description": "caress 단일 변수 반복문"
+    "description": "caress single-variable loop"
   },
   "Caress Indexed Loop": {
     "prefix": "caress2",
@@ -67,7 +67,7 @@
       "    $0",
       "}"
     ],
-    "description": "caress 인덱스/값 (또는 키/값) 쌍 반복문"
+    "description": "caress index/value (or key/value) pair loop"
   },
   "Pose Function": {
     "prefix": "pose",
@@ -77,14 +77,14 @@
       "    climax ${3:dry}",
       "}"
     ],
-    "description": "pose 함수(포지션) 선언"
+    "description": "pose function declaration"
   },
   "Arrow Lambda": {
     "prefix": ["arrow", "lambda"],
     "body": [
       "(${1:x}) -> ${0:x}"
     ],
-    "description": "화살표 익명 함수 (원나잇 람다)"
+    "description": "Arrow anonymous function (lambda)"
   },
   "Beg Punish": {
     "prefix": "beg-punish",
@@ -95,7 +95,7 @@
       "    $0",
       "}"
     ],
-    "description": "beg / punish 예외 처리 블록"
+    "description": "beg / punish exception handling block"
   },
   "Beg Punish Soothe": {
     "prefix": "beg-punish-soothe",
@@ -108,7 +108,7 @@
       "    $0",
       "}"
     ],
-    "description": "beg / punish / soothe 전체 예외 정리 블록"
+    "description": "beg / punish / soothe exception and cleanup block"
   },
   "Dom Role": {
     "prefix": "dom-role",
@@ -125,7 +125,7 @@
       "    }",
       "}"
     ],
-    "description": "상속 가능한 주인 클래스(dominant role) 선언"
+    "description": "Inheritable dominant role class declaration"
   },
   "Role Subclass": {
     "prefix": "role-sub",
@@ -138,7 +138,7 @@
       "    }",
       "}"
     ],
-    "description": "주인 dom role을 상속받는 하인 role 선언"
+    "description": "Subordinate role inheriting from a dom role"
   },
   "Contract Interface": {
     "prefix": "contract",
@@ -147,35 +147,35 @@
       "    exposed pose ${2:method}(${3:arg})",
       "}"
     ],
-    "description": "contract 규약 선언"
+    "description": "contract interface declaration"
   },
   "Invite std/pleasure": {
     "prefix": "invite-pleasure",
     "body": [
       "invite \"std/pleasure\" as ${1:pleasure}"
     ],
-    "description": "수학/난수 표준 모듈 std/pleasure 가져오기"
+    "description": "Import std/pleasure math & random standard module"
   },
   "Invite std/afterglow": {
     "prefix": "invite-afterglow",
     "body": [
       "invite \"std/afterglow\" as ${1:afterglow}"
     ],
-    "description": "날짜/시간 표준 모듈 std/afterglow 가져오기"
+    "description": "Import std/afterglow date & time standard module"
   },
   "Invite std/pillowtalk": {
     "prefix": "invite-pillowtalk",
     "body": [
       "invite \"std/pillowtalk\" as ${1:pillowtalk}"
     ],
-    "description": "JSON 직렬화/역직렬화 표준 모듈 std/pillowtalk 가져오기"
+    "description": "Import std/pillowtalk JSON standard module"
   },
   "Invite std/chamber": {
     "prefix": "invite-chamber",
     "body": [
       "invite \"std/chamber\" as ${1:chamber}"
     ],
-    "description": "CLI/환경/실행 상한 표준 모듈 std/chamber 가져오기"
+    "description": "Import std/chamber CLI, env & limits standard module"
   },
   "Cuffs Mutex": {
     "prefix": "cuffs",
@@ -188,7 +188,7 @@
       "    ${1:lock}.untie()",
       "}"
     ],
-    "description": "cuffs() 뮤텍스 잠금 및 soothe 해제 패턴"
+    "description": "cuffs() mutex lock with soothe unlock pattern"
   },
   "Partner Worker": {
     "prefix": "partner",
@@ -196,7 +196,7 @@
       "touch ${1:w} = partner(\"${2:worker}\", ${3:fn}, ${4:arg})",
       "touch ${5:res} = ${1:w}.finish()"
     ],
-    "description": "partner() 백그라운드 워커 실행"
+    "description": "partner() background worker execution"
   },
   "Orgy Pool": {
     "prefix": "orgy",
@@ -205,6 +205,6 @@
       "${1:pool}.dispatch(${3:fn}, ${4:arg})",
       "touch ${5:results} = ${1:pool}.finish()"
     ],
-    "description": "orgy() 워커 스레드 풀 실행"
+    "description": "orgy() worker thread pool execution"
   }
 }

@@ -279,8 +279,8 @@ try {
     Write-Host 'Try running (open a new terminal if another window does not see it yet):'
     Write-Host '  lustyx --version'
     Write-Host '  lustyx --help'
-    Write-Host '  lustyx'
-    Write-Host '  lustyx hello.lx'
+    Write-Host '  lustyx --lang en         # Interactive REPL in English (or set LUSTYX_LANG=en)'
+    Write-Host '  lustyx --lang en hello.lx'
 } finally {
     if (Test-Path -LiteralPath $tempRoot) {
         Remove-Item -LiteralPath $tempRoot -Recurse -Force -ErrorAction SilentlyContinue

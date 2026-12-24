@@ -20,6 +20,7 @@ from .errors import (
     TabooKeyError,
 )
 from .oop import BoundMethod, LustInstance, LustRole, StaticMethodRef
+from .i18n import msg
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -46,10 +47,10 @@ def is_truthy(val: Any) -> bool:
 
 def ensure_dict_key(key: Any, line: Optional[int] = None) -> Any:
     if isinstance(key, float) and math.isnan(key):
-        raise TabooKeyError("NaN은 딕셔너리 키로 사용할 수 없습니다.", line)
+        raise TabooKeyError(msg("NaN은 딕셔너리 키로 사용할 수 없습니다.", "NaN cannot be used as a Dict key."), line)
     if isinstance(key, (str, int, float, bool)) or key is None:
         return key
-    raise TabooKeyError(f"딕셔너리 키로 쓸 수 없는 금기 타입입니다: {lust_type_name(key)}", line)
+    raise TabooKeyError(msg(f"딕셔너리 키로 쓸 수 없는 금기 타입입니다: {lust_type_name(key)}", f"Taboo type cannot be used as a Dict key: {lust_type_name(key)}."), line)
 
 
 def _lust_equal(a: Any, b: Any, _seen: Optional[set[tuple[int, int]]] = None) -> bool:
@@ -83,7 +84,7 @@ def _lust_equal(a: Any, b: Any, _seen: Optional[set[tuple[int, int]]] = None) ->
                 return False
             return all(k in b_snap and _lust_equal(v, b_snap[k], seen) for k, v in a_snap)
         except RecursionError:
-            raise OverstimulatedError("동등 비교 중첩 깊이가 허용 한도를 초과했습니다.") from None
+            raise OverstimulatedError(msg("동등 비교 중첩 깊이가 허용 한도를 초과했습니다.", "Equality comparison nesting depth exceeded the allowed limit.")) from None
         finally:
             seen.discard(pair)
     if isinstance(a, LustHarem) and isinstance(b, LustHarem):
@@ -111,16 +112,16 @@ class _CollarMixin:
     def ensure_uncollared(self, line: Optional[int] = None) -> None:
         with self._lock:
             if self._collared:
-                raise CollarViolationError("collar로 잠겨 있는 컬렉션은 수정할 수 없습니다.", line)
+                raise CollarViolationError(msg("collar로 잠겨 있는 컬렉션은 수정할 수 없습니다.", "Cannot modify a collection locked with a collar."), line)
 
     def apply_collar(self, args: tuple[Any, ...], line: Optional[int] = None) -> Any:
         if len(args) > 1:
-            raise LustTypeError("collar()는 생략하거나 열쇠 1개만 전달할 수 있습니다.", line)
+            raise LustTypeError(msg("collar()는 생략하거나 열쇠 1개만 전달할 수 있습니다.", "collar() accepts at most 1 key argument."), line)
         if len(args) == 1 and isinstance(args[0], float) and math.isnan(args[0]):
-            raise TabooKeyError("NaN은 collar 열쇠로 사용할 수 없습니다.", line)
+            raise TabooKeyError(msg("NaN은 collar 열쇠로 사용할 수 없습니다.", "NaN cannot be used as a collar key."), line)
         with self._lock:
             if self._collared:
-                raise CollarViolationError("이미 collar가 채워져 있습니다.", line)
+                raise CollarViolationError(msg("이미 collar가 채워져 있습니다.", "This collection is already collared."), line)
             self._collared = True
             self._has_collar_key = len(args) == 1
             self._collar_key = args[0] if self._has_collar_key else None
@@ -129,13 +130,13 @@ class _CollarMixin:
     def release_collar(self, args: tuple[Any, ...], line: Optional[int] = None) -> Any:
         with self._lock:
             if not self._collared:
-                raise CollarViolationError("채워져 있지도 않은 collar를 풀려고 했습니다.", line)
+                raise CollarViolationError(msg("채워져 있지도 않은 collar를 풀려고 했습니다.", "Cannot uncollar a collection that is not collared."), line)
             if not self._has_collar_key:
-                raise CollarViolationError("열쇠 없는 영구 collar는 절대 풀 수 없습니다.", line)
+                raise CollarViolationError(msg("열쇠 없는 영구 collar는 절대 풀 수 없습니다.", "A permanent keyless collar can never be removed."), line)
             if len(args) != 1:
-                raise CollarViolationError("collar를 풀려면 올바른 열쇠 1개가 필요합니다.", line)
+                raise CollarViolationError(msg("collar를 풀려면 올바른 열쇠 1개가 필요합니다.", "Uncollaring requires exactly 1 matching key."), line)
             if not _lust_equal(args[0], self._collar_key):
-                raise CollarViolationError("collar 열쇠가 일치하지 않습니다.", line)
+                raise CollarViolationError(msg("collar 열쇠가 일치하지 않습니다.", "Collar key does not match."), line)
             self._collared = False
             self._has_collar_key = False
             self._collar_key = None
@@ -211,7 +212,7 @@ class LustDict(_CollarMixin):
 
     @staticmethod
     def _missing_key_error(key: Any, line: Optional[int]) -> HardLimitError:
-        return HardLimitError(f"존재하지 않는 키 '{_safe_error_repr(key)}' — 하드 리밋에 손을 댔습니다.", line)
+        return HardLimitError(msg(f"존재하지 않는 키 '{_safe_error_repr(key)}' — 하드 리밋에 손을 댔습니다.", f"Key '{_safe_error_repr(key)}' does not exist — hit a hard limit."), line)
 
     def get_required(self, key: Any, line: Optional[int] = None, *, check_uncollared: bool = False) -> Any:
         with self._lock:
@@ -299,7 +300,7 @@ class LustHarem(_CollarMixin):
             self.ensure_uncollared(line)
             if lk not in self._data:
                 raise HardLimitError(
-                    f"하렘(Harem)에 존재하지 않는 요소 '{_safe_error_repr(item)}'을(를) 제거할 수 없습니다.", line
+                    msg(f"하렘(Harem)에 존재하지 않는 요소 '{_safe_error_repr(item)}'을(를) 제거할 수 없습니다.", f"Cannot remove non-existent element '{_safe_error_repr(item)}' from Harem."), line
                 )
             del self._data[lk]
 
@@ -470,13 +471,13 @@ class LustModule:
     def get_attr(self, attr: str, line: Optional[int] = None) -> Any:
         if attr in self._private_names:
             raise BoundaryViolationError(
-                f"모듈 '{self.name}'의 비공개(locked) 멤버 '{attr}'에는 외부에서 접근할 수 없습니다.", line
+                msg(f"모듈 '{self.name}'의 비공개(locked) 멤버 '{attr}'에는 외부에서 접근할 수 없습니다.", f"Cannot access locked private member '{attr}' of module '{self.name}' from outside."), line
             )
         if self._cells is not None and attr in self._cells:
             return self._cells[attr].value
         if attr in self.exports:
             return self.exports[attr]
-        raise LustNameError(f"모듈 '{self.name}'에 '{attr}' 멤버가 없습니다.", line)
+        raise LustNameError(msg(f"모듈 '{self.name}'에 '{attr}' 멤버가 없습니다.", f"Module '{self.name}' has no member '{attr}'."), line)
 
     def __repr__(self) -> str:
         return f"<module '{self.name}' ({self.source})>"
@@ -558,7 +559,7 @@ def format_lust_value(
         if moan_m is not None and moan_m.visibility == "exposed":
             rendered = value._interpreter.call_function(BoundMethod(value, moan_m), [], _line)
             if not isinstance(rendered, str):
-                raise LustTypeError(f"'{value.role.name}.moan_as()'는 문자열(String)을 반환해야 합니다.", _line)
+                raise LustTypeError(msg(f"'{value.role.name}.moan_as()'는 문자열(String)을 반환해야 합니다.", f"'{value.role.name}.moan_as()' must return a String."), _line)
             return rendered
     if isinstance(value, LustScar): return value.summary
     if isinstance(value, LustType): return f"<Type {value.name}>"
@@ -577,18 +578,18 @@ def format_lust_value(
             items = [f"{format_lust_value(k, seen, _in_container=True, _line=_line)}: {format_lust_value(v, seen, _in_container=True, _line=_line)}" for k, v in value.items()]
             return "{" + ", ".join(items) + "}"
         except RecursionError:
-            raise OverstimulatedError("문자열 변환 중첩 깊이가 허용 한도를 초과했습니다.", _line) from None
+            raise OverstimulatedError(msg("문자열 변환 중첩 깊이가 허용 한도를 초과했습니다.", "String conversion nesting depth exceeded the allowed limit."), _line) from None
         finally:
             seen.discard(obj_id)
     try:
         return str(value)
     except ValueError:
-        raise LustRuntimeError("정수의 자릿수가 문자열 변환 허용 한도를 초과했습니다.", _line)
+        raise LustRuntimeError(msg("정수의 자릿수가 문자열 변환 허용 한도를 초과했습니다.", "Integer digit count exceeded the string conversion limit."), _line)
 
 
 def _safe_error_repr(val: Any) -> str:
     if isinstance(val, int) and not isinstance(val, bool) and val.bit_length() >= 14000:
-        return "(초대형 정수)"
+        return msg("(초대형 정수)", "(huge integer)")
     if isinstance(val, bool):
         return "hard" if val else "soft"
     if val is None:

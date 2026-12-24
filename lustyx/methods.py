@@ -28,6 +28,7 @@ from .values import (
     is_truthy,
     lust_type_name,
 )
+from .i18n import msg
 
 if TYPE_CHECKING:
     from .interpreter import Interpreter
@@ -38,7 +39,7 @@ def container_contains(
     needle: Any,
     *,
     line: Optional[int] = None,
-    str_err_msg: str = "holds()의 인자는 문자열(String)이어야 합니다.",
+    str_err_msg: Optional[str] = None,
 ) -> bool:
     if isinstance(container, list):
         return any(_lust_equal(x, needle) for x in list(container))
@@ -51,20 +52,30 @@ def container_contains(
         return needle in container
     if isinstance(container, str):
         if not isinstance(needle, str):
-            raise LustTypeError(str_err_msg, line)
+            raise LustTypeError(
+                msg("holds()의 인자는 문자열(String)이어야 합니다.", "holds() argument must be a String.")
+                if str_err_msg is None
+                else str_err_msg,
+                line,
+            )
         return needle in container
     if isinstance(container, LustScar):
         if not isinstance(needle, str):
-            raise LustTypeError(str_err_msg, line)
+            raise LustTypeError(
+                msg("holds()의 인자는 문자열(String)이어야 합니다.", "holds() argument must be a String.")
+                if str_err_msg is None
+                else str_err_msg,
+                line,
+            )
         return needle in container.summary
     raise LustTypeError(
-        f"'in' 연산은 List, Dict, Harem, String 또는 Scar에만 사용할 수 있습니다 (전달: {lust_type_name(container)}).", line
+        msg(f"'in' 연산은 List, Dict, Harem, String 또는 Scar에만 사용할 수 있습니다 (전달: {lust_type_name(container)}).", f"The 'in' operator is only supported on List, Dict, Harem, String, or Scar (got {lust_type_name(container)})."), line
     )
 
 
 def slice_peel(seq: Any, start: Any, end: Any, line: Optional[int] = None) -> Any:
-    if not _is_int(start): raise LustTypeError("peel()의 시작 인덱스는 정수여야 합니다.", line)
-    if end is not None and not _is_int(end): raise LustTypeError("peel()의 끝 인덱스는 정수이거나 dry여야 합니다.", line)
+    if not _is_int(start): raise LustTypeError(msg("peel()의 시작 인덱스는 정수여야 합니다.", "peel() start index must be an integer."), line)
+    if end is not None and not _is_int(end): raise LustTypeError(msg("peel()의 끝 인덱스는 정수이거나 dry여야 합니다.", "peel() end index must be an integer or dry."), line)
     sliced = seq[start:end]
     return LustList(sliced) if isinstance(seq, LustList) else sliced
 
@@ -105,7 +116,7 @@ def _resolve_list_method(interp: Interpreter, obj: LustList, attr: str) -> Optio
     elif attr == "slip_in":
         def _slip_in(idx: Any, item: Any) -> int:
             if not _is_int(idx):
-                raise LustTypeError("slip_in()의 첫 번째 인자(인덱스)는 정수여야 합니다.")
+                raise LustTypeError(msg("slip_in()의 첫 번째 인자(인덱스)는 정수여야 합니다.", "First argument (index) of slip_in() must be an integer."))
             with obj._lock:
                 obj.ensure_uncollared()
                 n = len(obj)
@@ -115,17 +126,17 @@ def _resolve_list_method(interp: Interpreter, obj: LustList, attr: str) -> Optio
     elif attr == "pull_out":
         def _pull_out(*args: Any) -> Any:
             if args and not (len(args) == 1 and _is_int(args[0])):
-                raise LustTypeError("pull_out()의 인자는 생략하거나 정수 인덱스 1개여야 합니다.")
+                raise LustTypeError(msg("pull_out()의 인자는 생략하거나 정수 인덱스 1개여야 합니다.", "pull_out() accepts no arguments or 1 integer index."))
             with obj._lock:
                 obj.ensure_uncollared()
                 if not obj:
-                    raise DryPullOutError("비어 있는 리스트에서 억지로 pull_out()을 시도했습니다.")
+                    raise DryPullOutError(msg("비어 있는 리스트에서 억지로 pull_out()을 시도했습니다.", "Cannot pull_out() from an empty List."))
                 if not args:
                     return obj.pop()
                 try:
                     return obj.pop(args[0])
                 except (IndexError, OverflowError):
-                    raise TooDeepError(f"너무 깊게 찔러서 인덱스를 벗어났습니다: {_safe_error_repr(args[0])} (현재 깊이: {len(obj)})")
+                    raise TooDeepError(msg(f"너무 깊게 찔러서 인덱스를 벗어났습니다: {_safe_error_repr(args[0])} (현재 깊이: {len(obj)})", f"Index out of bounds (went too deep): {_safe_error_repr(args[0])} (length: {len(obj)})."))
         fn = _pull_out
     elif attr == "banish":
         def _banish(item: Any) -> Any:
@@ -134,7 +145,7 @@ def _resolve_list_method(interp: Interpreter, obj: LustList, attr: str) -> Optio
                 for i, x in enumerate(obj):
                     if _lust_equal(x, item):
                         return obj.pop(i)
-            raise LustRuntimeError(f"리스트에서 '{_safe_error_repr(item)}'을(를) 찾을 수 없어 banish()에 실패했습니다.")
+            raise LustRuntimeError(msg(f"리스트에서 '{_safe_error_repr(item)}'을(를) 찾을 수 없어 banish()에 실패했습니다.", f"banish() failed: '{_safe_error_repr(item)}' not found in List."))
         fn = _banish
     elif attr == "flip":
         def _flip() -> LustList:
@@ -147,9 +158,9 @@ def _resolve_list_method(interp: Interpreter, obj: LustList, attr: str) -> Optio
         def _tame(key_fn: Any = None, reverse: Any = False) -> LustList:
             obj.ensure_uncollared()
             if not isinstance(reverse, bool):
-                raise LustTypeError("tame()의 두 번째 인자(reverse)는 Bool(hard/soft)이어야 합니다.")
+                raise LustTypeError(msg("tame()의 두 번째 인자(reverse)는 Bool(hard/soft)이어야 합니다.", "Second argument (reverse) of tame() must be a Bool (hard/soft)."))
             if key_fn is not None and not _is_callable(key_fn):
-                raise LustTypeError("tame()의 첫 번째 인자(key_fn)는 호출 가능한 함수이거나 dry여야 합니다.")
+                raise LustTypeError(msg("tame()의 첫 번째 인자(key_fn)는 호출 가능한 함수이거나 dry여야 합니다.", "First argument (key_fn) of tame() must be a callable function or dry."))
             snap = list(obj)
             if not snap:
                 return obj
@@ -160,21 +171,21 @@ def _resolve_list_method(interp: Interpreter, obj: LustList, attr: str) -> Optio
                 k = item if key_fn is None else interp.call_function(key_fn, [item], call_line)
                 if _is_number(k):
                     if isinstance(k, float) and math.isnan(k):
-                        raise LustTypeError("NaN 값은 tame()으로 정렬할 수 없습니다.")
+                        raise LustTypeError(msg("NaN 값은 tame()으로 정렬할 수 없습니다.", "Cannot sort NaN values with tame()."))
                     cur_kind = "num"
                 elif isinstance(k, str):
                     cur_kind = "str"
                 else:
-                    raise LustTypeError("tame() 정렬 키는 모두 숫자 또는 문자열이어야 합니다.")
+                    raise LustTypeError(msg("tame() 정렬 키는 모두 숫자 또는 문자열이어야 합니다.", "All tame() sort keys must be Numbers or Strings."))
                 if key_kind is not None and key_kind != cur_kind:
-                    raise LustTypeError("tame() 정렬 시 서로 다른 타입의 정렬 키를 섞어서 비교할 수 없습니다.")
+                    raise LustTypeError(msg("tame() 정렬 시 서로 다른 타입의 정렬 키를 섞어서 비교할 수 없습니다.", "Cannot mix different sort key types in tame()."))
                 key_kind = cur_kind
                 decorated.append((k, item))
             decorated.sort(key=lambda pair: pair[0], reverse=reverse)
             with obj._lock:
                 obj.ensure_uncollared()
                 if len(obj) != len(snap) or any(a is not b for a, b in zip(obj, snap)):
-                    raise LustRuntimeError("tame() 정렬 중 원본 리스트가 수정되어 정렬을 완료할 수 없습니다.")
+                    raise LustRuntimeError(msg("tame() 정렬 중 원본 리스트가 수정되어 정렬을 완료할 수 없습니다.", "Source List was modified during tame() sorting."))
                 obj[:] = [pair[1] for pair in decorated]
             return obj
         fn = _tame
@@ -218,7 +229,7 @@ def _resolve_list_method(interp: Interpreter, obj: LustList, attr: str) -> Optio
     elif attr == "lace":
         def _lace(sep: Any = ", ") -> str:
             if not isinstance(sep, str):
-                raise LustTypeError("lace()의 구분자(sep)는 문자열(String)이어야 합니다.")
+                raise LustTypeError(msg("lace()의 구분자(sep)는 문자열(String)이어야 합니다.", "lace() separator (sep) must be a String."))
             call_line = interp._current_call_line()
             return sep.join(format_lust_value(x, _line=call_line) for x in list(obj))
         fn = _lace
@@ -226,7 +237,7 @@ def _resolve_list_method(interp: Interpreter, obj: LustList, attr: str) -> Optio
         fn = lambda start=0, end=None: slice_peel(obj, start, end)
     elif attr == "hold_back":
         def _hold_back(count: Any = 1) -> LustList:
-            if not _is_int(count) or count < 0: raise LustTypeError("hold_back()에는 0 이상의 정수가 필요합니다.")
+            if not _is_int(count) or count < 0: raise LustTypeError(msg("hold_back()에는 0 이상의 정수가 필요합니다.", "hold_back() requires a non-negative integer."))
             return LustList(obj) if count == 0 else LustList() if (not obj or count >= len(obj)) else LustList(obj[:-count])
         fn = _hold_back
     return LustBuiltin(f"List.{attr}", fn) if fn is not None else None
@@ -245,14 +256,14 @@ def _resolve_dict_method(interp: Interpreter, obj: LustDict, attr: str) -> Optio
         fn = lambda k: obj.pop_required(ensure_dict_key(k))
     elif attr == "entangle":
         def _entangle(other: Any) -> LustDict:
-            if not isinstance(other, LustDict): raise LustTypeError("entangle()에는 딕셔너리를 넘겨야 합니다.")
+            if not isinstance(other, LustDict): raise LustTypeError(msg("entangle()에는 딕셔너리를 넘겨야 합니다.", "entangle() requires a Dict."))
             merged = LustDict(obj)
             merged.update(other)
             return merged
         fn = _entangle
     elif attr == "absorb":
         def _absorb(other: Any) -> LustDict:
-            if not isinstance(other, LustDict): raise LustTypeError("absorb()에는 딕셔너리를 넘겨야 합니다.")
+            if not isinstance(other, LustDict): raise LustTypeError(msg("absorb()에는 딕셔너리를 넘겨야 합니다.", "absorb() requires a Dict."))
             snap = other.items()
             with obj._lock:
                 obj.ensure_uncollared()
@@ -282,12 +293,12 @@ def _resolve_harem_method(interp: Interpreter, obj: LustHarem, attr: str) -> Opt
         op_fn = set_ops[attr]
         def _set_op(other: Any) -> Any:
             if not isinstance(other, LustHarem):
-                raise LustTypeError(f"Harem.{attr}()에는 하렘(Harem)을 넘겨야 합니다.")
+                raise LustTypeError(msg(f"Harem.{attr}()에는 하렘(Harem)을 넘겨야 합니다.", f"Harem.{attr}() requires a Harem."))
             return op_fn(other)
         fn = _set_op
     elif attr == "claim":
         def _claim(*items: Any) -> LustHarem:
-            if not items: raise LustTypeError("Harem.claim()에는 최소 1개의 요소가 필요합니다.")
+            if not items: raise LustTypeError(msg("Harem.claim()에는 최소 1개의 요소가 필요합니다.", "Harem.claim() requires at least 1 element."))
             obj.add_many(items)
             return obj
         fn = _claim
@@ -328,7 +339,7 @@ def _resolve_string_method(interp: Interpreter, obj: str, attr: str) -> Optional
     elif attr == "undress":
         def _undress(chars: Any = None) -> str:
             if chars is not None and not isinstance(chars, str):
-                raise LustTypeError("undress()의 제거 문자 인자는 문자열(String)이거나 dry여야 합니다.")
+                raise LustTypeError(msg("undress()의 제거 문자 인자는 문자열(String)이거나 dry여야 합니다.", "undress() chars argument must be a String or dry."))
             return obj.strip(chars)
         fn = _undress
     elif attr == "tear":
@@ -336,15 +347,15 @@ def _resolve_string_method(interp: Interpreter, obj: str, attr: str) -> Optional
             if sep is None:
                 return LustList(obj.split())
             if not isinstance(sep, str):
-                raise LustTypeError("tear()의 구분자(sep)는 문자열(String)이거나 dry여야 합니다.")
+                raise LustTypeError(msg("tear()의 구분자(sep)는 문자열(String)이거나 dry여야 합니다.", "tear() separator (sep) must be a String or dry."))
             if sep == "":
-                raise LustRuntimeError("tear()의 구분자는 빈 문자열일 수 없습니다.")
+                raise LustRuntimeError(msg("tear()의 구분자는 빈 문자열일 수 없습니다.", "tear() separator cannot be an empty String."))
             return LustList(obj.split(sep))
         fn = _tear
     elif attr == "swap":
         def _swap(old: Any, new: Any) -> str:
             if not isinstance(old, str) or not isinstance(new, str):
-                raise LustTypeError("swap()의 인자는 모두 문자열(String)이어야 합니다.")
+                raise LustTypeError(msg("swap()의 인자는 모두 문자열(String)이어야 합니다.", "All arguments to swap() must be Strings."))
             return obj.replace(old, new)
         fn = _swap
     elif attr == "holds":
@@ -352,13 +363,13 @@ def _resolve_string_method(interp: Interpreter, obj: str, attr: str) -> Optional
     elif attr == "leads_with":
         def _leads_with(prefix: Any) -> bool:
             if not isinstance(prefix, str):
-                raise LustTypeError("leads_with()의 인자는 문자열(String)이어야 합니다.")
+                raise LustTypeError(msg("leads_with()의 인자는 문자열(String)이어야 합니다.", "leads_with() argument must be a String."))
             return obj.startswith(prefix)
         fn = _leads_with
     elif attr == "trails_with":
         def _trails_with(suffix: Any) -> bool:
             if not isinstance(suffix, str):
-                raise LustTypeError("trails_with()의 인자는 문자열(String)이어야 합니다.")
+                raise LustTypeError(msg("trails_with()의 인자는 문자열(String)이어야 합니다.", "trails_with() argument must be a String."))
             return obj.endswith(suffix)
         fn = _trails_with
     elif attr == "peel":
@@ -366,15 +377,15 @@ def _resolve_string_method(interp: Interpreter, obj: str, attr: str) -> Optional
     elif attr == "muffle":
         def _muffle(mask: Any = "*") -> str:
             if not isinstance(mask, str):
-                raise LustTypeError("muffle()의 마스킹 문자는 문자열(String)이어야 합니다.")
+                raise LustTypeError(msg("muffle()의 마스킹 문자는 문자열(String)이어야 합니다.", "muffle() mask character must be a String."))
             return "".join(ch if ch.isspace() else mask for ch in obj)
         fn = _muffle
     elif attr == "pant":
         def _pant(n: Any) -> str:
-            if not _is_int(n) or n < 0: raise LustTypeError("pant()에는 0 이상의 정수가 필요합니다.")
+            if not _is_int(n) or n < 0: raise LustTypeError(msg("pant()에는 0 이상의 정수가 필요합니다.", "pant() requires a non-negative integer."))
             if not obj or n == 0: return ""
             if n > interp.MAX_PANT_LENGTH // len(obj):
-                raise LustRuntimeError(f"pant() 결과 문자열 길이가 허용 한도({interp.MAX_PANT_LENGTH}자)를 초과합니다.")
+                raise LustRuntimeError(msg(f"pant() 결과 문자열 길이가 허용 한도({interp.MAX_PANT_LENGTH}자)를 초과합니다.", f"pant() result length exceeds the allowed limit ({interp.MAX_PANT_LENGTH} chars)."))
             return obj * n
         fn = _pant
     elif attr == "depth": fn = lambda: len(obj)

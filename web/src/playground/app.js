@@ -58,10 +58,272 @@
   const workspaceEl = document.getElementById('pg-workspace');
   const editorPane = document.getElementById('editor-pane');
   const outputPane = document.getElementById('output-pane');
+  const langToggleBtn = document.getElementById('lang-toggle');
+  const langToggleLabel = document.getElementById('lang-toggle-label');
+  const docHomeLinks = Array.from(document.querySelectorAll('.pg-header-left .brand-link, .pg-header-left .pg-back-link'));
+
+  // UI i18n (ko / en)
+  const LANG_STORAGE_KEY = 'lustyx-lang';
+  const UI_STRINGS = {
+    ko: {
+      skip_to_editor: '에디터로 건너뛰기',
+      docs_full: '공식 문서',
+      docs_short: '문서',
+      example_select_aria: '예제 프리셋 선택',
+      ex_hello_world: '예제: hello_world.lx (풀 기능)',
+      ex_hello: '예제: hello.lx (입문)',
+      ex_velvet_trial: '예제: velvet_trial.lx (대화형 게임)',
+      ex_demo: '예제: demo.lx (종합 데모)',
+      ex_multifile: '예제: 멀티파일 invite 데모',
+      ex_concurrency: '예제: 동시성 & 인스펙터 체험',
+      btn_run: '실행',
+      btn_stop: '중지',
+      quiet_title: '--quiet: whisper() 디버그 로그 숨기기',
+      save_title: '현재 파일을 컴퓨터에 저장 (Ctrl+S)',
+      btn_save: '저장',
+      share_title: '현재 코드를 URL로 공유',
+      share_full: '공유 링크',
+      share_short: '공유',
+      mobile_tabs_aria: '모바일 작업 화면 전환',
+      mobile_editor: '코드 에디터',
+      mobile_output: '콘솔 · REPL',
+      mobile_split: '분할',
+      h1_title: 'Lustyx (.lx) 웹 플레이그라운드 — Alili IDE',
+      editor_loading: 'Alili 에디터를 불러오는 중...',
+      sab_title: 'SharedArrayBuffer 실시간 swallow() 입력 지원 상태',
+      diag_title: '첫 번째 진단 항목으로 이동',
+      splitter_aria: '에디터와 출력 패널 크기 조절',
+      output_tabs_aria: '출력 패널 탭',
+      tab_console: '콘솔',
+      tab_inspector: '인스펙터',
+      btn_clear: '지우기',
+      btn_reset_repl: '세션 초기화',
+      console_placeholder:
+        '<strong>실행</strong> 버튼 또는 <code>Ctrl + Enter</code>로 Lustyx 코드를 브라우저에서 바로 실행하세요.<br />' +
+        '<code>moan</code>, <code>whisper</code>, <code>whimper</code>, <code>WARNING</code>, <code>LustError</code>가 채널별로 실시간 표시됩니다.',
+      stdin_waiting: 'swallow() 입력 대기 중...',
+      stdin_aria: 'swallow 표준 입력',
+      stdin_placeholder: '값을 입력하고 Enter를 누르세요...',
+      btn_send: '전송',
+      prestdin_summary: '사전 입력(stdin) 버퍼 — 실시간 입력 불가 환경 또는 자동 입력 테스트용',
+      prestdin_aria: '사전 입력 stdin 버퍼',
+      prestdin_placeholder: '줄 단위로 swallow()에 전달할 입력값을 미리 적어둘 수 있습니다.',
+      repl_welcome:
+        'Lustyx (.lx) 대화형 REPL — 변수와 함수가 세션 동안 유지됩니다. 여러 줄 블록({ ... })도 자동 인식합니다.',
+      repl_aria: 'REPL 명령 입력',
+      repl_placeholder: '예: touch x = 21  또는  "velvet".scream()',
+      inspector_note:
+        '브라우저(Pyodide WASM) 환경에서는 OS 스레드 대신 싱글스레드 지연 순차 폴백으로 ' +
+        '<code>partner</code>와 <code>orgy</code>를 실행합니다. ' +
+        '코드 실행 후 동시성 워커, 실행 안전장치(<code>safewords</code>), 최상위 변수가 여기에 시각화됩니다.',
+      inspector_workers_title: '동시성 워커 (Partner · Orgy)',
+      inspector_workers_empty: '실행된 partner/orgy 워커가 없습니다.',
+      inspector_safewords_title: '실행 안전장치 (chamber.safewords)',
+      inspector_safewords_empty: '아직 실행 기록이 없습니다.',
+      inspector_globals_title: '최상위 심볼 (global_env)',
+      inspector_globals_empty: '선언된 최상위 심볼이 없습니다.',
+    },
+    en: {
+      skip_to_editor: 'Skip to editor',
+      docs_full: 'Docs',
+      docs_short: 'Docs',
+      example_select_aria: 'Select example preset',
+      ex_hello_world: 'Example: hello_world.lx (Full features)',
+      ex_hello: 'Example: hello.lx (Quick start)',
+      ex_velvet_trial: 'Example: velvet_trial.lx (Interactive game)',
+      ex_demo: 'Example: demo.lx (Full demo)',
+      ex_multifile: 'Example: Multi-file invite demo',
+      ex_concurrency: 'Example: Concurrency & Inspector',
+      btn_run: 'Run',
+      btn_stop: 'Stop',
+      quiet_title: '--quiet: Hide whisper() debug logs',
+      save_title: 'Save current file to disk (Ctrl+S)',
+      btn_save: 'Save',
+      share_title: 'Share current code via URL',
+      share_full: 'Share Link',
+      share_short: 'Share',
+      mobile_tabs_aria: 'Switch mobile workspace view',
+      mobile_editor: 'Editor',
+      mobile_output: 'Console · REPL',
+      mobile_split: 'Split',
+      h1_title: 'Lustyx (.lx) Web Playground — Alili IDE',
+      editor_loading: 'Loading Alili Editor...',
+      sab_title: 'SharedArrayBuffer interactive swallow() input status',
+      diag_title: 'Jump to first diagnostic',
+      splitter_aria: 'Resize editor and output panes',
+      output_tabs_aria: 'Output panel tabs',
+      tab_console: 'Console',
+      tab_inspector: 'Inspector',
+      btn_clear: 'Clear',
+      btn_reset_repl: 'Reset Session',
+      console_placeholder:
+        'Click <strong>Run</strong> or press <code>Ctrl + Enter</code> to execute Lustyx code right in your browser.<br />' +
+        '<code>moan</code>, <code>whisper</code>, <code>whimper</code>, <code>WARNING</code>, and <code>LustError</code> stream live by channel.',
+      stdin_waiting: 'Waiting for swallow() input...',
+      stdin_aria: 'swallow standard input',
+      stdin_placeholder: 'Type a value and press Enter...',
+      btn_send: 'Send',
+      prestdin_summary: 'Preloaded stdin buffer — for automated input or non-SAB environments',
+      prestdin_aria: 'Preloaded stdin buffer',
+      prestdin_placeholder: 'Enter line-by-line values to feed into swallow() calls.',
+      repl_welcome:
+        'Lustyx (.lx) Interactive REPL — variables and functions persist across commands. Multi-line blocks ({ ... }) are auto-detected.',
+      repl_aria: 'REPL command input',
+      repl_placeholder: 'e.g. touch x = 21  or  "velvet".scream()',
+      inspector_note:
+        'In browser (Pyodide WASM), <code>partner</code> and <code>orgy</code> run via a single-threaded deferred fallback instead of OS threads. ' +
+        'After execution, concurrency workers, runtime limits (<code>safewords</code>), and top-level symbols appear here.',
+      inspector_workers_title: 'Concurrency Workers (Partner · Orgy)',
+      inspector_workers_empty: 'No partner/orgy workers have been executed.',
+      inspector_safewords_title: 'Runtime Limits (chamber.safewords)',
+      inspector_safewords_empty: 'No execution history yet.',
+      inspector_globals_title: 'Top-Level Symbols (global_env)',
+      inspector_globals_empty: 'No top-level symbols declared.',
+    },
+  };
+
+  const EXAMPLE_NOTES_EN = {
+    hello: 'Loaded hello.lx quick start example.',
+    hello_world: 'Loaded hello_world.lx full feature example.',
+    velvet_trial: 'Loaded velvet_trial.lx interactive game. Click Run and interact in the console!',
+    demo: 'Loaded demo.lx comprehensive feature demo.',
+    multifile: 'Loaded multi-file workspace (main.lx + atelier.lx).',
+    concurrency_inspector: 'Run the code and open the Inspector tab to inspect workers, safewords, and globals!',
+  };
+
+  function resolveInitialLang() {
+    const queryParams = new URLSearchParams(window.location.search);
+    const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    const fromUrl = (queryParams.get('lang') || hashParams.get('lang') || '').trim().toLowerCase();
+    if (fromUrl === 'en' || fromUrl === 'ko') return fromUrl;
+    try {
+      const saved = (window.localStorage.getItem(LANG_STORAGE_KEY) || '').trim().toLowerCase();
+      if (saved === 'en' || saved === 'ko') return saved;
+    } catch (_err) {}
+    return 'ko';
+  }
+
+  let currentLang = resolveInitialLang();
+  window.LustyxUiLang = currentLang;
+
+  function tr(ko, en) {
+    return currentLang === 'en' ? en : ko;
+  }
+
+  function renderSabBadge(hasSab) {
+    if (hasSab) {
+      sabBadge.innerHTML =
+        '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg><span>' +
+        tr('실시간 swallow() 지원', 'Live swallow() ready') +
+        '</span>';
+      sabBadge.style.color = '#6ee7b7';
+    } else {
+      sabBadge.textContent = tr('사전 stdin 모드', 'Preloaded stdin mode');
+      sabBadge.style.color = '#ffd166';
+    }
+  }
+
+  function renderDiagnosticsSummary(markers) {
+    currentDiagnostics = markers || [];
+    const errs = currentDiagnostics.filter((m) => m.severity >= 8).length;
+    const warns = currentDiagnostics.length - errs;
+    if (currentDiagnostics.length === 0) {
+      diagSummary.innerHTML =
+        '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>' +
+        tr('문제 없음', 'No issues') +
+        '</span>';
+      diagSummary.style.color = '#6ee7b7';
+    } else {
+      diagSummary.textContent = tr(
+        `오류 ${errs} · 경고 ${warns}`,
+        `${errs} ${errs === 1 ? 'error' : 'errors'} · ${warns} ${warns === 1 ? 'warning' : 'warnings'}`
+      );
+      diagSummary.style.color = errs > 0 ? '#ff9c9c' : '#ffd166';
+    }
+  }
+
+  function applyUiLanguage(lang, opts) {
+    const options = opts || {};
+    currentLang = lang === 'en' ? 'en' : 'ko';
+    window.LustyxUiLang = currentLang;
+    document.documentElement.lang = currentLang;
+
+    const dict = UI_STRINGS[currentLang] || UI_STRINGS.ko;
+    document.querySelectorAll('[data-i18n]').forEach((el) => {
+      const key = el.getAttribute('data-i18n');
+      if (dict[key] !== undefined) el.textContent = dict[key];
+    });
+    document.querySelectorAll('[data-i18n-html]').forEach((el) => {
+      const key = el.getAttribute('data-i18n-html');
+      if (dict[key] !== undefined) el.innerHTML = dict[key];
+    });
+    document.querySelectorAll('[data-i18n-aria]').forEach((el) => {
+      const key = el.getAttribute('data-i18n-aria');
+      if (dict[key] !== undefined) el.setAttribute('aria-label', dict[key]);
+    });
+    document.querySelectorAll('[data-i18n-title]').forEach((el) => {
+      const key = el.getAttribute('data-i18n-title');
+      if (dict[key] !== undefined) el.title = dict[key];
+    });
+    document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
+      const key = el.getAttribute('data-i18n-placeholder');
+      if (dict[key] !== undefined) el.placeholder = dict[key];
+    });
+
+    const docsTarget = currentLang === 'en' ? '../en/index.html' : '../index.html';
+    docHomeLinks.forEach((link) => {
+      link.setAttribute('href', docsTarget);
+    });
+
+    if (langToggleBtn) {
+      if (currentLang === 'en') {
+        if (langToggleLabel) langToggleLabel.textContent = 'English';
+        langToggleBtn.title = 'Switch language (English / 한국어)';
+        langToggleBtn.setAttribute('aria-label', 'English — 한국어로 전환');
+      } else {
+        if (langToggleLabel) langToggleLabel.textContent = '한국어';
+        langToggleBtn.title = '언어 전환 (한국어 / English)';
+        langToggleBtn.setAttribute('aria-label', '한국어 — Switch to English');
+      }
+    }
+
+    readyStatusText = tr(`Lustyx ${lastLustyxVersion} 준비 완료`, `Lustyx ${lastLustyxVersion} ready`);
+    if (engineReady && !isRunning) {
+      const pyPrefix = lastPythonVersion ? `Python ${lastPythonVersion} · ` : '';
+      setRuntimeUiState('ready', `${pyPrefix}${readyStatusText}`);
+    } else if (!engineReady && !isRunning) {
+      runtimeStatus.textContent = tr('Pyodide 런타임 준비 중...', 'Preparing Pyodide runtime...');
+    }
+
+    renderSabBadge(typeof SharedArrayBuffer !== 'undefined' && window.crossOriginIsolated);
+    renderDiagnosticsSummary(currentDiagnostics);
+    if (Object.keys(files).length > 0) {
+      renderFileTabs();
+    }
+    if (lastInspector) {
+      renderInspector(lastInspector);
+    } else {
+      workersSummary.textContent = tr('0개', '0');
+      globalsSummary.textContent = tr('0개', '0');
+    }
+
+    if (editor && typeof editor.setLang === 'function') {
+      editor.setLang(currentLang);
+    }
+    if (worker && !options.skipWorkerSync) {
+      worker.postMessage({ type: 'set_lang', lang: currentLang });
+    }
+    if (options.persist) {
+      try {
+        window.localStorage.setItem(LANG_STORAGE_KEY, currentLang);
+      } catch (_err) {}
+    }
+  }
 
   // Application State
   const EXAMPLES = window.LUSTYX_EXAMPLES || {};
   let files = {};
+  let currentExampleKey = null;
   let activeFile = 'main.lx';
   let editor = null;
   let suppressEditorChange = false;
@@ -78,7 +340,10 @@
   let activeRunMode = 'console'; // 'console' | 'repl'
   let logCount = 0;
   let pendingAutorun = false;
-  let readyStatusText = 'Lustyx 준비 완료';
+  let lastLustyxVersion = 'v1.3';
+  let lastPythonVersion = '';
+  let lastInspector = null;
+  let readyStatusText = tr('Lustyx v1.3 준비 완료', 'Lustyx v1.3 ready');
 
   const replHistory = [];
   let replHistoryIdx = -1;
@@ -264,7 +529,7 @@
         const close = document.createElement('span');
         close.className = 'file-tab-close';
         close.textContent = '×';
-        close.title = `${name} 삭제`;
+        close.title = tr(`${name} 삭제`, `Delete ${name}`);
         close.addEventListener('click', (e) => {
           e.stopPropagation();
           delete files[name];
@@ -287,23 +552,26 @@
     const addBtn = document.createElement('button');
     addBtn.type = 'button';
     addBtn.className = 'file-tab-add';
-    addBtn.textContent = '+ 새 파일';
-    addBtn.title = 'invite로 불러올 새 .lx 모듈 파일 추가';
+    addBtn.textContent = tr('+ 새 파일', '+ New File');
+    addBtn.title = tr('invite로 불러올 새 .lx 모듈 파일 추가', 'Add a new .lx module file to import with invite');
     addBtn.addEventListener('click', () => {
-      let raw = window.prompt('새 파일 이름을 입력하세요 (예: helper.lx):', 'helper.lx');
+      let raw = window.prompt(tr('새 파일 이름을 입력하세요 (예: helper.lx):', 'Enter a new filename (e.g. helper.lx):'), 'helper.lx');
       if (!raw) return;
       raw = raw.trim().replace(/^\/+/, '');
       if (!raw || raw.includes('..') || raw.includes('\\')) {
-        showToast('올바른 파일 이름을 입력하세요.');
+        showToast(tr('올바른 파일 이름을 입력하세요.', 'Please enter a valid filename.'));
         return;
       }
       if (!raw.endsWith('.lx')) raw += '.lx';
       if (files[raw] !== undefined) {
-        showToast(`'${raw}' 파일이 이미 존재합니다.`);
+        showToast(tr(`'${raw}' 파일이 이미 존재합니다.`, `File '${raw}' already exists.`));
         return;
       }
       if (editor) files[activeFile] = editor.getValue();
-      files[raw] = `// ${raw} — invite "./${raw}" 로 불러올 수 있습니다.\nchastity GREETING = "Velvet"\n\npose greet(name) {\n    climax m"{GREETING}, {name}!"\n}\n`;
+      files[raw] = tr(
+        `// ${raw} — invite "./${raw}" 로 불러올 수 있습니다.\nchastity GREETING = "Velvet"\n\npose greet(name) {\n    climax m"{GREETING}, {name}!"\n}\n`,
+        `// ${raw} — import via invite "./${raw}"\nchastity GREETING = "Velvet"\n\npose greet(name) {\n    climax m"{GREETING}, {name}!"\n}\n`
+      );
       activeFile = raw;
       renderFileTabs();
       if (editor) {
@@ -319,21 +587,48 @@
       const saveAllBtn = document.createElement('button');
       saveAllBtn.type = 'button';
       saveAllBtn.className = 'file-tab-add file-tab-save-all';
-      saveAllBtn.innerHTML = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>전체 (.zip)</span>';
-      saveAllBtn.title = '워크스페이스의 모든 .lx 파일을 ZIP으로 저장';
+      saveAllBtn.innerHTML = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>' + tr('전체 (.zip)', 'All (.zip)') + '</span>';
+      saveAllBtn.title = tr('워크스페이스의 모든 .lx 파일을 ZIP으로 저장', 'Download all workspace .lx files as a ZIP archive');
       saveAllBtn.addEventListener('click', saveWorkspaceZip);
       fileTabsBar.appendChild(saveAllBtn);
     }
   }
 
-  function loadExample(key) {
+  function getPresetFiles(preset, lang) {
+    if (!preset) return {};
+    return lang === 'en' && preset.files_en ? preset.files_en : preset.files;
+  }
+
+  function isWorkspaceMatchingPreset(key, lang) {
+    const preset = EXAMPLES[key];
+    if (!preset) return false;
+    const expected = getPresetFiles(preset, lang);
+    const currentSnapshot = { ...files };
+    if (editor && activeFile) {
+      currentSnapshot[activeFile] = editor.getValue();
+    }
+    const expKeys = Object.keys(expected).sort();
+    const curKeys = Object.keys(currentSnapshot).sort();
+    if (expKeys.length !== curKeys.length) return false;
+    return expKeys.every((k, i) => k === curKeys[i] && currentSnapshot[k] === expected[k]);
+  }
+
+  function loadExample(key, opts) {
+    const options = opts || {};
     const preset = EXAMPLES[key] || EXAMPLES.hello_world;
     if (!preset) return;
-    if (exampleSelect.querySelector(`option[value="${key}"]`)) {
-      exampleSelect.value = key;
+    currentExampleKey = EXAMPLES[key] ? key : 'hello_world';
+    if (exampleSelect.querySelector(`option[value="${currentExampleKey}"]`)) {
+      exampleSelect.value = currentExampleKey;
     }
-    setWorkspace(preset.files, preset.entry);
-    if (preset.note) showToast(preset.note);
+    setWorkspace(getPresetFiles(preset, currentLang), preset.entry);
+    if (!options.silent) {
+      const noteText =
+        currentLang === 'en'
+          ? (preset.note_en || EXAMPLE_NOTES_EN[currentExampleKey] || preset.note)
+          : preset.note;
+      if (noteText) showToast(noteText);
+    }
   }
 
   exampleSelect.addEventListener('change', () => {
@@ -399,8 +694,8 @@
         jump.className = 'jump-line-btn';
         jump.textContent =
           evt.file && evt.file !== activeFile
-            ? `${evt.file}:L${evt.line} 이동 →`
-            : `L${evt.line} 이동 →`;
+            ? tr(`${evt.file}:L${evt.line} 이동 →`, `Go to ${evt.file}:L${evt.line} →`)
+            : tr(`L${evt.line} 이동 →`, `Go to L${evt.line} →`);
         jump.addEventListener('click', () => {
           if (isMobileLayout() && mobileView === 'output') {
             setMobileView('editor');
@@ -439,14 +734,15 @@
   // Runtime Inspector Rendering
   function renderInspector(inspector) {
     if (!inspector) return;
+    lastInspector = inspector;
     const workers = inspector.workers || [];
     const safewords = inspector.safewords || null;
     const globals = inspector.globals || [];
 
     // Workers (Partner / Orgy)
-    workersSummary.textContent = `${workers.length}개`;
+    workersSummary.textContent = tr(`${workers.length}개`, String(workers.length));
     if (workers.length === 0) {
-      workersBody.innerHTML = '<div class="inspector-empty">실행된 partner/orgy 워커가 없습니다.</div>';
+      workersBody.innerHTML = '<div class="inspector-empty">' + tr('실행된 partner/orgy 워커가 없습니다.', 'No partner/orgy workers have been executed.') + '</div>';
     } else {
       workersBody.innerHTML =
         '<div class="worker-list">' +
@@ -474,17 +770,17 @@
     // Safewords / Runtime Limits
     if (!safewords) {
       safewordsSummary.textContent = 'v1.3';
-      safewordsBody.innerHTML = '<div class="inspector-empty">아직 실행 기록이 없습니다.</div>';
+      safewordsBody.innerHTML = '<div class="inspector-empty">' + tr('아직 실행 기록이 없습니다.', 'No execution history yet.') + '</div>';
     } else {
       safewordsSummary.textContent = `v${safewords.version || '1.3.0'} · ${safewords.platform || 'web'}`;
       const rows = [
-        ['max_thrust', safewords.max_thrust === 0 ? '무제한 (0)' : String(safewords.max_thrust)],
+        ['max_thrust', safewords.max_thrust === 0 ? tr('무제한 (0)', 'Unlimited (0)') : String(safewords.max_thrust)],
         ['max_depth', String(safewords.max_depth)],
-        ['max_range', safewords.max_range === 0 ? '무제한 (0)' : String(safewords.max_range)],
+        ['max_range', safewords.max_range === 0 ? tr('무제한 (0)', 'Unlimited (0)') : String(safewords.max_range)],
       ];
       safewordsBody.innerHTML = `
         <table class="globals-table">
-          <thead><tr><th>항목</th><th>현재 상한</th></tr></thead>
+          <thead><tr><th>${tr('항목', 'Setting')}</th><th>${tr('현재 상한', 'Current Limit')}</th></tr></thead>
           <tbody>
             ${rows
               .map(
@@ -498,13 +794,13 @@
     }
 
     // Globals
-    globalsSummary.textContent = `${globals.length}개`;
+    globalsSummary.textContent = tr(`${globals.length}개`, String(globals.length));
     if (globals.length === 0) {
-      globalsBody.innerHTML = '<div class="inspector-empty">최상위 변수가 없습니다.</div>';
+      globalsBody.innerHTML = '<div class="inspector-empty">' + tr('최상위 변수가 없습니다.', 'No top-level symbols declared.') + '</div>';
     } else {
       globalsBody.innerHTML = `
         <table class="globals-table">
-          <thead><tr><th>구분</th><th>이름</th><th>타입</th><th>값</th></tr></thead>
+          <thead><tr><th>${tr('구분', 'Kind')}</th><th>${tr('이름', 'Name')}</th><th>${tr('타입', 'Type')}</th><th>${tr('값', 'Value')}</th></tr></thead>
           <tbody>
             ${globals
               .map(
@@ -546,21 +842,19 @@
     engineReady = false;
     isRunning = false;
     hideStdinBar();
-    setRuntimeUiState('', 'Pyodide 런타임 초기화 중...');
+    setRuntimeUiState('', tr('Pyodide 런타임 초기화 중...', 'Initializing Pyodide runtime...'));
 
     const hasSab = typeof SharedArrayBuffer !== 'undefined' && window.crossOriginIsolated;
     if (hasSab) {
       sab = new SharedArrayBuffer(SAB_SIZE);
       ctrl = new Int32Array(sab, 0, 4);
       dataBuf = new Uint8Array(sab, 16);
-      sabBadge.innerHTML = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg><span>실시간 swallow() 지원</span>';
-      sabBadge.style.color = '#6ee7b7';
+      renderSabBadge(true);
     } else {
       sab = null;
       ctrl = null;
       dataBuf = null;
-      sabBadge.textContent = '사전 stdin 모드';
-      sabBadge.style.color = '#ffd166';
+      renderSabBadge(false);
       if (!isMobileLayout()) {
         prestdinBox.open = true;
       }
@@ -573,9 +867,10 @@
         setRuntimeUiState('', msg.message);
       } else if (msg.type === 'ready') {
         engineReady = true;
-        const verLabel = msg.lustyxVersion ? `v${msg.lustyxVersion}` : 'v1.3';
-        readyStatusText = `Lustyx ${verLabel} 준비 완료`;
-        setRuntimeUiState('ready', `Python ${msg.pythonVersion} · ${readyStatusText}`);
+        lastLustyxVersion = msg.lustyxVersion ? `v${msg.lustyxVersion}` : 'v1.3';
+        lastPythonVersion = msg.pythonVersion || '';
+        readyStatusText = tr(`Lustyx ${lastLustyxVersion} 준비 완료`, `Lustyx ${lastLustyxVersion} ready`);
+        setRuntimeUiState('ready', `Python ${lastPythonVersion} · ${readyStatusText}`);
         if (pendingAutorun) {
           pendingAutorun = false;
           runCurrentWorkspace();
@@ -588,7 +883,7 @@
           setMobileView('output');
         }
         setActivePanel('console');
-        stdinPromptLabel.textContent = msg.prompt || 'swallow() 입력 대기 중:';
+        stdinPromptLabel.textContent = msg.prompt || tr('swallow() 입력 대기 중:', 'Waiting for swallow() input:');
         stdinBar.classList.add('active');
         stdinInput.value = '';
         setTimeout(() => stdinInput.focus(), 10);
@@ -601,24 +896,24 @@
         if (res.ok) {
           const exitCode = typeof res.exitCode === 'number' ? res.exitCode : 0;
           if (exitCode !== 0) {
-            setRuntimeUiState('error', `종료 코드 ${exitCode} (${res.elapsedMs} ms)`);
+            setRuntimeUiState('error', tr(`종료 코드 ${exitCode} (${res.elapsedMs} ms)`, `Exit code ${exitCode} (${res.elapsedMs} ms)`));
             appendLogEvent(
               consoleOutput,
               {
                 kind: 'warning',
                 name: 'ExitCode',
-                text: `프로그램이 종료 코드 ${exitCode}(으)로 종료되었습니다.`,
+                text: tr(`프로그램이 종료 코드 ${exitCode}(으)로 종료되었습니다.`, `Program exited with code ${exitCode}.`),
               },
               true
             );
           } else {
-            setRuntimeUiState('ready', `실행 완료 (${res.elapsedMs} ms)`);
+            setRuntimeUiState('ready', tr(`실행 완료 (${res.elapsedMs} ms)`, `Finished (${res.elapsedMs} ms)`));
             if (logCount === 0) {
-              appendLogEvent(consoleOutput, { kind: 'system', text: '출력 없이 정상 종료되었습니다.' }, true);
+              appendLogEvent(consoleOutput, { kind: 'system', text: tr('출력 없이 정상 종료되었습니다.', 'Finished cleanly with no output.') }, true);
             }
           }
         } else {
-          setRuntimeUiState('error', `${res.errorType || 'LustError'} 발생`);
+          setRuntimeUiState('error', tr(`${res.errorType || 'LustError'} 발생`, `${res.errorType || 'LustError'} raised`));
           if (res.line && editor) {
             openFileAndHighlightLine(res.file, res.line);
           }
@@ -630,7 +925,7 @@
         if (res.inspector) renderInspector(res.inspector);
         if (msg.reset) {
           replOutput.innerHTML =
-            '<div class="log-line log-system">REPL 세션이 초기화되었습니다.</div>';
+            '<div class="log-line log-system">' + tr('REPL 세션이 초기화되었습니다.', 'REPL session has been reset.') + '</div>';
           replPrompt.textContent = 'lx>';
         } else {
           replPrompt.textContent = res.needsMore ? '...' : 'lx>';
@@ -647,7 +942,7 @@
               {
                 kind: 'warning',
                 name: 'ExitCode',
-                text: `종료 코드 ${res.exitCode}(으)로 종료되었습니다.`,
+                text: tr(`종료 코드 ${res.exitCode}(으)로 종료되었습니다.`, `Exited with code ${res.exitCode}.`),
               },
               false
             );
@@ -658,7 +953,7 @@
       } else if (msg.type === 'fatal') {
         isRunning = false;
         hideStdinBar();
-        setRuntimeUiState('error', '런타임 오류');
+        setRuntimeUiState('error', tr('런타임 오류', 'Runtime error'));
         appendLogEvent(
           activeRunMode === 'repl' ? replOutput : consoleOutput,
           { kind: 'error', errorType: 'RuntimeError', text: msg.message },
@@ -669,15 +964,15 @@
 
     worker.onerror = (err) => {
       isRunning = false;
-      setRuntimeUiState('error', '워커 로드 실패');
+      setRuntimeUiState('error', tr('워커 로드 실패', 'Failed to load worker'));
       appendLogEvent(
         consoleOutput,
-        { kind: 'error', errorType: 'WorkerError', text: err.message || 'Web Worker 오류' },
+        { kind: 'error', errorType: 'WorkerError', text: err.message || tr('Web Worker 오류', 'Web Worker error') },
         true
       );
     };
 
-    worker.postMessage({ type: 'init', sab });
+    worker.postMessage({ type: 'init', sab, lang: currentLang });
   }
 
   // Interactive stdin submission
@@ -719,7 +1014,7 @@
     clearConsole();
     isRunning = true;
     activeRunMode = 'console';
-    setRuntimeUiState('running', `${activeFile} 실행 중...`);
+    setRuntimeUiState('running', tr(`${activeFile} 실행 중...`, `Running ${activeFile}...`));
 
     const stdinLines = prestdinTextarea.value
       ? prestdinTextarea.value.replace(/\r\n/g, '\n').split('\n')
@@ -731,6 +1026,7 @@
       entryFile: activeFile,
       debug: !quietToggle.checked,
       stdinLines,
+      lang: currentLang,
     });
   }
 
@@ -742,7 +1038,7 @@
     const isRepl = activeRunMode === 'repl';
     appendLogEvent(
       isRepl ? replOutput : consoleOutput,
-      { kind: 'warning', name: 'SafewordStop', text: '사용자 요청으로 실행을 강제 중단하고 런타임을 재시작합니다.' },
+      { kind: 'warning', name: 'SafewordStop', text: tr('사용자 요청으로 실행을 강제 중단하고 런타임을 재시작합니다.', 'Execution stopped by user; restarting runtime.') },
       !isRepl
     );
     if (isRepl) {
@@ -771,7 +1067,7 @@
     if (editor) files[activeFile] = editor.getValue();
     isRunning = true;
     activeRunMode = 'repl';
-    setRuntimeUiState('running', 'REPL 평가 중...');
+    setRuntimeUiState('running', tr('REPL 평가 중...', 'Evaluating in REPL...'));
     const stdinLines = prestdinTextarea.value
       ? prestdinTextarea.value.replace(/\r\n/g, '\n').split('\n')
       : [];
@@ -782,6 +1078,7 @@
       debug: !quietToggle.checked,
       files,
       stdinLines,
+      lang: currentLang,
     });
   });
 
@@ -808,7 +1105,7 @@
     if (!engineReady || isRunning || !worker) return;
     isRunning = true;
     activeRunMode = 'repl';
-    worker.postMessage({ type: 'repl_reset', debug: !quietToggle.checked });
+    worker.postMessage({ type: 'repl_reset', debug: !quietToggle.checked, lang: currentLang });
   });
 
   // Save File(s) to Local Computer (.lx / .zip)
@@ -947,7 +1244,7 @@
     const downloadName = sanitizeDownloadName(activeFile);
     const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
     triggerBlobDownload(blob, downloadName);
-    showToast(`'${downloadName}' 파일을 컴퓨터에 저장했습니다.`);
+    showToast(tr(`'${downloadName}' 파일을 컴퓨터에 저장했습니다.`, `Saved '${downloadName}' to your computer.`));
   }
 
   function saveWorkspaceZip() {
@@ -961,7 +1258,7 @@
     const stem = sanitizeDownloadName(activeFile).replace(/\.lx$/i, '') || 'lustyx';
     const zipName = `${stem}-workspace.zip`;
     triggerBlobDownload(zipBlob, zipName);
-    showToast(`${names.length}개 파일을 '${zipName}'으로 저장했습니다.`);
+    showToast(tr(`${names.length}개 파일을 '${zipName}'으로 저장했습니다.`, `Saved ${names.length} files to '${zipName}'.`));
   }
 
   if (saveBtn) {
@@ -987,13 +1284,16 @@
       const enc = await encodePayload(JSON.stringify({ entry: activeFile, files }));
       hash = `#ws=${encodeURIComponent(enc)}`;
     }
+    if (currentLang === 'en') {
+      hash += '&lang=en';
+    }
     const shareUrl = `${window.location.origin}${window.location.pathname}${hash}`;
     window.history.replaceState(null, '', hash);
     try {
       await navigator.clipboard.writeText(shareUrl);
-      showToast('공유 URL이 클립보드에 복사되었습니다!');
+      showToast(tr('공유 URL이 클립보드에 복사되었습니다!', 'Share URL copied to clipboard!'));
     } catch (_err) {
-      showToast('주소창의 URL을 복사해 공유하세요.');
+      showToast(tr('주소창의 URL을 복사해 공유하세요.', 'Copy the URL from the address bar to share.'));
     }
   });
 
@@ -1126,7 +1426,22 @@
     loadExample('hello_world');
   }
 
+  if (langToggleBtn) {
+    langToggleBtn.addEventListener('click', () => {
+      const prev = currentLang;
+      const next = prev === 'en' ? 'ko' : 'en';
+      const shouldSwapExample =
+        currentExampleKey && isWorkspaceMatchingPreset(currentExampleKey, prev);
+      applyUiLanguage(next, { persist: true });
+      if (shouldSwapExample) {
+        loadExample(currentExampleKey, { silent: true });
+      }
+      showToast(next === 'en' ? 'Switched to English mode' : '한국어 모드로 전환했습니다.');
+    });
+  }
+
   async function bootstrap() {
+    applyUiLanguage(currentLang, { skipWorkerSync: true });
     await resolveInitialWorkspace();
     spawnWorker();
 
@@ -1143,16 +1458,7 @@
         cursorPos.textContent = `Ln ${ln}, Col ${col}`;
       },
       onDiagnostics: (markers) => {
-        currentDiagnostics = markers || [];
-        const errs = currentDiagnostics.filter((m) => m.severity >= 8).length;
-        const warns = currentDiagnostics.length - errs;
-        if (currentDiagnostics.length === 0) {
-          diagSummary.innerHTML = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>문제 없음</span>';
-          diagSummary.style.color = '#6ee7b7';
-        } else {
-          diagSummary.textContent = `오류 ${errs} · 경고 ${warns}`;
-          diagSummary.style.color = errs > 0 ? '#ff9c9c' : '#ffd166';
-        }
+        renderDiagnosticsSummary(markers);
       },
     });
   }

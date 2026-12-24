@@ -5,7 +5,7 @@
  * Matches lustyx/lexer.py and lustyx/parser.py 1:1.
  */
 
-const { KEYWORDS, CAST_TYPES } = require('./languageData');
+const { KEYWORDS, CAST_TYPES, tr } = require('./languageData');
 
 const KEYWORD_SET = new Set(Object.keys(KEYWORDS));
 
@@ -208,7 +208,7 @@ function tokenize(source, baseOffset = 0, baseLine = 1) {
         const startPos = pos;
         const closeIdx = source.indexOf('*/', pos + 2);
         if (closeIdx === -1) {
-          addDiag(diagnostics, baseOffset + startPos, baseOffset + Math.min(n, startPos + 2), 'LustSyntaxError: 닫히지 않은 블록 주석(/* ... */)입니다.');
+          addDiag(diagnostics, baseOffset + startPos, baseOffset + Math.min(n, startPos + 2), tr('LustSyntaxError: 닫히지 않은 블록 주석(/* ... */)입니다.', 'LustSyntaxError: Unterminated block comment (/* ... */).'));
           while (pos < n) advance();
         } else {
           const target = closeIdx + 2;
@@ -247,7 +247,7 @@ function tokenize(source, baseOffset = 0, baseLine = 1) {
         }
       }
       if (!closed) {
-        addDiag(diagnostics, baseOffset + startPos, baseOffset + pos, 'LustSyntaxError: 닫히지 않은 raw 문자열 리터럴입니다.');
+        addDiag(diagnostics, baseOffset + startPos, baseOffset + pos, tr('LustSyntaxError: 닫히지 않은 raw 문자열 리터럴입니다.', 'LustSyntaxError: Unterminated raw string literal.'));
       }
       tokens.push({
         kind: 'STRING',
@@ -277,25 +277,25 @@ function tokenize(source, baseOffset = 0, baseLine = 1) {
           const escPos = pos;
           advance();
           if (pos >= n) {
-            addDiag(diagnostics, baseOffset + escPos, baseOffset + pos, 'LustSyntaxError: 문자열 이스케이프 시퀀스가 끝나지 않았습니다.');
+            addDiag(diagnostics, baseOffset + escPos, baseOffset + pos, tr('LustSyntaxError: 문자열 이스케이프 시퀀스가 끝나지 않았습니다.', 'LustSyntaxError: Unterminated string escape sequence.'));
             break;
           }
           const esc = advance();
           if (!SIMPLE_ESCAPES.has(esc)) {
             if (esc === 'x' || esc === 'u') {
               if (esc === 'u' && peek() === '{') {
-                addDiag(diagnostics, baseOffset + escPos, baseOffset + pos + 1, "LustSyntaxError: 가변 길이 유니코드 이스케이프('\\u{...}')는 지원하지 않습니다.");
+                addDiag(diagnostics, baseOffset + escPos, baseOffset + pos + 1, tr("LustSyntaxError: 가변 길이 유니코드 이스케이프('\\u{...}')는 지원하지 않습니다.", "LustSyntaxError: Variable-length Unicode escape ('\\u{...}') is not supported."));
               } else {
                 const width = esc === 'x' ? 2 : 4;
                 const hex = source.slice(pos, pos + width);
                 if (hex.length < width || ![...hex].every(isHexDigit)) {
-                  addDiag(diagnostics, baseOffset + escPos, baseOffset + Math.min(n, pos + width), `LustSyntaxError: 잘못된 '\\${esc}${'X'.repeat(width)}' 이스케이프 시퀀스입니다.`);
+                  addDiag(diagnostics, baseOffset + escPos, baseOffset + Math.min(n, pos + width), tr(`LustSyntaxError: 잘못된 '\\${esc}${'X'.repeat(width)}' 이스케이프 시퀀스입니다.`, `LustSyntaxError: Invalid '\\${esc}${'X'.repeat(width)}' escape sequence.`));
                 } else {
                   for (let k = 0; k < width; k++) advance();
                 }
               }
             } else {
-              addDiag(diagnostics, baseOffset + escPos, baseOffset + pos, `LustSyntaxError: 알 수 없는 문자열 이스케이프 시퀀스: '\\${esc}'`);
+              addDiag(diagnostics, baseOffset + escPos, baseOffset + pos, tr(`LustSyntaxError: 알 수 없는 문자열 이스케이프 시퀀스: '\\${esc}'`, `LustSyntaxError: Unknown string escape sequence: '\\${esc}'.`));
             }
           }
           continue;
@@ -316,14 +316,14 @@ function tokenize(source, baseOffset = 0, baseLine = 1) {
               baseOffset + bracePos,
               baseOffset + Math.min(n, endPos),
               errKind === 'expr'
-                ? "LustSyntaxError: moan-string 보간 '{...}'가 닫히지 않았습니다."
-                : 'LustSyntaxError: moan-string 보간 내부 리터럴 또는 주석이 닫히지 않았습니다.'
+                ? tr("LustSyntaxError: moan-string 보간 '{...}'가 닫히지 않았습니다.", "LustSyntaxError: Unterminated moan-string interpolation '{...}'.")
+                : tr('LustSyntaxError: moan-string 보간 내부 리터럴 또는 주석이 닫히지 않았습니다.', 'LustSyntaxError: Unterminated literal or comment inside moan-string interpolation.')
             );
             while (pos < endPos) advance();
           } else {
             const exprSrc = source.slice(exprStartPos, endPos - 1);
             if (!exprSrc.trim()) {
-              addDiag(diagnostics, baseOffset + bracePos, baseOffset + endPos, "LustSyntaxError: moan-string 보간 '{}' 안의 표현식이 비어 있습니다.");
+              addDiag(diagnostics, baseOffset + bracePos, baseOffset + endPos, tr("LustSyntaxError: moan-string 보간 '{}' 안의 표현식이 비어 있습니다.", "LustSyntaxError: Empty expression inside moan-string interpolation '{}'."));
             } else {
               parts.push({ kind: 'expr', source: exprSrc, offset: baseOffset + exprStartPos, line: exprStartLine });
             }
@@ -337,14 +337,14 @@ function tokenize(source, baseOffset = 0, baseLine = 1) {
           if (peek() === '}') {
             advance();
           } else {
-            addDiag(diagnostics, baseOffset + rbracePos, baseOffset + pos, "LustSyntaxError: moan-string 안에 짝이 맞지 않는 '}'가 있습니다.");
+            addDiag(diagnostics, baseOffset + rbracePos, baseOffset + pos, tr("LustSyntaxError: moan-string 안에 짝이 맞지 않는 '}'가 있습니다.", "LustSyntaxError: Unmatched '}' inside moan-string."));
           }
           continue;
         }
         advance();
       }
       if (!closed) {
-        addDiag(diagnostics, baseOffset + startPos, baseOffset + pos, 'LustSyntaxError: 닫히지 않은 moan-string 리터럴입니다.');
+        addDiag(diagnostics, baseOffset + startPos, baseOffset + pos, tr('LustSyntaxError: 닫히지 않은 moan-string 리터럴입니다.', 'LustSyntaxError: Unterminated moan-string literal.'));
       }
       tokens.push({
         kind: 'MOAN_STRING',
@@ -370,31 +370,31 @@ function tokenize(source, baseOffset = 0, baseLine = 1) {
         if (c === '\\') {
           const escPos = pos - 1;
           if (pos >= n) {
-            addDiag(diagnostics, baseOffset + escPos, baseOffset + pos, 'LustSyntaxError: 문자열 이스케이프 시퀀스가 끝나지 않았습니다.');
+            addDiag(diagnostics, baseOffset + escPos, baseOffset + pos, tr('LustSyntaxError: 문자열 이스케이프 시퀀스가 끝나지 않았습니다.', 'LustSyntaxError: Unterminated string escape sequence.'));
             break;
           }
           const esc = advance();
           if (!SIMPLE_ESCAPES.has(esc)) {
             if (esc === 'x' || esc === 'u') {
               if (esc === 'u' && peek() === '{') {
-                addDiag(diagnostics, baseOffset + escPos, baseOffset + pos + 1, "LustSyntaxError: 가변 길이 유니코드 이스케이프('\\u{...}')는 지원하지 않습니다.");
+                addDiag(diagnostics, baseOffset + escPos, baseOffset + pos + 1, tr("LustSyntaxError: 가변 길이 유니코드 이스케이프('\\u{...}')는 지원하지 않습니다.", "LustSyntaxError: Variable-length Unicode escape ('\\u{...}') is not supported."));
               } else {
                 const width = esc === 'x' ? 2 : 4;
                 const hex = source.slice(pos, pos + width);
                 if (hex.length < width || ![...hex].every(isHexDigit)) {
-                  addDiag(diagnostics, baseOffset + escPos, baseOffset + Math.min(n, pos + width), `LustSyntaxError: 잘못된 '\\${esc}${'X'.repeat(width)}' 이스케이프 시퀀스입니다.`);
+                  addDiag(diagnostics, baseOffset + escPos, baseOffset + Math.min(n, pos + width), tr(`LustSyntaxError: 잘못된 '\\${esc}${'X'.repeat(width)}' 이스케이프 시퀀스입니다.`, `LustSyntaxError: Invalid '\\${esc}${'X'.repeat(width)}' escape sequence.`));
                 } else {
                   for (let k = 0; k < width; k++) advance();
                 }
               }
             } else {
-              addDiag(diagnostics, baseOffset + escPos, baseOffset + pos, `LustSyntaxError: 알 수 없는 문자열 이스케이프 시퀀스: '\\${esc}'`);
+              addDiag(diagnostics, baseOffset + escPos, baseOffset + pos, tr(`LustSyntaxError: 알 수 없는 문자열 이스케이프 시퀀스: '\\${esc}'`, `LustSyntaxError: Unknown string escape sequence: '\\${esc}'.`));
             }
           }
         }
       }
       if (!closed) {
-        addDiag(diagnostics, baseOffset + startPos, baseOffset + pos, 'LustSyntaxError: 닫히지 않은 문자열 리터럴입니다.');
+        addDiag(diagnostics, baseOffset + startPos, baseOffset + pos, tr('LustSyntaxError: 닫히지 않은 문자열 리터럴입니다.', 'LustSyntaxError: Unterminated string literal.'));
       }
       tokens.push({
         kind: 'STRING',
@@ -420,11 +420,11 @@ function tokenize(source, baseOffset = 0, baseLine = 1) {
         }
         if (pos < n && (isIdentPart(peek()) && peek() !== '_')) {
           while (pos < n && isIdentPart(peek())) advance();
-          addDiag(diagnostics, baseOffset + startPos, baseOffset + pos, `LustSyntaxError: 잘못된 0${prefix} 진수 리터럴입니다.`);
+          addDiag(diagnostics, baseOffset + startPos, baseOffset + pos, tr(`LustSyntaxError: 잘못된 0${prefix} 진수 리터럴입니다.`, `LustSyntaxError: Invalid 0${prefix} radix numeric literal.`));
         } else {
           const dstr = digits.join('');
           if (!dstr || dstr.startsWith('_') || dstr.endsWith('_') || dstr.includes('__')) {
-            addDiag(diagnostics, baseOffset + startPos, baseOffset + pos, `LustSyntaxError: 잘못된 0${prefix} 진수 리터럴입니다.`);
+            addDiag(diagnostics, baseOffset + startPos, baseOffset + pos, tr(`LustSyntaxError: 잘못된 0${prefix} 진수 리터럴입니다.`, `LustSyntaxError: Invalid 0${prefix} radix numeric literal.`));
           } else {
             numVal = parseInt(dstr.replace(/_/g, ''), prefix === 'x' ? 16 : prefix === 'b' ? 2 : 8);
           }
@@ -445,20 +445,20 @@ function tokenize(source, baseOffset = 0, baseLine = 1) {
           while (pos < n && (isDigit(peek()) || peek() === '_')) advance();
           const expStr = source.slice(expStart, pos);
           if (!expStr || expStr.startsWith('_') || expStr.endsWith('_') || expStr.includes('__')) {
-            addDiag(diagnostics, baseOffset + startPos, baseOffset + pos, 'LustSyntaxError: 잘못된 지수 표기 숫자 리터럴입니다.');
+            addDiag(diagnostics, baseOffset + startPos, baseOffset + pos, tr('LustSyntaxError: 잘못된 지수 표기 숫자 리터럴입니다.', 'LustSyntaxError: Invalid scientific notation numeric literal.'));
           }
         }
         if (pos < n && (isIdentStart(peek()) || peek() === '_')) {
           while (pos < n && isIdentPart(peek())) advance();
-          addDiag(diagnostics, baseOffset + startPos, baseOffset + pos, 'LustSyntaxError: 숫자 리터럴 뒤에 잘못된 문자가 이어집니다.');
+          addDiag(diagnostics, baseOffset + startPos, baseOffset + pos, tr('LustSyntaxError: 숫자 리터럴 뒤에 잘못된 문자가 이어집니다.', 'LustSyntaxError: Invalid trailing character after numeric literal.'));
         } else {
           const raw = source.slice(startPos, pos);
           if (raw.includes('__') || raw.endsWith('_') || raw.includes('._') || raw.includes('_.') || /e_|_e/i.test(raw)) {
-            addDiag(diagnostics, baseOffset + startPos, baseOffset + pos, `LustSyntaxError: 잘못된 숫자 리터럴입니다: '${raw}'`);
+            addDiag(diagnostics, baseOffset + startPos, baseOffset + pos, tr(`LustSyntaxError: 잘못된 숫자 리터럴입니다: '${raw}'`, `LustSyntaxError: Invalid numeric literal: '${raw}'.`));
           } else {
             const clean = raw.replace(/_/g, '');
             if (!isFloat && clean.length > 1 && clean.startsWith('0')) {
-              addDiag(diagnostics, baseOffset + startPos, baseOffset + pos, `LustSyntaxError: 10진수 정수 리터럴은 불필요한 선행 0으로 시작할 수 없습니다: '${raw}' (8진수는 0o 접두어 사용)`);
+              addDiag(diagnostics, baseOffset + startPos, baseOffset + pos, tr(`LustSyntaxError: 10진수 정수 리터럴은 불필요한 선행 0으로 시작할 수 없습니다: '${raw}' (8진수는 0o 접두어 사용)`, `LustSyntaxError: Decimal integer literals cannot have leading zeros: '${raw}' (use 0o prefix for octal).`));
             } else {
               numVal = isFloat ? parseFloat(clean) : parseInt(clean, 10);
             }
@@ -499,42 +499,42 @@ function tokenize(source, baseOffset = 0, baseLine = 1) {
         diagnostics,
         baseOffset + startPos,
         baseOffset + pos,
-        "LustSyntaxError: '#' 주석은 지원하지 않습니다. 한 줄 주석은 '//'를 사용하세요.",
+        tr("LustSyntaxError: '#' 주석은 지원하지 않습니다. 한 줄 주석은 '//'를 사용하세요.", "LustSyntaxError: '#' comments are not supported. Use '//' for single-line comments."),
         'foreign-comment',
         'error',
-        { title: "'#'을 '//' 주석으로 변경", replaceStart: baseOffset + startPos, replaceEnd: baseOffset + pos, replaceText: '//' }
+        { title: tr("'#'을 '//' 주석으로 변경", "Change '#' comment to '//'"), replaceStart: baseOffset + startPos, replaceEnd: baseOffset + pos, replaceText: '//' }
       );
       while (pos < n && peek() !== '\n') advance();
       continue;
     }
     if (source.startsWith('===', pos)) {
       advance(); advance(); advance();
-      addDiag(diagnostics, baseOffset + startPos, baseOffset + pos, "LustSyntaxError: '===' 대신 '=='를 사용하세요.", 'foreign-op', 'error', {
-        title: "'==='을 '=='로 변경", replaceStart: baseOffset + startPos, replaceEnd: baseOffset + pos, replaceText: '==',
+      addDiag(diagnostics, baseOffset + startPos, baseOffset + pos, tr("LustSyntaxError: '===' 대신 '=='를 사용하세요.", "LustSyntaxError: Use '==' instead of '==='."), 'foreign-op', 'error', {
+        title: tr("'==='을 '=='로 변경", "Replace '===' with '=='"), replaceStart: baseOffset + startPos, replaceEnd: baseOffset + pos, replaceText: '==',
       });
       tokens.push({ kind: 'EQ', value: '==', line: startLine, endLine: line, start: baseOffset + startPos, end: baseOffset + pos });
       continue;
     }
     if (source.startsWith('!==', pos)) {
       advance(); advance(); advance();
-      addDiag(diagnostics, baseOffset + startPos, baseOffset + pos, "LustSyntaxError: '!==' 대신 '!='를 사용하세요.", 'foreign-op', 'error', {
-        title: "'!=='을 '!='로 변경", replaceStart: baseOffset + startPos, replaceEnd: baseOffset + pos, replaceText: '!=',
+      addDiag(diagnostics, baseOffset + startPos, baseOffset + pos, tr("LustSyntaxError: '!==' 대신 '!='를 사용하세요.", "LustSyntaxError: Use '!=' instead of '!=='."), 'foreign-op', 'error', {
+        title: tr("'!=='을 '!='로 변경", "Replace '!==' with '!='"), replaceStart: baseOffset + startPos, replaceEnd: baseOffset + pos, replaceText: '!=',
       });
       tokens.push({ kind: 'NEQ', value: '!=', line: startLine, endLine: line, start: baseOffset + startPos, end: baseOffset + pos });
       continue;
     }
     if (source.startsWith('&&', pos)) {
       advance(); advance();
-      addDiag(diagnostics, baseOffset + startPos, baseOffset + pos, "LustSyntaxError: '&&' 대신 'and' 키워드를 사용하세요.", 'foreign-op', 'error', {
-        title: "'&&'를 'and'로 변경", replaceStart: baseOffset + startPos, replaceEnd: baseOffset + pos, replaceText: 'and',
+      addDiag(diagnostics, baseOffset + startPos, baseOffset + pos, tr("LustSyntaxError: '&&' 대신 'and' 키워드를 사용하세요.", "LustSyntaxError: Use the 'and' keyword instead of '&&'."), 'foreign-op', 'error', {
+        title: tr("'&&'를 'and'로 변경", "Replace '&&' with 'and'"), replaceStart: baseOffset + startPos, replaceEnd: baseOffset + pos, replaceText: 'and',
       });
       tokens.push({ kind: 'AND', value: 'and', line: startLine, endLine: line, start: baseOffset + startPos, end: baseOffset + pos });
       continue;
     }
     if (source.startsWith('||', pos)) {
       advance(); advance();
-      addDiag(diagnostics, baseOffset + startPos, baseOffset + pos, "LustSyntaxError: '||' 대신 'or' 키워드를 사용하세요.", 'foreign-op', 'error', {
-        title: "'||'를 'or'로 변경", replaceStart: baseOffset + startPos, replaceEnd: baseOffset + pos, replaceText: 'or',
+      addDiag(diagnostics, baseOffset + startPos, baseOffset + pos, tr("LustSyntaxError: '||' 대신 'or' 키워드를 사용하세요.", "LustSyntaxError: Use the 'or' keyword instead of '||'."), 'foreign-op', 'error', {
+        title: tr("'||'를 'or'로 변경", "Replace '||' with 'or'"), replaceStart: baseOffset + startPos, replaceEnd: baseOffset + pos, replaceText: 'or',
       });
       tokens.push({ kind: 'OR', value: 'or', line: startLine, endLine: line, start: baseOffset + startPos, end: baseOffset + pos });
       continue;
@@ -561,13 +561,13 @@ function tokenize(source, baseOffset = 0, baseLine = 1) {
       if (prevValid && nextBoundary) {
         advance(); advance();
         if (op === '++') {
-          addDiag(diagnostics, baseOffset + startPos, baseOffset + pos, "LustSyntaxError: '++' 대신 'harder' 문장을 사용하세요.", 'foreign-op', 'error', {
-            title: "'++'를 ' harder'로 변경", replaceStart: baseOffset + startPos, replaceEnd: baseOffset + pos, replaceText: ' harder',
+          addDiag(diagnostics, baseOffset + startPos, baseOffset + pos, tr("LustSyntaxError: '++' 대신 'harder' 문장을 사용하세요.", "LustSyntaxError: Use 'harder' instead of '++'."), 'foreign-op', 'error', {
+            title: tr("'++'를 ' harder'로 변경", "Replace '++' with ' harder'"), replaceStart: baseOffset + startPos, replaceEnd: baseOffset + pos, replaceText: ' harder',
           });
           tokens.push({ kind: 'HARDER', value: 'harder', line: startLine, endLine: line, start: baseOffset + startPos, end: baseOffset + pos });
         } else {
-          addDiag(diagnostics, baseOffset + startPos, baseOffset + pos, "LustSyntaxError: '--' 대신 'gentler' 문장을 사용하세요.", 'foreign-op', 'error', {
-            title: "'--'를 ' gentler'로 변경", replaceStart: baseOffset + startPos, replaceEnd: baseOffset + pos, replaceText: ' gentler',
+          addDiag(diagnostics, baseOffset + startPos, baseOffset + pos, tr("LustSyntaxError: '--' 대신 'gentler' 문장을 사용하세요.", "LustSyntaxError: Use 'gentler' instead of '--'."), 'foreign-op', 'error', {
+            title: tr("'--'를 ' gentler'로 변경", "Replace '--' with ' gentler'"), replaceStart: baseOffset + startPos, replaceEnd: baseOffset + pos, replaceText: ' gentler',
           });
           tokens.push({ kind: 'GENTLER', value: 'gentler', line: startLine, endLine: line, start: baseOffset + startPos, end: baseOffset + pos });
         }
@@ -576,8 +576,8 @@ function tokenize(source, baseOffset = 0, baseLine = 1) {
     }
     if (ch === '!' && nxt !== '=') {
       advance();
-      addDiag(diagnostics, baseOffset + startPos, baseOffset + pos, "LustSyntaxError: '!' 대신 'not' 키워드를 사용하세요.", 'foreign-op', 'error', {
-        title: "'!'를 'not '으로 변경", replaceStart: baseOffset + startPos, replaceEnd: baseOffset + pos, replaceText: 'not ',
+      addDiag(diagnostics, baseOffset + startPos, baseOffset + pos, tr("LustSyntaxError: '!' 대신 'not' 키워드를 사용하세요.", "LustSyntaxError: Use the 'not' keyword instead of '!'."), 'foreign-op', 'error', {
+        title: tr("'!'를 'not '으로 변경", "Replace '!' with 'not '"), replaceStart: baseOffset + startPos, replaceEnd: baseOffset + pos, replaceText: 'not ',
       });
       tokens.push({ kind: 'NOT', value: 'not', line: startLine, endLine: line, start: baseOffset + startPos, end: baseOffset + pos });
       continue;
@@ -604,7 +604,7 @@ function tokenize(source, baseOffset = 0, baseLine = 1) {
 
     // Unrecognized character
     advance();
-    addDiag(diagnostics, baseOffset + startPos, baseOffset + pos, `LustSyntaxError: 인식할 수 없는 문자입니다: '${ch}'`);
+    addDiag(diagnostics, baseOffset + startPos, baseOffset + pos, tr(`LustSyntaxError: 인식할 수 없는 문자입니다: '${ch}'`, `LustSyntaxError: Unrecognized character: '${ch}'.`));
   }
 }
 
@@ -712,7 +712,7 @@ class Parser {
         if (stmt && topLevelExecTypes.has(stmt.type)) {
           this.report(
             stmt,
-            'LustSyntaxError: 최상위 레벨에는 선언문(invite, touch, chastity, pose, role, contract, locked)과 foreplay 블록만 올 수 있습니다. 실행 코드는 foreplay { ... } aftercare 블록 안에 작성하세요.'
+            tr('LustSyntaxError: 최상위 레벨에는 선언문(invite, touch, chastity, pose, role, contract, locked)과 foreplay 블록만 올 수 있습니다. 실행 코드는 foreplay { ... } aftercare 블록 안에 작성하세요.', 'LustSyntaxError: Only declarations (invite, touch, chastity, pose, role, contract, locked) and a foreplay block are allowed at the top level. Write executable code inside a foreplay { ... } aftercare block.')
           );
         }
         body.push(stmt);
@@ -738,13 +738,13 @@ class Parser {
     }
     if (!this.check('EOF')) {
       const tok = this.current();
-      this.report(tok, `LustSyntaxError: 보간 표현식 뒤에 예상치 못한 토큰 '${tok.value}'가 있습니다.`);
+      this.report(tok, tr(`LustSyntaxError: 보간 표현식 뒤에 예상치 못한 토큰 '${tok.value}'가 있습니다.`, `LustSyntaxError: Unexpected token '${tok.value}' after interpolation expression.`));
     }
     return expr;
   }
 
   parseBlock() {
-    const lb = this.expect('LBRACE', "'{'가 필요합니다.");
+    const lb = this.expect('LBRACE', tr("'{'가 필요합니다.", "Expected '{'."));
     this.blockDepth++;
     const savedParen = this.parenDepth;
     this.parenDepth = 0;
@@ -765,7 +765,7 @@ class Parser {
         }
         this.skipSemicolons();
       }
-      const rb = this.expect('RBRACE', "블록을 닫는 '}'가 필요합니다.");
+      const rb = this.expect('RBRACE', tr("블록을 닫는 '}'가 필요합니다.", "Expected '}' to close block."));
       return { stmts, start: lb.start, end: rb.end };
     } finally {
       this.parenDepth = savedParen;
@@ -813,7 +813,7 @@ class Parser {
       case 'SAFEWORD': {
         this.advanceToken();
         if (this.loopDepth <= 0) {
-          this.report(tok, `LustSyntaxError: '${tok.value}'는 반복문(thrust/caress) 내부에서만 사용할 수 있습니다.`);
+          this.report(tok, tr(`LustSyntaxError: '${tok.value}'는 반복문(thrust/caress) 내부에서만 사용할 수 있습니다.`, `LustSyntaxError: '${tok.value}' can only be used inside a loop (thrust/caress).`));
         }
         return { type: tok.kind === 'DEEPER' ? 'DeeperStmt' : 'SafewordStmt', start: tok.start, end: tok.end, line: tok.line };
       }
@@ -831,15 +831,15 @@ class Parser {
 
   parseDecoratorStep(state) {
     const atTok = this.previous();
-    const dTok = this.expect('IDENT', "'@' 뒤에 데코레이터 이름이 필요합니다.");
+    const dTok = this.expect('IDENT', tr("'@' 뒤에 데코레이터 이름이 필요합니다.", "Expected decorator name after '@'."));
     if (dTok.value === 'gag') {
-      if (state.gag) this.report(atTok, 'LustSyntaxError: @gag 데코레이터가 중복 적용되었습니다.');
+      if (state.gag) this.report(atTok, tr('LustSyntaxError: @gag 데코레이터가 중복 적용되었습니다.', 'LustSyntaxError: Duplicate @gag decorator.'));
       state.gag = true;
     } else if (dTok.value === 'blindfold') {
-      if (state.blindfold) this.report(atTok, 'LustSyntaxError: @blindfold 데코레이터가 중복 적용되었습니다.');
+      if (state.blindfold) this.report(atTok, tr('LustSyntaxError: @blindfold 데코레이터가 중복 적용되었습니다.', 'LustSyntaxError: Duplicate @blindfold decorator.'));
       state.blindfold = true;
     } else {
-      this.report(dTok, `LustSyntaxError: 지원하지 않는 데코레이터입니다: '@${dTok.value}' (@gag, @blindfold만 지원)`);
+      this.report(dTok, tr(`LustSyntaxError: 지원하지 않는 데코레이터입니다: '@${dTok.value}' (@gag, @blindfold만 지원)`, `LustSyntaxError: Unsupported decorator: '@${dTok.value}' (only @gag and @blindfold are supported).`));
     }
   }
 
@@ -849,18 +849,18 @@ class Parser {
       this.parseDecoratorStep(state);
     }
     if (!this.check('POSE') && !this.check('POSITION')) {
-      this.report(this.current(), 'LustSyntaxError: 데코레이터(@gag/@blindfold) 뒤에는 pose(position) 선언이 와야 합니다.');
+      this.report(this.current(), tr('LustSyntaxError: 데코레이터(@gag/@blindfold) 뒤에는 pose(position) 선언이 와야 합니다.', 'LustSyntaxError: Decorators (@gag/@blindfold) must be followed by a pose (position) declaration.'));
       throw new ParseBailout();
     }
     return this.parsePosition(state.gag, state.blindfold);
   }
 
   parseForeplay() {
-    const tok = this.expect('FOREPLAY', "'foreplay'가 필요합니다.");
+    const tok = this.expect('FOREPLAY', tr("'foreplay'가 필요합니다.", "Expected 'foreplay'."));
     if (this.blockDepth > 0) {
-      this.report(tok, "LustSyntaxError: 'foreplay' 블록은 파일 최상위 레벨에서만 사용할 수 있습니다.");
+      this.report(tok, tr("LustSyntaxError: 'foreplay' 블록은 파일 최상위 레벨에서만 사용할 수 있습니다.", "LustSyntaxError: 'foreplay' block is only allowed at the top level of a file."));
     } else if (this.seenForeplay) {
-      this.report(tok, "LustSyntaxError: 한 파일에 'foreplay' 블록은 하나만 정의할 수 있습니다.");
+      this.report(tok, tr("LustSyntaxError: 한 파일에 'foreplay' 블록은 하나만 정의할 수 있습니다.", "LustSyntaxError: Only one 'foreplay' block can be defined per file."));
     } else {
       this.seenForeplay = true;
     }
@@ -886,11 +886,11 @@ class Parser {
   }
 
   parseInvite() {
-    const tok = this.expect('INVITE', "'invite'가 필요합니다.");
-    const pathTok = this.expect('STRING', 'invite 뒤에는 모듈 경로 문자열이 필요합니다.');
+    const tok = this.expect('INVITE', tr("'invite'가 필요합니다.", "Expected 'invite'."));
+    const pathTok = this.expect('STRING', tr('invite 뒤에는 모듈 경로 문자열이 필요합니다.', "Expected a module path string after 'invite'."));
     let aliasTok = null;
     if (this.match('AS')) {
-      aliasTok = this.expect('IDENT', "'as' 뒤에 모듈 별칭(식별자)이 필요합니다.");
+      aliasTok = this.expect('IDENT', tr("'as' 뒤에 모듈 별칭(식별자)이 필요합니다.", "Expected a module alias identifier after 'as'."));
     }
     return {
       type: 'InviteStmt',
@@ -906,26 +906,26 @@ class Parser {
   }
 
   parseFromInvite() {
-    const tok = this.expect('FROM', "'from'이 필요합니다.");
-    const pathTok = this.expect('STRING', 'from 뒤에는 모듈 경로 문자열이 필요합니다.');
-    this.expect('INVITE', "from 모듈 경로 뒤에 'invite'가 필요합니다.");
+    const tok = this.expect('FROM', tr("'from'이 필요합니다.", "Expected 'from'."));
+    const pathTok = this.expect('STRING', tr('from 뒤에는 모듈 경로 문자열이 필요합니다.', "Expected a module path string after 'from'."));
+    this.expect('INVITE', tr("from 모듈 경로 뒤에 'invite'가 필요합니다.", "Expected 'invite' after module path in 'from' statement."));
     const hasParens = Boolean(this.match('LPAREN'));
     const items = [];
     while (true) {
       if (hasParens && this.check('RPAREN')) break;
-      const origTok = this.expectAttrName('가져올 멤버 이름(식별자)이 필요합니다.');
+      const origTok = this.expectAttrName(tr('가져올 멤버 이름(식별자)이 필요합니다.', 'Expected a member name identifier to invite.'));
       let bindTok = origTok;
       if (this.match('AS')) {
-        bindTok = this.expect('IDENT', "'as' 뒤에 별칭(식별자)이 필요합니다.");
+        bindTok = this.expect('IDENT', tr("'as' 뒤에 별칭(식별자)이 필요합니다.", "Expected an alias identifier after 'as'."));
       } else if (origTok.kind !== 'IDENT') {
-        this.report(origTok, `LustSyntaxError: 예약어 멤버 '${origTok.value}'를 from invite로 가져올 때는 'as 별칭'을 지정해야 합니다.`);
+        this.report(origTok, tr(`LustSyntaxError: 예약어 멤버 '${origTok.value}'를 from invite로 가져올 때는 'as 별칭'을 지정해야 합니다.`, `LustSyntaxError: Keyword member '${origTok.value}' imported via 'from ... invite' requires an 'as <alias>' clause.`));
       }
       items.push({ orig: origTok.value, origTok, bind: bindTok.value, bindTok });
       if (!this.match('COMMA')) break;
     }
-    const rp = hasParens ? this.expect('RPAREN', "')'가 필요합니다.") : null;
+    const rp = hasParens ? this.expect('RPAREN', tr("')'가 필요합니다.", "Expected ')'.")) : null;
     if (items.length === 0) {
-      this.report(tok, 'LustSyntaxError: from ... invite에는 최소 1개의 멤버 이름이 필요합니다.');
+      this.report(tok, tr('LustSyntaxError: from ... invite에는 최소 1개의 멤버 이름이 필요합니다.', "LustSyntaxError: 'from ... invite' requires at least 1 member name."));
     }
     return {
       type: 'FromInviteStmt',
@@ -940,9 +940,9 @@ class Parser {
   }
 
   parseLockedDecl() {
-    const tok = this.expect('LOCKED', "'locked'가 필요합니다.");
+    const tok = this.expect('LOCKED', tr("'locked'가 필요합니다.", "Expected 'locked'."));
     if (this.blockDepth > 0) {
-      this.report(tok, "LustSyntaxError: 최상위 'locked' 비공개 선언은 모듈 최상위 레벨(foreplay 바깥)에서만 사용할 수 있습니다.");
+      this.report(tok, tr("LustSyntaxError: 최상위 'locked' 비공개 선언은 모듈 최상위 레벨(foreplay 바깥)에서만 사용할 수 있습니다.", "LustSyntaxError: Top-level 'locked' private declarations are only allowed at module top level (outside foreplay)."));
     }
     const cur = this.current().kind;
     let decl;
@@ -952,7 +952,7 @@ class Parser {
     else if (cur === 'DOM' || cur === 'ROLE') decl = this.parseRole();
     else if (cur === 'CONTRACT') decl = this.parseContract();
     else {
-      this.report(this.current(), "LustSyntaxError: 'locked' 뒤에는 touch, chastity, pose, role 또는 contract 선언만 올 수 있습니다.");
+      this.report(this.current(), tr("LustSyntaxError: 'locked' 뒤에는 touch, chastity, pose, role 또는 contract 선언만 올 수 있습니다.", "LustSyntaxError: 'locked' can only precede touch, chastity, pose, role, or contract declarations."));
       throw new ParseBailout();
     }
     return { type: 'LockedDeclStmt', decl, start: tok.start, end: decl.end, line: tok.line };
@@ -962,15 +962,15 @@ class Parser {
     const tok = this.advanceToken();
     const isConst = tok.kind === 'CHASTITY';
     const nameTok = allowKeywordName
-      ? this.expectAttrName('변수 이름이 필요합니다.')
-      : this.expect('IDENT', '변수 이름이 필요합니다.');
+      ? this.expectAttrName(tr('변수 이름이 필요합니다.', 'Expected a variable name.'))
+      : this.expect('IDENT', tr('변수 이름이 필요합니다.', 'Expected a variable name.'));
     let value = null;
     let end = nameTok.end;
     if (this.match('ASSIGN')) {
       value = this.parseExpression();
       end = value.end;
     } else if (isConst) {
-      this.report(tok, `LustSyntaxError: chastity 상수 '${nameTok.value}' 선언에는 '= 초기값'이 필수입니다.`);
+      this.report(tok, tr(`LustSyntaxError: chastity 상수 '${nameTok.value}' 선언에는 '= 초기값'이 필수입니다.`, `LustSyntaxError: chastity constant '${nameTok.value}' requires an '= initial_value' initializer.`));
     }
     return {
       type: 'VarDeclStmt',
@@ -986,7 +986,7 @@ class Parser {
 
   parseTease() {
     if (!this.match('PROBE', 'TEASE')) {
-      this.report(this.current(), "LustSyntaxError: 'probe'가 필요합니다.");
+      this.report(this.current(), tr("LustSyntaxError: 'probe'가 필요합니다.", "LustSyntaxError: Expected 'probe'."));
       throw new ParseBailout();
     }
     const tok = this.previous();
@@ -1040,9 +1040,9 @@ class Parser {
   }
 
   parseFantasy() {
-    const tok = this.expect('FANTASY', "'fantasy'가 필요합니다.");
+    const tok = this.expect('FANTASY', tr("'fantasy'가 필요합니다.", "Expected 'fantasy'."));
     const subject = this.parseExpression();
-    this.expect('LBRACE', "fantasy 본문을 여는 '{'가 필요합니다.");
+    this.expect('LBRACE', tr("fantasy 본문을 여는 '{'가 필요합니다.", "Expected '{' to open fantasy body."));
     const scenes = [];
     let defaultBody = null;
     let defaultStart = null;
@@ -1055,7 +1055,7 @@ class Parser {
       if (this.match('SCENE')) {
         const sTok = this.previous();
         if (defaultBody !== null) {
-          this.report(sTok, "LustSyntaxError: 'deny'(rough) 기본 분기 뒤에 추가 'scene' 분기를 둘 수 없습니다.");
+          this.report(sTok, tr("LustSyntaxError: 'deny'(rough) 기본 분기 뒤에 추가 'scene' 분기를 둘 수 없습니다.", "LustSyntaxError: Cannot add a 'scene' branch after the default 'deny' (rough) branch."));
         }
         const values = [this.parseExpression()];
         while (this.match('COMMA')) {
@@ -1066,7 +1066,7 @@ class Parser {
       } else if (this.match('DENY', 'ROUGH')) {
         const rTok = this.previous();
         if (defaultBody !== null) {
-          this.report(rTok, "LustSyntaxError: fantasy 블록에 'deny'(rough) 기본 분기는 한 번만 둘 수 있습니다.");
+          this.report(rTok, tr("LustSyntaxError: fantasy 블록에 'deny'(rough) 기본 분기는 한 번만 둘 수 있습니다.", "LustSyntaxError: Only one default 'deny' (rough) branch is allowed in a fantasy block."));
         }
         defaultKwKind = rTok.kind;
         defaultKwStart = rTok.start;
@@ -1076,12 +1076,12 @@ class Parser {
         defaultStart = db.start;
         defaultEnd = db.end;
       } else {
-        this.report(this.current(), "LustSyntaxError: fantasy 블록 내부에는 'scene' 또는 'deny'(rough)만 올 수 있습니다.");
+        this.report(this.current(), tr("LustSyntaxError: fantasy 블록 내부에는 'scene' 또는 'deny'(rough)만 올 수 있습니다.", "LustSyntaxError: Only 'scene' or 'deny' (rough) branches are allowed inside a fantasy block."));
         throw new ParseBailout();
       }
       this.skipSemicolons();
     }
-    const rb = this.expect('RBRACE', "fantasy 블록을 닫는 '}'가 필요합니다.");
+    const rb = this.expect('RBRACE', tr("fantasy 블록을 닫는 '}'가 필요합니다.", "Expected '}' to close fantasy block."));
     return {
       type: 'FantasyStmt',
       subject,
@@ -1099,20 +1099,20 @@ class Parser {
   }
 
   parseThrust() {
-    const tok = this.expect('THRUST', "'thrust'가 필요합니다.");
+    const tok = this.expect('THRUST', tr("'thrust'가 필요합니다.", "Expected 'thrust'."));
     const condition = this.parseExpression();
     const block = this.parseLoopBlock();
     return { type: 'ThrustStmt', condition, body: block.stmts, bodyStart: block.start, bodyEnd: block.end, start: tok.start, end: block.end, line: tok.line };
   }
 
   parseCaress() {
-    const tok = this.expect('CARESS', "'caress'가 필요합니다.");
-    const firstTok = this.expect('IDENT', '반복 변수 이름이 필요합니다.');
-    const secondTok = this.match('COMMA') ? this.expect('IDENT', '두 번째 반복 변수 이름이 필요합니다.') : null;
+    const tok = this.expect('CARESS', tr("'caress'가 필요합니다.", "Expected 'caress'."));
+    const firstTok = this.expect('IDENT', tr('반복 변수 이름이 필요합니다.', 'Expected a loop variable name.'));
+    const secondTok = this.match('COMMA') ? this.expect('IDENT', tr('두 번째 반복 변수 이름이 필요합니다.', 'Expected a second loop variable name.')) : null;
     if (secondTok && secondTok.value === firstTok.value) {
-      this.report(secondTok, `LustSyntaxError: caress 반복 변수 이름이 중복되었습니다: '${secondTok.value}'`);
+      this.report(secondTok, tr(`LustSyntaxError: caress 반복 변수 이름이 중복되었습니다: '${secondTok.value}'`, `LustSyntaxError: Duplicate caress loop variable name: '${secondTok.value}'.`));
     }
-    this.expect('IN', "'caress' 반복 변수 뒤에 'in'이 필요합니다.");
+    this.expect('IN', tr("'caress' 반복 변수 뒤에 'in'이 필요합니다.", "Expected 'in' after 'caress' loop variable."));
     const iterable = this.parseExpression();
     const block = this.parseLoopBlock();
     return {
@@ -1131,7 +1131,7 @@ class Parser {
   }
 
   parseParams() {
-    this.expect('LPAREN', "매개변수 목록을 여는 '('가 필요합니다.");
+    this.expect('LPAREN', tr("매개변수 목록을 여는 '('가 필요합니다.", "Expected '(' to open parameter list."));
     const params = [];
     const seen = new Set();
     let seenDefault = false;
@@ -1139,9 +1139,9 @@ class Parser {
     let rp;
     try {
       while (!this.check('RPAREN')) {
-        const pTok = this.expect('IDENT', '매개변수 이름이 필요합니다.');
+        const pTok = this.expect('IDENT', tr('매개변수 이름이 필요합니다.', 'Expected a parameter name.'));
         if (seen.has(pTok.value)) {
-          this.report(pTok, `LustSyntaxError: 중복된 매개변수 이름입니다: '${pTok.value}'`);
+          this.report(pTok, tr(`LustSyntaxError: 중복된 매개변수 이름입니다: '${pTok.value}'`, `LustSyntaxError: Duplicate parameter name: '${pTok.value}'.`));
         }
         seen.add(pTok.value);
         let defaultExpr = null;
@@ -1149,12 +1149,12 @@ class Parser {
           seenDefault = true;
           defaultExpr = this.parseExpression();
         } else if (seenDefault) {
-          this.report(pTok, 'LustSyntaxError: 기본값이 있는 매개변수 뒤에 기본값이 없는 매개변수를 둘 수 없습니다.');
+          this.report(pTok, tr('LustSyntaxError: 기본값이 있는 매개변수 뒤에 기본값이 없는 매개변수를 둘 수 없습니다.', 'LustSyntaxError: Non-default parameter cannot follow a parameter with a default value.'));
         }
         params.push({ name: pTok.value, tok: pTok, defaultExpr });
         if (!this.match('COMMA')) break;
       }
-      rp = this.expect('RPAREN', "매개변수 목록을 닫는 ')'가 필요합니다.");
+      rp = this.expect('RPAREN', tr("매개변수 목록을 닫는 ')'가 필요합니다.", "Expected ')' to close parameter list."));
     } finally {
       this.parenDepth--;
     }
@@ -1163,13 +1163,13 @@ class Parser {
 
   parsePosition(gag, blindfold, allowKeywordName = false) {
     if (!this.match('POSE', 'POSITION')) {
-      this.report(this.current(), "LustSyntaxError: 'pose'가 필요합니다.");
+      this.report(this.current(), tr("LustSyntaxError: 'pose'가 필요합니다.", "LustSyntaxError: Expected 'pose'."));
       throw new ParseBailout();
     }
     const tok = this.previous();
     const nameTok = allowKeywordName
-      ? this.expectAttrName('함수 이름이 필요합니다.')
-      : this.expect('IDENT', '함수 이름이 필요합니다.');
+      ? this.expectAttrName(tr('함수 이름이 필요합니다.', 'Expected a function name.'))
+      : this.expect('IDENT', tr('함수 이름이 필요합니다.', 'Expected a function name.'));
     const { params } = this.parseParams();
     const block = this.parseFuncBlock();
     return {
@@ -1204,9 +1204,9 @@ class Parser {
   }
 
   parseContract() {
-    const tok = this.expect('CONTRACT', "'contract'가 필요합니다.");
-    const nameTok = this.expect('IDENT', 'contract 이름이 필요합니다.');
-    this.expect('LBRACE', "contract 본문을 여는 '{'가 필요합니다.");
+    const tok = this.expect('CONTRACT', tr("'contract'가 필요합니다.", "Expected 'contract'."));
+    const nameTok = this.expect('IDENT', tr('contract 이름이 필요합니다.', 'Expected a contract name.'));
+    this.expect('LBRACE', tr("contract 본문을 여는 '{'가 필요합니다.", "Expected '{' to open contract body."));
     const methods = [];
     const seenMethods = new Set();
     this.skipSemicolons();
@@ -1214,36 +1214,36 @@ class Parser {
       const mStart = this.current().start;
       if (this.match('EXPOSED')) {
         if (this.check('EXPOSED')) {
-          this.report(this.current(), "LustSyntaxError: 'exposed' 수식어는 메서드당 한 번만 지정할 수 있습니다.");
+          this.report(this.current(), tr("LustSyntaxError: 'exposed' 수식어는 메서드당 한 번만 지정할 수 있습니다.", "LustSyntaxError: The 'exposed' modifier can only be specified once per method."));
         }
       }
       if (!this.match('POSE', 'POSITION')) {
-        this.report(this.current(), "LustSyntaxError: contract 내부에는 '[exposed] pose 이름(매개변수)' 형식의 메서드 규약만 선언할 수 있습니다.");
+        this.report(this.current(), tr("LustSyntaxError: contract 내부에는 '[exposed] pose 이름(매개변수)' 형식의 메서드 규약만 선언할 수 있습니다.", "LustSyntaxError: Only method signatures in the form '[exposed] pose name(params)' are allowed inside a contract."));
         throw new ParseBailout();
       }
       const kwTok = this.previous();
-      const mTok = this.expectAttrName('규약 메서드 이름이 필요합니다.');
+      const mTok = this.expectAttrName(tr('규약 메서드 이름이 필요합니다.', 'Expected a contract method name.'));
       if (seenMethods.has(mTok.value)) {
-        this.report(mTok, `LustSyntaxError: contract '${nameTok.value}'에 메서드 '${mTok.value}'가 중복 선언되었습니다.`);
+        this.report(mTok, tr(`LustSyntaxError: contract '${nameTok.value}'에 메서드 '${mTok.value}'가 중복 선언되었습니다.`, `LustSyntaxError: Duplicate method '${mTok.value}' in contract '${nameTok.value}'.`));
       }
       seenMethods.add(mTok.value);
       const { params, rpEnd } = this.parseParams();
       methods.push({ name: mTok.value, nameTok: mTok, kwKind: kwTok.kind, kwStart: kwTok.start, kwEnd: kwTok.end, params, start: mStart, end: rpEnd });
       this.skipSemicolons();
     }
-    const rb = this.expect('RBRACE', "contract 본문을 닫는 '}'가 필요합니다.");
+    const rb = this.expect('RBRACE', tr("contract 본문을 닫는 '}'가 필요합니다.", "Expected '}' to close contract body."));
     return { type: 'ContractDecl', name: nameTok.value, nameTok, methods, start: tok.start, end: rb.end, line: tok.line };
   }
 
   parseRole() {
     const startTok = this.current();
     const isDom = Boolean(this.match('DOM'));
-    this.expect('ROLE', "'role' 키워드가 필요합니다.");
-    const nameTok = this.expect('IDENT', 'role 이름이 필요합니다.');
+    this.expect('ROLE', tr("'role' 키워드가 필요합니다.", "Expected 'role' keyword."));
+    const nameTok = this.expect('IDENT', tr('role 이름이 필요합니다.', 'Expected a role name.'));
     let parentName = null;
     let parentExpr = null;
     if (this.match('SUB')) {
-      const res = this.parseDottedNameExpr('상속받을 상위 dom role 이름이 필요합니다.', '상위 dom role 속성 이름이 필요합니다.');
+      const res = this.parseDottedNameExpr(tr('상속받을 상위 dom role 이름이 필요합니다.', 'Expected a parent dom role name to inherit from.'), tr('상위 dom role 속성 이름이 필요합니다.', 'Expected a parent dom role attribute name.'));
       parentName = res.full;
       parentExpr = res.expr;
     }
@@ -1251,13 +1251,13 @@ class Parser {
     const contractExprs = [];
     if (this.match('SUBMITS_TO')) {
       while (true) {
-        const res = this.parseDottedNameExpr('이행할 contract 이름이 필요합니다.', 'contract 속성 이름이 필요합니다.');
+        const res = this.parseDottedNameExpr(tr('이행할 contract 이름이 필요합니다.', 'Expected a contract name to implement.'), tr('contract 속성 이름이 필요합니다.', 'Expected a contract attribute name.'));
         contracts.push(res.full);
         contractExprs.push(res.expr);
         if (!this.match('COMMA')) break;
       }
     }
-    this.expect('LBRACE', "role 본문을 여는 '{'가 필요합니다.");
+    this.expect('LBRACE', tr("role 본문을 여는 '{'가 필요합니다.", "Expected '{' to open role body."));
     const fields = [];
     const methods = [];
     const seenInstFields = new Map();
@@ -1275,14 +1275,14 @@ class Parser {
         if (this.match('AT')) {
           this.parseDecoratorStep(decState);
         } else if (this.match('EXPOSED', 'INTIMATE', 'LOCKED')) {
-          if (visSet) this.report(this.previous(), 'LustSyntaxError: 접근 제어자는 멤버당 한 번만 지정할 수 있습니다.');
+          if (visSet) this.report(this.previous(), tr('LustSyntaxError: 접근 제어자는 멤버당 한 번만 지정할 수 있습니다.', 'LustSyntaxError: Access modifier can only be specified once per member.'));
           visibility = this.previous().value;
           visSet = true;
         } else if (this.match('OBEY')) {
-          if (isOverride) this.report(this.previous(), "LustSyntaxError: 'obey' 수식어는 멤버당 한 번만 지정할 수 있습니다.");
+          if (isOverride) this.report(this.previous(), tr("LustSyntaxError: 'obey' 수식어는 멤버당 한 번만 지정할 수 있습니다.", "LustSyntaxError: The 'obey' modifier can only be specified once per member."));
           isOverride = true;
         } else if (this.match('FREEUSE')) {
-          if (isStatic) this.report(this.previous(), "LustSyntaxError: 'freeuse' 수식어는 멤버당 한 번만 지정할 수 있습니다.");
+          if (isStatic) this.report(this.previous(), tr("LustSyntaxError: 'freeuse' 수식어는 멤버당 한 번만 지정할 수 있습니다.", "LustSyntaxError: The 'freeuse' modifier can only be specified once per member."));
           isStatic = true;
         } else {
           break;
@@ -1291,19 +1291,19 @@ class Parser {
       const cur = this.current();
       if (cur.kind === 'TOUCH' || cur.kind === 'CHASTITY') {
         if (decState.gag || decState.blindfold || isOverride) {
-          this.report(cur, 'LustSyntaxError: 데코레이터(@)와 obey는 pose(position) 메서드 선언에만 붙일 수 있습니다.');
+          this.report(cur, tr('LustSyntaxError: 데코레이터(@)와 obey는 pose(position) 메서드 선언에만 붙일 수 있습니다.', "LustSyntaxError: Decorators (@) and 'obey' can only be applied to pose (position) method declarations."));
         }
         const vd = this.parseVarDecl(true);
         const seenMap = isStatic ? seenStaticFields : seenInstFields;
         const otherMethods = isStatic ? seenStaticMethods : seenInstMethods;
         if (otherMethods.has(vd.name)) {
-          const kindLabel = isStatic ? 'freeuse(정적)' : '인스턴스';
-          this.report(vd.nameTok, `LustSyntaxError: role '${nameTok.value}'에 같은 이름의 ${kindLabel} 메서드와 필드 '${vd.name}'를 함께 선언할 수 없습니다.`);
+          const kindLabel = isStatic ? tr('freeuse(정적)', 'freeuse (static)') : tr('인스턴스', 'instance');
+          this.report(vd.nameTok, tr(`LustSyntaxError: role '${nameTok.value}'에 같은 이름의 ${kindLabel} 메서드와 필드 '${vd.name}'를 함께 선언할 수 없습니다.`, `LustSyntaxError: Cannot declare both ${kindLabel} method and field '${vd.name}' in role '${nameTok.value}'.`));
         }
         if (seenMap.has(vd.name)) {
           if (!seenMap.get(vd.name)) {
-            const kindLabel = isStatic ? 'freeuse(정적) 필드' : '인스턴스 필드';
-            this.report(vd.nameTok, `LustSyntaxError: role '${nameTok.value}'에 ${kindLabel} '${vd.name}'가 중복 선언되었습니다.`);
+            const kindLabel = isStatic ? tr('freeuse(정적) 필드', 'freeuse (static) field') : tr('인스턴스 필드', 'instance field');
+            this.report(vd.nameTok, tr(`LustSyntaxError: role '${nameTok.value}'에 ${kindLabel} '${vd.name}'가 중복 선언되었습니다.`, `LustSyntaxError: Duplicate ${kindLabel} '${vd.name}' in role '${nameTok.value}'.`));
           }
         } else {
           seenMap.set(vd.name, vd.isConst);
@@ -1322,21 +1322,21 @@ class Parser {
         });
       } else if (cur.kind === 'POSE' || cur.kind === 'POSITION') {
         if (isStatic && isOverride) {
-          this.report(cur, 'LustSyntaxError: freeuse(정적) 메서드는 obey로 오버라이드할 수 없습니다.');
+          this.report(cur, tr('LustSyntaxError: freeuse(정적) 메서드는 obey로 오버라이드할 수 없습니다.', "LustSyntaxError: freeuse (static) methods cannot be overridden with 'obey'."));
         }
         const pd = this.parsePosition(decState.gag, decState.blindfold, true);
         if (isStatic && (pd.name === 'init' || pd.name === 'moan_as')) {
-          this.report(pd.nameTok, `LustSyntaxError: 특수 메서드 '${pd.name}'는 freeuse(정적)로 선언할 수 없습니다.`);
+          this.report(pd.nameTok, tr(`LustSyntaxError: 특수 메서드 '${pd.name}'는 freeuse(정적)로 선언할 수 없습니다.`, `LustSyntaxError: Special method '${pd.name}' cannot be declared as freeuse (static).`));
         }
         const seenSet = isStatic ? seenStaticMethods : seenInstMethods;
         const otherFields = isStatic ? seenStaticFields : seenInstFields;
         if (otherFields.has(pd.name)) {
-          const kindLabel = isStatic ? 'freeuse(정적)' : '인스턴스';
-          this.report(pd.nameTok, `LustSyntaxError: role '${nameTok.value}'에 같은 이름의 ${kindLabel} 필드와 메서드 '${pd.name}'를 함께 선언할 수 없습니다.`);
+          const kindLabel = isStatic ? tr('freeuse(정적)', 'freeuse (static)') : tr('인스턴스', 'instance');
+          this.report(pd.nameTok, tr(`LustSyntaxError: role '${nameTok.value}'에 같은 이름의 ${kindLabel} 필드와 메서드 '${pd.name}'를 함께 선언할 수 없습니다.`, `LustSyntaxError: Cannot declare both ${kindLabel} field and method '${pd.name}' in role '${nameTok.value}'.`));
         }
         if (seenSet.has(pd.name)) {
-          const kindLabel = isStatic ? 'freeuse(정적) 메서드' : '메서드';
-          this.report(pd.nameTok, `LustSyntaxError: role '${nameTok.value}'에 ${kindLabel} '${pd.name}'가 중복 선언되었습니다.`);
+          const kindLabel = isStatic ? tr('freeuse(정적) 메서드', 'freeuse (static) method') : tr('메서드', 'method');
+          this.report(pd.nameTok, tr(`LustSyntaxError: role '${nameTok.value}'에 ${kindLabel} '${pd.name}'가 중복 선언되었습니다.`, `LustSyntaxError: Duplicate ${kindLabel} '${pd.name}' in role '${nameTok.value}'.`));
         }
         seenSet.add(pd.name);
         methods.push({
@@ -1360,12 +1360,12 @@ class Parser {
           line: pd.line,
         });
       } else {
-        this.report(cur, 'LustSyntaxError: role 본문에는 필드(touch/chastity) 또는 메서드(pose)만 선언할 수 있습니다.');
+        this.report(cur, tr('LustSyntaxError: role 본문에는 필드(touch/chastity) 또는 메서드(pose)만 선언할 수 있습니다.', 'LustSyntaxError: Only fields (touch/chastity) or methods (pose) can be declared in a role body.'));
         throw new ParseBailout();
       }
       this.skipSemicolons();
     }
-    const rb = this.expect('RBRACE', "role 본문을 닫는 '}'가 필요합니다.");
+    const rb = this.expect('RBRACE', tr("role 본문을 닫는 '}'가 필요합니다.", "Expected '}' to close role body."));
     return {
       type: 'RoleDecl',
       name: nameTok.value,
@@ -1384,9 +1384,9 @@ class Parser {
   }
 
   parseClimax() {
-    const tok = this.expect('CLIMAX', "'climax'가 필요합니다.");
+    const tok = this.expect('CLIMAX', tr("'climax'가 필요합니다.", "Expected 'climax'."));
     if (this.funcDepth <= 0 && !this.inForeplay) {
-      this.report(tok, "LustSyntaxError: 'climax'는 pose(position), 화살표 함수(->) 또는 foreplay 블록 내부에서만 사용할 수 있습니다.");
+      this.report(tok, tr("LustSyntaxError: 'climax'는 pose(position), 화살표 함수(->) 또는 foreplay 블록 내부에서만 사용할 수 있습니다.", "LustSyntaxError: 'climax' can only be used inside a pose (position), arrow function (->), or foreplay block."));
     }
     let val = null;
     if (!this.check('RBRACE') && !this.check('SEMI') && !this.check('EOF') && this.sameLineAsPrev()) {
@@ -1399,10 +1399,10 @@ class Parser {
     for (const s of stmts) {
       if (!s) continue;
       if (s.type === 'ClimaxStmt') {
-        this.report(s, "LustSyntaxError: 'soothe' 블록에서는 'climax'로 바깥 함수나 foreplay로 빠져나갈 수 없습니다.");
+        this.report(s, tr("LustSyntaxError: 'soothe' 블록에서는 'climax'로 바깥 함수나 foreplay로 빠져나갈 수 없습니다.", "LustSyntaxError: Cannot use 'climax' inside a 'soothe' block to exit an enclosing function or foreplay."));
       } else if ((s.type === 'SafewordStmt' || s.type === 'DeeperStmt') && !inLoop) {
         const kw = s.type === 'SafewordStmt' ? 'safeword' : 'deeper';
-        this.report(s, `LustSyntaxError: 'soothe' 블록에서는 '${kw}'로 바깥 반복문을 빠져나갈 수 없습니다.`);
+        this.report(s, tr(`LustSyntaxError: 'soothe' 블록에서는 '${kw}'로 바깥 반복문을 빠져나갈 수 없습니다.`, `LustSyntaxError: Cannot use '${kw}' inside a 'soothe' block to exit an enclosing loop.`));
       } else if (s.type === 'TeaseStmt') {
         this.validateSootheStmts(s.thenBody, inLoop);
         if (s.elseBody) this.validateSootheStmts(s.elseBody, inLoop);
@@ -1420,7 +1420,7 @@ class Parser {
   }
 
   parseBeg() {
-    const tok = this.expect('BEG', "'beg'가 필요합니다.");
+    const tok = this.expect('BEG', tr("'beg'가 필요합니다.", "Expected 'beg'."));
     const tryBlock = this.parseBlock();
     const punishClauses = [];
     let hasCatchAll = false;
@@ -1429,24 +1429,24 @@ class Parser {
     while (this.match('PUNISH')) {
       const pTok = this.previous();
       if (hasCatchAll) {
-        this.report(pTok, 'LustSyntaxError: 전체 예외를 포착하는 punish (err) 뒤에 추가 punish 블록을 둘 수 없습니다.');
+        this.report(pTok, tr('LustSyntaxError: 전체 예외를 포착하는 punish (err) 뒤에 추가 punish 블록을 둘 수 없습니다.', "LustSyntaxError: Cannot add another 'punish' clause after a catch-all 'punish (err)'."));
       }
-      this.expect('LPAREN', "'punish' 뒤에 '('가 필요합니다.");
-      const firstTok = this.expect('IDENT', '예외 변수 또는 예외 타입 이름이 필요합니다.');
+      this.expect('LPAREN', tr("'punish' 뒤에 '('가 필요합니다.", "Expected '(' after 'punish'."));
+      const firstTok = this.expect('IDENT', tr('예외 변수 또는 예외 타입 이름이 필요합니다.', 'Expected an error variable or error type name.'));
       let errTypes = null;
       let errNameTok;
       if (this.check('COMMA') || this.check('AS')) {
         errTypes = [firstTok];
         while (this.match('COMMA')) {
-          errTypes.push(this.expect('IDENT', '예외 타입 이름이 필요합니다.'));
+          errTypes.push(this.expect('IDENT', tr('예외 타입 이름이 필요합니다.', 'Expected an error type name.')));
         }
-        this.expect('AS', "예외 타입 지정 뒤에는 'as 변수명'이 필요합니다.");
-        errNameTok = this.expect('IDENT', '예외 변수 이름이 필요합니다.');
+        this.expect('AS', tr("예외 타입 지정 뒤에는 'as 변수명'이 필요합니다.", "Expected 'as <var>' after error type specification."));
+        errNameTok = this.expect('IDENT', tr('예외 변수 이름이 필요합니다.', 'Expected an error variable name.'));
       } else {
         errNameTok = firstTok;
         hasCatchAll = true;
       }
-      this.expect('RPAREN', "')'가 필요합니다.");
+      this.expect('RPAREN', tr("')'가 필요합니다.", "Expected ')'."));
       const pBlock = this.parseBlock();
       end = pBlock.end;
       punishClauses.push({ errTypes, errName: errNameTok.value, errNameTok, body: pBlock.stmts, start: pTok.start, end: pBlock.end, line: pTok.line });
@@ -1465,7 +1465,7 @@ class Parser {
     }
 
     if (punishClauses.length === 0 && sootheBody === null) {
-      this.report(this.current(), "LustSyntaxError: 'beg' 블록 뒤에는 'punish' 또는 'soothe'가 필요합니다.");
+      this.report(this.current(), tr("LustSyntaxError: 'beg' 블록 뒤에는 'punish' 또는 'soothe'가 필요합니다.", "LustSyntaxError: Expected 'punish' or 'soothe' after 'beg' block."));
     }
     return {
       type: 'BegPunishStmt',
@@ -1483,7 +1483,7 @@ class Parser {
   }
 
   parseSpank() {
-    const tok = this.expect('SPANK', "'spank'가 필요합니다.");
+    const tok = this.expect('SPANK', tr("'spank'가 필요합니다.", "Expected 'spank'."));
     let val = null;
     if (!this.check('RBRACE') && !this.check('SEMI') && !this.check('EOF') && this.sameLineAsPrev()) {
       val = this.parseExpression();
@@ -1497,7 +1497,7 @@ class Parser {
     if (this.match('ASSIGN')) {
       const tok = this.previous();
       if (isGrouped || !['VarExpr', 'IndexExpr', 'MemberExpr'].includes(expr.type)) {
-        this.report(tok, "LustSyntaxError: 대입('=')의 왼쪽은 변수, 속성 또는 인덱스 접근이어야 합니다.");
+        this.report(tok, tr("LustSyntaxError: 대입('=')의 왼쪽은 변수, 속성 또는 인덱스 접근이어야 합니다.", "LustSyntaxError: Left-hand side of assignment ('=') must be a variable, attribute, or index expression."));
       }
       const val = this.parseExpression();
       return { type: 'AssignStmt', target: expr, value: val, start: expr.start, end: val.end, line: tok.line };
@@ -1505,7 +1505,7 @@ class Parser {
     if (COMPOUND_OPS.has(this.current().kind)) {
       const opTok = this.advanceToken();
       if (isGrouped || !['VarExpr', 'IndexExpr', 'MemberExpr'].includes(expr.type)) {
-        this.report(opTok, `LustSyntaxError: 복합 대입('${opTok.value}')의 왼쪽은 변수, 속성 또는 인덱스 접근이어야 합니다.`);
+        this.report(opTok, tr(`LustSyntaxError: 복합 대입('${opTok.value}')의 왼쪽은 변수, 속성 또는 인덱스 접근이어야 합니다.`, `LustSyntaxError: Left-hand side of compound assignment ('${opTok.value}') must be a variable, attribute, or index expression.`));
       }
       const val = this.parseExpression();
       return { type: 'CompoundAssignStmt', target: expr, op: opTok.value, value: val, start: expr.start, end: val.end, line: opTok.line };
@@ -1513,7 +1513,7 @@ class Parser {
     if ((this.check('HARDER') || this.check('GENTLER')) && this.sameLineAsPrev()) {
       const opTok = this.advanceToken();
       if (isGrouped || !['VarExpr', 'IndexExpr', 'MemberExpr'].includes(expr.type)) {
-        this.report(opTok, `LustSyntaxError: '${opTok.value}'는 변수, 속성 또는 인덱스 접근에만 사용할 수 있습니다.`);
+        this.report(opTok, tr(`LustSyntaxError: '${opTok.value}'는 변수, 속성 또는 인덱스 접근에만 사용할 수 있습니다.`, `LustSyntaxError: '${opTok.value}' can only be applied to a variable, attribute, or index expression.`));
       }
       return { type: 'PostfixMutateStmt', target: expr, op: opTok.value, start: expr.start, end: opTok.end, line: opTok.line };
     }
@@ -1541,7 +1541,7 @@ class Parser {
       const tok = this.previous();
       const lpStart = this.check('LPAREN') ? this.current().start : tok.end;
       const { params } = this.parseParams();
-      this.expect('ARROW', "one_night 매개변수 뒤에 '->'가 필요합니다.");
+      this.expect('ARROW', tr("one_night 매개변수 뒤에 '->'가 필요합니다.", "Expected '->' after one_night parameters."));
       return this.parseLambdaBody(params, tok.start, tok.line, {
         legacyKwStart: tok.start,
         legacyKwEnd: tok.end,
@@ -1551,14 +1551,14 @@ class Parser {
     if (this.check('LPAREN') && this.looksLikeArrowLambda()) {
       const tok = this.current();
       const { params } = this.parseParams();
-      this.expect('ARROW', "화살표 함수 매개변수 뒤에 '->'가 필요합니다.");
+      this.expect('ARROW', tr("화살표 함수 매개변수 뒤에 '->'가 필요합니다.", "Expected '->' after arrow function parameters."));
       return this.parseLambdaBody(params, tok.start, tok.line);
     }
     const cond = this.parseOr();
     if (this.match('QUESTION')) {
       const tok = this.previous();
       const tExpr = this.parseExpression();
-      this.expect('COLON', "삼항 연산자 '?' 뒤에 ':'가 필요합니다.");
+      this.expect('COLON', tr("삼항 연산자 '?' 뒤에 ':'가 필요합니다.", "Expected ':' after ternary operator '?'."));
       const fExpr = this.parseExpression();
       return { type: 'TernaryExpr', condition: cond, trueExpr: tExpr, falseExpr: fExpr, start: cond.start, end: fExpr.end, line: tok.line };
     }
@@ -1658,9 +1658,9 @@ class Parser {
     let expr = this.parseUnary();
     while (this.match('AS', 'ROLEPLAY_AS')) {
       const tok = this.previous();
-      const typeTok = this.expect('IDENT', `'${tok.value}' 뒤에 대상 타입 이름이 필요합니다.`);
+      const typeTok = this.expect('IDENT', tr(`'${tok.value}' 뒤에 대상 타입 이름이 필요합니다.`, `Expected a target type name after '${tok.value}'.`));
       if (!Object.prototype.hasOwnProperty.call(CAST_TYPES, typeTok.value)) {
-        this.report(typeTok, `LustSyntaxError: 알 수 없는 형변환(${tok.value}) 대상 타입 '${typeTok.value}'입니다 (String, Number, Bool, List, Harem 지원).`);
+        this.report(typeTok, tr(`LustSyntaxError: 알 수 없는 형변환(${tok.value}) 대상 타입 '${typeTok.value}'입니다 (String, Number, Bool, List, Harem 지원).`, `LustSyntaxError: Unknown cast (${tok.value}) target type '${typeTok.value}' (supported: String, Number, Bool, List, Harem).`));
       }
       expr = {
         type: 'CastExpr',
@@ -1697,7 +1697,7 @@ class Parser {
     let expr = this.parsePrimary();
     while (true) {
       if (this.match('DOT')) {
-        const attrTok = this.expectAttrName("'.' 뒤에 속성 또는 메서드 이름이 필요합니다.");
+        const attrTok = this.expectAttrName(tr("'.' 뒤에 속성 또는 메서드 이름이 필요합니다.", "Expected an attribute or method name after '.'."));
         expr = { type: 'MemberExpr', obj: expr, attr: attrTok.value, attrTok, start: expr.start, end: attrTok.end, line: attrTok.line };
       } else if (this.check('LPAREN') && this.sameLineAsPrev()) {
         const lp = this.advanceToken();
@@ -1710,7 +1710,7 @@ class Parser {
         let rb;
         try {
           index = this.parseExpression();
-          rb = this.expect('RBRACKET', "인덱스를 닫는 ']'가 필요합니다.");
+          rb = this.expect('RBRACKET', tr("인덱스를 닫는 ']'가 필요합니다.", "Expected ']' to close index expression."));
         } finally {
           this.parenDepth--;
         }
@@ -1737,13 +1737,13 @@ class Parser {
           args.push({ type: 'KeywordArg', name: nameTok.value, nameTok, value: val, start: nameTok.start, end: val.end, line: nameTok.line });
         } else {
           if (seenKw) {
-            this.report(this.current(), 'LustSyntaxError: 키워드 인자 뒤에 위치 인자를 둘 수 없습니다.');
+            this.report(this.current(), tr('LustSyntaxError: 키워드 인자 뒤에 위치 인자를 둘 수 없습니다.', 'LustSyntaxError: Positional argument cannot follow a keyword argument.'));
           }
           args.push(this.parseExpression());
         }
         if (!this.match('COMMA')) break;
       }
-      rp = this.expect('RPAREN', "함수 호출을 닫는 ')'가 필요합니다.");
+      rp = this.expect('RPAREN', tr("함수 호출을 닫는 ')'가 필요합니다.", "Expected ')' to close function call."));
     } finally {
       this.parenDepth--;
     }
@@ -1835,7 +1835,7 @@ class Parser {
     }
     if (this.match('MASTER')) {
       if (!this.check('DOT')) {
-        this.report(tok, "LustSyntaxError: 'master'는 'master.메서드(...)' 형태로만 사용할 수 있습니다.");
+        this.report(tok, tr("LustSyntaxError: 'master'는 'master.메서드(...)' 형태로만 사용할 수 있습니다.", "LustSyntaxError: 'master' can only be used in the form 'master.method(...)'."));
       }
       return { type: 'VarExpr', name: tok.value, tok, start: tok.start, end: tok.end, line: tok.line };
     }
@@ -1851,7 +1851,7 @@ class Parser {
           elements.push(this.parseExpression());
           if (!this.match('COMMA')) break;
         }
-        rb = this.expect('RBRACKET', "리스트를 닫는 ']'가 필요합니다.");
+        rb = this.expect('RBRACKET', tr("리스트를 닫는 ']'가 필요합니다.", "Expected ']' to close List literal."));
       } finally {
         this.parenDepth--;
       }
@@ -1863,31 +1863,31 @@ class Parser {
       let rp;
       try {
         expr = this.parseExpression();
-        rp = this.expect('RPAREN', "괄호를 닫는 ')'가 필요합니다.");
+        rp = this.expect('RPAREN', tr("괄호를 닫는 ')'가 필요합니다.", "Expected ')' to close parenthesized expression."));
       } finally {
         this.parenDepth--;
       }
       return { ...expr, start: tok.start, end: rp.end };
     }
-    const tokDesc = tok.kind === 'EOF' ? '파일 끝(EOF)' : `'${tok.value}'`;
-    this.report(tok, `LustSyntaxError: 예상치 못한 토큰입니다: ${tokDesc}`);
+    const tokDesc = tok.kind === 'EOF' ? tr('파일 끝(EOF)', 'end of file (EOF)') : `'${tok.value}'`;
+    this.report(tok, tr(`LustSyntaxError: 예상치 못한 토큰입니다: ${tokDesc}`, `LustSyntaxError: Unexpected token: ${tokDesc}.`));
     throw new ParseBailout();
   }
 
   parseDict() {
-    const lb = this.expect('LBRACE', "딕셔너리를 여는 '{'가 필요합니다.");
+    const lb = this.expect('LBRACE', tr("딕셔너리를 여는 '{'가 필요합니다.", "Expected '{' to open Dict literal."));
     const entries = [];
     this.parenDepth++;
     let rb;
     try {
       while (!this.check('RBRACE')) {
         const k = this.parseExpression();
-        this.expect('COLON', "딕셔너리 키와 값 사이에 ':'가 필요합니다.");
+        this.expect('COLON', tr("딕셔너리 키와 값 사이에 ':'가 필요합니다.", "Expected ':' between Dict key and value."));
         const v = this.parseExpression();
         entries.push([k, v]);
         if (!this.match('COMMA')) break;
       }
-      rb = this.expect('RBRACE', "딕셔너리를 닫는 '}'가 필요합니다.");
+      rb = this.expect('RBRACE', tr("딕셔너리를 닫는 '}'가 필요합니다.", "Expected '}' to close Dict literal."));
     } finally {
       this.parenDepth--;
     }

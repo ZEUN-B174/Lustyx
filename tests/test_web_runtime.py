@@ -230,13 +230,13 @@ class TestWebRuntime(unittest.TestCase):
             self.assertTrue((dist / "playground" / "runtime" / "manifest.json").is_file())
             manifest = json.loads((dist / "playground" / "runtime" / "manifest.json").read_text(encoding="utf-8"))
             self.assertEqual(manifest["version"], lustyx.__version__)
-            self.assertEqual(len(manifest["files"]), 15)
+            self.assertEqual(len(manifest["files"]), 16)
             self.assertFalse((dist / "playground" / "runtime" / "lustscript").exists())
 
             pkg_dir = dist / "playground" / "runtime" / "lustyx"
             self.assertTrue(pkg_dir.is_dir())
             py_files = sorted(p.name for p in pkg_dir.glob("*.py"))
-            self.assertEqual(len(py_files), 15)
+            self.assertEqual(len(py_files), 16)
             self.assertIn("interpreter.py", py_files)
             self.assertIn("methods.py", py_files)
             self.assertIn("stdlib.py", py_files)
@@ -257,6 +257,31 @@ class TestWebRuntime(unittest.TestCase):
             ):
                 self.assertTrue((dist / "docs" / f"{slug}.html").is_file(), slug)
 
+            self.assertTrue((dist / "en" / "index.html").is_file())
+            self.assertTrue((dist / "en" / "download.html").is_file())
+            self.assertTrue((dist / "en" / "llms.txt").is_file())
+            self.assertTrue((dist / "en" / "search-index.json").is_file())
+            for en_slug in (
+                "01-basics",
+                "02-control-and-functions",
+                "03-data-structures-and-strings",
+                "04-oop",
+                "05-concurrency-and-safety",
+                "06-modules-and-stdlib",
+                "07-errors-and-repl",
+                "mascot",
+                "vscode-extension",
+                "AGENTS-users",
+            ):
+                en_doc_html = (dist / "en" / "docs" / f"{en_slug}.html").read_text(encoding="utf-8")
+                self.assertNotIn("lang-fallback-note", en_doc_html, en_slug)
+            en_home = (dist / "en" / "index.html").read_text(encoding="utf-8")
+            self.assertIn('lang="en"', en_home)
+            self.assertIn('data-target-lang="ko"', en_home)
+            self.assertIn('playground/index.html?lang=en', en_home)
+            ko_home = (dist / "index.html").read_text(encoding="utf-8")
+            self.assertIn('data-target-lang="en"', ko_home)
+            self.assertIn('./en/index.html', ko_home)
             self.assertTrue((dist / "download.html").is_file())
             dl_html = (dist / "download.html").read_text(encoding="utf-8")
             for needle in (
@@ -296,6 +321,10 @@ class TestWebRuntime(unittest.TestCase):
             presets = json.loads(examples_js[start:].rstrip().rstrip(";"))
             for key, preset in presets.items():
                 for fname, src in preset["files"].items():
+                    lustyx.check_syntax(src)
+                    self.assertTrue(fname.endswith(".lx"), (key, fname))
+                self.assertIn("files_en", preset, key)
+                for fname, src in preset["files_en"].items():
                     lustyx.check_syntax(src)
                     self.assertTrue(fname.endswith(".lx"), (key, fname))
 
@@ -380,24 +409,27 @@ class TestWebRuntime(unittest.TestCase):
             root = ET.fromstring(sitemap_path.read_text(encoding="utf-8"))
             ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
             url_elems = root.findall("sm:url", ns)
-            self.assertEqual(len(url_elems), 13)
+            self.assertEqual(len(url_elems), 25)
+            en_locs = {u.findtext("{http://www.sitemaps.org/schemas/sitemap/0.9}loc") for u in url_elems}
+            self.assertIn(f"{web_build.SITE_BASE_URL}/en/", en_locs)
+            self.assertIn(f"{web_build.SITE_BASE_URL}/en/download.html", en_locs)
 
             locs = [u.findtext("sm:loc", default="", namespaces=ns) for u in url_elems]
             lastmods = [u.findtext("sm:lastmod", default="", namespaces=ns) for u in url_elems]
             expected_locs = [
-                "https://zeun-b174.github.io/Lustyx/",
-                "https://zeun-b174.github.io/Lustyx/docs/01-basics.html",
-                "https://zeun-b174.github.io/Lustyx/docs/02-control-and-functions.html",
-                "https://zeun-b174.github.io/Lustyx/docs/03-data-structures-and-strings.html",
-                "https://zeun-b174.github.io/Lustyx/docs/04-oop.html",
-                "https://zeun-b174.github.io/Lustyx/docs/05-concurrency-and-safety.html",
-                "https://zeun-b174.github.io/Lustyx/docs/06-modules-and-stdlib.html",
-                "https://zeun-b174.github.io/Lustyx/docs/07-errors-and-repl.html",
-                "https://zeun-b174.github.io/Lustyx/docs/mascot.html",
-                "https://zeun-b174.github.io/Lustyx/docs/vscode-extension.html",
-                "https://zeun-b174.github.io/Lustyx/docs/AGENTS-users.html",
-                "https://zeun-b174.github.io/Lustyx/download.html",
-                "https://zeun-b174.github.io/Lustyx/playground/",
+                f"{web_build.SITE_BASE_URL}/",
+                *(
+                    f"{web_build.SITE_BASE_URL}/{d.out_rel}"
+                    for d in web_build.DOC_SPECS[1:]
+                ),
+                f"{web_build.SITE_BASE_URL}/download.html",
+                f"{web_build.SITE_BASE_URL}/en/",
+                *(
+                    f"{web_build.SITE_BASE_URL}/{d.out_rel}"
+                    for d in web_build.DOC_SPECS_EN[1:]
+                ),
+                f"{web_build.SITE_BASE_URL}/en/download.html",
+                f"{web_build.SITE_BASE_URL}/playground/",
             ]
             self.assertEqual(locs, expected_locs)
             for lm in lastmods:
@@ -612,7 +644,8 @@ class TestWebRuntime(unittest.TestCase):
 
             pg_html = (dist / "playground" / "index.html").read_text(encoding="utf-8")
             self.assertIn('class="skip-link" href="#pg-workspace"', pg_html)
-            self.assertIn('<h1 class="sr-only">', pg_html)
+            self.assertIn('class="sr-only"', pg_html)
+            self.assertIn('id="lang-toggle"', pg_html)
 
             # Every built HTML page must have >= 1 h1 and no skipped heading levels (e.g. h1 -> h3)
             for hf in sorted(dist.rglob("*.html")):
@@ -635,6 +668,55 @@ class TestWebRuntime(unittest.TestCase):
             pg_css = (dist / "playground" / "playground.css").read_text(encoding="utf-8")
             self.assertIn(":focus-visible", pg_css)
             self.assertIn("prefers-reduced-motion", pg_css)
+
+
+    def test_web_runtime_english_i18n(self) -> None:
+        import re as _re
+
+        hangul = _re.compile(r"[가-힣]")
+        with tempfile.TemporaryDirectory() as tmp:
+            rt = web_runner.WebRuntime(workspace_root=tmp, single_thread=True, lang="en")
+            res = json.loads(
+                rt.run_workspace(
+                    json.dumps({"main.lx": "foreplay { moan(not_defined) } aftercare"}),
+                    "main.lx",
+                )
+            )
+            self.assertFalse(res["ok"])
+            self.assertEqual(res["errorType"], "LustNameError")
+            self.assertIn("Undefined name", res["message"])
+            self.assertFalse(hangul.search(res["fullError"]), res["fullError"])
+
+            res_missing = json.loads(
+                rt.run_workspace(json.dumps({"a.lx": "foreplay {} aftercare"}), "missing.lx")
+            )
+            self.assertFalse(res_missing["ok"])
+            self.assertIn("not found", res_missing["message"])
+            self.assertFalse(hangul.search(res_missing["fullError"]), res_missing["fullError"])
+
+            res_repl = json.loads(rt.repl_eval("climax 1"))
+            self.assertFalse(res_repl["ok"])
+            self.assertFalse(hangul.search(res_repl["fullError"]), res_repl["fullError"])
+
+            res_ko = json.loads(rt.repl_eval("moan(1 / 0)", lang="ko"))
+            self.assertFalse(res_ko["ok"])
+            self.assertTrue(hangul.search(res_ko["message"]), res_ko["message"])
+
+            # English example presets in examples.js execute cleanly with zero Hangul output
+            examples_js = web_build.build_examples_js()
+            prefix = "window.LUSTYX_EXAMPLES = "
+            presets = json.loads(examples_js[examples_js.index(prefix) + len(prefix):].rstrip().rstrip(";"))
+            for ex_key in ("hello", "hello_world", "demo", "multifile", "concurrency_inspector"):
+                ex_events: list[dict] = []
+                rt_ex = web_runner.WebRuntime(
+                    workspace_root=tmp, emit_fn=ex_events.append, single_thread=True, lang="en"
+                )
+                ex_res = json.loads(
+                    rt_ex.run_workspace(json.dumps(presets[ex_key]["files_en"]), presets[ex_key]["entry"])
+                )
+                self.assertTrue(ex_res["ok"], (ex_key, ex_res.get("fullError")))
+                combined_out = "\n".join(str(e.get("text", "")) for e in ex_events)
+                self.assertFalse(hangul.search(combined_out), (ex_key, combined_out))
 
 
 if __name__ == "__main__":

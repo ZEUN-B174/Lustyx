@@ -15,6 +15,7 @@ from .ast_nodes import (
 from .errors import LustSyntaxError, OverstimulatedError, RUNTIME_ERROR_TYPES
 from .lexer import KEYWORDS, Lexer, Token
 from .values import ContractMethodSig, ParamSpec
+from .i18n import msg
 
 
 _COMPOUND_OPS: dict[str, str] = {
@@ -89,7 +90,7 @@ class Parser:
                     stmts.append(self._parse_statement())
                 else:
                     raise LustSyntaxError(
-                        "최상위 레벨에는 선언문(invite, touch, chastity, pose, role, contract, locked)과 foreplay 블록만 올 수 있습니다. 실행 코드는 foreplay { ... } aftercare 블록 안에 작성하세요.",
+                        msg("최상위 레벨에는 선언문(invite, touch, chastity, pose, role, contract, locked)과 foreplay 블록만 올 수 있습니다. 실행 코드는 foreplay { ... } aftercare 블록 안에 작성하세요.", "Only declarations (invite, touch, chastity, pose, role, contract, locked) and a foreplay block are allowed at the top level. Write executable code inside a foreplay { ... } aftercare block."),
                         tok.line,
                     )
             else:
@@ -105,11 +106,11 @@ class Parser:
             self._paren_depth -= 1
         if not self._check("EOF"):
             tok = self._current()
-            raise LustSyntaxError(f"보간 표현식 뒤에 예상치 못한 토큰 '{tok.value}'가 있습니다.", tok.line)
+            raise LustSyntaxError(msg(f"보간 표현식 뒤에 예상치 못한 토큰 '{tok.value}'가 있습니다.", f"Unexpected token '{tok.value}' after interpolation expression."), tok.line)
         return expr
 
     def _parse_block(self) -> list[Any]:
-        self._expect("LBRACE", "'{'가 필요합니다.")
+        self._expect("LBRACE", msg("'{'가 필요합니다.", "Expected '{'."))
         self._block_depth += 1
         saved_paren = self._paren_depth
         self._paren_depth = 0
@@ -119,7 +120,7 @@ class Parser:
             while not self._check("RBRACE") and not self._check("EOF"):
                 stmts.append(self._parse_statement())
                 self._skip_semicolons()
-            self._expect("RBRACE", "블록을 닫는 '}'가 필요합니다.")
+            self._expect("RBRACE", msg("블록을 닫는 '}'가 필요합니다.", "Expected '}' to close block."))
         finally:
             self._paren_depth = saved_paren
             self._block_depth -= 1
@@ -157,7 +158,7 @@ class Parser:
         if kind in ("DEEPER", "SAFEWORD"):
             tok = self._advance_token()
             if self._loop_depth <= 0:
-                raise LustSyntaxError(f"'{tok.value}'는 반복문(thrust/caress) 내부에서만 사용할 수 있습니다.", tok.line)
+                raise LustSyntaxError(msg(f"'{tok.value}'는 반복문(thrust/caress) 내부에서만 사용할 수 있습니다.", f"'{tok.value}' can only be used inside a loop (thrust/caress)."), tok.line)
             return DeeperStmt(tok.line) if kind == "DEEPER" else SafewordStmt(tok.line)
         if kind in ("POSE", "POSITION"): return self._parse_position(gag=False, blindfold=False)
         if kind == "CONTRACT": return self._parse_contract()
@@ -169,29 +170,29 @@ class Parser:
 
     def _parse_decorator_step(self, gag: bool, blindfold: bool) -> tuple[bool, bool]:
         at_tok = self._previous()
-        dname = self._expect("IDENT", "'@' 뒤에 데코레이터 이름이 필요합니다.").value
+        dname = self._expect("IDENT", msg("'@' 뒤에 데코레이터 이름이 필요합니다.", "Expected decorator name after '@'.")).value
         if dname == "gag":
-            if gag: raise LustSyntaxError("@gag 데코레이터가 중복 적용되었습니다.", at_tok.line)
+            if gag: raise LustSyntaxError(msg("@gag 데코레이터가 중복 적용되었습니다.", "Duplicate @gag decorator."), at_tok.line)
             return True, blindfold
         if dname == "blindfold":
-            if blindfold: raise LustSyntaxError("@blindfold 데코레이터가 중복 적용되었습니다.", at_tok.line)
+            if blindfold: raise LustSyntaxError(msg("@blindfold 데코레이터가 중복 적용되었습니다.", "Duplicate @blindfold decorator."), at_tok.line)
             return gag, True
-        raise LustSyntaxError(f"지원하지 않는 데코레이터입니다: '@{dname}' (@gag, @blindfold만 지원)", at_tok.line)
+        raise LustSyntaxError(msg(f"지원하지 않는 데코레이터입니다: '@{dname}' (@gag, @blindfold만 지원)", f"Unsupported decorator: '@{dname}' (only @gag and @blindfold are supported)."), at_tok.line)
 
     def _parse_decorated_position(self) -> PositionDecl:
         gag = blindfold = False
         while self._match("AT"):
             gag, blindfold = self._parse_decorator_step(gag, blindfold)
         if self._current().kind not in ("POSE", "POSITION"):
-            raise LustSyntaxError("데코레이터(@gag/@blindfold) 뒤에는 pose(position) 선언이 와야 합니다.", self._current().line)
+            raise LustSyntaxError(msg("데코레이터(@gag/@blindfold) 뒤에는 pose(position) 선언이 와야 합니다.", "Decorators (@gag/@blindfold) must be followed by a pose (position) declaration."), self._current().line)
         return self._parse_position(gag=gag, blindfold=blindfold)
 
     def _parse_foreplay(self) -> ForeplayStmt:
-        tok = self._expect("FOREPLAY", "'foreplay'가 필요합니다.")
+        tok = self._expect("FOREPLAY", msg("'foreplay'가 필요합니다.", "Expected 'foreplay'."))
         if self._block_depth > 0:
-            raise LustSyntaxError("'foreplay' 블록은 파일 최상위 레벨에서만 사용할 수 있습니다.", tok.line)
+            raise LustSyntaxError(msg("'foreplay' 블록은 파일 최상위 레벨에서만 사용할 수 있습니다.", "'foreplay' block is only allowed at the top level of a file."), tok.line)
         if self._seen_foreplay:
-            raise LustSyntaxError("한 파일에 'foreplay' 블록은 하나만 정의할 수 있습니다.", tok.line)
+            raise LustSyntaxError(msg("한 파일에 'foreplay' 블록은 하나만 정의할 수 있습니다.", "Only one 'foreplay' block can be defined per file."), tok.line)
         self._seen_foreplay = True
         prev_in_foreplay = self._in_foreplay
         self._in_foreplay = True
@@ -202,42 +203,42 @@ class Parser:
         return ForeplayStmt(body, bool(self._match("AFTERCARE")), tok.line)
 
     def _parse_invite(self) -> InviteStmt:
-        tok = self._expect("INVITE", "'invite'가 필요합니다.")
-        path_tok = self._expect("STRING", "invite 뒤에는 모듈 경로 문자열이 필요합니다.")
-        alias = self._expect("IDENT", "'as' 뒤에 모듈 별칭(식별자)이 필요합니다.").value if self._match("AS") else None
+        tok = self._expect("INVITE", msg("'invite'가 필요합니다.", "Expected 'invite'."))
+        path_tok = self._expect("STRING", msg("invite 뒤에는 모듈 경로 문자열이 필요합니다.", "Expected a module path string after 'invite'."))
+        alias = self._expect("IDENT", msg("'as' 뒤에 모듈 별칭(식별자)이 필요합니다.", "Expected a module alias identifier after 'as'.")).value if self._match("AS") else None
         return InviteStmt(path_tok.value, alias, tok.line)
 
     def _parse_from_invite(self) -> FromInviteStmt:
-        tok = self._expect("FROM", "'from'이 필요합니다.")
-        path_tok = self._expect("STRING", "from 뒤에는 모듈 경로 문자열이 필요합니다.")
-        self._expect("INVITE", "from 모듈 경로 뒤에 'invite'가 필요합니다.")
+        tok = self._expect("FROM", msg("'from'이 필요합니다.", "Expected 'from'."))
+        path_tok = self._expect("STRING", msg("from 뒤에는 모듈 경로 문자열이 필요합니다.", "Expected a module path string after 'from'."))
+        self._expect("INVITE", msg("from 모듈 경로 뒤에 'invite'가 필요합니다.", "Expected 'invite' after module path in 'from' statement."))
         has_parens = bool(self._match("LPAREN"))
         items: list[tuple[str, str]] = []
         while True:
             if has_parens and self._check("RPAREN"):
                 break
-            orig_tok = self._expect_attr_name("가져올 멤버 이름(식별자)이 필요합니다.")
+            orig_tok = self._expect_attr_name(msg("가져올 멤버 이름(식별자)이 필요합니다.", "Expected a member name identifier to invite."))
             if self._match("AS"):
-                bind = self._expect("IDENT", "'as' 뒤에 별칭(식별자)이 필요합니다.").value
+                bind = self._expect("IDENT", msg("'as' 뒤에 별칭(식별자)이 필요합니다.", "Expected an alias identifier after 'as'.")).value
             else:
                 if orig_tok.kind != "IDENT":
                     raise LustSyntaxError(
-                        f"예약어 멤버 '{orig_tok.value}'를 from invite로 가져올 때는 'as 별칭'을 지정해야 합니다.", orig_tok.line
+                        msg(f"예약어 멤버 '{orig_tok.value}'를 from invite로 가져올 때는 'as 별칭'을 지정해야 합니다.", f"Keyword member '{orig_tok.value}' imported via 'from ... invite' requires an 'as <alias>' clause."), orig_tok.line
                     )
                 bind = orig_tok.value
             items.append((orig_tok.value, bind))
             if not self._match("COMMA"):
                 break
         if has_parens:
-            self._expect("RPAREN", "')'가 필요합니다.")
+            self._expect("RPAREN", msg("')'가 필요합니다.", "Expected ')'."))
         if not items:
-            raise LustSyntaxError("from ... invite에는 최소 1개의 멤버 이름이 필요합니다.", tok.line)
+            raise LustSyntaxError(msg("from ... invite에는 최소 1개의 멤버 이름이 필요합니다.", "'from ... invite' requires at least 1 member name."), tok.line)
         return FromInviteStmt(path_tok.value, items, tok.line)
 
     def _parse_locked_decl(self) -> LockedDeclStmt:
-        tok = self._expect("LOCKED", "'locked'가 필요합니다.")
+        tok = self._expect("LOCKED", msg("'locked'가 필요합니다.", "Expected 'locked'."))
         if self._block_depth > 0:
-            raise LustSyntaxError("최상위 'locked' 비공개 선언은 모듈 최상위 레벨(foreplay 바깥)에서만 사용할 수 있습니다.", tok.line)
+            raise LustSyntaxError(msg("최상위 'locked' 비공개 선언은 모듈 최상위 레벨(foreplay 바깥)에서만 사용할 수 있습니다.", "Top-level 'locked' private declarations are only allowed at module top level (outside foreplay)."), tok.line)
         cur = self._current().kind
         if cur in ("TOUCH", "CHASTITY"): decl: Any = self._parse_var_decl()
         elif cur in ("POSE", "POSITION"): decl = self._parse_position(gag=False, blindfold=False)
@@ -245,22 +246,22 @@ class Parser:
         elif cur in ("DOM", "ROLE"): decl = self._parse_role()
         elif cur == "CONTRACT": decl = self._parse_contract()
         else:
-            raise LustSyntaxError("'locked' 뒤에는 touch, chastity, pose, role 또는 contract 선언만 올 수 있습니다.", self._current().line)
+            raise LustSyntaxError(msg("'locked' 뒤에는 touch, chastity, pose, role 또는 contract 선언만 올 수 있습니다.", "'locked' can only precede touch, chastity, pose, role, or contract declarations."), self._current().line)
         return LockedDeclStmt(decl, tok.line)
 
     def _parse_var_decl(self, *, allow_keyword_name: bool = False) -> VarDeclStmt:
         tok = self._advance_token()
         is_const = tok.kind == "CHASTITY"
-        name = self._expect_attr_name("변수 이름이 필요합니다.") if allow_keyword_name else self._expect("IDENT", "변수 이름이 필요합니다.")
+        name = self._expect_attr_name(msg("변수 이름이 필요합니다.", "Expected a variable name.")) if allow_keyword_name else self._expect("IDENT", msg("변수 이름이 필요합니다.", "Expected a variable name."))
         var_name = name.value
         value = self._parse_expression() if self._match("ASSIGN") else None
         if is_const and value is None:
-            raise LustSyntaxError(f"chastity 상수 '{var_name}' 선언에는 '= 초기값'이 필수입니다.", tok.line)
+            raise LustSyntaxError(msg(f"chastity 상수 '{var_name}' 선언에는 '= 초기값'이 필수입니다.", f"chastity constant '{var_name}' requires an '= initial_value' initializer."), tok.line)
         return VarDeclStmt(var_name, value, is_const, tok.line)
 
     def _parse_tease(self) -> TeaseStmt:
         if not self._match("PROBE", "TEASE"):
-            raise LustSyntaxError("'probe'가 필요합니다.", self._current().line)
+            raise LustSyntaxError(msg("'probe'가 필요합니다.", "Expected 'probe'."), self._current().line)
         tok = self._previous()
         cond = self._parse_expression()
         then_body = self._parse_block()
@@ -270,9 +271,9 @@ class Parser:
         return TeaseStmt(cond, then_body, else_body, tok.line)
 
     def _parse_fantasy(self) -> FantasyStmt:
-        tok = self._expect("FANTASY", "'fantasy'가 필요합니다.")
+        tok = self._expect("FANTASY", msg("'fantasy'가 필요합니다.", "Expected 'fantasy'."))
         subject = self._parse_expression()
-        self._expect("LBRACE", "fantasy 본문을 여는 '{'가 필요합니다.")
+        self._expect("LBRACE", msg("fantasy 본문을 여는 '{'가 필요합니다.", "Expected '{' to open fantasy body."))
         scenes: list[SceneBranch] = []
         default_body: Optional[list[Any]] = None
         self._skip_semicolons()
@@ -280,7 +281,7 @@ class Parser:
             if self._match("SCENE"):
                 s_tok = self._previous()
                 if default_body is not None:
-                    raise LustSyntaxError("'deny'(rough) 기본 분기 뒤에 추가 'scene' 분기를 둘 수 없습니다.", s_tok.line)
+                    raise LustSyntaxError(msg("'deny'(rough) 기본 분기 뒤에 추가 'scene' 분기를 둘 수 없습니다.", "Cannot add a 'scene' branch after the default 'deny' (rough) branch."), s_tok.line)
                 values = [self._parse_expression()]
                 while self._match("COMMA"):
                     values.append(self._parse_expression())
@@ -288,64 +289,64 @@ class Parser:
             elif self._match("DENY", "ROUGH"):
                 r_tok = self._previous()
                 if default_body is not None:
-                    raise LustSyntaxError("fantasy 블록에 'deny'(rough) 기본 분기는 한 번만 둘 수 있습니다.", r_tok.line)
+                    raise LustSyntaxError(msg("fantasy 블록에 'deny'(rough) 기본 분기는 한 번만 둘 수 있습니다.", "Only one default 'deny' (rough) branch is allowed in a fantasy block."), r_tok.line)
                 default_body = self._parse_block()
             else:
-                raise LustSyntaxError("fantasy 블록 내부에는 'scene' 또는 'deny'(rough)만 올 수 있습니다.", self._current().line)
+                raise LustSyntaxError(msg("fantasy 블록 내부에는 'scene' 또는 'deny'(rough)만 올 수 있습니다.", "Only 'scene' or 'deny' (rough) branches are allowed inside a fantasy block."), self._current().line)
             self._skip_semicolons()
-        self._expect("RBRACE", "fantasy 블록을 닫는 '}'가 필요합니다.")
+        self._expect("RBRACE", msg("fantasy 블록을 닫는 '}'가 필요합니다.", "Expected '}' to close fantasy block."))
         return FantasyStmt(subject, scenes, default_body, tok.line)
 
     def _parse_thrust(self) -> ThrustStmt:
-        tok = self._expect("THRUST", "'thrust'가 필요합니다.")
+        tok = self._expect("THRUST", msg("'thrust'가 필요합니다.", "Expected 'thrust'."))
         cond = self._parse_expression()
         return ThrustStmt(cond, self._parse_loop_block(), tok.line)
 
     def _parse_caress(self) -> CaressStmt:
-        tok = self._expect("CARESS", "'caress'가 필요합니다.")
-        first = self._expect("IDENT", "반복 변수 이름이 필요합니다.").value
+        tok = self._expect("CARESS", msg("'caress'가 필요합니다.", "Expected 'caress'."))
+        first = self._expect("IDENT", msg("반복 변수 이름이 필요합니다.", "Expected a loop variable name.")).value
         second = None
         if self._match("COMMA"):
-            second_tok = self._expect("IDENT", "두 번째 반복 변수 이름이 필요합니다.")
+            second_tok = self._expect("IDENT", msg("두 번째 반복 변수 이름이 필요합니다.", "Expected a second loop variable name."))
             if second_tok.value == first:
-                raise LustSyntaxError(f"caress 반복 변수 이름이 중복되었습니다: '{second_tok.value}'", second_tok.line)
+                raise LustSyntaxError(msg(f"caress 반복 변수 이름이 중복되었습니다: '{second_tok.value}'", f"Duplicate caress loop variable name: '{second_tok.value}'."), second_tok.line)
             second = second_tok.value
-        self._expect("IN", "'caress' 반복 변수 뒤에 'in'이 필요합니다.")
+        self._expect("IN", msg("'caress' 반복 변수 뒤에 'in'이 필요합니다.", "Expected 'in' after 'caress' loop variable."))
         iterable = self._parse_expression()
         return CaressStmt(first, second, iterable, self._parse_loop_block(), tok.line)
 
     def _parse_params(self) -> list[ParamSpec]:
-        self._expect("LPAREN", "매개변수 목록을 여는 '('가 필요합니다.")
+        self._expect("LPAREN", msg("매개변수 목록을 여는 '('가 필요합니다.", "Expected '(' to open parameter list."))
         params: list[ParamSpec] = []
         seen_names: set[str] = set()
         seen_default = False
         self._paren_depth += 1
         try:
             while not self._check("RPAREN"):
-                p_tok = self._expect("IDENT", "매개변수 이름이 필요합니다.")
+                p_tok = self._expect("IDENT", msg("매개변수 이름이 필요합니다.", "Expected a parameter name."))
                 if p_tok.value in seen_names:
-                    raise LustSyntaxError(f"중복된 매개변수 이름입니다: '{p_tok.value}'", p_tok.line)
+                    raise LustSyntaxError(msg(f"중복된 매개변수 이름입니다: '{p_tok.value}'", f"Duplicate parameter name: '{p_tok.value}'."), p_tok.line)
                 seen_names.add(p_tok.value)
                 if self._match("ASSIGN"):
                     seen_default = True
                     default_expr = self._parse_expression()
                 else:
                     if seen_default:
-                        raise LustSyntaxError("기본값이 있는 매개변수 뒤에 기본값이 없는 매개변수를 둘 수 없습니다.", p_tok.line)
+                        raise LustSyntaxError(msg("기본값이 있는 매개변수 뒤에 기본값이 없는 매개변수를 둘 수 없습니다.", "Non-default parameter cannot follow a parameter with a default value."), p_tok.line)
                     default_expr = None
                 params.append(ParamSpec(p_tok.value, default_expr))
                 if not self._match("COMMA"):
                     break
-            self._expect("RPAREN", "매개변수 목록을 닫는 ')'가 필요합니다.")
+            self._expect("RPAREN", msg("매개변수 목록을 닫는 ')'가 필요합니다.", "Expected ')' to close parameter list."))
         finally:
             self._paren_depth -= 1
         return params
 
     def _parse_position(self, *, gag: bool, blindfold: bool, allow_keyword_name: bool = False) -> PositionDecl:
         if not self._match("POSE", "POSITION"):
-            raise LustSyntaxError("'pose'가 필요합니다.", self._current().line)
+            raise LustSyntaxError(msg("'pose'가 필요합니다.", "Expected 'pose'."), self._current().line)
         tok = self._previous()
-        name = (self._expect_attr_name("함수 이름이 필요합니다.") if allow_keyword_name else self._expect("IDENT", "함수 이름이 필요합니다.")).value
+        name = (self._expect_attr_name(msg("함수 이름이 필요합니다.", "Expected a function name.")) if allow_keyword_name else self._expect("IDENT", msg("함수 이름이 필요합니다.", "Expected a function name."))).value
         params = self._parse_params()
         return PositionDecl(name, params, self._parse_func_block(), gag, blindfold, tok.line)
 
@@ -360,46 +361,46 @@ class Parser:
         return full, expr
 
     def _parse_contract(self) -> ContractDecl:
-        tok = self._expect("CONTRACT", "'contract'가 필요합니다.")
-        name = self._expect("IDENT", "contract 이름이 필요합니다.").value
-        self._expect("LBRACE", "contract 본문을 여는 '{'가 필요합니다.")
+        tok = self._expect("CONTRACT", msg("'contract'가 필요합니다.", "Expected 'contract'."))
+        name = self._expect("IDENT", msg("contract 이름이 필요합니다.", "Expected a contract name.")).value
+        self._expect("LBRACE", msg("contract 본문을 여는 '{'가 필요합니다.", "Expected '{' to open contract body."))
         methods: list[ContractMethodSig] = []
         seen_methods: set[str] = set()
         self._skip_semicolons()
         while not self._check("RBRACE") and not self._check("EOF"):
             if self._match("EXPOSED"):
                 if self._check("EXPOSED"):
-                    raise LustSyntaxError("'exposed' 수식어는 메서드당 한 번만 지정할 수 있습니다.", self._current().line)
+                    raise LustSyntaxError(msg("'exposed' 수식어는 메서드당 한 번만 지정할 수 있습니다.", "The 'exposed' modifier can only be specified once per method."), self._current().line)
             if not self._match("POSE", "POSITION"):
-                raise LustSyntaxError("contract 내부에는 '[exposed] pose 이름(매개변수)' 형식의 메서드 규약만 선언할 수 있습니다.", self._current().line)
-            m_tok = self._expect_attr_name("규약 메서드 이름이 필요합니다.")
+                raise LustSyntaxError(msg("contract 내부에는 '[exposed] pose 이름(매개변수)' 형식의 메서드 규약만 선언할 수 있습니다.", "Only method signatures in the form '[exposed] pose name(params)' are allowed inside a contract."), self._current().line)
+            m_tok = self._expect_attr_name(msg("규약 메서드 이름이 필요합니다.", "Expected a contract method name."))
             if m_tok.value in seen_methods:
-                raise LustSyntaxError(f"contract '{name}'에 메서드 '{m_tok.value}'가 중복 선언되었습니다.", m_tok.line)
+                raise LustSyntaxError(msg(f"contract '{name}'에 메서드 '{m_tok.value}'가 중복 선언되었습니다.", f"Duplicate method '{m_tok.value}' in contract '{name}'."), m_tok.line)
             seen_methods.add(m_tok.value)
             methods.append(ContractMethodSig(m_tok.value, self._parse_params()))
             self._skip_semicolons()
-        self._expect("RBRACE", "contract 본문을 닫는 '}'가 필요합니다.")
+        self._expect("RBRACE", msg("contract 본문을 닫는 '}'가 필요합니다.", "Expected '}' to close contract body."))
         return ContractDecl(name, methods, tok.line)
 
     def _parse_role(self) -> RoleDecl:
         start_tok = self._current()
         is_dom = bool(self._match("DOM"))
-        self._expect("ROLE", "'role' 키워드가 필요합니다.")
-        name = self._expect("IDENT", "role 이름이 필요합니다.").value
+        self._expect("ROLE", msg("'role' 키워드가 필요합니다.", "Expected 'role' keyword."))
+        name = self._expect("IDENT", msg("role 이름이 필요합니다.", "Expected a role name.")).value
         parent_name: Optional[str] = None
         parent_expr: Optional[Any] = None
         if self._match("SUB"):
-            parent_name, parent_expr = self._parse_dotted_name_expr("상속받을 상위 dom role 이름이 필요합니다.", "상위 dom role 속성 이름이 필요합니다.")
+            parent_name, parent_expr = self._parse_dotted_name_expr(msg("상속받을 상위 dom role 이름이 필요합니다.", "Expected a parent dom role name to inherit from."), msg("상위 dom role 속성 이름이 필요합니다.", "Expected a parent dom role attribute name."))
         contracts: list[str] = []
         contract_exprs: list[Any] = []
         if self._match("SUBMITS_TO"):
             while True:
-                cname, cexpr = self._parse_dotted_name_expr("이행할 contract 이름이 필요합니다.", "contract 속성 이름이 필요합니다.")
+                cname, cexpr = self._parse_dotted_name_expr(msg("이행할 contract 이름이 필요합니다.", "Expected a contract name to implement."), msg("contract 속성 이름이 필요합니다.", "Expected a contract attribute name."))
                 contracts.append(cname)
                 contract_exprs.append(cexpr)
                 if not self._match("COMMA"):
                     break
-        self._expect("LBRACE", "role 본문을 여는 '{'가 필요합니다.")
+        self._expect("LBRACE", msg("role 본문을 여는 '{'가 필요합니다.", "Expected '{' to open role body."))
         fields: list[RoleFieldDecl] = []
         methods: list[RoleMethodDecl] = []
         seen_inst_fields: dict[str, bool] = {}
@@ -414,66 +415,66 @@ class Parser:
                 if self._match("AT"):
                     gag, blindfold = self._parse_decorator_step(gag, blindfold)
                 elif self._match("EXPOSED", "INTIMATE", "LOCKED"):
-                    if vis_set: raise LustSyntaxError("접근 제어자는 멤버당 한 번만 지정할 수 있습니다.", self._previous().line)
+                    if vis_set: raise LustSyntaxError(msg("접근 제어자는 멤버당 한 번만 지정할 수 있습니다.", "Access modifier can only be specified once per member."), self._previous().line)
                     visibility = self._previous().value
                     vis_set = True
                 elif self._match("OBEY"):
-                    if is_override: raise LustSyntaxError("'obey' 수식어는 멤버당 한 번만 지정할 수 있습니다.", self._previous().line)
+                    if is_override: raise LustSyntaxError(msg("'obey' 수식어는 멤버당 한 번만 지정할 수 있습니다.", "The 'obey' modifier can only be specified once per member."), self._previous().line)
                     is_override = True
                 elif self._match("FREEUSE"):
-                    if is_static: raise LustSyntaxError("'freeuse' 수식어는 멤버당 한 번만 지정할 수 있습니다.", self._previous().line)
+                    if is_static: raise LustSyntaxError(msg("'freeuse' 수식어는 멤버당 한 번만 지정할 수 있습니다.", "The 'freeuse' modifier can only be specified once per member."), self._previous().line)
                     is_static = True
                 else:
                     break
             cur = self._current()
             if cur.kind in ("TOUCH", "CHASTITY"):
                 if gag or blindfold or is_override:
-                    raise LustSyntaxError("데코레이터(@)와 obey는 pose(position) 메서드 선언에만 붙일 수 있습니다.", cur.line)
+                    raise LustSyntaxError(msg("데코레이터(@)와 obey는 pose(position) 메서드 선언에만 붙일 수 있습니다.", "Decorators (@) and 'obey' can only be applied to pose (position) method declarations."), cur.line)
                 vd = self._parse_var_decl(allow_keyword_name=True)
                 seen_map = seen_static_fields if is_static else seen_inst_fields
                 other_methods = seen_static_methods if is_static else seen_inst_methods
                 if vd.name in other_methods:
-                    kind_label = "freeuse(정적)" if is_static else "인스턴스"
+                    kind_label = msg("freeuse(정적)", "freeuse (static)") if is_static else msg("인스턴스", "instance")
                     raise LustSyntaxError(
-                        f"role '{name}'에 같은 이름의 {kind_label} 메서드와 필드 '{vd.name}'를 함께 선언할 수 없습니다.",
+                        msg(f"role '{name}'에 같은 이름의 {kind_label} 메서드와 필드 '{vd.name}'를 함께 선언할 수 없습니다.", f"Cannot declare both {kind_label} method and field '{vd.name}' in role '{name}'."),
                         vd.line,
                     )
                 if vd.name in seen_map:
                     if not seen_map[vd.name]:
-                        kind_label = "freeuse(정적) 필드" if is_static else "인스턴스 필드"
-                        raise LustSyntaxError(f"role '{name}'에 {kind_label} '{vd.name}'가 중복 선언되었습니다.", vd.line)
+                        kind_label = msg("freeuse(정적) 필드", "freeuse (static) field") if is_static else msg("인스턴스 필드", "instance field")
+                        raise LustSyntaxError(msg(f"role '{name}'에 {kind_label} '{vd.name}'가 중복 선언되었습니다.", f"Duplicate {kind_label} '{vd.name}' in role '{name}'."), vd.line)
                 else:
                     seen_map[vd.name] = vd.is_const
                 fields.append(RoleFieldDecl(vd.name, vd.value, vd.is_const, visibility, is_static, vd.line))
             elif cur.kind in ("POSE", "POSITION"):
                 if is_static and is_override:
-                    raise LustSyntaxError("freeuse(정적) 메서드는 obey로 오버라이드할 수 없습니다.", cur.line)
+                    raise LustSyntaxError(msg("freeuse(정적) 메서드는 obey로 오버라이드할 수 없습니다.", "freeuse (static) methods cannot be overridden with 'obey'."), cur.line)
                 pd = self._parse_position(gag=gag, blindfold=blindfold, allow_keyword_name=True)
                 if is_static and pd.name in ("init", "moan_as"):
-                    raise LustSyntaxError(f"특수 메서드 '{pd.name}'는 freeuse(정적)로 선언할 수 없습니다.", pd.line)
+                    raise LustSyntaxError(msg(f"특수 메서드 '{pd.name}'는 freeuse(정적)로 선언할 수 없습니다.", f"Special method '{pd.name}' cannot be declared as freeuse (static)."), pd.line)
                 seen_set = seen_static_methods if is_static else seen_inst_methods
                 other_fields = seen_static_fields if is_static else seen_inst_fields
                 if pd.name in other_fields:
-                    kind_label = "freeuse(정적)" if is_static else "인스턴스"
+                    kind_label = msg("freeuse(정적)", "freeuse (static)") if is_static else msg("인스턴스", "instance")
                     raise LustSyntaxError(
-                        f"role '{name}'에 같은 이름의 {kind_label} 필드와 메서드 '{pd.name}'를 함께 선언할 수 없습니다.",
+                        msg(f"role '{name}'에 같은 이름의 {kind_label} 필드와 메서드 '{pd.name}'를 함께 선언할 수 없습니다.", f"Cannot declare both {kind_label} field and method '{pd.name}' in role '{name}'."),
                         pd.line,
                     )
                 if pd.name in seen_set:
-                    kind_label = "freeuse(정적) 메서드" if is_static else "메서드"
-                    raise LustSyntaxError(f"role '{name}'에 {kind_label} '{pd.name}'가 중복 선언되었습니다.", pd.line)
+                    kind_label = msg("freeuse(정적) 메서드", "freeuse (static) method") if is_static else msg("메서드", "method")
+                    raise LustSyntaxError(msg(f"role '{name}'에 {kind_label} '{pd.name}'가 중복 선언되었습니다.", f"Duplicate {kind_label} '{pd.name}' in role '{name}'."), pd.line)
                 seen_set.add(pd.name)
                 methods.append(RoleMethodDecl(pd.name, pd.params, pd.body, pd.gag, pd.blindfold, visibility, is_override, is_static, pd.line))
             else:
-                raise LustSyntaxError("role 본문에는 필드(touch/chastity) 또는 메서드(pose)만 선언할 수 있습니다.", cur.line)
+                raise LustSyntaxError(msg("role 본문에는 필드(touch/chastity) 또는 메서드(pose)만 선언할 수 있습니다.", "Only fields (touch/chastity) or methods (pose) can be declared in a role body."), cur.line)
             self._skip_semicolons()
-        self._expect("RBRACE", "role 본문을 닫는 '}'가 필요합니다.")
+        self._expect("RBRACE", msg("role 본문을 닫는 '}'가 필요합니다.", "Expected '}' to close role body."))
         return RoleDecl(name, is_dom, parent_name, parent_expr, contracts, contract_exprs, fields, methods, start_tok.line)
 
     def _parse_climax(self) -> ClimaxStmt:
-        tok = self._expect("CLIMAX", "'climax'가 필요합니다.")
+        tok = self._expect("CLIMAX", msg("'climax'가 필요합니다.", "Expected 'climax'."))
         if self._func_depth <= 0 and not self._in_foreplay:
-            raise LustSyntaxError("'climax'는 pose(position), 화살표 함수(->) 또는 foreplay 블록 내부에서만 사용할 수 있습니다.", tok.line)
+            raise LustSyntaxError(msg("'climax'는 pose(position), 화살표 함수(->) 또는 foreplay 블록 내부에서만 사용할 수 있습니다.", "'climax' can only be used inside a pose (position), arrow function (->), or foreplay block."), tok.line)
         val = None
         if not self._check("RBRACE") and not self._check("SEMI") and not self._check("EOF") and self._same_line_as_prev():
             val = self._parse_expression()
@@ -482,10 +483,10 @@ class Parser:
     def _validate_soothe_stmts(self, stmts: list[Any], *, in_loop: bool) -> None:
         for s in stmts:
             if isinstance(s, ClimaxStmt):
-                raise LustSyntaxError("'soothe' 블록에서는 'climax'로 바깥 함수나 foreplay로 빠져나갈 수 없습니다.", s.line)
+                raise LustSyntaxError(msg("'soothe' 블록에서는 'climax'로 바깥 함수나 foreplay로 빠져나갈 수 없습니다.", "Cannot use 'climax' inside a 'soothe' block to exit an enclosing function or foreplay."), s.line)
             if isinstance(s, (SafewordStmt, DeeperStmt)) and not in_loop:
                 kw = "safeword" if isinstance(s, SafewordStmt) else "deeper"
-                raise LustSyntaxError(f"'soothe' 블록에서는 '{kw}'로 바깥 반복문을 빠져나갈 수 없습니다.", s.line)
+                raise LustSyntaxError(msg(f"'soothe' 블록에서는 '{kw}'로 바깥 반복문을 빠져나갈 수 없습니다.", f"Cannot use '{kw}' inside a 'soothe' block to exit an enclosing loop."), s.line)
             if isinstance(s, TeaseStmt):
                 self._validate_soothe_stmts(s.then_body, in_loop=in_loop)
                 if s.else_body is not None:
@@ -505,31 +506,31 @@ class Parser:
                     self._validate_soothe_stmts(s.soothe_body, in_loop=in_loop)
 
     def _parse_beg(self) -> BegPunishStmt:
-        tok = self._expect("BEG", "'beg'가 필요합니다.")
+        tok = self._expect("BEG", msg("'beg'가 필요합니다.", "Expected 'beg'."))
         try_body = self._parse_block()
         punish_clauses: list[PunishClause] = []
         has_catch_all = False
         while self._match("PUNISH"):
             p_tok = self._previous()
             if has_catch_all:
-                raise LustSyntaxError("전체 예외를 포착하는 punish (err) 뒤에 추가 punish 블록을 둘 수 없습니다.", p_tok.line)
-            self._expect("LPAREN", "'punish' 뒤에 '('가 필요합니다.")
-            first_tok = self._expect("IDENT", "예외 변수 또는 예외 타입 이름이 필요합니다.")
+                raise LustSyntaxError(msg("전체 예외를 포착하는 punish (err) 뒤에 추가 punish 블록을 둘 수 없습니다.", "Cannot add another 'punish' clause after a catch-all 'punish (err)'."), p_tok.line)
+            self._expect("LPAREN", msg("'punish' 뒤에 '('가 필요합니다.", "Expected '(' after 'punish'."))
+            first_tok = self._expect("IDENT", msg("예외 변수 또는 예외 타입 이름이 필요합니다.", "Expected an error variable or error type name."))
             err_types: Optional[list[str]] = None
             if self._check("COMMA") or self._check("AS"):
                 err_type_toks = [first_tok]
                 while self._match("COMMA"):
-                    err_type_toks.append(self._expect("IDENT", "예외 타입 이름이 필요합니다."))
+                    err_type_toks.append(self._expect("IDENT", msg("예외 타입 이름이 필요합니다.", "Expected an error type name.")))
                 for et in err_type_toks:
                     if et.value not in RUNTIME_ERROR_TYPES:
-                        raise LustSyntaxError(f"punish 절에서 포착할 수 없는 예외 타입입니다: '{et.value}'", et.line)
+                        raise LustSyntaxError(msg(f"punish 절에서 포착할 수 없는 예외 타입입니다: '{et.value}'", f"Error type cannot be caught in a punish clause: '{et.value}'."), et.line)
                 err_types = [et.value for et in err_type_toks]
-                self._expect("AS", "예외 타입 지정 뒤에는 'as 변수명'이 필요합니다.")
-                err_name = self._expect("IDENT", "예외 변수 이름이 필요합니다.").value
+                self._expect("AS", msg("예외 타입 지정 뒤에는 'as 변수명'이 필요합니다.", "Expected 'as <var>' after error type specification."))
+                err_name = self._expect("IDENT", msg("예외 변수 이름이 필요합니다.", "Expected an error variable name.")).value
             else:
                 err_name = first_tok.value
                 has_catch_all = True
-            self._expect("RPAREN", "')'가 필요합니다.")
+            self._expect("RPAREN", msg("')'가 필요합니다.", "Expected ')'."))
             punish_clauses.append(PunishClause(err_types, err_name, self._parse_block(), p_tok.line))
 
         soothe_body = None
@@ -537,11 +538,11 @@ class Parser:
             soothe_body = self._parse_block()
             self._validate_soothe_stmts(soothe_body, in_loop=False)
         if not punish_clauses and soothe_body is None:
-            raise LustSyntaxError("'beg' 블록 뒤에는 'punish' 또는 'soothe'가 필요합니다.", self._current().line)
+            raise LustSyntaxError(msg("'beg' 블록 뒤에는 'punish' 또는 'soothe'가 필요합니다.", "Expected 'punish' or 'soothe' after 'beg' block."), self._current().line)
         return BegPunishStmt(try_body, punish_clauses, soothe_body, tok.line)
 
     def _parse_spank(self) -> SpankStmt:
-        tok = self._expect("SPANK", "'spank'가 필요합니다.")
+        tok = self._expect("SPANK", msg("'spank'가 필요합니다.", "Expected 'spank'."))
         val = None
         if not self._check("RBRACE") and not self._check("SEMI") and not self._check("EOF") and self._same_line_as_prev():
             val = self._parse_expression()
@@ -553,17 +554,17 @@ class Parser:
         if self._match("ASSIGN"):
             tok = self._previous()
             if is_grouped or not isinstance(expr, (VarExpr, IndexExpr, MemberExpr)):
-                raise LustSyntaxError("대입('=')의 왼쪽은 변수, 속성 또는 인덱스 접근이어야 합니다.", tok.line)
+                raise LustSyntaxError(msg("대입('=')의 왼쪽은 변수, 속성 또는 인덱스 접근이어야 합니다.", "Left-hand side of assignment ('=') must be a variable, attribute, or index expression."), tok.line)
             return AssignStmt(expr, self._parse_expression(), tok.line)
         if self._current().kind in _COMPOUND_OPS:
             op_tok = self._advance_token()
             if is_grouped or not isinstance(expr, (VarExpr, IndexExpr, MemberExpr)):
-                raise LustSyntaxError(f"복합 대입('{op_tok.value}')의 왼쪽은 변수, 속성 또는 인덱스 접근이어야 합니다.", op_tok.line)
+                raise LustSyntaxError(msg(f"복합 대입('{op_tok.value}')의 왼쪽은 변수, 속성 또는 인덱스 접근이어야 합니다.", f"Left-hand side of compound assignment ('{op_tok.value}') must be a variable, attribute, or index expression."), op_tok.line)
             return CompoundAssignStmt(expr, _COMPOUND_OPS[op_tok.kind], self._parse_expression(), op_tok.line)
         if self._current().kind in ("HARDER", "GENTLER") and self._same_line_as_prev():
             op_tok = self._advance_token()
             if is_grouped or not isinstance(expr, (VarExpr, IndexExpr, MemberExpr)):
-                raise LustSyntaxError(f"'{op_tok.value}'는 변수, 속성 또는 인덱스 접근에만 사용할 수 있습니다.", op_tok.line)
+                raise LustSyntaxError(msg(f"'{op_tok.value}'는 변수, 속성 또는 인덱스 접근에만 사용할 수 있습니다.", f"'{op_tok.value}' can only be applied to a variable, attribute, or index expression."), op_tok.line)
             return PostfixMutateStmt(expr, op_tok.value, op_tok.line)
         return ExprStmt(expr, getattr(expr, "line", self._current().line))
 
@@ -584,18 +585,18 @@ class Parser:
         if self._match("ONE_NIGHT"):
             tok = self._previous()
             params = self._parse_params()
-            self._expect("ARROW", "one_night 매개변수 뒤에 '->'가 필요합니다.")
+            self._expect("ARROW", msg("one_night 매개변수 뒤에 '->'가 필요합니다.", "Expected '->' after one_night parameters."))
             return self._parse_lambda_body(params, tok.line)
         if self._check("LPAREN") and self._looks_like_arrow_lambda():
             tok = self._current()
             params = self._parse_params()
-            self._expect("ARROW", "화살표 함수 매개변수 뒤에 '->'가 필요합니다.")
+            self._expect("ARROW", msg("화살표 함수 매개변수 뒤에 '->'가 필요합니다.", "Expected '->' after arrow function parameters."))
             return self._parse_lambda_body(params, tok.line)
         cond = self._parse_or()
         if self._match("QUESTION"):
             tok = self._previous()
             t_expr = self._parse_expression()
-            self._expect("COLON", "삼항 연산자 '?' 뒤에 ':'가 필요합니다.")
+            self._expect("COLON", msg("삼항 연산자 '?' 뒤에 ':'가 필요합니다.", "Expected ':' after ternary operator '?'."))
             return TernaryExpr(cond, t_expr, self._parse_expression(), tok.line)
         return cond
 
@@ -657,7 +658,7 @@ class Parser:
         expr = self._parse_unary()
         while self._match("AS", "ROLEPLAY_AS"):
             tok = self._previous()
-            type_tok = self._expect("IDENT", f"'{tok.value}' 뒤에 대상 타입 이름이 필요합니다.")
+            type_tok = self._expect("IDENT", msg(f"'{tok.value}' 뒤에 대상 타입 이름이 필요합니다.", f"Expected a target type name after '{tok.value}'."))
             expr = CastExpr(expr, type_tok.value, tok.line)
         return expr
 
@@ -675,7 +676,7 @@ class Parser:
         while True:
             if self._match("DOT"):
                 tok = self._previous()
-                attr = self._expect_attr_name("'.' 뒤에 속성 또는 메서드 이름이 필요합니다.").value
+                attr = self._expect_attr_name(msg("'.' 뒤에 속성 또는 메서드 이름이 필요합니다.", "Expected an attribute or method name after '.'.")).value
                 expr = MemberExpr(expr, attr, tok.line)
             elif self._check("LPAREN") and self._same_line_as_prev():
                 lp = self._advance_token()
@@ -685,7 +686,7 @@ class Parser:
                 self._paren_depth += 1
                 try:
                     idx_expr = self._parse_expression()
-                    self._expect("RBRACKET", "인덱스를 닫는 ']'가 필요합니다.")
+                    self._expect("RBRACKET", msg("인덱스를 닫는 ']'가 필요합니다.", "Expected ']' to close index expression."))
                 finally:
                     self._paren_depth -= 1
                 expr = IndexExpr(expr, idx_expr, lb.line)
@@ -706,11 +707,11 @@ class Parser:
                     args.append(KeywordArg(name_tok.value, self._parse_expression(), name_tok.line))
                 else:
                     if seen_kw:
-                        raise LustSyntaxError("키워드 인자 뒤에 위치 인자를 둘 수 없습니다.", self._current().line)
+                        raise LustSyntaxError(msg("키워드 인자 뒤에 위치 인자를 둘 수 없습니다.", "Positional argument cannot follow a keyword argument."), self._current().line)
                     args.append(self._parse_expression())
                 if not self._match("COMMA"):
                     break
-            self._expect("RPAREN", "함수 호출을 닫는 ')'가 필요합니다.")
+            self._expect("RPAREN", msg("함수 호출을 닫는 ')'가 필요합니다.", "Expected ')' to close function call."))
         finally:
             self._paren_depth -= 1
         return args
@@ -790,7 +791,7 @@ class Parser:
         if self._match("IDENT", "SELF"): return VarExpr(tok.value, tok.line)
         if self._match("MASTER"):
             if not self._check("DOT"):
-                raise LustSyntaxError("'master'는 'master.메서드(...)' 형태로만 사용할 수 있습니다.", tok.line)
+                raise LustSyntaxError(msg("'master'는 'master.메서드(...)' 형태로만 사용할 수 있습니다.", "'master' can only be used in the form 'master.method(...)'."), tok.line)
             return VarExpr(tok.value, tok.line)
         if self._check("LBRACE"):
             return self._parse_dict()
@@ -802,7 +803,7 @@ class Parser:
                     elements.append(self._parse_expression())
                     if not self._match("COMMA"):
                         break
-                self._expect("RBRACKET", "리스트를 닫는 ']'가 필요합니다.")
+                self._expect("RBRACKET", msg("리스트를 닫는 ']'가 필요합니다.", "Expected ']' to close List literal."))
             finally:
                 self._paren_depth -= 1
             return ListExpr(elements, tok.line)
@@ -810,25 +811,25 @@ class Parser:
             self._paren_depth += 1
             try:
                 expr = self._parse_expression()
-                self._expect("RPAREN", "괄호를 닫는 ')'가 필요합니다.")
+                self._expect("RPAREN", msg("괄호를 닫는 ')'가 필요합니다.", "Expected ')' to close parenthesized expression."))
             finally:
                 self._paren_depth -= 1
             return expr
-        tok_desc = "파일 끝(EOF)" if tok.kind == "EOF" else f"'{tok.value}'"
-        raise LustSyntaxError(f"예상치 못한 토큰입니다: {tok_desc}", tok.line)
+        tok_desc = msg("파일 끝(EOF)", "end of file (EOF)") if tok.kind == "EOF" else f"'{tok.value}'"
+        raise LustSyntaxError(msg(f"예상치 못한 토큰입니다: {tok_desc}", f"Unexpected token: {tok_desc}."), tok.line)
 
     def _parse_dict(self) -> DictExpr:
-        tok = self._expect("LBRACE", "딕셔너리를 여는 '{'가 필요합니다.")
+        tok = self._expect("LBRACE", msg("딕셔너리를 여는 '{'가 필요합니다.", "Expected '{' to open Dict literal."))
         entries: list[tuple[Any, Any]] = []
         self._paren_depth += 1
         try:
             while not self._check("RBRACE"):
                 key_expr = self._parse_expression()
-                self._expect("COLON", "딕셔너리 키와 값 사이에 ':'가 필요합니다.")
+                self._expect("COLON", msg("딕셔너리 키와 값 사이에 ':'가 필요합니다.", "Expected ':' between Dict key and value."))
                 entries.append((key_expr, self._parse_expression()))
                 if not self._match("COMMA"):
                     break
-            self._expect("RBRACE", "딕셔너리를 닫는 '}'가 필요합니다.")
+            self._expect("RBRACE", msg("딕셔너리를 닫는 '}'가 필요합니다.", "Expected '}' to close Dict literal."))
         finally:
             self._paren_depth -= 1
         return DictExpr(entries, tok.line)
@@ -839,4 +840,4 @@ def check_syntax(source: str, *, interactive: bool = False) -> list[Any]:
     try:
         return Parser(Lexer(source).tokenize(), interactive=interactive).parse_program()
     except RecursionError:
-        raise OverstimulatedError("호출 또는 표현식 중첩 깊이가 한도를 초과했습니다.") from None
+        raise OverstimulatedError(msg("호출 또는 표현식 중첩 깊이가 한도를 초과했습니다.", "Call or expression nesting depth exceeded the limit.")) from None
