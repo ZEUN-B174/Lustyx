@@ -132,14 +132,14 @@ foreplay {
 
 | Document | Contents |
 | --- | --- |
-| [01. Basics & Glossary](docs/01-basics.md) | Term glossary, `foreplay`/`aftercare`, variables & constants, literals (`r""`/`m""`), operators, `fits`/`as`, I/O |
-| [02. Control Flow, Functions & Exceptions](docs/02-control-and-functions.md) | `probe`, `fantasy`, `thrust`, `caress`, ranges (`edging`/`till`), `pose`, lambdas (`->`), `@gag`/`@blindfold`, `beg`/`punish`/`soothe`/`spank` |
-| [03. Data Structures & Strings](docs/03-data-structures-and-strings.md) | `List`, `Dict`, `Harem`, `String` fundamentals, 68 dedicated methods, and `collar` locking |
-| [04. Object-Oriented Programming (Role & Contract)](docs/04-oop.md) | `dom role`/`role`/`sub`, auto-constructors vs `init`, `moan_as`, access control, `freeuse`, `obey`, `master`, `contract` |
-| [05. Concurrency & Safety Limits](docs/05-concurrency-and-safety.md) | `cuffs`, `partner`, `orgy`, Pyodide deferred fallback, runtime limits & `chamber.safewords()` |
-| [06. Modules & Standard Library](docs/06-modules-and-stdlib.md) | `invite`, `from ... invite`, `locked` exports, `std/pleasure`, `std/afterglow`, `std/pillowtalk`, `std/chamber` |
-| [07. Error Reference & CLI / REPL](docs/07-errors-and-repl.md) | 26-class `Scar` exception hierarchy, `LustExit`, `NoAftercareWarning`, CLI flags (`--lang`), and REPL guide |
-| [AI Agent Guide (Users)](docs/AGENTS-users.md) | Ruleset for writing and verifying `.lx` scripts using the global `lustyx` CLI |
+| [01. Basics & Glossary](docs/en/01-basics.md) | Term glossary, `foreplay`/`aftercare`, variables & constants, literals (`r""`/`m""`), operators, `fits`/`as`, I/O |
+| [02. Control Flow, Functions & Exceptions](docs/en/02-control-and-functions.md) | `probe`, `fantasy`, `thrust`, `caress`, ranges (`edging`/`till`), `pose`, lambdas (`->`), `@gag`/`@blindfold`, `beg`/`punish`/`soothe`/`spank` |
+| [03. Data Structures & Strings](docs/en/03-data-structures-and-strings.md) | `List`, `Dict`, `Harem`, `String` fundamentals, 68 dedicated methods, and `collar` locking |
+| [04. Object-Oriented Programming (Role & Contract)](docs/en/04-oop.md) | `dom role`/`role`/`sub`, auto-constructors vs `init`, `moan_as`, access control, `freeuse`, `obey`, `master`, `contract` |
+| [05. Concurrency & Safety Limits](docs/en/05-concurrency-and-safety.md) | `cuffs`, `partner`, `orgy`, Pyodide deferred fallback, runtime limits & `chamber.safewords()` |
+| [06. Modules & Standard Library](docs/en/06-modules-and-stdlib.md) | `invite`, `from ... invite`, `locked` exports, `std/pleasure`, `std/afterglow`, `std/pillowtalk`, `std/chamber` |
+| [07. Error Reference & CLI / REPL](docs/en/07-errors-and-repl.md) | 26-class `Scar` exception hierarchy, `LustExit`, `NoAftercareWarning`, CLI flags (`--lang`), and REPL guide |
+| [AI Agent Guide (Users)](docs/en/AGENTS-users.md) | Ruleset for writing and verifying `.lx` scripts using the global `lustyx` CLI |
 | [AI Agent Guide (Repository)](AGENTS.md) | Internal guide for interpreter development and repository maintenance |
 | [Official Mascot (Erxe Alili)](docs/en/mascot.md) | Profile, visual design, lore, and fan-work guidelines for official mascot Erxe Alili |
 | [VS Code Extension Guide](lustyx-vscode/README.en.md) | One-click `.vsix` install, syntax highlighting, IntelliSense, Alili Dark theme, and bilingual ko/en diagnostics |

@@ -1468,14 +1468,14 @@ def _render_download_content_en() -> Tuple[str, List[Dict[str, object]]]:
 <h2 id="ai-agent-guide">AI Agent Guide (AGENTS.md · /llms.txt)<a class="heading-anchor" href="#ai-agent-guide" aria-label="Section link">#</a></h2>
 <div class="dl-card">
   <p>
-    Save as <code>AGENTS.md</code> in your <code>.lx</code> project root or pass <code>{SITE_BASE_URL}/llms.txt</code> to an AI assistant
+    Save as <code>AGENTS.md</code> in your <code>.lx</code> project root or pass <code>{SITE_BASE_URL}/en/llms.txt</code> to an AI assistant
     so it writes valid Lustyx code without Python/JS syntax mix-ups.
   </p>
   <div class="dl-actions">
-    <a class="btn btn-primary" href="../llms.txt" download="AGENTS.md">{svg_download}<span>Download AGENTS.md</span></a>
-    <button class="btn btn-ghost" type="button" data-action="copy-llms" data-llms-url="../llms.txt">{svg_copy}<span>Copy Markdown</span></button>
+    <a class="btn btn-primary" href="./llms.txt" download="AGENTS.md">{svg_download}<span>Download AGENTS.md</span></a>
+    <button class="btn btn-ghost" type="button" data-action="copy-llms" data-llms-url="./llms.txt">{svg_copy}<span>Copy Markdown</span></button>
     <a class="btn btn-ghost" href="./docs/AGENTS-users.html"><span>Read Guide</span>{svg_arrow_right}</a>
-    <a class="btn btn-ghost" href="../llms.txt"><span>Raw /llms.txt</span>{svg_external}</a>
+    <a class="btn btn-ghost" href="./llms.txt"><span>Raw /en/llms.txt</span>{svg_external}</a>
   </div>
 </div>
 """
@@ -1600,18 +1600,18 @@ def render_doc_page(
 
     agents_bar_html = ""
     if doc.slug == "AGENTS-users":
-        llms_href = f"{root_prefix}llms.txt"
+        llms_href = f"{lang_root}llms.txt"
         if is_en:
             agents_bar_html = f"""
         <section class="agents-action-bar" aria-label="Download and copy AI agent guide">
           <p class="agents-action-desc">
-            This guide mirrors the raw AI agent ruleset at <code>/llms.txt</code>.
+            This guide mirrors the raw AI agent ruleset at <code>/en/llms.txt</code>.
             Save it as <code>AGENTS.md</code> in your project root or pass the link to your AI assistant.
           </p>
           <div class="dl-actions">
             <a class="btn btn-primary" href="{llms_href}" download="AGENTS.md">{svg_download}<span>Download AGENTS.md</span></a>
             <button class="btn btn-ghost" type="button" data-action="copy-llms" data-llms-url="{llms_href}">{svg_copy}<span>Copy Markdown</span></button>
-            <a class="btn btn-ghost" href="{llms_href}"><span>Raw /llms.txt</span>{svg_external}</a>
+            <a class="btn btn-ghost" href="{llms_href}"><span>Raw /en/llms.txt</span>{svg_external}</a>
           </div>
         </section>
         """
@@ -2949,8 +2949,13 @@ def build_site(out_dir: Optional[Path] = None, *, quiet: bool = False) -> Path:
         encoding="utf-8",
     )
 
-    # Build English documentation pages (/en/) + /en/search-index.json
+    # Build English documentation pages (/en/) + /en/search-index.json + /en/llms.txt
     (dist_root / "en" / "docs").mkdir(parents=True, exist_ok=True)
+    user_agents_md_en = REPO_ROOT / "docs" / "en" / "AGENTS-users.md"
+    if user_agents_md_en.is_file():
+        shutil.copy2(user_agents_md_en, dist_root / "en" / "llms.txt")
+    elif user_agents_md.is_file():
+        shutil.copy2(user_agents_md, dist_root / "en" / "llms.txt")
     search_index_en: List[Dict[str, object]] = []
     available_docs_en: List[DocSpec] = [
         d

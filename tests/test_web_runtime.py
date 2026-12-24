@@ -259,9 +259,22 @@ class TestWebRuntime(unittest.TestCase):
 
             self.assertTrue((dist / "en" / "index.html").is_file())
             self.assertTrue((dist / "en" / "download.html").is_file())
-            self.assertTrue((dist / "en" / "docs" / "mascot.html").is_file())
-            self.assertTrue((dist / "en" / "docs" / "vscode-extension.html").is_file())
+            self.assertTrue((dist / "en" / "llms.txt").is_file())
             self.assertTrue((dist / "en" / "search-index.json").is_file())
+            for en_slug in (
+                "01-basics",
+                "02-control-and-functions",
+                "03-data-structures-and-strings",
+                "04-oop",
+                "05-concurrency-and-safety",
+                "06-modules-and-stdlib",
+                "07-errors-and-repl",
+                "mascot",
+                "vscode-extension",
+                "AGENTS-users",
+            ):
+                en_doc_html = (dist / "en" / "docs" / f"{en_slug}.html").read_text(encoding="utf-8")
+                self.assertNotIn("lang-fallback-note", en_doc_html, en_slug)
             en_home = (dist / "en" / "index.html").read_text(encoding="utf-8")
             self.assertIn('lang="en"', en_home)
             self.assertIn('data-target-lang="ko"', en_home)

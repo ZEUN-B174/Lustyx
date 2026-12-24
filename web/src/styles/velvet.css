@@ -157,18 +157,19 @@ kbd {
 .header-right {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   min-width: 0;
 }
 
 .brand-link {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   color: var(--text);
   font-weight: 700;
   letter-spacing: -0.02em;
   font-size: 1.02rem;
+  line-height: 1;
   white-space: nowrap;
 }
 
@@ -188,11 +189,16 @@ kbd {
   box-shadow: none;
 }
 
+.brand-icon img {
+  display: block;
+}
+
 .brand-badge {
   font-family: var(--font-mono);
   font-size: 0.7rem;
   font-weight: 500;
-  padding: 2px 7px;
+  line-height: 1;
+  padding: 4px 7px;
   border-radius: 999px;
   background: var(--bg-surface);
   color: var(--text-muted);
@@ -207,10 +213,14 @@ kbd {
 }
 
 .nav-link {
-  padding: 6px 11px;
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 11px;
   border-radius: 8px;
   font-size: 0.88rem;
   font-weight: 500;
+  line-height: 1;
   color: var(--text-secondary);
   transition: background 0.15s ease, color 0.15s ease;
 }
@@ -343,11 +353,34 @@ kbd {
 
 .search-trigger kbd {
   font-size: 0.72rem;
-  padding: 1px 6px;
+  line-height: 1.1;
+  padding: 2px 6px;
   border-radius: 5px;
   background: var(--bg-elevated);
   border: 1px solid var(--border);
   color: var(--text-muted);
+}
+
+.site-header .search-trigger,
+.site-header .header-right .btn {
+  height: 34px;
+  padding: 0 12px;
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.site-header .header-right .btn-primary {
+  font-weight: 700;
+  border-color: transparent;
+  background-clip: padding-box;
+}
+
+.site-header .search-trigger .ui-icon,
+.site-header .header-right .btn .ui-icon {
+  width: 15px;
+  height: 15px;
 }
 
 .header-pg-full {
@@ -1358,9 +1391,11 @@ kbd {
 }
 
 @media (max-width: 860px) {
-  .site-header {
-    padding: 0 12px;
-    gap: 10px;
+  .site-header .search-trigger {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  justify-content: center;
   }
   .header-left,
   .header-right {
@@ -1455,8 +1490,9 @@ kbd {
   .header-github-btn {
     display: none;
   }
-  .header-pg-btn {
-    padding: 6px 10px;
+  .site-header .header-pg-btn,
+  .site-header .header-lang-btn {
+    padding: 0 10px;
     font-size: 0.78rem;
   }
   .docs-main {
