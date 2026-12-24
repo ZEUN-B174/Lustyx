@@ -17,7 +17,8 @@
 | **Pyodide** | `0.27.5` | `web/src/playground/worker.js` | `https://cdn.jsdelivr.net/pyodide/v0.27.5/full/` ([github.com/pyodide/pyodide](https://github.com/pyodide/pyodide)) | **MPL-2.0** (Mozilla Public License 2.0) | Pyodide 자체는 MPL-2.0이며, 내부에 포함된 CPython·Emscripten 런타임 및 번들 패키지는 각 업스트림 라이선스(PSF-2.0, MIT/NCSA 등)를 따릅니다. 본 저장소는 Pyodide 원본 파일을 수정·재배포하지 않습니다. |
 | **Monaco Editor** | `0.52.2` | `web/src/playground/monaco-lustyx.js` | `https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs` ([github.com/microsoft/monaco-editor](https://github.com/microsoft/monaco-editor)) | **MIT License** | Copyright (c) Microsoft Corporation. CDN 로드 실패 시 기본 `<textarea>` 에디터로 폴백됩니다. |
 | **Pretendard Variable** | `v1.3.9` | `web/build.py`, `web/src/playground/index.html` | `https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css` ([github.com/orioncactus/pretendard](https://github.com/orioncactus/pretendard)) | **SIL Open Font License 1.1** | Dynamic Subset 웹폰트로 로드됩니다. 저장소에 미포함이며 오프라인·CDN 차단 시 로컬/시스템 폰트로 폴백됩니다. |
-| **JetBrains Mono** | 최신 Google Fonts | `web/build.py`, `web/src/playground/index.html` | `https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap` ([github.com/JetBrains/JetBrainsMono](https://github.com/JetBrains/JetBrainsMono)) | **SIL Open Font License 1.1** | Google Fonts CDN에서 로드됩니다. 저장소에 미포함이며 오프라인·CDN 차단 시 로컬/시스템 고정폭 폰트로 폴백됩니다. |
+| **JetBrains Mono** | 최신 Google Fonts | `web/build.py`, `web/src/playground/index.html` | `https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Noto+Sans+Tifinagh&display=swap` ([github.com/JetBrains/JetBrainsMono](https://github.com/JetBrains/JetBrainsMono)) | **SIL Open Font License 1.1** | Google Fonts CDN에서 로드됩니다. 저장소에 미포함이며 오프라인·CDN 차단 시 로컬/시스템 고정폭 폰트로 폴백됩니다. |
+| **Noto Sans Tifinagh** | 최신 Google Fonts | `web/build.py`, `web/src/playground/index.html` | `https://fonts.googleapis.com/css2?family=Noto+Sans+Tifinagh&display=swap` ([github.com/notofonts/tifinagh](https://github.com/notofonts/tifinagh)) | **SIL Open Font License 1.1** | 마스코트 티피나그(Tifinagh, `U+2D30`–`U+2D7F`) 표기 렌더링용 폴백 웹폰트입니다. JetBrains Mono와 단일 Google Fonts 요청으로 통합 로드되며, `unicode-range` 기반으로 티피나그 문자가 나타날 때만 다운로드됩니다. |
 
 ---
 
@@ -25,10 +26,10 @@
 
 `web/src/styles/velvet.css` 및 `web/src/playground/monaco-lustyx.js`의 `font-family` 선언에는 아래 폰트 이름이 나열되어 있습니다.
 
-- 산세리프: `Pretendard Variable` (jsDelivr CDN, Dynamic Subset — 위 1절 참조), `Pretendard`, `SUIT`, `Noto Sans KR`, 시스템 기본 폰트
-- 고정폭: `JetBrains Mono` (Google Fonts CDN — 위 1절 참조), `Cascadia Code`, `Fira Code`, `D2Coding`, 시스템 모노스페이스 폰트
+- 산세리프: `Pretendard Variable` (jsDelivr CDN, Dynamic Subset — 위 1절 참조), `Pretendard`, `SUIT`, `Noto Sans KR`, `Noto Sans Tifinagh` (Google Fonts CDN — 위 1절 참조), 시스템 기본 폰트
+- 고정폭: `JetBrains Mono` (Google Fonts CDN — 위 1절 참조), `Cascadia Code`, `Fira Code`, `D2Coding`, `Noto Sans Tifinagh` (Google Fonts CDN — 위 1절 참조), 시스템 모노스페이스 폰트
 
-저장소에는 **폰트 파일(`.woff2`, `.ttf`, `.otf` 등)이 포함되어 있지 않습니다.** `Pretendard Variable`과 `JetBrains Mono`는 브라우저가 각 CDN에서 직접 내려받으며(모두 SIL OFL-1.1), 오프라인·CDN 차단 시 사용자의 OS 또는 브라우저에 설치된 로컬 폰트로 폴백됩니다.
+저장소에는 **폰트 파일(`.woff2`, `.ttf`, `.otf` 등)이 포함되어 있지 않습니다.** `Pretendard Variable`, `JetBrains Mono`, `Noto Sans Tifinagh`는 브라우저가 각 CDN에서 직접 내려받으며(모두 SIL OFL-1.1), 오프라인·CDN 차단 시 사용자의 OS 또는 브라우저에 설치된 로컬 폰트로 폴백됩니다.
 
 ---
 

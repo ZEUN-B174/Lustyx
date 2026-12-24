@@ -45,9 +45,9 @@
   --coral: #ff6b81;
 
   --font-sans: "Pretendard Variable", "Pretendard", "SUIT", "Noto Sans KR",
-    -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic", sans-serif;
+    "Noto Sans Tifinagh", -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic", sans-serif;
   --font-mono: "JetBrains Mono", "Cascadia Code", "Fira Code", "D2Coding",
-    ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    "Noto Sans Tifinagh", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   --radius-sm: 6px;
   --radius-md: 10px;

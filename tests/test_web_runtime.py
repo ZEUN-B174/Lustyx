@@ -603,6 +603,16 @@ class TestWebRuntime(unittest.TestCase):
             self.assertIn('<span class="doc-censor" role="button" tabindex="0" aria-expanded="false"', mascot_html)
             self.assertIn('<span class="doc-censor-text" aria-hidden="true">', mascot_html)
             self.assertNotIn("&lt;details&gt;", mascot_html)
+            # Verify Tifinagh webfont is loaded in docs, playground, CSS, and Monaco
+            self.assertIn("family=Noto+Sans+Tifinagh", mascot_html)
+            en_mascot_html = (dist / "en" / "docs" / "mascot.html").read_text(encoding="utf-8")
+            self.assertIn("family=Noto+Sans+Tifinagh", en_mascot_html)
+            pg_html = (dist / "playground" / "index.html").read_text(encoding="utf-8")
+            self.assertIn("family=Noto+Sans+Tifinagh", pg_html)
+            velvet_css = (dist / "assets" / "velvet.css").read_text(encoding="utf-8")
+            self.assertIn('"Noto Sans Tifinagh"', velvet_css)
+            monaco_js = (dist / "playground" / "monaco-lustyx.js").read_text(encoding="utf-8")
+            self.assertIn('"Noto Sans Tifinagh"', monaco_js)
 
             # Verify spoiler text is masked out of search-index.json
             search_idx = json.loads((dist / "search-index.json").read_text(encoding="utf-8"))

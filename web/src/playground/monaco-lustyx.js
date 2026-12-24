@@ -1034,7 +1034,7 @@
         ariaLabel: t('Lustyx 코드 에디터 (Tab 포커스 이동 전환: Ctrl+M)', 'Lustyx code editor (Toggle Tab focus mode: Ctrl+M)'),
         automaticLayout: true,
         fontFamily:
-          '"JetBrains Mono", "Cascadia Code", "Fira Code", "D2Coding", ui-monospace, Consolas, monospace',
+          '"JetBrains Mono", "Cascadia Code", "Fira Code", "D2Coding", "Noto Sans Tifinagh", ui-monospace, Consolas, monospace',
         fontLigatures: false,
         minimap: { enabled: false },
         scrollBeyondLastLine: false,
