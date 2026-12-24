@@ -164,6 +164,21 @@
     "configuration": {
       "title": "Lustyx",
       "properties": {
+        "lustyx.language": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "ko",
+            "en"
+          ],
+          "enumDescriptions": [
+            "Follow VS Code UI language (auto-detect ko/en)",
+            "Korean (한국어)",
+            "English"
+          ],
+          "default": "auto",
+          "description": "Language for Lustyx diagnostics, hover docs, extension messages, and CLI runner (--lang)."
+        },
         "lustyx.diagnostics.enable": {
           "type": "boolean",
           "default": true,

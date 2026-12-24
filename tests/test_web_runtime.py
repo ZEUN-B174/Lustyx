@@ -298,6 +298,10 @@ class TestWebRuntime(unittest.TestCase):
                 for fname, src in preset["files"].items():
                     lustyx.check_syntax(src)
                     self.assertTrue(fname.endswith(".lx"), (key, fname))
+                self.assertIn("files_en", preset, key)
+                for fname, src in preset["files_en"].items():
+                    lustyx.check_syntax(src)
+                    self.assertTrue(fname.endswith(".lx"), (key, fname))
 
     def test_social_preview_metadata_and_og_images(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -669,6 +673,22 @@ class TestWebRuntime(unittest.TestCase):
             res_ko = json.loads(rt.repl_eval("moan(1 / 0)", lang="ko"))
             self.assertFalse(res_ko["ok"])
             self.assertTrue(hangul.search(res_ko["message"]), res_ko["message"])
+
+            # English example presets in examples.js execute cleanly with zero Hangul output
+            examples_js = web_build.build_examples_js()
+            prefix = "window.LUSTYX_EXAMPLES = "
+            presets = json.loads(examples_js[examples_js.index(prefix) + len(prefix):].rstrip().rstrip(";"))
+            for ex_key in ("hello", "hello_world", "demo", "multifile", "concurrency_inspector"):
+                ex_events: list[dict] = []
+                rt_ex = web_runner.WebRuntime(
+                    workspace_root=tmp, emit_fn=ex_events.append, single_thread=True, lang="en"
+                )
+                ex_res = json.loads(
+                    rt_ex.run_workspace(json.dumps(presets[ex_key]["files_en"]), presets[ex_key]["entry"])
+                )
+                self.assertTrue(ex_res["ok"], (ex_key, ex_res.get("fullError")))
+                combined_out = "\n".join(str(e.get("text", "")) for e in ex_events)
+                self.assertFalse(hangul.search(combined_out), (ex_key, combined_out))
 
 
 if __name__ == "__main__":

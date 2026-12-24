@@ -3,6 +3,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const { tr } = require('./languageData');
 
 function isFile(filePath) {
   if (!filePath) return false;
@@ -93,7 +94,7 @@ function resolveExecutableRuntime(options = {}) {
         ok: false,
         mode: 'executable',
         missing: 'executable',
-        reason: `설정한 실행 파일을 찾을 수 없습니다: ${abs}`,
+        reason: tr(`설정한 실행 파일을 찾을 수 없습니다: ${abs}`, `Configured executable not found: ${abs}`),
       };
     }
     const foundConfigured = findOnPath([configured], env.PATH || env.Path, platform);
@@ -110,7 +111,7 @@ function resolveExecutableRuntime(options = {}) {
       ok: false,
       mode: 'executable',
       missing: 'executable',
-      reason: `PATH에서 설정한 실행 파일 '${configured}'을(를) 찾을 수 없습니다.`,
+      reason: tr(`PATH에서 설정한 실행 파일 '${configured}'을(를) 찾을 수 없습니다.`, `Configured executable '${configured}' not found on PATH.`),
     };
   }
 
@@ -177,7 +178,7 @@ function resolveExecutableRuntime(options = {}) {
     mode: 'executable',
     missing: 'executable',
     reason:
-      "설치된 'lustyx' 실행 파일을 찾지 못했습니다. install.ps1(또는 install.sh)로 설치하거나 설정 'lustyx.runner.executablePath'를 지정하세요.",
+      tr("설치된 'lustyx' 실행 파일을 찾지 못했습니다. install.ps1(또는 install.sh)로 설치하거나 설정 'lustyx.runner.executablePath'를 지정하세요.", "Could not find an installed 'lustyx' executable. Install it via install.ps1 / install.sh or set 'lustyx.runner.executablePath'."),
   };
 }
 
@@ -264,8 +265,8 @@ function resolvePythonRuntime(options = {}) {
   if (!scriptInfo.path) {
     const msg =
       scriptInfo.source === 'setting-missing'
-        ? `설정한 lustyx 패키지/인터프리터 경로를 찾을 수 없습니다: ${scriptInfo.configuredPath}`
-        : "lustyx 패키지(lustyx/__main__.py)를 찾지 못했습니다. 설정 'lustyx.runner.interpreterPath'에서 경로를 지정하세요.";
+        ? tr(`설정한 lustyx 패키지/인터프리터 경로를 찾을 수 없습니다: ${scriptInfo.configuredPath}`, `Configured lustyx package/interpreter path not found: ${scriptInfo.configuredPath}`)
+        : tr("lustyx 패키지(lustyx/__main__.py)를 찾지 못했습니다. 설정 'lustyx.runner.interpreterPath'에서 경로를 지정하세요.", "Could not find the lustyx package (lustyx/__main__.py). Set its path in 'lustyx.runner.interpreterPath'.");
     return {
       ok: false,
       mode: 'python',
@@ -287,7 +288,7 @@ function resolvePythonRuntime(options = {}) {
           ok: false,
           mode: 'python',
           missing: 'python',
-          reason: `설정한 Python 실행 파일을 찾을 수 없습니다: ${abs}`,
+          reason: tr(`설정한 Python 실행 파일을 찾을 수 없습니다: ${abs}`, `Configured Python executable not found: ${abs}`),
         };
       }
       pyBin = abs;
@@ -298,7 +299,7 @@ function resolvePythonRuntime(options = {}) {
           ok: false,
           mode: 'python',
           missing: 'python',
-          reason: `PATH에서 설정한 Python '${configuredPy}'을(를) 찾을 수 없습니다.`,
+          reason: tr(`PATH에서 설정한 Python '${configuredPy}'을(를) 찾을 수 없습니다.`, `Configured Python '${configuredPy}' not found on PATH.`),
         };
       }
     }
@@ -318,7 +319,7 @@ function resolvePythonRuntime(options = {}) {
         mode: 'python',
         missing: 'python',
         reason:
-          "시스템에서 Python 실행 파일(python / python3)을 찾지 못했습니다. Python을 설치하거나 설정 'lustyx.runner.pythonPath'를 지정하세요.",
+          tr("시스템에서 Python 실행 파일(python / python3)을 찾지 못했습니다. Python을 설치하거나 설정 'lustyx.runner.pythonPath'를 지정하세요.", "Could not find a Python executable (python / python3). Install Python or set 'lustyx.runner.pythonPath'."),
       };
     }
   }
@@ -391,7 +392,7 @@ function resolveRuntime(requestedMode, options = {}) {
     mode: 'auto',
     missing: 'both',
     reason:
-      "Lustyx 실행기(lustyx 실행 파일 또는 Python + lustyx 패키지)를 찾지 못했습니다. 설정에서 경로를 지정하거나 실행 파일을 설치하세요.",
+      tr("Lustyx 실행기(lustyx 실행 파일 또는 Python + lustyx 패키지)를 찾지 못했습니다. 설정에서 경로를 지정하거나 실행 파일을 설치하세요.", "Could not find a Lustyx runtime (lustyx executable or Python + lustyx package). Configure a path in settings or install the executable."),
   };
 }
 
@@ -400,6 +401,9 @@ function resolveRuntime(requestedMode, options = {}) {
  */
 function buildRunCommandParts(resolved, filePath, runOptions = {}) {
   const parts = [resolved.executable, ...(resolved.argsPrefix || [])];
+  if (runOptions.lang === 'ko' || runOptions.lang === 'en') {
+    parts.push('--lang', runOptions.lang);
+  }
   if (runOptions.check) {
     parts.push('--check');
   } else if (runOptions.quiet) {
@@ -553,6 +557,9 @@ function buildCodeRunnerExecutorCommand(resolved, options = {}) {
     }
   }
 
+  if (options.lang === 'ko' || options.lang === 'en') {
+    parts.push('--lang', options.lang);
+  }
   if (options.quiet) {
     parts.push('-q');
   }

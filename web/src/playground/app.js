@@ -317,6 +317,7 @@
   // Application State
   const EXAMPLES = window.LUSTYX_EXAMPLES || {};
   let files = {};
+  let currentExampleKey = null;
   let activeFile = 'main.lx';
   let editor = null;
   let suppressEditorChange = false;
@@ -587,15 +588,41 @@
     }
   }
 
-  function loadExample(key) {
+  function getPresetFiles(preset, lang) {
+    if (!preset) return {};
+    return lang === 'en' && preset.files_en ? preset.files_en : preset.files;
+  }
+
+  function isWorkspaceMatchingPreset(key, lang) {
+    const preset = EXAMPLES[key];
+    if (!preset) return false;
+    const expected = getPresetFiles(preset, lang);
+    const currentSnapshot = { ...files };
+    if (editor && activeFile) {
+      currentSnapshot[activeFile] = editor.getValue();
+    }
+    const expKeys = Object.keys(expected).sort();
+    const curKeys = Object.keys(currentSnapshot).sort();
+    if (expKeys.length !== curKeys.length) return false;
+    return expKeys.every((k, i) => k === curKeys[i] && currentSnapshot[k] === expected[k]);
+  }
+
+  function loadExample(key, opts) {
+    const options = opts || {};
     const preset = EXAMPLES[key] || EXAMPLES.hello_world;
     if (!preset) return;
-    if (exampleSelect.querySelector(`option[value="${key}"]`)) {
-      exampleSelect.value = key;
+    currentExampleKey = EXAMPLES[key] ? key : 'hello_world';
+    if (exampleSelect.querySelector(`option[value="${currentExampleKey}"]`)) {
+      exampleSelect.value = currentExampleKey;
     }
-    setWorkspace(preset.files, preset.entry);
-    const noteText = currentLang === 'en' ? (EXAMPLE_NOTES_EN[key] || preset.note) : preset.note;
-    if (noteText) showToast(noteText);
+    setWorkspace(getPresetFiles(preset, currentLang), preset.entry);
+    if (!options.silent) {
+      const noteText =
+        currentLang === 'en'
+          ? (preset.note_en || EXAMPLE_NOTES_EN[currentExampleKey] || preset.note)
+          : preset.note;
+      if (noteText) showToast(noteText);
+    }
   }
 
   exampleSelect.addEventListener('change', () => {
@@ -1395,8 +1422,14 @@
 
   if (langToggleBtn) {
     langToggleBtn.addEventListener('click', () => {
-      const next = currentLang === 'en' ? 'ko' : 'en';
+      const prev = currentLang;
+      const next = prev === 'en' ? 'ko' : 'en';
+      const shouldSwapExample =
+        currentExampleKey && isWorkspaceMatchingPreset(currentExampleKey, prev);
       applyUiLanguage(next, { persist: true });
+      if (shouldSwapExample) {
+        loadExample(currentExampleKey, { silent: true });
+      }
       showToast(next === 'en' ? 'Switched to English mode' : '한국어 모드로 전환했습니다.');
     });
   }

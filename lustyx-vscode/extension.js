@@ -16,6 +16,9 @@ const {
   METHODS_BY_TYPE,
   STDLIB,
   ALL_METHODS_BY_NAME,
+  getLang,
+  setLang,
+  tr,
 } = require('./languageData');
 const {
   analyzeDocument,
@@ -56,16 +59,35 @@ const externalModuleCache = new Map();
 // Shared Lustyx integrated terminal instance
 let lustTerminal = null;
 
+function resolveExtensionLang(config) {
+  const cfg = config || vscode.workspace.getConfiguration('lustyx');
+  const raw = String(cfg.get('language', 'auto') || 'auto').trim().toLowerCase();
+  if (raw === 'ko' || raw === 'en') return raw;
+  const vsLang = String((vscode.env && vscode.env.language) || 'ko').trim().toLowerCase();
+  return vsLang.startsWith('ko') ? 'ko' : 'en';
+}
+
+function syncExtensionLanguage(config) {
+  const next = resolveExtensionLang(config);
+  const prev = getLang();
+  setLang(next);
+  if (prev !== next) {
+    docCache.clear();
+  }
+  return next;
+}
+
 function getAnalysis(document) {
   const config = vscode.workspace.getConfiguration('lustyx');
+  const lang = syncExtensionLanguage(config);
   const checkUndefined = config.get('diagnostics.checkUndefined', true);
   const key = document.uri.toString();
   const cached = docCache.get(key);
-  if (cached && cached.version === document.version && cached.checkUndefined === checkUndefined) {
+  if (cached && cached.version === document.version && cached.checkUndefined === checkUndefined && cached.lang === lang) {
     return cached.info;
   }
   const info = analyzeDocument(document.getText(), { checkUndefined });
-  docCache.set(key, { version: document.version, checkUndefined, info });
+  docCache.set(key, { version: document.version, checkUndefined, lang, info });
   return info;
 }
 
@@ -170,8 +192,8 @@ function makeRoleFieldCompletion(f, sortPrefix = '0') {
   item.detail = `(${f.declaredIn}) ${modLabel} ${f.name}${typeLabel}`;
   item.documentation = buildMarkdownDoc(
     `${modLabel} ${f.name}${f.initExpr ? ` = ${f.initExpr}` : ''}`,
-    `${f.declaredIn} ${f.isStatic ? 'freeuse 정적 필드' : '필드'}`,
-    f.initExpr ? `초기값: \`${f.initExpr}\`` : '초기값: `dry`'
+    `${f.declaredIn} ${f.isStatic ? tr('freeuse 정적 필드', 'freeuse static field') : tr('필드', 'field')}`,
+    f.initExpr ? tr(`초기값: \`${f.initExpr}\``, `Initial value: \`${f.initExpr}\``) : tr('초기값: `dry`', 'Initial value: `dry`')
   );
   item.sortText = `${sortPrefix}_0_${f.name}`;
   return item;
@@ -182,7 +204,7 @@ function makeRoleMethodCompletion(m, textAfterCursor, sortPrefix = '0') {
   const staticPrefix = m.isStatic ? 'freeuse ' : '';
   const sig = `${staticPrefix}pose ${m.name}(${m.params.join(', ')})`;
   item.detail = `(${m.declaredIn}) ${m.visibility} ${sig}`;
-  item.documentation = buildMarkdownDoc(sig, `${m.declaredIn} ${m.isStatic ? 'freeuse 정적 메서드' : '메서드'}`, '');
+  item.documentation = buildMarkdownDoc(sig, `${m.declaredIn} ${m.isStatic ? tr('freeuse 정적 메서드', 'freeuse static method') : tr('메서드', 'method')}`, '');
   item.sortText = `${sortPrefix}_1_${m.name}`;
   item.insertText = makeCallableSnippet(m.name, m.params, textAfterCursor);
   return item;
@@ -195,7 +217,7 @@ function makeExternalModuleCompletions(modInfo, modulePath, textAfterCursor) {
     const item = new vscode.CompletionItem(fn.name, vscode.CompletionItemKind.Function);
     const sig = `pose ${fn.name}(${fn.params.join(', ')})`;
     item.detail = `[${modulePath}] ${sig}`;
-    item.documentation = buildMarkdownDoc(sig, `모듈 '${modulePath}' 함수`, '');
+    item.documentation = buildMarkdownDoc(sig, tr(`모듈 '${modulePath}' 함수`, `Function from module '${modulePath}'`), '');
     item.insertText = makeCallableSnippet(fn.name, fn.params, textAfterCursor);
     items.push(item);
   }
@@ -204,7 +226,7 @@ function makeExternalModuleCompletions(modInfo, modulePath, textAfterCursor) {
     const item = new vscode.CompletionItem(r.name, vscode.CompletionItemKind.Class);
     const sig = `${r.isDom ? 'dom ' : ''}role ${r.name}`;
     item.detail = `[${modulePath}] ${sig}`;
-    item.documentation = buildMarkdownDoc(sig, `모듈 '${modulePath}' 클래스`, '');
+    item.documentation = buildMarkdownDoc(sig, tr(`모듈 '${modulePath}' 클래스`, `Role from module '${modulePath}'`), '');
     items.push(item);
   }
   for (const c of modInfo.contracts) {
@@ -249,7 +271,7 @@ function createCompletionProvider() {
             const items = [];
             for (const modName of Object.keys(STDLIB)) {
               const item = new vscode.CompletionItem(modName, vscode.CompletionItemKind.Module);
-              item.detail = `표준 모듈 (기본 별칭: ${STDLIB[modName].defaultAlias})`;
+              item.detail = tr(`표준 모듈 (기본 별칭: ${STDLIB[modName].defaultAlias})`, `Standard module (default alias: ${STDLIB[modName].defaultAlias})`);
               item.documentation = new vscode.MarkdownString(STDLIB[modName].doc);
               item.sortText = `0_${modName}`;
               items.push(item);
@@ -263,7 +285,7 @@ function createCompletionProvider() {
                   if (entry.endsWith('.lx') && entry !== currentBase) {
                     const stem = entry.slice(0, -3);
                     const item = new vscode.CompletionItem(stem, vscode.CompletionItemKind.File);
-                    item.detail = `로컬 모듈 (${entry})`;
+                    item.detail = tr(`로컬 모듈 (${entry})`, `Local module (${entry})`);
                     item.sortText = `1_${stem}`;
                     items.push(item);
                   }
@@ -507,10 +529,10 @@ function createCompletionProvider() {
           if (!imp.alias || seen.has(imp.alias)) continue;
           seen.add(imp.alias);
           const item = new vscode.CompletionItem(imp.alias, vscode.CompletionItemKind.Module);
-          item.detail = `모듈 "${imp.modulePath}"`;
+          item.detail = tr(`모듈 "${imp.modulePath}"`, `Module "${imp.modulePath}"`);
           item.documentation = STDLIB[imp.modulePath]
             ? new vscode.MarkdownString(STDLIB[imp.modulePath].doc)
-            : new vscode.MarkdownString(`외부 모듈 \`"${imp.modulePath}"\``);
+            : new vscode.MarkdownString(tr(`외부 모듈 \`"${imp.modulePath}"\``, `External module \`"${imp.modulePath}"\``));
           item.sortText = `0_0_${imp.alias}`;
           items.push(item);
         }
@@ -538,7 +560,7 @@ function createCompletionProvider() {
           const item = new vscode.CompletionItem(fn.name, vscode.CompletionItemKind.Function);
           const sig = `pose ${fn.name}(${fn.params.join(', ')})`;
           item.detail = sig;
-          item.documentation = buildMarkdownDoc(sig, '사용자 정의 함수', '');
+          item.documentation = buildMarkdownDoc(sig, tr('사용자 정의 함수', 'User-defined function'), '');
           item.insertText = makeCallableSnippet(fn.name, fn.params, afterCursor);
           item.sortText = `0_2_${fn.name}`;
           items.push(item);
@@ -555,10 +577,10 @@ function createCompletionProvider() {
           const sig = `${r.isDom ? 'dom ' : ''}role ${r.name}${r.parentName ? ` sub ${r.parentName}` : ''}`;
           item.detail = sig;
           const ctorSummary = initMethod
-            ? `생성자: ${r.name}(${initMethod.params.join(', ')})`
+            ? tr(`생성자: ${r.name}(${initMethod.params.join(', ')})`, `Constructor: ${r.name}(${initMethod.params.join(', ')})`)
             : autoParams.length > 0
-              ? `자동 생성자: ${r.name}(${autoParams.map((p) => `${p.name}?`).join(', ')})`
-              : `기본 생성자: ${r.name}()`;
+              ? tr(`자동 생성자: ${r.name}(${autoParams.map((p) => `${p.name}?`).join(', ')})`, `Auto-constructor: ${r.name}(${autoParams.map((p) => `${p.name}?`).join(', ')})`)
+              : tr(`기본 생성자: ${r.name}()`, `Default constructor: ${r.name}()`);
           item.documentation = buildMarkdownDoc(sig, ctorSummary, '');
           item.sortText = `0_3_${r.name}`;
           items.push(item);
@@ -682,7 +704,7 @@ function createHoverProvider() {
               buildMarkdownDoc(
                 `invite "${imp.modulePath}"${imp.alias ? ` as ${imp.alias}` : ''}`,
                 std.doc,
-                `제공 심볼 (${std.members.length}종): ${memberList}`
+                tr(`제공 심볼 (${std.members.length}종): ${memberList}`, `Exported symbols (${std.members.length}): ${memberList}`)
               ),
               toVscodeRange(docInfo.lineIndex, imp.pathStart, imp.pathEnd)
             );
@@ -691,8 +713,8 @@ function createHoverProvider() {
           return new vscode.Hover(
             buildMarkdownDoc(
               `invite "${imp.modulePath}"`,
-              resolvedFile ? `로컬 모듈: ${path.basename(resolvedFile)}` : '외부 모듈 (파일을 찾을 수 없음)',
-              resolvedFile ? `경로: \`${resolvedFile}\`` : '현재 파일 디렉터리에서 해당 `.lx` 파일을 찾지 못했습니다.'
+              resolvedFile ? tr(`로컬 모듈: ${path.basename(resolvedFile)}`, `Local module: ${path.basename(resolvedFile)}`) : tr('외부 모듈 (파일을 찾을 수 없음)', 'External module (file not found)'),
+              resolvedFile ? tr(`경로: \`${resolvedFile}\``, `Path: \`${resolvedFile}\``) : tr('현재 파일 디렉터리에서 해당 `.lx` 파일을 찾지 못했습니다.', 'Could not find the `.lx` file in the current directory.')
             ),
             toVscodeRange(docInfo.lineIndex, imp.pathStart, imp.pathEnd)
           );
@@ -744,7 +766,7 @@ function createHoverProvider() {
                 if (extFn) {
                   const sig = `pose ${extFn.name}(${extFn.params.join(', ')})`;
                   return new vscode.Hover(
-                    buildMarkdownDoc(sig, `모듈 "${modPath}" 함수`, ''),
+                    buildMarkdownDoc(sig, tr(`모듈 "${modPath}" 함수`, `Function from module "${modPath}"`), ''),
                     wordRange
                   );
                 }
@@ -752,7 +774,7 @@ function createHoverProvider() {
                 if (extRole && extRole.isTopLevel && !extRole.isLocked) {
                   const sig = `${extRole.isDom ? 'dom ' : ''}role ${extRole.name}`;
                   return new vscode.Hover(
-                    buildMarkdownDoc(sig, `모듈 "${modPath}" 클래스`, ''),
+                    buildMarkdownDoc(sig, tr(`모듈 "${modPath}" 클래스`, `Role from module "${modPath}"`), ''),
                     wordRange
                   );
                 }
@@ -760,7 +782,7 @@ function createHoverProvider() {
                 if (extVar) {
                   const sig = `${extVar.isConst ? 'chastity' : 'touch'} ${extVar.name}${extVar.inferredType ? `: ${extVar.inferredType}` : ''}`;
                   return new vscode.Hover(
-                    buildMarkdownDoc(sig, `모듈 "${modPath}" 변수`, extVar.initExpr ? `초기값: \`${extVar.initExpr}\`` : ''),
+                    buildMarkdownDoc(sig, tr(`모듈 "${modPath}" 변수`, `Variable from module "${modPath}"`), extVar.initExpr ? tr(`초기값: \`${extVar.initExpr}\``, `Initial value: \`${extVar.initExpr}\``) : ''),
                     wordRange
                   );
                 }
@@ -792,7 +814,7 @@ function createHoverProvider() {
                 sig,
                 specialMeta
                   ? `${method.declaredIn} — ${specialMeta.detail}`
-                  : `${method.declaredIn} ${method.isStatic ? 'freeuse 정적 메서드' : '메서드'}`,
+                  : `${method.declaredIn} ${method.isStatic ? tr('freeuse 정적 메서드', 'freeuse static method') : tr('메서드', 'method')}`,
                 specialMeta ? specialMeta.doc : ''
               ),
               wordRange
@@ -804,8 +826,8 @@ function createHoverProvider() {
             return new vscode.Hover(
               buildMarkdownDoc(
                 sig,
-                `${field.declaredIn} ${field.isStatic ? 'freeuse 정적 필드' : '필드'}`,
-                field.initExpr ? `초기값: \`${field.initExpr}\`` : ''
+                `${field.declaredIn} ${field.isStatic ? tr('freeuse 정적 필드', 'freeuse static field') : tr('필드', 'field')}`,
+                field.initExpr ? tr(`초기값: \`${field.initExpr}\``, `Initial value: \`${field.initExpr}\``) : ''
               ),
               wordRange
             );
@@ -865,9 +887,9 @@ function createHoverProvider() {
         const role = findEnclosingRole(docInfo, offset);
         const extra =
           role && word === 'self'
-            ? `\n\n현재 클래스: \`${role.name}\``
+            ? tr(`\n\n현재 클래스: \`${role.name}\``, `\n\nCurrent role: \`${role.name}\``)
             : role && word === 'master' && role.parentName
-              ? `\n\n부모 클래스: \`${role.parentName}\``
+              ? tr(`\n\n부모 클래스: \`${role.parentName}\``, `\n\nParent dom role: \`${role.parentName}\``)
               : '';
         return new vscode.Hover(
           buildMarkdownDoc(sv.label, sv.detail, sv.doc + extra),
@@ -881,7 +903,7 @@ function createHoverProvider() {
       if (ERROR_TYPES[word]) {
         const et = ERROR_TYPES[word];
         const header = et.parent ? `${et.label} < ${et.parent}` : et.label;
-        const catchNote = et.catchable ? '\n\n`punish (' + et.label + ' as err)`로 포착 가능' : '';
+        const catchNote = et.catchable ? tr('\n\n`punish (' + et.label + ' as err)`로 포착 가능', '\n\nCatchable with `punish (' + et.label + ' as err)`') : '';
         return new vscode.Hover(
           buildMarkdownDoc(header, et.detail, et.doc + catchNote),
           wordRange
@@ -895,8 +917,8 @@ function createHoverProvider() {
         return new vscode.Hover(
           buildMarkdownDoc(
             `invite "${imp.modulePath}" as ${imp.alias}`,
-            std ? `표준 모듈 (${std.doc})` : '외부 모듈 (chastity)',
-            std ? `제공 심볼: ${std.members.map((m) => `\`${m.label}\``).join(', ')}` : ''
+            std ? tr(`표준 모듈 (${std.doc})`, `Standard module (${std.doc})`) : tr('외부 모듈 (chastity)', 'External module (chastity)'),
+            std ? tr(`제공 심볼: ${std.members.map((m) => `\`${m.label}\``).join(', ')}`, `Exported symbols: ${std.members.map((m) => `\`${m.label}\``).join(', ')}`) : ''
           ),
           wordRange
         );
@@ -912,18 +934,18 @@ function createHoverProvider() {
         const autoParams = initM ? [] : getAutoConstructorParams(docInfo, role.name);
         const details = [];
         if (initM) {
-          const inheritedTag = initM.declaredIn !== role.name ? ` (상속: \`${initM.declaredIn}.init\`)` : '';
-          details.push(`생성자: \`${role.name}(${initM.params.join(', ')})\`${inheritedTag}`);
+          const inheritedTag = initM.declaredIn !== role.name ? tr(` (상속: \`${initM.declaredIn}.init\`)`, ` (inherited: \`${initM.declaredIn}.init\`)`) : '';
+          details.push(tr(`생성자: \`${role.name}(${initM.params.join(', ')})\`${inheritedTag}`, `Constructor: \`${role.name}(${initM.params.join(', ')})\`${inheritedTag}`));
         } else {
           details.push(
-            `자동 생성자: \`${role.name}(${autoParams.map((p) => `${p.name}?`).join(', ')})\``
+            tr(`자동 생성자: \`${role.name}(${autoParams.map((p) => `${p.name}?`).join(', ')})\``, `Auto-constructor: \`${role.name}(${autoParams.map((p) => `${p.name}?`).join(', ')})\``)
           );
         }
-        if (role.fields.length > 0) details.push(`필드: ${role.fields.map((f) => `\`${f.name}\``).join(', ')}`);
+        if (role.fields.length > 0) details.push(tr(`필드: ${role.fields.map((f) => `\`${f.name}\``).join(', ')}`, `Fields: ${role.fields.map((f) => `\`${f.name}\``).join(', ')}`));
         const nonInit = role.methods.filter((m) => m.name !== 'init');
-        if (nonInit.length > 0) details.push(`메서드: ${nonInit.map((m) => `\`${m.name}()\``).join(', ')}`);
+        if (nonInit.length > 0) details.push(tr(`메서드: ${nonInit.map((m) => `\`${m.name}()\``).join(', ')}`, `Methods: ${nonInit.map((m) => `\`${m.name}()\``).join(', ')}`));
         return new vscode.Hover(
-          buildMarkdownDoc(header, role.isDom ? '상속 가능한 부모 클래스 (dom role)' : '클래스 (role)', details.join('\n\n')),
+          buildMarkdownDoc(header, role.isDom ? tr('상속 가능한 부모 클래스 (dom role)', 'Inheritable base class (dom role)') : tr('클래스 (role)', 'Class (role)'), details.join('\n\n')),
           wordRange
         );
       }
@@ -934,7 +956,7 @@ function createHoverProvider() {
           .map((m) => `- \`pose ${m.name}(${m.params.join(', ')})\``)
           .join('\n');
         return new vscode.Hover(
-          buildMarkdownDoc(`contract ${contract.name}`, '계약 인터페이스 (contract)', sigs || '선언된 메서드 없음'),
+          buildMarkdownDoc(`contract ${contract.name}`, tr('계약 인터페이스 (contract)', 'Contract interface (contract)'), sigs || tr('선언된 메서드 없음', 'No methods declared')),
           wordRange
         );
       }
@@ -945,7 +967,7 @@ function createHoverProvider() {
       if (fn) {
         const sig = `pose ${fn.name}(${fn.params.join(', ')})`;
         return new vscode.Hover(
-          buildMarkdownDoc(sig, '사용자 정의 함수', ''),
+          buildMarkdownDoc(sig, tr('사용자 정의 함수', 'User-defined function'), ''),
           wordRange
         );
       }
@@ -964,7 +986,7 @@ function createHoverProvider() {
               sig,
               specialMeta
                 ? `${enclosingRoleHover.name} — ${specialMeta.detail}`
-                : `${enclosingRoleHover.name} ${declaredMethod.isStatic ? 'freeuse 정적 메서드' : '메서드'}`,
+                : `${enclosingRoleHover.name} ${declaredMethod.isStatic ? tr('freeuse 정적 메서드', 'freeuse static method') : tr('메서드', 'method')}`,
               specialMeta ? specialMeta.doc : '',
               specialMeta ? specialMeta.example : ''
             ),
@@ -978,16 +1000,16 @@ function createHoverProvider() {
         const kindLabel = variable.isConst
           ? 'chastity'
           : variable.isParam
-            ? '매개변수'
+            ? tr('매개변수', 'Parameter')
             : variable.isLoopVar
-              ? 'caress 루프 변수'
+              ? tr('caress 루프 변수', 'caress loop variable')
               : 'touch';
         const typeStr = variable.inferredType ? `: ${variable.inferredType}` : '';
         return new vscode.Hover(
           buildMarkdownDoc(
             `${variable.isConst ? 'chastity' : 'touch'} ${variable.name}${typeStr}`,
             kindLabel,
-            variable.initExpr ? `초기화: \`${variable.initExpr}\`` : ''
+            variable.initExpr ? tr(`초기화: \`${variable.initExpr}\``, `Initialized to: \`${variable.initExpr}\``) : ''
           ),
           wordRange
         );
@@ -1007,7 +1029,7 @@ function createHoverProvider() {
         if (field) {
           const sig = `${field.isStatic ? 'freeuse ' : ''}${field.visibility} ${field.isConst ? 'chastity' : 'touch'} ${field.name}${field.inferredType ? `: ${field.inferredType}` : ''}`;
           return new vscode.Hover(
-            buildMarkdownDoc(sig, `${field.declaredIn} 필드`, field.initExpr ? `초기값: \`${field.initExpr}\`` : ''),
+            buildMarkdownDoc(sig, tr(`${field.declaredIn} 필드`, `${field.declaredIn} field`), field.initExpr ? tr(`초기값: \`${field.initExpr}\``, `Initial value: \`${field.initExpr}\``) : ''),
             wordRange
           );
         }
@@ -1015,7 +1037,7 @@ function createHoverProvider() {
         if (method) {
           const sig = `${method.isStatic ? 'freeuse ' : ''}${method.visibility} pose ${method.name}(${method.params.join(', ')})`;
           return new vscode.Hover(
-            buildMarkdownDoc(sig, `${method.declaredIn} ${method.isStatic ? 'freeuse 정적 메서드' : '메서드'}`, ''),
+            buildMarkdownDoc(sig, `${method.declaredIn} ${method.isStatic ? tr('freeuse 정적 메서드', 'freeuse static method') : tr('메서드', 'method')}`, ''),
             wordRange
           );
         }
@@ -1068,7 +1090,7 @@ function createSignatureHelpProvider() {
                   signatures.push(
                     toSignatureInfo(
                       `${extFn.name}(${extFn.params.join(', ')})`,
-                      `모듈 "${modPath}" 함수`,
+                      tr(`모듈 "${modPath}" 함수`, `Function from module "${modPath}"`),
                       extFn.params
                     )
                   );
@@ -1092,7 +1114,7 @@ function createSignatureHelpProvider() {
               signatures.push(
                 toSignatureInfo(
                   `${m.declaredIn}.${m.name}(${m.params.join(', ')})`,
-                  `${m.isStatic ? 'freeuse ' : ''}${m.visibility} 메서드`,
+                  `${m.isStatic ? 'freeuse ' : ''}${m.visibility} ${tr('메서드', 'method')}`,
                   m.params
                 )
               );
@@ -1119,7 +1141,7 @@ function createSignatureHelpProvider() {
               signatures.push(
                 toSignatureInfo(
                   `pose ${fn.name}(${fn.params.join(', ')})`,
-                  '사용자 정의 함수',
+                  tr('사용자 정의 함수', 'User-defined function'),
                   fn.params
                 )
               );
@@ -1131,7 +1153,7 @@ function createSignatureHelpProvider() {
                 signatures.push(
                   toSignatureInfo(
                     `${role.name}(${initM.params.join(', ')}) -> ${role.name}`,
-                    `${role.name} 생성자 (${initM.declaredIn}.init)`,
+                    tr(`${role.name} 생성자 (${initM.declaredIn}.init)`, `${role.name} constructor (${initM.declaredIn}.init)`),
                     initM.params
                   )
                 );
@@ -1139,14 +1161,14 @@ function createSignatureHelpProvider() {
                 const autoParams = getAutoConstructorParams(docInfo, role.name);
                 const paramInfos = autoParams.map((p) => ({
                   label: `${p.name}?`,
-                  doc: `${p.declaredIn}의 ${p.visibility} touch 필드 (기본값: ${p.initExpr || 'dry'})`,
+                  doc: tr(`${p.declaredIn}의 ${p.visibility} touch 필드 (기본값: ${p.initExpr || 'dry'})`, `${p.visibility} touch field of ${p.declaredIn} (default: ${p.initExpr || 'dry'})`),
                 }));
                 signatures.push(
                   toSignatureInfo(
                     `${role.name}(${autoParams.map((p) => `${p.name}?`).join(', ')}) -> ${role.name}`,
                     autoParams.length > 0
-                      ? `${role.name} 자동 생성자 (선언된 인스턴스 touch 필드 순서대로 초기화)`
-                      : `${role.name} 기본 생성자`,
+                      ? tr(`${role.name} 자동 생성자 (선언된 인스턴스 touch 필드 순서대로 초기화)`, `${role.name} auto-constructor (initializes exposed instance touch fields in order)`)
+                      : tr(`${role.name} 기본 생성자`, `${role.name} default constructor`),
                     paramInfos
                   )
                 );
@@ -1500,18 +1522,19 @@ async function resolveTargetFileUri(resourceUri) {
   if (!uri || !(uri instanceof vscode.Uri)) {
     const editor = vscode.window.activeTextEditor;
     if (!editor) {
-      vscode.window.showWarningMessage('실행할 Lustyx (.lx) 파일을 먼저 열거나 선택하세요.');
+      vscode.window.showWarningMessage(tr('실행할 Lustyx (.lx) 파일을 먼저 열거나 선택하세요.', 'Open or select a Lustyx (.lx) file first.'));
       return null;
     }
     uri = editor.document.uri;
   }
 
   if (uri.scheme !== 'file') {
+    const saveAndRunBtn = tr('저장 후 실행', 'Save and Run');
     const pick = await vscode.window.showWarningMessage(
-      '저장되지 않은 파일은 실행할 수 없습니다. 먼저 .lx 파일로 저장할까요?',
-      '저장 후 실행'
+      tr('저장되지 않은 파일은 실행할 수 없습니다. 먼저 .lx 파일로 저장할까요?', 'Unsaved files cannot be executed. Save as a .lx file first?'),
+      saveAndRunBtn
     );
-    if (pick !== '저장 후 실행') return null;
+    if (pick !== saveAndRunBtn) return null;
     await vscode.commands.executeCommand('workbench.action.files.save');
     const active = vscode.window.activeTextEditor;
     if (!active || active.document.uri.scheme !== 'file') return null;
@@ -1546,42 +1569,47 @@ function getOrCreateLustTerminal(cwd) {
 
 async function promptMissingRuntime(requestedMode, failedResult, context, targetUri) {
   const runnerOpts = getRunnerOptions(context.extensionPath, targetUri.fsPath);
+  const btnRunPy = tr('Python으로 실행', 'Run with Python');
+  const btnRunExe = tr('exe로 실행', 'Run with exe');
+  const btnPickPkg = tr('lustyx 패키지 선택...', 'Select lustyx package...');
+  const btnPickExe = tr('실행 파일 선택...', 'Select executable...');
+  const btnOpenSettings = tr('설정 열기', 'Open Settings');
   const buttons = [];
 
   if (requestedMode === 'executable') {
     if (resolvePythonRuntime(runnerOpts).ok) {
-      buttons.push('Python으로 실행');
+      buttons.push(btnRunPy);
     }
-    buttons.push('실행 파일 선택...', '설정 열기');
+    buttons.push(btnPickExe, btnOpenSettings);
   } else if (requestedMode === 'python') {
     if (failedResult.missing === 'script') {
-      buttons.push('lustyx 패키지 선택...');
+      buttons.push(btnPickPkg);
     }
     if (resolveExecutableRuntime(runnerOpts).ok) {
-      buttons.push('exe로 실행');
+      buttons.push(btnRunExe);
     }
-    buttons.push('설정 열기');
+    buttons.push(btnOpenSettings);
   } else {
-    buttons.push('lustyx 패키지 선택...', '실행 파일 선택...', '설정 열기');
+    buttons.push(btnPickPkg, btnPickExe, btnOpenSettings);
   }
 
   const choice = await vscode.window.showErrorMessage(failedResult.reason, ...buttons);
   if (!choice) return;
 
-  if (choice === 'Python으로 실행') {
+  if (choice === btnRunPy) {
     await runLustyxFile(context, targetUri, 'python');
     return;
   }
-  if (choice === 'exe로 실행') {
+  if (choice === btnRunExe) {
     await runLustyxFile(context, targetUri, 'executable');
     return;
   }
-  if (choice === 'lustyx 패키지 선택...') {
+  if (choice === btnPickPkg) {
     const picked = await vscode.window.showOpenDialog({
       canSelectMany: false,
       canSelectFolders: true,
       canSelectFiles: true,
-      openLabel: 'lustyx 패키지 루트 또는 __main__.py 선택',
+      openLabel: tr('lustyx 패키지 루트 또는 __main__.py 선택', 'Select lustyx package root or __main__.py'),
       filters: { Python: ['py'] },
     });
     if (picked && picked[0]) {
@@ -1591,14 +1619,14 @@ async function promptMissingRuntime(requestedMode, failedResult, context, target
     }
     return;
   }
-  if (choice === '실행 파일 선택...') {
+  if (choice === btnPickExe) {
     const filters =
       process.platform === 'win32'
         ? { Executable: ['exe', 'cmd', 'bat'] }
         : undefined;
     const picked = await vscode.window.showOpenDialog({
       canSelectMany: false,
-      openLabel: 'lustyx 실행 파일 선택',
+      openLabel: tr('lustyx 실행 파일 선택', 'Select lustyx executable'),
       filters,
     });
     if (picked && picked[0]) {
@@ -1608,7 +1636,7 @@ async function promptMissingRuntime(requestedMode, failedResult, context, target
     }
     return;
   }
-  if (choice === '설정 열기') {
+  if (choice === btnOpenSettings) {
     await vscode.commands.executeCommand('workbench.action.openSettings', 'lustyx.runner');
   }
 }
@@ -1633,7 +1661,8 @@ async function runLustyxFile(context, resourceUri, forcedMode) {
   const clearTerminal = config.get('runner.clearTerminal', false);
   const extraArgs = config.get('runner.extraArgs', []);
 
-  const cmdParts = buildRunCommandParts(resolved, filePath, { quiet, extraArgs });
+  const lang = syncExtensionLanguage(config);
+  const cmdParts = buildRunCommandParts(resolved, filePath, { quiet, extraArgs, lang });
   const terminal = getOrCreateLustTerminal(cwd);
   const shellPath =
     (terminal.creationOptions && terminal.creationOptions.shellPath) || vscode.env.shell || '';
@@ -1658,7 +1687,7 @@ async function syncCodeRunnerIntegration(context, { manual = false } = {}) {
   if (!codeRunnerExt) {
     if (manual) {
       vscode.window.showInformationMessage(
-        'Code Runner 확장(formulahendry.code-runner)이 설치되어 있지 않습니다.'
+        tr('Code Runner 확장(formulahendry.code-runner)이 설치되어 있지 않습니다.', 'Code Runner extension (formulahendry.code-runner) is not installed.')
       );
     }
     return;
@@ -1675,7 +1704,7 @@ async function syncCodeRunnerIntegration(context, { manual = false } = {}) {
 
   if (!resolved.ok) {
     if (manual) {
-      vscode.window.showWarningMessage(`Code Runner 동기화 실패: ${resolved.reason}`);
+      vscode.window.showWarningMessage(tr(`Code Runner 동기화 실패: ${resolved.reason}`, `Failed to sync Code Runner: ${resolved.reason}`));
     }
     return;
   }
@@ -1683,9 +1712,11 @@ async function syncCodeRunnerIntegration(context, { manual = false } = {}) {
   const quiet = config.get('runner.quiet', false);
   const extraArgs = config.get('runner.extraArgs', []);
   const launcherPath = path.join(context.extensionPath, 'py_launcher.py');
+  const lang = syncExtensionLanguage(config);
   const desiredCmd = buildCodeRunnerExecutorCommand(resolved, {
     quiet,
     extraArgs,
+    lang,
     launcherPath,
     executablePath: runnerOpts.executablePath,
     pythonPath: runnerOpts.pythonPath,
@@ -1713,7 +1744,7 @@ async function syncCodeRunnerIntegration(context, { manual = false } = {}) {
 
   if (manual) {
     vscode.window.showInformationMessage(
-      `Code Runner의 .lx 실행기를 동기화했습니다: ${desiredCmd}`
+      tr(`Code Runner의 .lx 실행기를 동기화했습니다: ${desiredCmd}`, `Synced Code Runner .lx executor: ${desiredCmd}`)
     );
   }
 }
@@ -1738,26 +1769,27 @@ async function checkLustyxFile(context, resourceUri) {
       });
       const errs = info.diagnostics.filter((d) => d.severity === 'error');
       if (errs.length === 0) {
-        vscode.window.showInformationMessage(`Lustyx 문법 검사 통과! (${fileName}, 내장 파서)`);
+        vscode.window.showInformationMessage(tr(`Lustyx 문법 검사 통과! (${fileName}, 내장 파서)`, `Lustyx syntax check passed! (${fileName}, built-in parser)`));
       } else {
         const first = errs[0];
         const pos = info.lineIndex.positionAt(first.start);
         vscode.window.showErrorMessage(
-          `Lustyx 문법 오류 ${errs.length}건 (${fileName}:${pos.line + 1}): ${first.message}`
+          tr(`Lustyx 문법 오류 ${errs.length}건 (${fileName}:${pos.line + 1}): ${first.message}`, `Lustyx syntax error (${errs.length} found at ${fileName}:${pos.line + 1}): ${first.message}`)
         );
       }
     } catch (err) {
-      vscode.window.showErrorMessage(`파일을 읽을 수 없습니다: ${err.message}`);
+      vscode.window.showErrorMessage(tr(`파일을 읽을 수 없습니다: ${err.message}`, `Failed to read file: ${err.message}`));
     }
     return;
   }
 
-  const cmdParts = buildRunCommandParts(resolved, filePath, { check: true });
+  const lang = syncExtensionLanguage(config);
+  const cmdParts = buildRunCommandParts(resolved, filePath, { check: true, lang });
   const exe = cmdParts[0];
   const args = cmdParts.slice(1);
   const modeLabel = resolved.mode === 'python' ? 'Python' : 'exe';
 
-  const execEnv = { ...process.env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8' };
+  const execEnv = { ...process.env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8', LUSTYX_LANG: lang };
   if (resolved.packageRoot) {
     execEnv.PYTHONPATH = execEnv.PYTHONPATH
       ? `${resolved.packageRoot}${path.delimiter}${execEnv.PYTHONPATH}`
@@ -1775,13 +1807,13 @@ async function checkLustyxFile(context, resourceUri) {
     (err, _stdout, stderr) => {
       if (!err) {
         vscode.window.showInformationMessage(
-          `Lustyx --check (${modeLabel}): 문법 검사 통과! (${fileName})`
+          tr(`Lustyx --check (${modeLabel}): 문법 검사 통과! (${fileName})`, `Lustyx --check (${modeLabel}): Syntax check passed! (${fileName})`)
         );
         return;
       }
       const detail = (stderr || err.message || '').trim();
       const lineMatch = detail.match(/\[line\s+(\d+)\]/);
-      vscode.window.showErrorMessage(`Lustyx --check (${modeLabel}) 실패: ${detail}`);
+      vscode.window.showErrorMessage(tr(`Lustyx --check (${modeLabel}) 실패: ${detail}`, `Lustyx --check (${modeLabel}) failed: ${detail}`));
 
       if (lineMatch) {
         const lineNum = Math.max(0, parseInt(lineMatch[1], 10) - 1);
@@ -1799,6 +1831,7 @@ async function checkLustyxFile(context, resourceUri) {
 }
 
 function activate(context) {
+  syncExtensionLanguage();
   const diagnosticCollection = vscode.languages.createDiagnosticCollection(DIAGNOSTIC_SOURCE);
   const debounceTimers = new Map();
 
@@ -1895,7 +1928,12 @@ function createSemanticTokensProvider() {
       diagnosticCollection.delete(doc.uri);
     }),
     vscode.workspace.onDidChangeConfiguration((ev) => {
+      const langChanged = ev.affectsConfiguration('lustyx.language');
+      if (langChanged) {
+        syncExtensionLanguage();
+      }
       if (
+        langChanged ||
         ev.affectsConfiguration('lustyx.diagnostics.enable') ||
         ev.affectsConfiguration('lustyx.diagnostics.checkUndefined')
       ) {
@@ -1904,6 +1942,7 @@ function createSemanticTokensProvider() {
         }
       }
       if (
+        langChanged ||
         ev.affectsConfiguration('lustyx.runner.mode') ||
         ev.affectsConfiguration('lustyx.runner.executablePath') ||
         ev.affectsConfiguration('lustyx.runner.pythonPath') ||
