@@ -612,7 +612,8 @@ class TestWebRuntime(unittest.TestCase):
 
             pg_html = (dist / "playground" / "index.html").read_text(encoding="utf-8")
             self.assertIn('class="skip-link" href="#pg-workspace"', pg_html)
-            self.assertIn('<h1 class="sr-only">', pg_html)
+            self.assertIn('class="sr-only"', pg_html)
+            self.assertIn('id="lang-toggle"', pg_html)
 
             # Every built HTML page must have >= 1 h1 and no skipped heading levels (e.g. h1 -> h3)
             for hf in sorted(dist.rglob("*.html")):

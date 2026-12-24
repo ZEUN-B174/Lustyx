@@ -115,6 +115,31 @@ body.playground-body {
   cursor: pointer;
 }
 
+.run-kbd-hint {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: rgba(18, 8, 15, 0.14);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.1;
+  opacity: 1;
+}
+
+.pg-lang-btn {
+  background: rgba(255, 77, 141, 0.14);
+  border-color: rgba(255, 122, 168, 0.55);
+  color: #fff;
+}
+
+.pg-lang-btn:hover {
+  background: rgba(255, 77, 141, 0.24);
+  border-color: var(--accent);
+  color: #fff;
+}
+
 .pg-back-short,
 .pg-share-short {
   display: none;

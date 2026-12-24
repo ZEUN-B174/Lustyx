@@ -2,6 +2,14 @@
 (function (global) {
   'use strict';
 
+  function uiLang() {
+    return global.LustyxUiLang === 'en' ? 'en' : 'ko';
+  }
+
+  function t(ko, en) {
+    return uiLang() === 'en' ? en : ko;
+  }
+
   const MONACO_CDN = 'https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs';
   const LANG_ID = 'lustyx';
   const THEME_ID = 'alili-dark';
@@ -13,7 +21,7 @@
       s.crossOrigin = 'anonymous';
       s.async = true;
       s.onload = () => resolve();
-      s.onerror = () => reject(new Error(`스크립트 로드 실패: ${src}`));
+      s.onerror = () => reject(new Error(t(`스크립트 로드 실패: ${src}`, `Failed to load script: ${src}`)));
       document.head.appendChild(s);
     });
   }
@@ -38,7 +46,7 @@
       () =>
         new Promise((resolve, reject) => {
           if (typeof global.require !== 'function') {
-            reject(new Error('Monaco AMD loader 초기화 실패'));
+            reject(new Error(t('Monaco AMD loader 초기화 실패', 'Failed to initialize Monaco AMD loader')));
             return;
           }
           global.require.config({ paths: { vs: MONACO_CDN } });
@@ -374,7 +382,7 @@
               suggestions: Object.entries(Lang.STDLIB).map(([modPath, spec]) => ({
                 label: modPath,
                 kind: monaco.languages.CompletionItemKind.Module,
-                detail: `표준 모듈 (기본 별칭: ${spec.defaultAlias})`,
+                detail: t(`표준 모듈 (기본 별칭: ${spec.defaultAlias})`, `Standard module (default alias: ${spec.defaultAlias})`),
                 documentation: { value: spec.doc },
                 insertText: modPath,
                 range: modRange,
@@ -633,10 +641,10 @@
           suggestions.push({
             label: imp.alias,
             kind: monaco.languages.CompletionItemKind.Module,
-            detail: `모듈 "${imp.modulePath}"`,
+            detail: t(`모듈 "${imp.modulePath}"`, `Module "${imp.modulePath}"`),
             documentation: stdMod
               ? { value: stdMod.doc }
-              : { value: `외부 모듈 \`"${imp.modulePath}"\`` },
+              : { value: t(`외부 모듈 \`"${imp.modulePath}"\``, `External module \`"${imp.modulePath}"\``) },
             insertText: imp.alias,
             sortText: '0_' + imp.alias,
             range,
@@ -780,14 +788,14 @@
             const mMatch = members.methods.find((m) => m.name === word);
             if (mMatch) {
               const sig = `${mMatch.visibility}${mMatch.isStatic ? ' freeuse' : ''} pose ${mMatch.name}(${(mMatch.params || []).join(', ')})`;
-              return { contents: [{ value: buildDocMarkdown(sig, `${mMatch.declaredIn} 메서드`, '') }] };
+              return { contents: [{ value: buildDocMarkdown(sig, t(`${mMatch.declaredIn} 메서드`, `${mMatch.declaredIn} method`), '') }] };
             }
             const fMatch = members.fields.find((f) => f.name === word);
             if (fMatch) {
               const sig = `${fMatch.visibility}${fMatch.isStatic ? ' freeuse' : ''} ${fMatch.isConst ? 'chastity' : 'touch'} ${fMatch.name}`;
               return {
                 contents: [
-                  { value: buildDocMarkdown(sig, `${fMatch.declaredIn} 필드${fMatch.inferredType ? ' (' + fMatch.inferredType + ')' : ''}`, '') },
+                  { value: buildDocMarkdown(sig, t(`${fMatch.declaredIn} 필드`, `${fMatch.declaredIn} field`) + (fMatch.inferredType ? ' (' + fMatch.inferredType + ')' : ''), '') },
                 ],
               };
             }
@@ -857,7 +865,7 @@
           if (userFn) {
             spec = {
               signature: `pose ${userFn.name}(${(userFn.params || []).join(', ')})`,
-              detail: '사용자 정의 함수',
+              detail: t('사용자 정의 함수', 'User-defined function'),
               params: (userFn.params || []).map((p) => ({ label: p, doc: '' })),
             };
           } else if (info.rolesByName.has(ctx.calleeName)) {
@@ -865,14 +873,14 @@
             if (initM) {
               spec = {
                 signature: `${ctx.calleeName}(${(initM.params || []).join(', ')})`,
-                detail: `${initM.declaredIn}.init 생성자`,
+                detail: t(`${initM.declaredIn}.init 생성자`, `${initM.declaredIn}.init constructor`),
                 params: (initM.params || []).map((p) => ({ label: p, doc: '' })),
               };
             } else {
               const autoParams = Lang.getAutoConstructorParams(info, ctx.calleeName);
               spec = {
                 signature: `${ctx.calleeName}(${autoParams.map((p) => p.name).join(', ')})`,
-                detail: `${ctx.calleeName} 자동 생성자`,
+                detail: t(`${ctx.calleeName} 자동 생성자`, `${ctx.calleeName} auto-constructor`),
                 params: autoParams.map((p) => ({ label: p.name, doc: `${p.declaredIn}.${p.name}` })),
               };
             }
@@ -905,7 +913,7 @@
           if (rm) {
             spec = {
               signature: `${rm.visibility}${rm.isStatic ? ' freeuse' : ''} pose ${rm.name}(${(rm.params || []).join(', ')})`,
-              detail: `${rm.declaredIn} 메서드`,
+              detail: t(`${rm.declaredIn} 메서드`, `${rm.declaredIn} method`),
               params: (rm.params || []).map((p) => ({ label: p, doc: '' })),
             };
           }
@@ -1020,7 +1028,7 @@
         value: opts.value || '',
         language: LANG_ID,
         theme: THEME_ID,
-        ariaLabel: 'Lustyx 코드 에디터 (Tab 포커스 이동 전환: Ctrl+M)',
+        ariaLabel: t('Lustyx 코드 에디터 (Tab 포커스 이동 전환: Ctrl+M)', 'Lustyx code editor (Toggle Tab focus mode: Ctrl+M)'),
         automaticLayout: true,
         fontFamily:
           '"JetBrains Mono", "Cascadia Code", "Fira Code", "D2Coding", ui-monospace, Consolas, monospace',
@@ -1147,15 +1155,29 @@
             runtimeErrorDecorations = editor.deltaDecorations(runtimeErrorDecorations, []);
           }
         },
+        refreshDiagnostics: () => refreshDiagnostics(),
+        setLang: (lang) => {
+          global.LustyxUiLang = lang === 'en' ? 'en' : 'ko';
+          if (global.LustyxLang && typeof global.LustyxLang.setLang === 'function') {
+            global.LustyxLang.setLang(global.LustyxUiLang);
+          }
+          editor.updateOptions({
+            ariaLabel: t(
+              'Lustyx 코드 에디터 (Tab 포커스 이동 전환: Ctrl+M)',
+              'Lustyx code editor (Toggle Tab focus mode: Ctrl+M)'
+            ),
+          });
+          refreshDiagnostics();
+        },
       };
     } catch (err) {
       // Fallback textarea editor if Monaco CDN is unreachable
-      console.warn('Monaco 로드 실패, 기본 코드 에디터로 폴백합니다:', err);
+      console.warn(t('Monaco 로드 실패, 기본 코드 에디터로 폴백합니다:', 'Failed to load Monaco; falling back to plain editor:'), err);
       container.innerHTML = '';
       const ta = document.createElement('textarea');
       ta.className = 'fallback-editor';
       ta.spellcheck = false;
-      ta.setAttribute('aria-label', 'Lustyx 코드 에디터 (나가려면 Esc 누른 뒤 Tab)');
+      ta.setAttribute('aria-label', t('Lustyx 코드 에디터 (나가려면 Esc 누른 뒤 Tab)', 'Lustyx code editor (Press Esc then Tab to leave)'));
       ta.value = opts.value || '';
       container.appendChild(ta);
 
@@ -1199,6 +1221,17 @@
         layout: () => {},
         highlightErrorLine: () => ta.focus(),
         clearErrorHighlight: () => {},
+        refreshDiagnostics: () => {},
+        setLang: (lang) => {
+          global.LustyxUiLang = lang === 'en' ? 'en' : 'ko';
+          if (global.LustyxLang && typeof global.LustyxLang.setLang === 'function') {
+            global.LustyxLang.setLang(global.LustyxUiLang);
+          }
+          ta.setAttribute(
+            'aria-label',
+            t('Lustyx 코드 에디터 (나가려면 Esc 누른 뒤 Tab)', 'Lustyx code editor (Press Esc then Tab to leave)')
+          );
+        },
       };
     }
   }

@@ -28,7 +28,16 @@ let ctrl = null;
 let dataBuf = null;
 let sleepArr = null;
 let preloadedStdin = [];
+let currentLang = 'ko';
 const textDecoder = new TextDecoder('utf-8');
+
+function normalizeLang(raw) {
+  return raw === 'en' ? 'en' : 'ko';
+}
+
+function tr(ko, en) {
+  return currentLang === 'en' ? en : ko;
+}
 
 function postStatus(stage, message) {
   self.postMessage({ type: 'status', stage, message });
@@ -62,7 +71,10 @@ function swallowBridge(prompt) {
   }
 
   throw new Error(
-    '실시간 swallow() 입력을 사용하려면 브라우저 격리(SharedArrayBuffer)가 필요하거나, 콘솔 하단의 "사전 입력(stdin)"에 줄 단위로 입력값을 미리 넣어 실행하세요.'
+    tr(
+      '실시간 swallow() 입력을 사용하려면 브라우저 격리(SharedArrayBuffer)가 필요하거나, 콘솔 하단의 "사전 입력(stdin)"에 줄 단위로 입력값을 미리 넣어 실행하세요.',
+      'Interactive swallow() input requires Cross-Origin Isolation (SharedArrayBuffer). Otherwise, enter line-by-line values in the "Preloaded stdin" box below the console before running.'
+    )
   );
 }
 
@@ -96,12 +108,13 @@ function emitBridge(eventProxy) {
 async function fetchRuntimeText(url, label) {
   const resp = await fetch(url, { cache: 'no-cache' });
   if (!resp.ok) {
-    throw new Error(`${label} 로드 실패 (${resp.status})`);
+    throw new Error(tr(`${label} 로드 실패 (${resp.status})`, `Failed to load ${label} (${resp.status})`));
   }
   return resp.text();
 }
 
-async function initEngine(sharedBuffer) {
+async function initEngine(sharedBuffer, lang) {
+  currentLang = normalizeLang(lang);
   if (sharedBuffer && typeof SharedArrayBuffer !== 'undefined') {
     sab = sharedBuffer;
     ctrl = new Int32Array(sab, 0, 4);
@@ -109,7 +122,7 @@ async function initEngine(sharedBuffer) {
     sleepArr = new Int32Array(new SharedArrayBuffer(4));
   }
 
-  postStatus('loading', 'Pyodide (WASM Python) 런타임을 불러오는 중...');
+  postStatus('loading', tr('Pyodide (WASM Python) 런타임을 불러오는 중...', 'Loading Pyodide (WASM Python) runtime...'));
   importScripts(PYODIDE_BASE + 'pyodide.js');
   pyodide = await loadPyodide({ indexURL: PYODIDE_BASE });
 
@@ -129,7 +142,7 @@ async function initEngine(sharedBuffer) {
     // Fallback to embedded file list if manifest.json is unavailable
   }
 
-  postStatus('loading', `Lustyx v${manifest.version} 인터프리터 패키지를 마운트하는 중...`);
+  postStatus('loading', tr(`Lustyx v${manifest.version} 인터프리터 패키지를 마운트하는 중...`, `Mounting Lustyx v${manifest.version} interpreter package...`));
   const [pkgSources, runnerSrc] = await Promise.all([
     Promise.all(
       manifest.files.map((name) =>
@@ -149,6 +162,7 @@ async function initEngine(sharedBuffer) {
   pyodide.globals.set('_js_emit', emitBridge);
   pyodide.globals.set('_js_swallow', swallowBridge);
   pyodide.globals.set('_js_sleep', sleepBridge);
+  pyodide.globals.set('_init_lang', currentLang);
 
   await pyodide.runPythonAsync(`
 import sys
@@ -162,6 +176,7 @@ _runtime = web_runner.WebRuntime(
     swallow_fn=_js_swallow,
     sleep_fn=_js_sleep,
     single_thread=True,
+    lang=_init_lang,
 )
 `);
 
@@ -178,38 +193,49 @@ self.onmessage = async (event) => {
   const msg = event.data || {};
   try {
     if (msg.type === 'init') {
-      await initEngine(msg.sab || null);
+      await initEngine(msg.sab || null, msg.lang);
+      return;
+    }
+
+    if (msg.type === 'set_lang') {
+      currentLang = normalizeLang(msg.lang);
+      if (runtime) {
+        runtime.set_lang(currentLang);
+      }
       return;
     }
 
     if (!runtime) {
       self.postMessage({
         type: 'fatal',
-        message: '인터프리터가 아직 초기화되지 않았습니다.',
+        message: tr('인터프리터가 아직 초기화되지 않았습니다.', 'Interpreter is not initialized yet.'),
       });
       return;
     }
 
     if (msg.type === 'run') {
+      if (msg.lang) currentLang = normalizeLang(msg.lang);
       preloadedStdin = Array.isArray(msg.stdinLines) ? [...msg.stdinLines] : [];
       const filesJson = JSON.stringify(msg.files || {});
       const entryFile = msg.entryFile || 'main.lx';
       const debug = msg.debug !== false;
-      const resultJson = runtime.run_workspace(filesJson, entryFile, debug);
+      const resultJson = runtime.run_workspace(filesJson, entryFile, debug, currentLang);
       self.postMessage({ type: 'run_done', result: JSON.parse(resultJson) });
       return;
     }
 
     if (msg.type === 'repl_eval') {
+      if (msg.lang) currentLang = normalizeLang(msg.lang);
       preloadedStdin = Array.isArray(msg.stdinLines) ? [...msg.stdinLines] : [];
       const filesJson = msg.files ? JSON.stringify(msg.files) : null;
-      const resultJson = runtime.repl_eval(String(msg.line || ''), msg.debug !== false, filesJson);
+      const resultJson = runtime.repl_eval(String(msg.line || ''), msg.debug !== false, filesJson, currentLang);
       self.postMessage({ type: 'repl_done', result: JSON.parse(resultJson) });
       return;
     }
 
     if (msg.type === 'repl_reset') {
-      const resultJson = runtime.repl_reset(msg.debug !== false);
+      if (msg.lang) currentLang = normalizeLang(msg.lang);
+      const resultJson = runtime.repl_reset(msg.debug !== false, currentLang);
       self.postMessage({ type: 'repl_done', result: JSON.parse(resultJson), reset: true });
     }
   } catch (err) {

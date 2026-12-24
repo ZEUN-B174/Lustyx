@@ -1,0 +1,112 @@
+diff --git a/web/src/playground/index.html b/web/src/playground/index.html
+--- a/web/src/playground/index.html
++++ b/web/src/playground/index.html
+@@ -69,7 +69,7 @@
+       <button id="run-btn" class="btn btn-primary" type="button" disabled>
+         <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="4 3 20 12 4 21 4 3"/></svg>
+         <span data-i18n="btn_run">실행</span>
+-        <span class="run-kbd-hint" style="opacity:.78;font-size:.73rem;">Ctrl+Enter</span>
++        <span class="run-kbd-hint">Ctrl+Enter</span>
+       </button>
+       <button id="stop-btn" class="btn btn-stop" type="button" disabled>
+         <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1"/></svg>
+@@ -78,7 +78,6 @@
+     </div>
+ 
+     <div class="pg-header-right">
+-      <button id="lang-toggle" class="btn btn-ghost pg-lang-btn" type="button" title="언어 전환 (한국어 / English)" aria-label="KO — Switch to English">KO</button>
+       <label class="quiet-toggle" title="--quiet: whisper() 디버그 로그 숨기기" data-i18n-title="quiet_title">
+         <input id="quiet-toggle" type="checkbox" />
+         <span>Quiet</span>
+@@ -90,6 +89,10 @@
+       <button id="share-btn" class="btn btn-ghost" type="button" title="현재 코드를 URL로 공유" data-i18n-title="share_title">
+         <span class="pg-share-full" data-i18n="share_full">공유 링크</span>
+         <span class="pg-share-short" aria-hidden="true" data-i18n="share_short">공유</span>
++      </button>
++      <button id="lang-toggle" class="btn pg-lang-btn" type="button" title="언어 전환 (한국어 / English)" aria-label="한국어 — Switch to English">
++        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
++        <span id="lang-toggle-label">한국어</span>
+       </button>
+     </div>
+   </header>
+diff --git a/web/src/playground/playground.css b/web/src/playground/playground.css
+--- a/web/src/playground/playground.css
++++ b/web/src/playground/playground.css
+@@ -115,14 +115,29 @@
+   cursor: pointer;
+ }
+ 
++.run-kbd-hint {
++  display: inline-flex;
++  align-items: center;
++  padding: 2px 6px;
++  border-radius: 5px;
++  background: rgba(18, 8, 15, 0.14);
++  font-family: var(--font-mono);
++  font-size: 0.72rem;
++  font-weight: 600;
++  line-height: 1.1;
++  opacity: 1;
++}
++
+ .pg-lang-btn {
+-  min-width: 40px;
+-  justify-content: center;
+-  font-family: var(--font-mono);
+-  font-size: 0.76rem;
+-  font-weight: 700;
+-  letter-spacing: 0.04em;
+-  padding: 5px 9px;
++  background: rgba(255, 77, 141, 0.14);
++  border-color: rgba(255, 122, 168, 0.55);
++  color: #fff;
++}
++
++.pg-lang-btn:hover {
++  background: rgba(255, 77, 141, 0.24);
++  border-color: var(--accent);
++  color: #fff;
+ }
+ 
+ .pg-back-short,
+diff --git a/web/src/playground/app.js b/web/src/playground/app.js
+--- a/web/src/playground/app.js
++++ b/web/src/playground/app.js
+@@ -59,6 +59,7 @@
+   const editorPane = document.getElementById('editor-pane');
+   const outputPane = document.getElementById('output-pane');
+   const langToggleBtn = document.getElementById('lang-toggle');
++  const langToggleLabel = document.getElementById('lang-toggle-label');
+ 
+   // UI i18n (ko / en)
+   const LANG_STORAGE_KEY = 'lustyx-lang';
+@@ -232,7 +233,10 @@
+         '</span>';
+       diagSummary.style.color = '#6ee7b7';
+     } else {
+-      diagSummary.textContent = tr(`오류 ${errs} · 경고 ${warns}`, `${errs} errors · ${warns} warnings`);
++      diagSummary.textContent = tr(
++        `오류 ${errs} · 경고 ${warns}`,
++        `${errs} ${errs === 1 ? 'error' : 'errors'} · ${warns} ${warns === 1 ? 'warning' : 'warnings'}`
++      );
+       diagSummary.style.color = errs > 0 ? '#ff9c9c' : '#ffd166';
+     }
+   }
+@@ -267,13 +271,13 @@
+ 
+     if (langToggleBtn) {
+       if (currentLang === 'en') {
+-        langToggleBtn.textContent = 'EN';
++        if (langToggleLabel) langToggleLabel.textContent = 'English';
+         langToggleBtn.title = 'Switch language (English / 한국어)';
+-        langToggleBtn.setAttribute('aria-label', 'EN — 한국어로 전환');
++        langToggleBtn.setAttribute('aria-label', 'English — 한국어로 전환');
+       } else {
+-        langToggleBtn.textContent = 'KO';
++        if (langToggleLabel) langToggleLabel.textContent = '한국어';
+         langToggleBtn.title = '언어 전환 (한국어 / English)';
+-        langToggleBtn.setAttribute('aria-label', 'KO — Switch to English');
++        langToggleBtn.setAttribute('aria-label', '한국어 — Switch to English');
+       }
+     }
+ 
