@@ -906,4 +906,110 @@ if (fs.existsSync(bundlePath)) {
   }
 }
 
+// v1.3.1 Stage 2: V1-V6 unit checks & Python <-> JS differential cross-check
+{
+  const { spawnSync } = require('child_process');
+
+  // V1: moan-string interpolation first char is NOT inside stringRanges for strict-end check,
+  // and extension.js Hover no longer uses inclusiveEnd=true on stringRanges.
+  const v1HoverSrc = 'touch x = 1\nforeplay { moan(m"hi {x}") } aftercare';
+  const v1HoverInfo = analyzer.analyzeDocument(v1HoverSrc);
+  const v1XOffset = v1HoverSrc.indexOf('{x}') + 1;
+  assert.strictEqual(
+    analyzer.isOffsetInString(v1HoverInfo.stringRanges, v1XOffset),
+    false,
+    'First char of moan-string interpolation must not be treated as inside string literal'
+  );
+  const extSrc = fs.readFileSync(path.join(VSCODE_DIR, 'extension.js'), 'utf8');
+  assert.ok(
+    !extSrc.includes('isInRanges(docInfo.stringRanges, offset, true)'),
+    'extension.js hover must not use inclusiveEnd=true on stringRanges'
+  );
+
+  // V2: hoisting parity (top-level pose deferred, RoleDecl/ContractDecl NOT hoisted)
+  const v2LateConst = analyzer.analyzeDocument('pose greet() { moan(G) }\nchastity G = "hi"\nforeplay { greet() } aftercare');
+  assert.strictEqual(v2LateConst.diagnostics.filter((d) => d.severity === 'error').length, 0, JSON.stringify(v2LateConst.diagnostics));
+  const v2LateFpVar = analyzer.analyzeDocument('pose helper() { moan(secret) }\nforeplay { touch secret = 42; helper() } aftercare');
+  assert.strictEqual(v2LateFpVar.diagnostics.filter((d) => d.severity === 'error').length, 0, JSON.stringify(v2LateFpVar.diagnostics));
+  const v2EarlyRole = analyzer.analyzeDocument('touch x = Foo()\nrole Foo { exposed touch a = 1 }\nforeplay {} aftercare');
+  assert.ok(v2EarlyRole.diagnostics.some((d) => d.code === 'undefined-identifier'), 'Forward role instantiation must flag undefined-identifier');
+
+  // V3: self/master disallowed outside instance role context & freeuse cannot see instance fields
+  const v3SelfOutside = analyzer.analyzeDocument('foreplay { moan(self) } aftercare');
+  assert.ok(v3SelfOutside.diagnostics.some((d) => d.code === 'undefined-identifier'), 'self outside role must error');
+  const v3StaticInst = analyzer.analyzeDocument('role A { exposed touch x = 1; freeuse pose f() { climax x } }\nforeplay {} aftercare');
+  assert.ok(v3StaticInst.diagnostics.some((d) => d.code === 'undefined-identifier'), 'freeuse method referencing instance field must error');
+  const v3StaticOk = analyzer.analyzeDocument('role A { freeuse exposed touch k = 1; freeuse pose f() { climax k } }\nforeplay { moan(A.f()) } aftercare');
+  assert.strictEqual(v3StaticOk.diagnostics.filter((d) => d.severity === 'error').length, 0, JSON.stringify(v3StaticOk.diagnostics));
+
+  // V4: shadowed local variable does not hijack references above its declaration
+  const v4ShadowSrc = 'touch x = "hello"\npose foo() {\n  moan(x)\n  touch x = 123\n  moan(x)\n}\nforeplay { foo() } aftercare';
+  const v4ShadowInfo = analyzer.analyzeDocument(v4ShadowSrc);
+  const firstMoanX = v4ShadowSrc.indexOf('moan(x)') + 'moan('.length;
+  const secondMoanX = v4ShadowSrc.lastIndexOf('moan(x)') + 'moan('.length;
+  assert.strictEqual(analyzer.resolveVariableAt(v4ShadowInfo, 'x', firstMoanX).inferredType, 'String');
+  assert.strictEqual(analyzer.resolveVariableAt(v4ShadowInfo, 'x', secondMoanX).inferredType, 'Number');
+
+  // V5: subclass exposed member does not overwrite caller ancestor's own locked member
+  const v5LockInfo = analyzer.analyzeDocument('dom role P { locked touch x = 1 }\nrole C sub P { exposed touch x = 2 }\nforeplay {} aftercare');
+  const pView = analyzer.getRoleMembers(v5LockInfo, 'C', 'external', 'P').fields.find((f) => f.name === 'x');
+  assert.ok(pView && pView.visibility === 'locked' && pView.declaredIn === 'P', `Expected P.locked x, got: ${JSON.stringify(pView)}`);
+  const extView = analyzer.getRoleMembers(v5LockInfo, 'C', 'external', null).fields.find((f) => f.name === 'x');
+  assert.ok(extView && extView.visibility === 'exposed' && extView.declaredIn === 'C', `Expected C.exposed x, got: ${JSON.stringify(extView)}`);
+
+  // V6: shared resolveFunctionAt & resolveExportedFunction helpers respect scope & isTopLevel
+  const v6Src = 'pose outer() {\n  pose inner() { climax 1 }\n  climax inner()\n}\nforeplay { moan(outer()) } aftercare';
+  const v6Info = analyzer.analyzeDocument(v6Src);
+  assert.strictEqual(analyzer.resolveExportedFunction(v6Info, 'inner'), null);
+  assert.ok(analyzer.resolveExportedFunction(v6Info, 'outer'));
+  assert.ok(analyzer.resolveFunctionAt(v6Info, 'inner', v6Src.indexOf('climax inner()')));
+  assert.strictEqual(analyzer.resolveFunctionAt(v6Info, 'inner', v6Src.indexOf('foreplay')), null);
+
+  // Differential cross-check against real Python interpreter when available
+  const pyRt = runner.resolvePythonRuntime({ workspaceFolders: [REPO_ROOT] });
+  if (pyRt.ok) {
+    const mustPassCases = [
+      ['pose-to-late-chastity', 'pose greet() { moan(G) }\nchastity G = "hi"\nforeplay { greet() } aftercare'],
+      ['pose-to-foreplay-var', 'pose helper() { moan(secret) }\nforeplay { touch secret = 42; helper() } aftercare'],
+      ['pose-to-later-role', 'pose make_hero() { climax Hero("Aria") }\nrole Hero { exposed touch name = "Guest" }\nforeplay { moan(make_hero().name) } aftercare'],
+      ['mutual-recursion', 'pose a(n) { probe n <= 0 { climax 0 }; climax b(n - 1) }\npose b(n) { climax a(n) }\nforeplay { moan(a(2)) } aftercare'],
+      ['valid-freeuse-static', 'role A { freeuse exposed touch k = 1; freeuse pose f() { climax k } }\nforeplay { moan(A.f()) } aftercare'],
+      ['valid-self-and-master', 'dom role B { exposed pose hi() { climax "hi" } }\nrole S sub B { obey exposed pose hi() { climax master.hi() + self.tag }; exposed touch tag = "!" }\nforeplay { moan(S().hi()) } aftercare'],
+      ['shadow-outer-before-inner', 'touch x = "hello"\npose foo() { moan(x); touch x = 123; moan(x) }\nforeplay { foo() } aftercare'],
+      ['locked-parent-isolation', 'dom role P { locked touch x = 1; exposed pose get_p() { climax self.x } }\nrole C sub P { exposed touch x = 2 }\nforeplay { touch c = C(); moan(c.get_p(), c.x) } aftercare'],
+    ];
+    const mustFailCases = [
+      ['forward-role-instantiation', 'touch x = Foo()\nrole Foo { exposed touch a = 1 }\nforeplay {} aftercare'],
+      ['self-outside-role', 'foreplay { moan(self) } aftercare'],
+      ['master-outside-role', 'foreplay { moan(master.hi()) } aftercare'],
+      ['freeuse-sees-instance-field', 'role A { exposed touch x = 1; freeuse pose f() { climax x } }\nforeplay { moan(A.f()) } aftercare'],
+      ['forward-call-in-foreplay', 'foreplay { fwd(); pose fwd() { moan(1) } } aftercare'],
+      ['missing-sub-and-contract', 'role C sub MissingDom submits_to MissingContract {}\nforeplay {} aftercare'],
+    ];
+
+    const pyEnv = { ...process.env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8', PYTHONPATH: pyRt.packageRoot || '' };
+    const runPy = (code) =>
+      spawnSync(pyRt.executable, [...pyRt.argsPrefix, '-'], {
+        input: code,
+        encoding: 'utf-8',
+        cwd: REPO_ROOT,
+        env: pyEnv,
+        timeout: 10000,
+      });
+
+    for (const [label, code] of mustPassCases) {
+      const res = runPy(code);
+      assert.strictEqual(res.status, 0, `Differential mustPass '${label}' failed in Python: ${res.stderr}`);
+      const diags = analyzer.analyzeDocument(code).diagnostics.filter((d) => d.severity === 'error');
+      assert.strictEqual(diags.length, 0, `Differential mustPass '${label}' flagged JS errors: ${JSON.stringify(diags)}`);
+    }
+    for (const [label, code] of mustFailCases) {
+      const res = runPy(code);
+      assert.notStrictEqual(res.status, 0, `Differential mustFail '${label}' unexpectedly passed in Python`);
+      const diags = analyzer.analyzeDocument(code).diagnostics.filter((d) => d.severity === 'error');
+      assert.ok(diags.length >= 1, `Differential mustFail '${label}' missed in JS analyzer`);
+    }
+  }
+}
+
 console.log('test_js_analyzer.js: ALL v1.3.1 CHECKS PASSED');

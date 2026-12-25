@@ -911,7 +911,9 @@
         if (!ctx.isMember && Lang.BUILTINS[ctx.calleeName]) {
           spec = Lang.BUILTINS[ctx.calleeName];
         } else if (!ctx.isMember) {
-          const userFn = info.functions.find((f) => f.name === ctx.calleeName);
+          const userFn = Lang.resolveFunctionAt
+            ? Lang.resolveFunctionAt(info, ctx.calleeName, offset)
+            : info.functions.find((f) => f.name === ctx.calleeName);
           if (userFn) {
             spec = {
               signature: `pose ${userFn.name}(${(userFn.params || []).join(', ')})`,

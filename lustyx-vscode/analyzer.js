@@ -494,6 +494,8 @@ function getRoleMembersFromMaps(rolesByName, roleName, accessMode = 'external', 
       if (accessMode === 'static' && !f.isStatic) continue;
       if (accessMode === 'master') continue;
       if (f.visibility === 'locked' && cls.name !== effectiveCaller) continue;
+      const prevField = fieldMap.get(f.name);
+      if (prevField && prevField.visibility === 'locked' && prevField.declaredIn === effectiveCaller) continue;
       if (f.visibility === 'intimate' && !allowIntimate) {
         fieldMap.delete(f.name);
         continue;
@@ -505,6 +507,8 @@ function getRoleMembersFromMaps(rolesByName, roleName, accessMode = 'external', 
       if (accessMode === 'static' && !m.isStatic) continue;
       if (accessMode === 'master' && m.isStatic) continue;
       if (m.visibility === 'locked' && cls.name !== effectiveCaller) continue;
+      const prevMethod = methodMap.get(m.name);
+      if (prevMethod && prevMethod.visibility === 'locked' && prevMethod.declaredIn === effectiveCaller) continue;
       if (m.visibility === 'intimate' && !allowIntimate) {
         methodMap.delete(m.name);
         continue;
@@ -603,7 +607,7 @@ function analyzeDocument(text, options = {}) {
   const resolveVar = (name, offset) => {
     for (let i = variables.length - 1; i >= 0; i--) {
       const v = variables[i];
-      if (v.name === name && offset >= v.scopeStart && offset <= v.scopeEnd) {
+      if (v.name === name && isVarActiveAt(v, offset)) {
         return v;
       }
     }
@@ -612,11 +616,24 @@ function analyzeDocument(text, options = {}) {
 
   const ctx = {
     currentRole: null,
+    roleContext: null,
     importsByAlias,
     rolesByName,
     functionsByName,
     resolveVar,
   };
+
+  function getImplicitRoleMembers() {
+    if (!ctx.currentRole) return null;
+    const mode = ctx.roleContext === 'static' ? 'static' : 'self';
+    return getRoleMembersFromMaps(rolesByName, ctx.currentRole, mode, ctx.currentRole);
+  }
+
+  function isImplicitRoleMemberName(name) {
+    const members = getImplicitRoleMembers();
+    if (!members) return false;
+    return members.fields.some((f) => f.name === name) || members.methods.some((m) => m.name === name);
+  }
 
   const addLocalDiag = (start, end, message, code, severity = 'error', quickFix = null, tags = null) => {
     const entry = {
@@ -756,12 +773,7 @@ function analyzeDocument(text, options = {}) {
       case 'CallExpr': {
         if (expr.callee.type === 'VarExpr') {
           const cname = expr.callee.name;
-          const isUserRoleMember =
-            ctx.currentRole &&
-            (() => {
-              const members = getRoleMembersFromMaps(rolesByName, ctx.currentRole, 'self');
-              return members.fields.some((f) => f.name === cname) || members.methods.some((m) => m.name === cname);
-            })();
+          const isUserRoleMember = isImplicitRoleMemberName(cname);
           if (
             !lookupSymbol(cname) &&
             !isUserRoleMember &&
@@ -835,13 +847,24 @@ function analyzeDocument(text, options = {}) {
       }
       case 'VarExpr': {
         const name = expr.name;
-        if (name === 'self' || name === 'master') return;
-        const isImplicitRoleMember =
-          ctx.currentRole &&
-          (() => {
-            const members = getRoleMembersFromMaps(rolesByName, ctx.currentRole, 'self');
-            return members.fields.some((f) => f.name === name) || members.methods.some((m) => m.name === name);
-          })();
+        if (name === 'self' || name === 'master') {
+          if (ctx.roleContext !== 'instance') {
+            if (checkUndefined) {
+              addLocalDiag(
+                expr.start,
+                expr.end,
+                tr(
+                  `'${name}'는 role의 인스턴스 메서드(또는 인스턴스 필드 초기화식) 내부에서만 사용할 수 있습니다.`,
+                  `'${name}' can only be used inside a role instance method (or instance field initializer).`
+                ),
+                'undefined-identifier',
+                'error'
+              );
+            }
+          }
+          return;
+        }
+        const isImplicitRoleMember = isImplicitRoleMemberName(name);
         if (!lookupSymbol(name) && !isImplicitRoleMember && Object.prototype.hasOwnProperty.call(FOREIGN_EXPR_MAP, name)) {
           const fe = FOREIGN_EXPR_MAP[name];
           addLocalDiag(
@@ -1010,26 +1033,6 @@ function analyzeDocument(text, options = {}) {
         if (isTop && !functionsByName.has(stmt.name)) functionsByName.set(stmt.name, fnObj);
         if (!currentScope().has(stmt.name)) defineSymbol(stmt.name, fnObj);
       }
-      return;
-    }
-    if (stmt.type === 'ContractDecl') {
-      if (!predeclared.has(stmt)) {
-        const cObj = buildContractObj(stmt, isLocked, isTop, 0, text.length);
-        predeclared.set(stmt, cObj);
-        unvisitedPredeclared.add(cObj);
-        if (!contractsByName.has(stmt.name)) contractsByName.set(stmt.name, cObj);
-        if (!currentScope().has(stmt.name)) defineSymbol(stmt.name, cObj);
-      }
-      return;
-    }
-    if (stmt.type === 'RoleDecl') {
-      if (!predeclared.has(stmt)) {
-        const roleObj = buildRoleObj(stmt, isLocked, isTop, 0, text.length);
-        predeclared.set(stmt, roleObj);
-        unvisitedPredeclared.add(roleObj);
-        if (!rolesByName.has(stmt.name)) rolesByName.set(stmt.name, roleObj);
-        if (!currentScope().has(stmt.name)) defineSymbol(stmt.name, roleObj);
-      }
     }
   }
 
@@ -1149,6 +1152,7 @@ function analyzeDocument(text, options = {}) {
             name: item.bind,
             isConst: false,
             isTopLevel: scopeStack.length === 1 && !inForeplay,
+            isRootScope: scopeStack.length === 1,
             isParam: false,
             isLoopVar: false,
             scopeStart,
@@ -1174,6 +1178,7 @@ function analyzeDocument(text, options = {}) {
           isConst: stmt.isConst,
           isLocked: Boolean(isLocked),
           isTopLevel: scopeStack.length === 1 && !inForeplay,
+          isRootScope: scopeStack.length === 1,
           isParam: false,
           isLoopVar: false,
           scopeStart,
@@ -1194,11 +1199,33 @@ function analyzeDocument(text, options = {}) {
       case 'PostfixMutateStmt': {
         if (stmt.target.type === 'VarExpr') {
           const tName = stmt.target.name;
+          if (tName === 'self' || tName === 'master') {
+            if (ctx.roleContext === 'instance') {
+              addLocalDiag(
+                stmt.target.start,
+                stmt.target.end,
+                tr(`ChastityViolationError: '${tName}'에는 다시 대입할 수 없습니다.`, `ChastityViolationError: Cannot reassign '${tName}'.`),
+                'chastity-violation',
+                'error'
+              );
+            } else if (checkUndefined) {
+              addLocalDiag(
+                stmt.target.start,
+                stmt.target.end,
+                tr(
+                  `'${tName}'는 role의 인스턴스 메서드(또는 인스턴스 필드 초기화식) 내부에서만 사용할 수 있습니다.`,
+                  `'${tName}' can only be used inside a role instance method (or instance field initializer).`
+                ),
+                'undefined-identifier',
+                'error'
+              );
+            }
+            if (stmt.value) checkExpr(stmt.value);
+            return;
+          }
           const existing = lookupSymbol(tName);
-          const roleField =
-            !existing && ctx.currentRole
-              ? getRoleMembersFromMaps(rolesByName, ctx.currentRole, 'self').fields.find((f) => f.name === tName)
-              : null;
+          const roleMembers = !existing ? getImplicitRoleMembers() : null;
+          const roleField = roleMembers ? roleMembers.fields.find((f) => f.name === tName) : null;
           if (
             (existing && existing.isConst) ||
             (roleField && roleField.isConst) ||
@@ -1375,30 +1402,11 @@ function analyzeDocument(text, options = {}) {
         if (isTopLevel) functionsByName.set(stmt.name, fnObj);
         defineSymbol(stmt.name, fnObj);
 
-        scopeStack.push(new Map());
-        for (const p of stmt.params) {
-          if (p.defaultExpr) checkExpr(p.defaultExpr);
-          checkDefinableName(p.name, p.tok.start, p.tok.end, tr('매개변수', 'parameter'));
-          const vEntry = {
-            name: p.name,
-            isConst: false,
-            isTopLevel: false,
-            isParam: true,
-            isLoopVar: false,
-            scopeStart: stmt.start,
-            scopeEnd: stmt.end,
-            start: p.tok.start,
-            end: p.tok.end,
-            declStart: p.tok.start,
-            declEnd: p.tok.end,
-            initExpr: null,
-            inferredType: null,
-          };
-          variables.push(vEntry);
-          defineSymbol(p.name, vEntry);
+        if (isTopLevel) {
+          deferredTopBodies.push(() => checkPositionBody(stmt));
+        } else {
+          checkPositionBody(stmt);
         }
-        checkBlock(stmt.body, stmt.start, stmt.end);
-        scopeStack.pop();
         return;
       }
       case 'ContractDecl': {
@@ -1460,10 +1468,15 @@ function analyzeDocument(text, options = {}) {
         defineSymbol(stmt.name, roleObj);
 
         const prevRole = ctx.currentRole;
+        const prevRoleContext = ctx.roleContext;
         ctx.currentRole = stmt.name;
+        ctx.roleContext = 'static';
         for (const f of stmt.fields) {
-          if (f.init) checkExpr(f.init);
+          if (f.isStatic && f.init) checkExpr(f.init);
         }
+        ctx.currentRole = prevRole;
+        ctx.roleContext = prevRoleContext;
+
         for (const m of stmt.methods) {
           if (m.kwKind === 'POSITION' && typeof m.kwStart === 'number') {
             addLocalDiag(
@@ -1511,32 +1524,13 @@ function analyzeDocument(text, options = {}) {
               }
             }
           }
-          scopeStack.push(new Map());
-          for (const p of m.params) {
-            if (p.defaultExpr) checkExpr(p.defaultExpr);
-            checkDefinableName(p.name, p.tok.start, p.tok.end, tr('매개변수', 'parameter'));
-            const vEntry = {
-              name: p.name,
-              isConst: false,
-              isTopLevel: false,
-              isParam: true,
-              isLoopVar: false,
-              scopeStart: m.start,
-              scopeEnd: m.end,
-              start: p.tok.start,
-              end: p.tok.end,
-              declStart: p.tok.start,
-              declEnd: p.tok.end,
-              initExpr: null,
-              inferredType: null,
-            };
-            variables.push(vEntry);
-            defineSymbol(p.name, vEntry);
-          }
-          checkBlock(m.body, m.start, m.end);
-          scopeStack.pop();
         }
-        ctx.currentRole = prevRole;
+
+        if (isTopLevel) {
+          deferredTopBodies.push(() => checkRoleMemberBodies(stmt));
+        } else {
+          checkRoleMemberBodies(stmt);
+        }
 
         const allContractNames = [];
         const seenContracts = new Set();
@@ -1640,9 +1634,78 @@ function analyzeDocument(text, options = {}) {
     }
   }
 
+  const deferredTopBodies = [];
+
+  function checkPositionBody(stmt) {
+    scopeStack.push(new Map());
+    for (const p of stmt.params) {
+      if (p.defaultExpr) checkExpr(p.defaultExpr);
+      checkDefinableName(p.name, p.tok.start, p.tok.end, tr('매개변수', 'parameter'));
+      const vEntry = {
+        name: p.name,
+        isConst: false,
+        isTopLevel: false,
+        isParam: true,
+        isLoopVar: false,
+        scopeStart: stmt.start,
+        scopeEnd: stmt.end,
+        start: p.tok.start,
+        end: p.tok.end,
+        declStart: p.tok.start,
+        declEnd: p.tok.end,
+        initExpr: null,
+        inferredType: null,
+      };
+      variables.push(vEntry);
+      defineSymbol(p.name, vEntry);
+    }
+    checkBlock(stmt.body, stmt.start, stmt.end);
+    scopeStack.pop();
+  }
+
+  function checkRoleMemberBodies(stmt) {
+    const prevRole = ctx.currentRole;
+    const prevRoleContext = ctx.roleContext;
+    ctx.currentRole = stmt.name;
+    ctx.roleContext = 'instance';
+    for (const f of stmt.fields) {
+      if (!f.isStatic && f.init) checkExpr(f.init);
+    }
+    for (const m of stmt.methods) {
+      ctx.roleContext = m.isStatic ? 'static' : 'instance';
+      scopeStack.push(new Map());
+      for (const p of m.params) {
+        if (p.defaultExpr) checkExpr(p.defaultExpr);
+        checkDefinableName(p.name, p.tok.start, p.tok.end, tr('매개변수', 'parameter'));
+        const vEntry = {
+          name: p.name,
+          isConst: false,
+          isTopLevel: false,
+          isParam: true,
+          isLoopVar: false,
+          scopeStart: m.start,
+          scopeEnd: m.end,
+          start: p.tok.start,
+          end: p.tok.end,
+          declStart: p.tok.start,
+          declEnd: p.tok.end,
+          initExpr: null,
+          inferredType: null,
+        };
+        variables.push(vEntry);
+        defineSymbol(p.name, vEntry);
+      }
+      checkBlock(m.body, m.start, m.end);
+      scopeStack.pop();
+    }
+    ctx.currentRole = prevRole;
+    ctx.roleContext = prevRoleContext;
+  }
+
   predeclareBlock(ast.body, true);
 
-  // Match interpreter execution order: execute all top-level declarations first, then foreplay
+  // Match interpreter execution order: execute all top-level declarations first, then foreplay,
+  // and check hoisted top-level pose/role bodies after root-scope declarations & foreplay bindings exist.
   const deferredForeplays = [];
   for (const stmt of ast.body) {
     if (stmt && stmt.type === 'ForeplayStmt') {
@@ -1653,6 +1716,9 @@ function analyzeDocument(text, options = {}) {
   }
   for (const fp of deferredForeplays) {
     checkStmt(fp, 0, text.length);
+  }
+  for (const runBody of deferredTopBodies) {
+    runBody();
   }
 
   // Scan masked text only when parsing had syntax errors so valid identifiers are never falsely flagged
@@ -1766,14 +1832,38 @@ function findEnclosingRole(docInfo, offset) {
   return null;
 }
 
+function isVarActiveAt(v, offset) {
+  if (v.isParam || v.isLoopVar || v.isTopLevel || v.isRootScope) {
+    return offset >= v.scopeStart && offset <= v.scopeEnd;
+  }
+  const declEnd = typeof v.declEnd === 'number' ? v.declEnd : v.end;
+  return (offset >= v.start && offset <= v.end) || (offset >= declEnd && offset <= v.scopeEnd);
+}
+
 function resolveVariableAt(docInfo, name, offset) {
   for (let i = docInfo.variables.length - 1; i >= 0; i--) {
     const v = docInfo.variables[i];
-    if (v.name === name && offset >= v.scopeStart && offset <= v.scopeEnd) {
+    if (v.name === name && isVarActiveAt(v, offset)) {
       return v;
     }
   }
   return null;
+}
+
+function resolveFunctionAt(docInfo, name, offset) {
+  if (!docInfo || !Array.isArray(docInfo.functions)) return null;
+  for (let i = docInfo.functions.length - 1; i >= 0; i--) {
+    const f = docInfo.functions[i];
+    if (f.name === name && !f.isTopLevel && offset >= f.scopeStart && offset <= f.scopeEnd) {
+      return f;
+    }
+  }
+  return docInfo.functions.find((f) => f.name === name && f.isTopLevel) || null;
+}
+
+function resolveExportedFunction(extInfo, name) {
+  if (!extInfo || !Array.isArray(extInfo.functions)) return null;
+  return extInfo.functions.find((f) => f.name === name && f.isTopLevel && !f.isLocked) || null;
 }
 
 function getRoleMembers(docInfo, roleName, accessMode = 'external', callerRoleName = null) {
@@ -1931,6 +2021,8 @@ module.exports = {
   extractReceiverExpression,
   findEnclosingRole,
   resolveVariableAt,
+  resolveFunctionAt,
+  resolveExportedFunction,
   getRoleMembers,
   findRoleInit,
   getAutoConstructorParams,

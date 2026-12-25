@@ -26,6 +26,8 @@ const {
   extractReceiverExpression,
   findEnclosingRole,
   resolveVariableAt,
+  resolveFunctionAt,
+  resolveExportedFunction,
   getRoleMembers,
   findRoleInit,
   getAutoConstructorParams,
@@ -692,33 +694,34 @@ function createHoverProvider() {
         return undefined;
       }
 
-      // Hover on invite module path string
-      const strRange = isInRanges(docInfo.stringRanges, offset, true);
-      if (strRange) {
-        const imp = docInfo.imports.find((im) => offset >= im.pathStart && offset <= im.pathEnd);
-        if (imp) {
-          if (STDLIB[imp.modulePath]) {
-            const std = STDLIB[imp.modulePath];
-            const memberList = std.members.map((m) => `\`${m.label}\``).join(', ');
-            return new vscode.Hover(
-              buildMarkdownDoc(
-                `invite "${imp.modulePath}"${imp.alias ? ` as ${imp.alias}` : ''}`,
-                std.doc,
-                tr(`제공 심볼 (${std.members.length}종): ${memberList}`, `Exported symbols (${std.members.length}): ${memberList}`)
-              ),
-              toVscodeRange(docInfo.lineIndex, imp.pathStart, imp.pathEnd)
-            );
-          }
-          const resolvedFile = resolveLocalModuleFile(document, imp.modulePath);
+      // Hover on invite/from module path string
+      const impPath = docInfo.imports.find((im) => offset >= im.pathStart && offset <= im.pathEnd);
+      if (impPath) {
+        if (STDLIB[impPath.modulePath]) {
+          const std = STDLIB[impPath.modulePath];
+          const memberList = std.members.map((m) => `\`${m.label}\``).join(', ');
           return new vscode.Hover(
             buildMarkdownDoc(
-              `invite "${imp.modulePath}"`,
-              resolvedFile ? tr(`로컬 모듈: ${path.basename(resolvedFile)}`, `Local module: ${path.basename(resolvedFile)}`) : tr('외부 모듈 (파일을 찾을 수 없음)', 'External module (file not found)'),
-              resolvedFile ? tr(`경로: \`${resolvedFile}\``, `Path: \`${resolvedFile}\``) : tr('현재 파일 디렉터리에서 해당 `.lx` 파일을 찾지 못했습니다.', 'Could not find the `.lx` file in the current directory.')
+              `invite "${impPath.modulePath}"${impPath.alias ? ` as ${impPath.alias}` : ''}`,
+              std.doc,
+              tr(`제공 심볼 (${std.members.length}종): ${memberList}`, `Exported symbols (${std.members.length}): ${memberList}`)
             ),
-            toVscodeRange(docInfo.lineIndex, imp.pathStart, imp.pathEnd)
+            toVscodeRange(docInfo.lineIndex, impPath.pathStart, impPath.pathEnd)
           );
         }
+        const resolvedFile = resolveLocalModuleFile(document, impPath.modulePath);
+        return new vscode.Hover(
+          buildMarkdownDoc(
+            `invite "${impPath.modulePath}"`,
+            resolvedFile ? tr(`로컬 모듈: ${path.basename(resolvedFile)}`, `Local module: ${path.basename(resolvedFile)}`) : tr('외부 모듈 (파일을 찾을 수 없음)', 'External module (file not found)'),
+            resolvedFile ? tr(`경로: \`${resolvedFile}\``, `Path: \`${resolvedFile}\``) : tr('현재 파일 디렉터리에서 해당 `.lx` 파일을 찾지 못했습니다.', 'Could not find the `.lx` file in the current directory.')
+          ),
+          toVscodeRange(docInfo.lineIndex, impPath.pathStart, impPath.pathEnd)
+        );
+      }
+
+      // Ignore inside regular string literals (strict end so moan-string interpolation start works)
+      if (isOffsetInString(docInfo.stringRanges, offset)) {
         return undefined;
       }
 
@@ -961,9 +964,7 @@ function createHoverProvider() {
         );
       }
 
-      const fn =
-        docInfo.functions.find((f) => f.name === word && !f.isTopLevel && offset >= f.scopeStart && offset <= f.scopeEnd) ||
-        docInfo.functions.find((f) => f.name === word && f.isTopLevel);
+      const fn = resolveFunctionAt(docInfo, word, offset);
       if (fn) {
         const sig = `pose ${fn.name}(${fn.params.join(', ')})`;
         return new vscode.Hover(
@@ -1085,7 +1086,7 @@ function createSignatureHelpProvider() {
               const extFile = resolveLocalModuleFile(document, modPath);
               if (extFile) {
                 const extInfo = getExternalModuleAnalysis(extFile);
-                const extFn = extInfo && extInfo.functions.find((f) => f.name === calleeName && !f.isLocked);
+                const extFn = resolveExportedFunction(extInfo, calleeName);
                 if (extFn) {
                   signatures.push(
                     toSignatureInfo(
@@ -1136,7 +1137,7 @@ function createSignatureHelpProvider() {
             const b = BUILTINS[calleeName];
             signatures.push(toSignatureInfo(b.signature, b.doc, b.params));
           } else {
-            const fn = docInfo.functions.find((f) => f.name === calleeName);
+            const fn = resolveFunctionAt(docInfo, calleeName, offset);
             if (fn) {
               signatures.push(
                 toSignatureInfo(
@@ -1252,7 +1253,7 @@ function createDefinitionProvider() {
             const extInfo = getExternalModuleAnalysis(extFile);
             if (extInfo) {
               const extUri = vscode.Uri.file(extFile);
-              const extFn = extInfo.functions.find((f) => f.name === word && f.isTopLevel && !f.isLocked);
+              const extFn = resolveExportedFunction(extInfo, word);
               if (extFn) {
                 return new vscode.Location(extUri, toVscodeRange(extInfo.lineIndex, extFn.nameStart, extFn.nameEnd));
               }
@@ -1283,9 +1284,7 @@ function createDefinitionProvider() {
       if (contract) {
         return new vscode.Location(document.uri, toVscodeRange(docInfo.lineIndex, contract.nameStart, contract.nameEnd));
       }
-      const fn =
-        docInfo.functions.find((f) => f.name === word && !f.isTopLevel && offset >= f.scopeStart && offset <= f.scopeEnd) ||
-        docInfo.functions.find((f) => f.name === word && f.isTopLevel);
+      const fn = resolveFunctionAt(docInfo, word, offset);
       if (fn) {
         return new vscode.Location(document.uri, toVscodeRange(docInfo.lineIndex, fn.nameStart, fn.nameEnd));
       }
