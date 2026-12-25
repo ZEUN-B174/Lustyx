@@ -116,7 +116,7 @@ class TestProjectSync(unittest.TestCase):
             for pat in tm["repository"][section]["patterns"]:
                 if skip_magic and "magic" in pat["name"]:
                     continue
-                m = re.search(r"\(([^)]+)\)", pat["match"])
+                m = re.search(r"\((?!\?)([^)]+)\)", pat["match"])
                 if m:
                     words.update(m.group(1).split("|"))
             return words
@@ -136,9 +136,12 @@ class TestProjectSync(unittest.TestCase):
 
         m_mbt = re.search(r"const METHODS_BY_TYPE = \{(.*?)\n\};", ld_src, re.S)
         m_collar = re.search(r"const COLLAR_METHODS = .*?\[(.*?)\];", ld_src, re.S)
+        m_str = re.search(r"const STRING_METHODS = .*?\[(.*?)\];", ld_src, re.S)
         self.assertIsNotNone(m_mbt)
         self.assertIsNotNone(m_collar)
+        self.assertIsNotNone(m_str)
         collar_methods = set(re.findall(r"mth\(\s*'([^']+)'", m_collar.group(1)))
+        string_methods = set(re.findall(r"mth\(\s*'([^']+)'", m_str.group(1)))
 
         setup_code = {
             "List": "touch x = [1, 2]",
@@ -157,6 +160,9 @@ class TestProjectSync(unittest.TestCase):
             if "COLLAR_METHODS" in body:
                 members |= collar_methods
                 ld_callable |= collar_methods
+            if "STRING_METHODS" in body:
+                members |= string_methods
+                ld_callable |= string_methods
             for mm in re.finditer(r"mth\(\s*'([^']+)'[^)]*\)", body):
                 if not mm.group(0).rstrip().endswith("true)"):
                     ld_callable.add(mm.group(1))
@@ -493,12 +499,15 @@ class TestProjectSync(unittest.TestCase):
         actual_py = {p.name for p in (REPO_ROOT / "lustyx").glob("*.py")}
         self.assertEqual(worker_py, actual_py)
 
-        # Markdown links & built HTML links/anchors
+        # Markdown links & built HTML links/anchors (Korean + English docs)
         md_files = [
             REPO_ROOT / "README.md",
+            REPO_ROOT / "README.en.md",
             REPO_ROOT / "AGENTS.md",
             VSCODE_DIR / "README.md",
+            VSCODE_DIR / "README.en.md",
             *sorted((REPO_ROOT / "docs").glob("*.md")),
+            *sorted((REPO_ROOT / "docs" / "en").glob("*.md")),
         ]
         for mdf in md_files:
             in_fence = False
@@ -543,12 +552,14 @@ class TestProjectSync(unittest.TestCase):
                     if has_frag and frag and target in page_ids:
                         self.assertIn(unquote(frag), page_ids[target], f"{hf.relative_to(dist)} -> {val}")
 
-            for entry in json.loads((dist / "search-index.json").read_text(encoding="utf-8")):
-                path_part, has_frag, frag = entry["url"].partition("#")
-                target = (dist / path_part).resolve()
-                self.assertTrue(target.is_file(), entry["url"])
-                if has_frag and frag and target in page_ids:
-                    self.assertIn(frag, page_ids[target], entry["url"])
+            for idx_name in ("search-index.json", "en/search-index.json"):
+                base_dir = dist / "en" if idx_name.startswith("en/") else dist
+                for entry in json.loads((dist / idx_name).read_text(encoding="utf-8")):
+                    path_part, has_frag, frag = entry["url"].partition("#")
+                    target = (base_dir / path_part).resolve()
+                    self.assertTrue(target.is_file(), f"{idx_name}: {entry['url']}")
+                    if has_frag and frag and target in page_ids:
+                        self.assertIn(frag, page_ids[target], f"{idx_name}: {entry['url']}")
 
     def test_python_sources_no_undefined_names(self) -> None:
         """AST guardrail: catch missing imports/undefined names even in unexecuted branches."""

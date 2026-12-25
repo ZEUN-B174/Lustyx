@@ -243,14 +243,29 @@ class LustOrgy:
 
     @staticmethod
     def _parse_partners(partners: Any, interpreter: Interpreter) -> list[str]:
+        max_partners = getattr(interpreter, "MAX_ORGY_PARTNERS", 256)
         if _is_int(partners):
             if partners < 1:
                 raise LustTypeError(msg("orgy(partners)의 파트너 수는 1 이상의 정수여야 합니다.", "orgy(partners) count must be an integer >= 1."))
+            if partners > max_partners:
+                raise LustRuntimeError(
+                    msg(
+                        f"orgy(partners)의 파트너 수가 허용 상한({max_partners}명)을 초과했습니다.",
+                        f"orgy(partners) count exceeds the maximum limit ({max_partners}).",
+                    )
+                )
             return [interpreter._next_partner_name() for _ in range(partners)]
         if isinstance(partners, list):
             snap = list(partners)
             if not snap:
                 raise LustTypeError(msg("orgy(partners)에는 최소 1명 이상의 파트너가 필요합니다.", "orgy(partners) requires at least 1 partner."))
+            if len(snap) > max_partners:
+                raise LustRuntimeError(
+                    msg(
+                        f"orgy(partners)의 파트너 수가 허용 상한({max_partners}명)을 초과했습니다.",
+                        f"orgy(partners) count exceeds the maximum limit ({max_partners}).",
+                    )
+                )
             for item in snap:
                 if not isinstance(item, str) or not item.strip():
                     raise LustTypeError(msg("orgy(partners)의 파트너 이름은 모두 비어 있지 않은 문자열이어야 합니다.", "All partner names in orgy(partners) must be non-empty Strings."))

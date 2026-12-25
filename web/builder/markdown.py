@@ -46,6 +46,9 @@ def strip_md_inline(text: str) -> str:
 
 def rewrite_href(href: str, doc: DocSpec) -> str:
     href = href.strip()
+    scheme_probe = re.sub(r"[\s\x00-\x1f]+", "", href).lower()
+    if scheme_probe.startswith(("javascript:", "vbscript:", "data:")):
+        return "#"
     if href.startswith(("http://", "https://", "mailto:", "#")):
         return href
 
@@ -225,6 +228,13 @@ def render_inline(text: str, doc: DocSpec) -> str:
         escaped = re.sub(r"(?<!\*)\*([^*\n]+)\*(?!\*)", r"<em>\1</em>", escaped)
         return escaped
 
+    def plain_attr_text(raw: str) -> str:
+        resolved = raw
+        for idx in range(len(placeholders) - 1, -1, -1):
+            resolved = resolved.replace(f"\x00PH{idx}\x00", placeholders[idx])
+        resolved = re.sub(r"<[^>]+>", "", resolved)
+        return html.unescape(resolved)
+
     # 1. Inline code spans (double-backtick first so nested ` works, then single-backtick)
     def repl_code(m: re.Match[str]) -> str:
         return stash(f"<code>{html.escape(m.group(1))}</code>")
@@ -234,11 +244,11 @@ def render_inline(text: str, doc: DocSpec) -> str:
 
     # 1b. Markdown images ![alt](url) (before links so ! is not left dangling)
     def repl_image(m: re.Match[str]) -> str:
-        alt = html.escape(m.group(1), quote=True)
+        alt = html.escape(plain_attr_text(m.group(1)), quote=True)
         url = rewrite_href(m.group(2), doc)
         return stash(f'<img class="doc-img" src="{html.escape(url, quote=True)}" alt="{alt}" loading="lazy" />')
 
-    s = re.sub(r"!\[([^\]]*)\]\(([^)]+)\)", repl_image, s)
+    s = re.sub(r"!\[([^\]]*)\]\(((?:[^()\s]+|\([^()\s]*\))+)\)", repl_image, s)
 
     # 2. Markdown links [label](url)
     def repl_link(m: re.Match[str]) -> str:
@@ -247,7 +257,7 @@ def render_inline(text: str, doc: DocSpec) -> str:
         extra = ' target="_blank" rel="noopener"' if url.startswith(("http://", "https://")) else ""
         return stash(f'<a href="{html.escape(url, quote=True)}"{extra}>{label}</a>')
 
-    s = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", repl_link, s)
+    s = re.sub(r"\[([^\]]+)\]\(((?:[^()\s]+|\([^()\s]*\))+)\)", repl_link, s)
 
     # 2b. Inline LaTeX math $...$
     s = re.sub(
@@ -259,7 +269,7 @@ def render_inline(text: str, doc: DocSpec) -> str:
     # 2c. Safe inline <details><summary>...</summary>...</details> rendered as clickable censor bar
     def repl_details(m: re.Match[str]) -> str:
         default_label = "Spoiler" if doc.lang == "en" else "스포일러"
-        summary_raw = m.group(1).strip() or default_label
+        summary_raw = plain_attr_text(m.group(1)).strip() or default_label
         summary_attr = html.escape(summary_raw, quote=True)
         aria_collapsed = html.escape(
             f"{summary_raw} (click to reveal)" if doc.lang == "en" else f"{summary_raw} (클릭하여 내용 보기)",

@@ -111,14 +111,14 @@ resolve_editor_cli() {
 }
 
 resolve_python_cmd() {
-    if command -v python3 >/dev/null 2>&1; then
-        printf '%s' "python3"
-        return 0
-    fi
-    if command -v python >/dev/null 2>&1; then
-        printf '%s' "python"
-        return 0
-    fi
+    for cand in python3 python; do
+        if command -v "$cand" >/dev/null 2>&1; then
+            if "$cand" -c "import sys; raise SystemExit(0 if sys.version_info[0] >= 3 else 1)" >/dev/null 2>&1; then
+                printf '%s' "$cand"
+                return 0
+            fi
+        fi
+    done
     return 1
 }
 
@@ -214,7 +214,7 @@ if [ -n "$FROM_LOCAL" ]; then
     fi
     echo "[Lustyx VS Code] Installing from local .vsix: $FROM_LOCAL"
     cp "$FROM_LOCAL" "$STAGED_VSIX"
-elif [ "$IS_LOCAL_REPO" -eq 1 ] && [ "$FROM_RELEASE" != "1" ] && [ "$FROM_RELEASE" != "true" ] && [ "$VERSION" = "latest" ]; then
+elif [ "$IS_LOCAL_REPO" -eq 1 ] && [ "$FROM_RELEASE" != "1" ] && [ "$FROM_RELEASE" != "true" ] && [ "$FROM_RELEASE" != "yes" ] && [ "$VERSION" = "latest" ]; then
     PY_CMD="$(resolve_python_cmd || true)"
     if [ -n "$PY_CMD" ]; then
         echo "[Lustyx VS Code] Building .vsix from local lustyx-vscode..."

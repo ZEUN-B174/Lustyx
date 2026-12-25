@@ -205,7 +205,7 @@ function maskCode(text) {
     while (p < n && depth > 0) {
       const ch = text[p];
       const nxt = p + 1 < n ? text[p + 1] : '\0';
-      const prevOk = p === 0 || !/[A-Za-z0-9_]/.test(text[p - 1]);
+      const prevOk = p === 0 || !/[\p{L}\p{N}_]/u.test(text[p - 1]);
       if (ch === '/' && nxt === '/') {
         const cStart = p;
         while (p < n && text[p] !== '\n') out[p++] = ' ';
@@ -268,7 +268,7 @@ function maskCode(text) {
   while (i < n) {
     const ch = text[i];
     const nxt = i + 1 < n ? text[i + 1] : '\0';
-    const prevOk = i === 0 || !/[A-Za-z0-9_]/.test(text[i - 1]);
+    const prevOk = i === 0 || !/[\p{L}\p{N}_]/u.test(text[i - 1]);
 
     if (ch === '/' && nxt === '/') {
       const start = i;
@@ -384,9 +384,21 @@ function inferAstType(node, ctx) {
     case 'UnaryExpr':
       if (node.op === 'not') return 'Bool';
       return 'Number';
+    case 'TernaryExpr': {
+      const tt = inferAstType(node.trueExpr, ctx);
+      const ft = inferAstType(node.falseExpr, ctx);
+      if (tt && ft) return tt === ft ? tt : null;
+      return tt || ft;
+    }
     case 'BinaryExpr':
       if (['==', '!=', '<', '<=', '>', '>=', 'in', 'not in'].includes(node.op)) return 'Bool';
       if (['-', '*', '/', '~/', '%', '**', '&', '|', '^', '<<', '>>'].includes(node.op)) return 'Number';
+      if (node.op === 'and' || node.op === 'or') {
+        const lt = inferAstType(node.left, ctx);
+        const rt = inferAstType(node.right, ctx);
+        if (lt && rt && lt === rt) return lt;
+        return node.op === 'or' ? (lt || rt) : (rt || lt);
+      }
       if (node.op === '+') {
         const lt = inferAstType(node.left, ctx);
         const rt = inferAstType(node.right, ctx);
@@ -718,6 +730,18 @@ function analyzeDocument(text, options = {}) {
               replaceText: 'as',
             },
             ['deprecated']
+          );
+        }
+        if (expr.typeTok && !Object.prototype.hasOwnProperty.call(CAST_TYPES, expr.targetType)) {
+          addLocalDiag(
+            expr.typeTok.start,
+            expr.typeTok.end,
+            tr(
+              `LustTypeError: 알 수 없는 형변환 대상 타입 '${expr.targetType}'입니다 (String, Number, Bool, List, Harem 지원).`,
+              `LustTypeError: Unknown cast target type '${expr.targetType}' (supported: String, Number, Bool, List, Harem).`
+            ),
+            'unknown-cast-type',
+            'error'
           );
         }
         checkExpr(expr.expr);

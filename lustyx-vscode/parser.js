@@ -319,7 +319,9 @@ function tokenize(source, baseOffset = 0, baseLine = 1) {
                 ? tr("LustSyntaxError: moan-string 보간 '{...}'가 닫히지 않았습니다.", "LustSyntaxError: Unterminated moan-string interpolation '{...}'.")
                 : tr('LustSyntaxError: moan-string 보간 내부 리터럴 또는 주석이 닫히지 않았습니다.', 'LustSyntaxError: Unterminated literal or comment inside moan-string interpolation.')
             );
-            while (pos < endPos) advance();
+            while (pos < n) advance();
+            closed = true;
+            break;
           } else {
             const exprSrc = source.slice(exprStartPos, endPos - 1);
             if (!exprSrc.trim()) {
@@ -1659,9 +1661,6 @@ class Parser {
     while (this.match('AS', 'ROLEPLAY_AS')) {
       const tok = this.previous();
       const typeTok = this.expect('IDENT', tr(`'${tok.value}' 뒤에 대상 타입 이름이 필요합니다.`, `Expected a target type name after '${tok.value}'.`));
-      if (!Object.prototype.hasOwnProperty.call(CAST_TYPES, typeTok.value)) {
-        this.report(typeTok, tr(`LustSyntaxError: 알 수 없는 형변환(${tok.value}) 대상 타입 '${typeTok.value}'입니다 (String, Number, Bool, List, Harem 지원).`, `LustSyntaxError: Unknown cast (${tok.value}) target type '${typeTok.value}' (supported: String, Number, Bool, List, Harem).`));
-      }
       expr = {
         type: 'CastExpr',
         expr,

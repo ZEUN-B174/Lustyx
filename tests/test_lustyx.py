@@ -1208,6 +1208,8 @@ class TestConcurrencyAndEmscripten(unittest.TestCase):
             run_code('touch p = partner(one_night() -> { spank "fail" })\np.finish(5.0)')
         with self.assertRaises(LustRuntimeError):
             run_code("touch o = orgy(1)\no.finish()\no.dispatch(one_night() -> 1)")
+        with self.assertRaises(LustRuntimeError):
+            run_code("touch o = orgy(300)")
 
     def test_emscripten_deferred_fallback(self) -> None:
         code = """

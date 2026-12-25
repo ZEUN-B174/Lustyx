@@ -69,6 +69,7 @@ class Interpreter:
     MAX_SAFE_PY_RECURSION_LIMIT = 6000
     MAX_PANT_LENGTH = 10_000_000
     MAX_BIT_LIMIT = 100_000
+    MAX_ORGY_PARTNERS = 256
 
     def __init__(
         self,

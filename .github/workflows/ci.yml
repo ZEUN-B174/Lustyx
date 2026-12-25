@@ -81,3 +81,6 @@ jobs:
 
       - name: Run JS analyzer & bundle regression tests
         run: node tests/test_js_analyzer.js
+
+      - name: Shell syntax-check installers
+        run: sh -n install.sh lustyx-vscode/install.sh

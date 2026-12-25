@@ -1,4 +1,4 @@
-﻿#ifndef AppVersion
+#ifndef AppVersion
   #define AppVersion "1.3.1"
 #endif
 #ifndef SourceExe
@@ -364,7 +364,7 @@ end;
 procedure CleanupInstallLanguage;
 var
   EnvRootKey, StateRootKey: Integer;
-  EnvSubKey, StateSubKey, ExistingLang: string;
+  EnvSubKey, StateSubKey, ExistingLang, ScriptManagedLang: string;
   ManagedFlag: Cardinal;
 begin
   GetPathRootAndKey(EnvRootKey, EnvSubKey);
@@ -377,21 +377,38 @@ begin
     RegDeleteValue(StateRootKey, StateSubKey, 'ManagedLang');
     RegDeleteKeyIfEmpty(StateRootKey, StateSubKey);
   end;
+
+  if RegQueryStringValue(HKCU, 'Software\Lustyx', 'ScriptManagedLang', ScriptManagedLang) then
+  begin
+    if RegQueryStringValue(HKCU, 'Environment', 'LUSTYX_LANG', ExistingLang) and (CompareText(Trim(ExistingLang), Trim(ScriptManagedLang)) = 0) then
+      RegDeleteValue(HKCU, 'Environment', 'LUSTYX_LANG');
+    RegDeleteValue(HKCU, 'Software\Lustyx', 'ScriptManagedLang');
+    RegDeleteKeyIfEmpty(HKCU, 'Software\Lustyx');
+  end;
 end;
 
 procedure ConfigureInstallLanguage;
 var
   EnvRootKey, StateRootKey: Integer;
-  EnvSubKey, StateSubKey, ExistingLang: string;
+  EnvSubKey, StateSubKey, ExistingLang, ScriptManagedLang: string;
+  HasExisting, OwnedByScript: Boolean;
 begin
   if CompareText(ActiveLanguage, 'english') = 0 then
   begin
     GetPathRootAndKey(EnvRootKey, EnvSubKey);
     GetStateRootAndKey(StateRootKey, StateSubKey);
-    if (not RegQueryStringValue(EnvRootKey, EnvSubKey, 'LUSTYX_LANG', ExistingLang)) or (Trim(ExistingLang) = '') then
+    HasExisting := RegQueryStringValue(EnvRootKey, EnvSubKey, 'LUSTYX_LANG', ExistingLang) and (Trim(ExistingLang) <> '');
+    OwnedByScript := False;
+    if HasExisting and RegQueryStringValue(HKCU, 'Software\Lustyx', 'ScriptManagedLang', ScriptManagedLang) then
+      OwnedByScript := CompareText(Trim(ExistingLang), Trim(ScriptManagedLang)) = 0;
+    if (not HasExisting) or OwnedByScript then
     begin
       if RegWriteStringValue(EnvRootKey, EnvSubKey, 'LUSTYX_LANG', 'en') then
+      begin
         RegWriteDWordValue(StateRootKey, StateSubKey, 'ManagedLang', 1);
+        if OwnedByScript then
+          RegDeleteValue(HKCU, 'Software\Lustyx', 'ScriptManagedLang');
+      end;
     end;
   end
   else

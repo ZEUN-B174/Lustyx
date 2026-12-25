@@ -28,7 +28,7 @@ assert.strictEqual(lang.METHODS_BY_TYPE.List.length, 21, 'Expected 21 List metho
 assert.strictEqual(lang.METHODS_BY_TYPE.Dict.length, 15, 'Expected 15 Dict methods');
 assert.strictEqual(lang.METHODS_BY_TYPE.Harem.length, 20, 'Expected 20 Harem methods');
 assert.strictEqual(lang.METHODS_BY_TYPE.String.length, 12, 'Expected 12 String methods');
-assert.strictEqual(lang.METHODS_BY_TYPE.Scar.length, 6, 'Expected 6 Scar properties');
+assert.strictEqual(lang.METHODS_BY_TYPE.Scar.length, 18, 'Expected 6 Scar properties + 12 String methods');
 assert.strictEqual(lang.METHODS_BY_TYPE.Cuffs.length, 2, 'Expected 2 Cuffs methods');
 assert.strictEqual(lang.METHODS_BY_TYPE.Partner.length, 6, 'Expected 6 Partner members');
 assert.strictEqual(lang.METHODS_BY_TYPE.Orgy.length, 4, 'Expected 4 Orgy members');
@@ -1009,6 +1009,31 @@ if (fs.existsSync(bundlePath)) {
       const diags = analyzer.analyzeDocument(code).diagnostics.filter((d) => d.severity === 'error');
       assert.ok(diags.length >= 1, `Differential mustFail '${label}' missed in JS analyzer`);
     }
+  }
+  // V7: moan-string unclosed block comment single diag, cast error in analyzer, ternary/and/or inference
+  const v7Moan = analyzer.analyzeDocument('touch s = m"{ /* unclosed }"\nforeplay {} aftercare');
+  assert.strictEqual(v7Moan.diagnostics.filter((d) => d.code === 'syntax-error').length, 1, JSON.stringify(v7Moan.diagnostics));
+  const v7CastParse = parser.parseLustyx('foreplay { touch x = 1 as Int } aftercare');
+  assert.strictEqual(v7CastParse.diagnostics.length, 0, 'as <UnknownType> must not be a syntax error');
+  const v7CastAnalyze = analyzer.analyzeDocument('foreplay { touch x = 1 as Int } aftercare');
+  assert.ok(v7CastAnalyze.diagnostics.some((d) => d.code === 'unknown-cast-type'), 'analyzer must flag unknown cast type');
+  const v7InferSrc = 'touch a = hard ? "x" : "y"\ntouch b = 0 or 42\nforeplay {} aftercare';
+  const v7InferInfo = analyzer.analyzeDocument(v7InferSrc);
+  assert.strictEqual(v7InferInfo.variables.find((v) => v.name === 'a').inferredType, 'String');
+  assert.strictEqual(v7InferInfo.variables.find((v) => v.name === 'b').inferredType, 'Number');
+
+  // V9: extension.js cleans up debounceTimers on deactivate and clears externalModuleCache on lang switch
+  assert.ok(extSrc.includes('externalModuleCache.clear()'), 'syncExtensionLanguage/deactivate must clear externalModuleCache');
+  assert.ok(extSrc.includes('codeRunnerSyncChain'), 'syncCodeRunnerIntegration must be serialized');
+  assert.ok(extSrc.includes('clearTimeout(timer)'), 'deactivate must clear pending debounceTimers');
+
+  // V10: Scar has 18 members, entry_letter doc omits stale -c, tmLanguage guards keywords with (?<!\\.)
+  assert.strictEqual(lang.METHODS_BY_TYPE.Scar.length, 18);
+  const entryLetterDoc = lang.STDLIB['std/chamber'].members.find((m) => m.label === 'entry_letter').doc;
+  assert.ok(!entryLetterDoc.includes('`-c`'), `entry_letter doc must not mention -c: ${entryLetterDoc}`);
+  const tmRaw = JSON.parse(fs.readFileSync(path.join(VSCODE_DIR, 'syntaxes', 'lustyx.tmLanguage.json'), 'utf8'));
+  for (const pat of tmRaw.repository.keywords.patterns) {
+    assert.ok(pat.match.startsWith('(?<!\\.)'), `tmLanguage keyword rule missing (?<!\\.): ${pat.match}`);
   }
 }
 

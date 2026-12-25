@@ -42,6 +42,7 @@ MIME_TYPES = {
     "css": "text/css",
     "html": "text/html",
     "xml": "text/xml",
+    "py": "text/x-python",
 }
 
 
@@ -150,7 +151,9 @@ def _render_vsix_manifest(pkg: dict, rel_paths: list[str]) -> str:
         None,
     )
     raw_icon = pkg.get("icon")
-    norm_icon = raw_icon.replace("\\", "/").lstrip("./") if isinstance(raw_icon, str) else ""
+    norm_icon = raw_icon.replace("\\", "/") if isinstance(raw_icon, str) else ""
+    while norm_icon.startswith("./"):
+        norm_icon = norm_icon[2:]
     icon_rel = norm_icon if norm_icon and norm_icon in rel_set else None
 
     metadata_lines = [

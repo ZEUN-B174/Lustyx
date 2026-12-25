@@ -56,8 +56,13 @@ const CODE_RUNNER_SYNC_STATE_KEY = 'lustyx.lastSyncedCodeRunnerCmd';
 
 // Cache analyzed documents by URI + version + options
 const docCache = new Map();
-// Cache external .lx module analyses by absolute file path + mtimeMs
+// Cache external .lx module analyses by absolute file path + mtimeMs (capped at 64 entries)
 const externalModuleCache = new Map();
+const MAX_EXTERNAL_MODULE_CACHE = 64;
+// Active diagnostic debounce timers (cleared on deactivate)
+const debounceTimers = new Map();
+// Promise chain to serialize Code Runner config writes
+let codeRunnerSyncChain = Promise.resolve();
 // Shared Lustyx integrated terminal instance
 let lustTerminal = null;
 
@@ -75,6 +80,7 @@ function syncExtensionLanguage(config) {
   setLang(next);
   if (prev !== next) {
     docCache.clear();
+    externalModuleCache.clear();
   }
   return next;
 }
@@ -135,6 +141,10 @@ function getExternalModuleAnalysis(filePath) {
     }
     const text = fs.readFileSync(filePath, 'utf8');
     const info = analyzeDocument(text);
+    if (externalModuleCache.size >= MAX_EXTERNAL_MODULE_CACHE) {
+      const oldestKey = externalModuleCache.keys().next().value;
+      if (oldestKey !== undefined) externalModuleCache.delete(oldestKey);
+    }
     externalModuleCache.set(filePath, { mtimeMs: stat.mtimeMs, info });
     return info;
   } catch {
@@ -725,7 +735,7 @@ function createHoverProvider() {
         return undefined;
       }
 
-      const wordRange = document.getWordRangeAtPosition(position, /[A-Za-z_][A-Za-z0-9_]*/);
+      const wordRange = document.getWordRangeAtPosition(position, /[\p{L}_][\p{L}\p{N}_]*/u);
       if (!wordRange) return undefined;
       const word = document.getText(wordRange);
       const wordStartOffset = docInfo.lineIndex.offsetAt(wordRange.start.line, wordRange.start.character);
@@ -1211,7 +1221,7 @@ function createDefinitionProvider() {
         return undefined;
       }
 
-      const wordRange = document.getWordRangeAtPosition(position, /[A-Za-z_][A-Za-z0-9_]*/);
+      const wordRange = document.getWordRangeAtPosition(position, /[\p{L}_][\p{L}\p{N}_]*/u);
       if (!wordRange) return undefined;
       const word = document.getText(wordRange);
       const wordStartOffset = docInfo.lineIndex.offsetAt(wordRange.start.line, wordRange.start.character);
@@ -1676,7 +1686,16 @@ async function runLustyxFile(context, resourceUri, forcedMode) {
   terminal.sendText(cmdLine, true);
 }
 
-async function syncCodeRunnerIntegration(context, { manual = false } = {}) {
+function syncCodeRunnerIntegration(context, opts = { manual: false }) {
+  const run = codeRunnerSyncChain.then(
+    () => _syncCodeRunnerIntegrationImpl(context, opts),
+    () => _syncCodeRunnerIntegrationImpl(context, opts)
+  );
+  codeRunnerSyncChain = run.catch(() => {});
+  return run;
+}
+
+async function _syncCodeRunnerIntegrationImpl(context, { manual = false } = {}) {
   const config = vscode.workspace.getConfiguration('lustyx');
   if (!manual && !config.get('runner.integrateCodeRunner', true)) {
     return;
@@ -1822,8 +1841,10 @@ async function checkLustyxFile(context, resourceUri) {
 
       if (lineMatch) {
         const lineNum = Math.max(0, parseInt(lineMatch[1], 10) - 1);
-        const editor = vscode.window.visibleTextEditors.find(
-          (ed) => ed.document.uri.fsPath === filePath
+        const editor = vscode.window.visibleTextEditors.find((ed) =>
+          process.platform === 'win32'
+            ? ed.document.uri.fsPath.toLowerCase() === filePath.toLowerCase()
+            : ed.document.uri.fsPath === filePath
         );
         if (editor) {
           const pos = new vscode.Position(lineNum, 0);
@@ -1834,24 +1855,6 @@ async function checkLustyxFile(context, resourceUri) {
     }
   );
 }
-
-function activate(context) {
-  syncExtensionLanguage();
-  const diagnosticCollection = vscode.languages.createDiagnosticCollection(DIAGNOSTIC_SOURCE);
-  const debounceTimers = new Map();
-
-  function scheduleDiagnostics(document) {
-    if (!document || document.languageId !== LANGUAGE_ID) return;
-    const key = document.uri.toString();
-    if (debounceTimers.has(key)) {
-      clearTimeout(debounceTimers.get(key));
-    }
-    const timer = setTimeout(() => {
-      debounceTimers.delete(key);
-      updateDiagnostics(document, diagnosticCollection);
-    }, 220);
-    debounceTimers.set(key, timer);
-  }
 
 function createSemanticTokensProvider() {
   const legend = new vscode.SemanticTokensLegend(['class', 'interface'], ['declaration']);
@@ -1865,7 +1868,7 @@ function createSemanticTokensProvider() {
         return builder.build();
       }
       const masked = docInfo.masked;
-      const identRe = /\b[A-Za-z_][A-Za-z0-9_]*\b/g;
+      const identRe = /(?<![\p{L}\p{N}_])[\p{L}_][\p{L}\p{N}_]*(?![\p{L}\p{N}_])/gu;
       let match;
       while ((match = identRe.exec(masked)) !== null) {
         const word = match[0];
@@ -1883,7 +1886,9 @@ function createSemanticTokensProvider() {
           continue;
         }
         const pos = docInfo.lineIndex.positionAt(match.index);
-        builder.push(pos.line, pos.character, word.length, tokenType, 0);
+        const linePrefix = masked.slice(masked.lastIndexOf('\n', match.index - 1) + 1, match.index);
+        const isDecl = /\b(?:dom\s+role|role|contract)\s+$/.test(linePrefix);
+        builder.push(pos.line, pos.character, word.length, tokenType, isDecl ? 1 : 0);
       }
       return builder.build();
     },
@@ -1891,7 +1896,30 @@ function createSemanticTokensProvider() {
   return vscode.languages.registerDocumentSemanticTokensProvider(LANGUAGE_ID, provider, legend);
 }
 
+function activate(context) {
+  syncExtensionLanguage();
+  const diagnosticCollection = vscode.languages.createDiagnosticCollection(DIAGNOSTIC_SOURCE);
+
+  function scheduleDiagnostics(document) {
+    if (!document || document.languageId !== LANGUAGE_ID) return;
+    const key = document.uri.toString();
+    if (debounceTimers.has(key)) {
+      clearTimeout(debounceTimers.get(key));
+    }
+    const timer = setTimeout(() => {
+      debounceTimers.delete(key);
+      updateDiagnostics(document, diagnosticCollection);
+    }, 220);
+    debounceTimers.set(key, timer);
+  }
+
   context.subscriptions.push(
+    new vscode.Disposable(() => {
+      for (const timer of debounceTimers.values()) {
+        clearTimeout(timer);
+      }
+      debounceTimers.clear();
+    }),
     diagnosticCollection,
     createCompletionProvider(),
     createHoverProvider(),
@@ -1970,6 +1998,10 @@ function createSemanticTokensProvider() {
 }
 
 function deactivate() {
+  for (const timer of debounceTimers.values()) {
+    clearTimeout(timer);
+  }
+  debounceTimers.clear();
   docCache.clear();
   externalModuleCache.clear();
   lustTerminal = null;

@@ -34,10 +34,6 @@
       "patterns": [
         {
           "name": "storage.type.annotation.decorator.lustyx",
-          "match": "@(gag|blindfold)\\b"
-        },
-        {
-          "name": "storage.type.annotation.decorator.lustyx",
           "match": "@[A-Za-z_][A-Za-z0-9_]*"
         }
       ]
@@ -178,7 +174,7 @@
           }
         },
         {
-          "match": "\\b(sub)\\s+(?:([A-Za-z_][A-Za-z0-9_]*)\\s*(\\.)\\s*)?([A-Za-z_][A-Za-z0-9_]*)",
+          "match": "(?<!\\.)\\b(sub)\\s+(?:([A-Za-z_][A-Za-z0-9_]*)\\s*(\\.)\\s*)?([A-Za-z_][A-Za-z0-9_]*)",
           "captures": {
             "1": { "name": "storage.modifier.lustyx" },
             "2": { "name": "entity.name.namespace.lustyx" },
@@ -216,31 +212,31 @@
       "patterns": [
         {
           "name": "keyword.control.structure.lustyx",
-          "match": "\\b(foreplay|aftercare|from|invite)\\b"
+          "match": "(?<!\\.)\\b(foreplay|aftercare|from|invite)\\b"
         },
         {
           "name": "keyword.control.flow.lustyx",
-          "match": "\\b(probe|deny|tease|rough|fantasy|scene|thrust|caress|in|edging|till|all_the_way|pace|deeper|safeword|climax|beg|punish|soothe|spank|as)\\b"
+          "match": "(?<!\\.)\\b(probe|deny|tease|rough|fantasy|scene|thrust|caress|in|edging|till|all_the_way|pace|deeper|safeword|climax|beg|punish|soothe|spank|as)\\b"
         },
         {
           "name": "storage.type.declaration.lustyx",
-          "match": "\\b(touch|chastity|pose|position|one_night|role|contract)\\b"
+          "match": "(?<!\\.)\\b(touch|chastity|pose|position|one_night|role|contract)\\b"
         },
         {
           "name": "storage.modifier.lustyx",
-          "match": "\\b(dom|sub|submits_to|obey|freeuse|exposed|intimate|locked)\\b"
+          "match": "(?<!\\.)\\b(dom|sub|submits_to|obey|freeuse|exposed|intimate|locked)\\b"
         },
         {
           "name": "keyword.operator.word.lustyx",
-          "match": "\\b(and|or|not|roleplay_as|fits|harder|gentler)\\b"
+          "match": "(?<!\\.)\\b(and|or|not|roleplay_as|fits|harder|gentler)\\b"
         },
         {
           "name": "constant.language.lustyx",
-          "match": "\\b(hard|soft|dry)\\b"
+          "match": "(?<!\\.)\\b(hard|soft|dry)\\b"
         },
         {
           "name": "variable.language.lustyx",
-          "match": "\\b(self|master)\\b"
+          "match": "(?<!\\.)\\b(self|master)\\b"
         }
       ]
     },

@@ -399,7 +399,7 @@
 
     // 1. Completion Provider
     monaco.languages.registerCompletionItemProvider(LANG_ID, {
-      triggerCharacters: ['.', '@'],
+      triggerCharacters: ['.', '@', '"', "'"],
       provideCompletionItems: function (model, position) {
         const text = model.getValue();
         const offset = model.getOffsetAt(position);
@@ -411,7 +411,11 @@
           startColumn: word.startColumn,
           endColumn: word.endColumn,
         };
-        const linePrefix = model.getLineContent(position.lineNumber).slice(0, position.column - 1);
+        const lineText = model.getLineContent(position.lineNumber);
+        const linePrefix = lineText.slice(0, position.column - 1);
+        const afterCursor = lineText.slice(position.column - 1);
+        const hasOpenParen = /^\s*\(/.test(afterCursor);
+        const callableInsert = (name) => (hasOpenParen ? name : name + '($0)');
 
         // Suppress completions inside comments
         if (Lang.isOffsetInComment(info.commentRanges, offset)) {
@@ -570,7 +574,7 @@
                 : monaco.languages.CompletionItemKind.Method,
               detail: m.signature || m.detail,
               documentation: { value: buildDocMarkdown(m.signature, m.detail, m.doc, m.example) },
-              insertText: m.isProperty ? m.label : m.label + '($0)',
+              insertText: m.isProperty ? m.label : callableInsert(m.label),
               insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
               sortText: sortPrefix + m.label,
               range,
@@ -630,7 +634,7 @@
                 label: m.name,
                 kind: monaco.languages.CompletionItemKind.Method,
                 detail: `${m.visibility}${m.isStatic ? ' freeuse' : ''} pose ${m.name}(${(m.params || []).join(', ')})`,
-                insertText: m.name + '($0)',
+                insertText: callableInsert(m.name),
                 insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
                 sortText: '0_' + m.name,
                 range,
@@ -677,7 +681,7 @@
             kind: monaco.languages.CompletionItemKind.Function,
             detail: bi.signature,
             documentation: { value: buildDocMarkdown(bi.signature, bi.detail, bi.doc, bi.example) },
-            insertText: bi.label + '($0)',
+            insertText: callableInsert(bi.label),
             insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
             sortText: '0_' + bi.label,
             range,
@@ -709,7 +713,7 @@
             label: fn.name,
             kind: monaco.languages.CompletionItemKind.Function,
             detail: `pose ${fn.name}(${(fn.params || []).join(', ')})`,
-            insertText: fn.name + '($0)',
+            insertText: callableInsert(fn.name),
             insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
             sortText: '0_' + fn.name,
             range,
@@ -744,6 +748,40 @@
           });
         }
 
+        if (Lang.CAST_TYPES) {
+          for (const ct of Object.values(Lang.CAST_TYPES)) {
+            if (seen.has(ct.label)) continue;
+            seen.add(ct.label);
+            suggestions.push({
+              label: ct.label,
+              kind: monaco.languages.CompletionItemKind.TypeParameter,
+              detail: ct.detail,
+              documentation: { value: buildDocMarkdown(ct.label, ct.detail, ct.doc) },
+              insertText: ct.label,
+              sortText: '1_' + ct.label,
+              range,
+            });
+          }
+        }
+
+        const encGenRole = info.roles.find((r) => offset >= r.start && offset <= r.end);
+        if (encGenRole && Lang.SPECIAL_VARS) {
+          for (const svName of ['self', 'master']) {
+            if (seen.has(svName) || !Lang.SPECIAL_VARS[svName]) continue;
+            const sv = Lang.SPECIAL_VARS[svName];
+            seen.add(svName);
+            suggestions.push({
+              label: svName,
+              kind: monaco.languages.CompletionItemKind.Variable,
+              detail: sv.detail,
+              documentation: { value: buildDocMarkdown(sv.label, sv.detail, sv.doc) },
+              insertText: svName,
+              sortText: '0_' + svName,
+              range,
+            });
+          }
+        }
+
         for (const v of info.variables) {
           if (v.start > offset || offset < v.scopeStart || offset > v.scopeEnd || seen.has(v.name)) continue;
           seen.add(v.name);
@@ -769,10 +807,28 @@
       provideHover: function (model, position) {
         const info = getInfo(model);
         const offset = model.getOffsetAt(position);
-        if (
-          Lang.isOffsetInComment(info.commentRanges, offset) ||
-          Lang.isOffsetInString(info.stringRanges, offset)
-        ) {
+        if (Lang.isOffsetInComment(info.commentRanges, offset)) {
+          return null;
+        }
+        const impHover = info.imports.find((im) => offset >= im.pathStart && offset <= im.pathEnd);
+        if (impHover) {
+          const std = Lang.STDLIB[impHover.modulePath];
+          if (std) {
+            return {
+              contents: [
+                {
+                  value: buildDocMarkdown(
+                    `invite "${impHover.modulePath}"${impHover.alias ? ` as ${impHover.alias}` : ''}`,
+                    std.doc,
+                    t(`제공 심볼 (${std.members.length}종)`, `Exported symbols (${std.members.length})`)
+                  ),
+                },
+              ],
+            };
+          }
+          return null;
+        }
+        if (Lang.isOffsetInString(info.stringRanges, offset)) {
           return null;
         }
         const wordInfo = model.getWordAtPosition(position);
@@ -891,6 +947,73 @@
           const header = e.parent ? `${e.label} < ${e.parent}` : e.label;
           return {
             contents: [{ value: buildDocMarkdown(header, e.detail, e.doc) }],
+          };
+        }
+        const uImp = info.imports.find((im) => im.alias === word);
+        if (uImp) {
+          const std = Lang.STDLIB[uImp.modulePath];
+          return {
+            contents: [
+              {
+                value: buildDocMarkdown(
+                  `invite "${uImp.modulePath}" as ${uImp.alias}`,
+                  std ? std.doc : t('외부 모듈 (chastity)', 'External module (chastity)'),
+                  ''
+                ),
+              },
+            ],
+          };
+        }
+        const uRole = info.rolesByName.get(word);
+        if (uRole) {
+          return {
+            contents: [
+              {
+                value: buildDocMarkdown(
+                  `${uRole.isDom ? 'dom role' : 'role'} ${uRole.name}${uRole.parentName ? ' sub ' + uRole.parentName : ''}`,
+                  uRole.isDom ? t('상속 가능한 부모 클래스', 'Inheritable base class') : t('클래스 (role)', 'Class (role)'),
+                  ''
+                ),
+              },
+            ],
+          };
+        }
+        const uContract = info.contractsByName.get(word);
+        if (uContract) {
+          const sigs = (uContract.methods || []).map((m) => `- \`pose ${m.name}(${(m.params || []).join(', ')})\``).join('\n');
+          return {
+            contents: [
+              {
+                value: buildDocMarkdown(`contract ${uContract.name}`, t('계약 인터페이스', 'Contract interface'), sigs),
+              },
+            ],
+          };
+        }
+        const uFn = Lang.resolveFunctionAt
+          ? Lang.resolveFunctionAt(info, word, offset)
+          : info.functions.find((f) => f.name === word);
+        if (uFn) {
+          return {
+            contents: [
+              {
+                value: buildDocMarkdown(`pose ${uFn.name}(${(uFn.params || []).join(', ')})`, t('사용자 정의 함수', 'User-defined function'), ''),
+              },
+            ],
+          };
+        }
+        const uVar = Lang.resolveVariableAt ? Lang.resolveVariableAt(info, word, offset) : null;
+        if (uVar) {
+          const kw = uVar.isConst ? 'chastity' : 'touch';
+          return {
+            contents: [
+              {
+                value: buildDocMarkdown(
+                  `${kw} ${uVar.name}${uVar.inferredType ? ': ' + uVar.inferredType : ''}`,
+                  uVar.isConst ? t('상수', 'Constant') : t('변수', 'Variable'),
+                  uVar.initExpr ? t(`초기값: \`${uVar.initExpr}\``, `Initial value: \`${uVar.initExpr}\``) : ''
+                ),
+              },
+            ],
           };
         }
         return null;

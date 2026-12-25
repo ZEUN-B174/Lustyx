@@ -7,6 +7,7 @@ import re
 from typing import List
 
 from .config import REPO_ROOT  # noqa: F401 - ensures REPO_ROOT is on sys.path
+from lustyx.errors import BUILTIN_TYPE_NAMES, RUNTIME_ERROR_TYPES
 from lustyx.lexer import _scan_moan_expr_end
 
 
@@ -25,20 +26,7 @@ _CONSTANTS = frozenset({"hard", "soft", "dry"})
 _SELF_VARS = frozenset({"self", "master"})
 _IO_BUILTINS = frozenset({"moan", "whimper", "whisper", "swallow", "refractory", "taste", "harem", "swear"})
 _CONC_BUILTINS = frozenset({"cuffs", "partner", "orgy"})
-_TYPES = frozenset(
-    {
-        "Dry", "Bool", "Number", "String", "List", "Dict", "Harem",
-        "Position", "Role", "Contract", "Scar", "Module",
-        "Cuffs", "Partner", "Orgy", "Type", "ErrorType",
-        "LustError", "LustSyntaxError", "LustRuntimeError", "LustNameError", "LustTypeError",
-        "TabooKeyError", "TooDeepError", "OverstimulatedError", "RangeLimitError",
-        "DryCollectionError", "DryPullOutError", "HardLimitError", "ChastityViolationError",
-        "CollarViolationError", "PrematureClimaxError", "IgnoredSafewordError",
-        "TangledBondageError", "SpankError", "BoundaryViolationError",
-        "ContractBreachError", "DisobedienceError", "ModuleInviteError",
-        "CircularInviteError", "BlindfoldedError", "PillowtalkError", "SwearError",
-    }
-)
+_TYPES = frozenset(BUILTIN_TYPE_NAMES) | frozenset(RUNTIME_ERROR_TYPES) | frozenset({"LustError", "LustSyntaxError"})
 _MAGIC = frozenset({"init", "moan_as"})
 _METHODS = frozenset(
     {

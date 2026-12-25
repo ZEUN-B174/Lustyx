@@ -225,6 +225,21 @@ const COLLAR_METHODS = (owner) => [
   mth('depth', 'depth()', [], '요소 개수 반환', '현재 컬렉션의 길이를 반환합니다.', 'arr.depth()', 'Number'),
 ];
 
+const STRING_METHODS = () => [
+  mth('scream', 'scream()', [], '대문자 변환', '모든 문자를 대문자로 바꿉니다.', '"velvet".scream()', 'String'),
+  mth('purr', 'purr()', [], '소문자 변환', '모든 문자를 소문자로 바꿉니다.', '"VELVET".purr()', 'String'),
+  mth('undress', 'undress(chars = dry)', ['chars = dry'], '양끝 공백/문자 제거 (strip)', '양끝의 공백 또는 지정 문자들을 제거합니다.', '"  hi  ".undress()', 'String'),
+  mth('tear', 'tear(sep = dry)', ['sep = dry'], '구분자로 분할 (split)', '문자열을 분할해 `List`로 반환합니다(`sep == ""` 불가).', '"a,b,c".tear(",")', 'List'),
+  mth('swap', 'swap(old, new)', ['old', 'new'], '문자열 치환 (replace)', '`old`를 `new`로 치환한 새 문자열을 반환합니다.', '"hello".swap("l", "L")', 'String'),
+  mth('holds', 'holds(sub)', ['sub'], '부분 문자열 포함 여부', '`sub`가 포함되어 있으면 `hard`를 반환합니다.', '"velvet".holds("lve")', 'Bool'),
+  mth('leads_with', 'leads_with(prefix)', ['prefix'], '접두사 확인', '`prefix`로 시작하면 `hard`를 반환합니다.', '"velvet".leads_with("vel")', 'Bool'),
+  mth('trails_with', 'trails_with(suffix)', ['suffix'], '접미사 확인', '`suffix`로 끝나면 `hard`를 반환합니다.', '"velvet".trails_with("vet")', 'Bool'),
+  mth('peel', 'peel(start = 0, end = dry)', ['start = 0', 'end = dry'], '부분 문자열 슬라이싱', '`[start:end]` 구간의 문자열을 반환합니다.', '"velvet".peel(0, 3)', 'String'),
+  mth('muffle', 'muffle(mask = "*")', ['mask = "*"'], '공백 제외 문자 마스킹', '공백 외의 모든 문자를 `mask`로 가립니다.', '"secret".muffle("#")', 'String'),
+  mth('pant', 'pant(n)', ['n'], '문자열 n번 반복', '문자열을 `n`번 반복합니다(최대 10,000,000자 제한).', '"ah!".pant(3)', 'String'),
+  mth('depth', 'depth()', [], '문자열 길이 반환', '문자 개수를 반환합니다.', '"velvet".depth()', 'Number'),
+];
+
 const METHODS_BY_TYPE = {
   List: [
     mth('slide_in', 'slide_in(*items)', ['*items'], '끝에 요소 추가', '리스트 끝에 하나 이상의 요소를 추가하고 새 길이를 반환합니다.', 'arr.slide_in(3, 4)', 'Number'),
@@ -274,18 +289,7 @@ const METHODS_BY_TYPE = {
     ...COLLAR_METHODS('Harem'),
   ],
   String: [
-    mth('scream', 'scream()', [], '대문자 변환', '모든 문자를 대문자로 바꿉니다.', '"velvet".scream()', 'String'),
-    mth('purr', 'purr()', [], '소문자 변환', '모든 문자를 소문자로 바꿉니다.', '"VELVET".purr()', 'String'),
-    mth('undress', 'undress(chars = dry)', ['chars = dry'], '양끝 공백/문자 제거 (strip)', '양끝의 공백 또는 지정 문자들을 제거합니다.', '"  hi  ".undress()', 'String'),
-    mth('tear', 'tear(sep = dry)', ['sep = dry'], '구분자로 분할 (split)', '문자열을 분할해 `List`로 반환합니다(`sep == ""` 불가).', '"a,b,c".tear(",")', 'List'),
-    mth('swap', 'swap(old, new)', ['old', 'new'], '문자열 치환 (replace)', '`old`를 `new`로 치환한 새 문자열을 반환합니다.', '"hello".swap("l", "L")', 'String'),
-    mth('holds', 'holds(sub)', ['sub'], '부분 문자열 포함 여부', '`sub`가 포함되어 있으면 `hard`를 반환합니다.', '"velvet".holds("lve")', 'Bool'),
-    mth('leads_with', 'leads_with(prefix)', ['prefix'], '접두사 확인', '`prefix`로 시작하면 `hard`를 반환합니다.', '"velvet".leads_with("vel")', 'Bool'),
-    mth('trails_with', 'trails_with(suffix)', ['suffix'], '접미사 확인', '`suffix`로 끝나면 `hard`를 반환합니다.', '"velvet".trails_with("vet")', 'Bool'),
-    mth('peel', 'peel(start = 0, end = dry)', ['start = 0', 'end = dry'], '부분 문자열 슬라이싱', '`[start:end]` 구간의 문자열을 반환합니다.', '"velvet".peel(0, 3)', 'String'),
-    mth('muffle', 'muffle(mask = "*")', ['mask = "*"'], '공백 제외 문자 마스킹', '공백 외의 모든 문자를 `mask`로 가립니다.', '"secret".muffle("#")', 'String'),
-    mth('pant', 'pant(n)', ['n'], '문자열 n번 반복', '문자열을 `n`번 반복합니다(최대 10,000,000자 제한).', '"ah!".pant(3)', 'String'),
-    mth('depth', 'depth()', [], '문자열 길이 반환', '문자 개수를 반환합니다.', '"velvet".depth()', 'Number'),
+    ...STRING_METHODS(),
   ],
   Scar: [
     mth('kind', 'kind', [], '예외 클래스 이름', '예: `"HardLimitError"`, `"SpankError"`.', 'err.kind', 'String', true),
@@ -294,6 +298,7 @@ const METHODS_BY_TYPE = {
     mth('file', 'file', [], '발생 파일 이름', '에러 발생 파일 경로/라벨 또는 `dry`입니다.', 'err.file', 'String', true),
     mth('trace', 'trace', [], '호출 스택 프레임 리스트', '`{"name", "file", "line"}` 딕셔너리의 리스트입니다.', 'err.trace', 'List', true),
     mth('trace_text', 'trace_text', [], '전체 스택 추적 문자열', '사람이 읽을 수 있는 전체 스택 트레이스 문자열입니다.', 'err.trace_text', 'String', true),
+    ...STRING_METHODS(),
   ],
   Cuffs: [
     mth('tie_up', 'tie_up(timeout = 2.0)', ['timeout = 2.0'], '뮤텍스 잠금 획득', '셀프 데드락이나 타임아웃 시 `TangledBondageError`가 발생합니다.', 'lock.tie_up(2.0)', 'Dry'),
@@ -374,7 +379,7 @@ const STDLIB = {
     summary: 'CLI 인자 · 환경 변수 · 실행 상한 · 종료 제어 표준 모듈',
     members: [
       mth('whispers', 'whispers()', [], 'CLI 스크립트 인자 리스트', '실행 시 스크립트에 전달된 인자 리스트를 반환합니다.', 'chamber.whispers()', 'List'),
-      mth('entry_letter', 'entry_letter()', [], '메인 스크립트 경로', '메인 `.lx` 파일 경로(또는 `-c`/REPL 시 `dry`)를 반환합니다.', 'chamber.entry_letter()', 'String'),
+      mth('entry_letter', 'entry_letter()', [], '메인 스크립트 경로', '메인 `.lx` 파일 경로(또는 `stdin`(`-`)/REPL 시 `dry`)를 반환합니다.', 'chamber.entry_letter()', 'String'),
       mth('scent', 'scent(name, default = dry)', ['name', 'default = dry'], '환경 변수 조회', '환경 변수 `name`의 값을 조회합니다.', 'chamber.scent("PATH")'),
       mth('all_scents', 'all_scents()', [], '전체 환경 변수 딕셔너리', '현재 프로세스 환경 변수의 복사본을 반환합니다.', 'chamber.all_scents()', 'Dict'),
       mth('infuse_scent', 'infuse_scent(name, value)', ['name', 'value'], '환경 변수 설정', '환경 변수 `name`을 `value`로 설정합니다.', 'chamber.infuse_scent("APP_ENV", "dev")', 'String'),
@@ -902,7 +907,9 @@ function setLang(lang) {
     const enOwner = EN_METHODS_BY_TYPE[owner] || {};
     const koOwner = _KO_SNAPSHOT.METHODS_BY_TYPE[owner] || {};
     for (const m of list) {
-      const src = isEn ? (enOwner[m.label] || EN_COLLAR_METHODS[m.label]) : koOwner[m.label];
+      const src = isEn
+        ? (enOwner[m.label] || EN_COLLAR_METHODS[m.label] || (owner === 'Scar' ? EN_METHODS_BY_TYPE.String[m.label] : null))
+        : koOwner[m.label];
       if (src) { m.detail = src[0]; m.doc = src[1]; }
     }
   }

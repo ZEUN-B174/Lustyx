@@ -880,6 +880,25 @@ class TestWebRuntime(unittest.TestCase):
             app_dist = (dist / "playground" / "app.js").read_text(encoding="utf-8")
             self.assertRegex(app_dist, r"\./worker\.js\?v=[0-9a-f]{8}")
 
+            # W6: markdown inline attribute escaping, unsafe URI blocking & balanced-paren URLs
+            ko_doc = wb_config.DOC_SPECS[0]
+            img_html = wb_markdown.render_inline("![`code` alt](assets/foo.png)", ko_doc)
+            self.assertIn('alt="code alt"', img_html)
+            self.assertNotIn('alt="<code>', img_html)
+            det_html = wb_markdown.render_inline(
+                "<details><summary>See [link](https://example.com)</summary>secret</details>", ko_doc
+            )
+            self.assertIn('aria-label="See link (클릭하여 내용 보기)"', det_html)
+            self.assertNotIn('aria-label="See <a ', det_html)
+            self.assertEqual(wb_markdown.rewrite_href("javascript:alert(1)", ko_doc), "#")
+            self.assertEqual(wb_markdown.rewrite_href("DATA:text/html,hi", ko_doc), "#")
+            wiki_html = wb_markdown.render_inline("[wiki](https://en.wikipedia.org/wiki/Foo_(bar))", ko_doc)
+            self.assertIn('href="https://en.wikipedia.org/wiki/Foo_(bar)"', wiki_html)
+
+            # W5: Monaco parity (quote triggerCharacters + duplicate-paren guard)
+            self.assertIn("triggerCharacters: ['.', '@', '\"', \"'\"]", monaco_src)
+            self.assertIn("hasOpenParen", monaco_src)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -172,9 +172,16 @@ if ($BuildOnly) {
     }
     $builderFile = Join-Path $PSScriptRoot 'build_vsix.py'
     $pyArgs = @() + $py.Prefix + @($builderFile)
-    & $py.Exe @pyArgs
-    if ($LASTEXITCODE -ne 0) {
-        throw "build_vsix.py failed with exit code $LASTEXITCODE."
+    $prevPyPref = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        & $py.Exe @pyArgs
+        $buildExit = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $prevPyPref
+    }
+    if ($buildExit -ne 0) {
+        throw "build_vsix.py failed with exit code $buildExit."
     }
     return
 }
@@ -198,9 +205,16 @@ try {
             $builderFile = Join-Path $PSScriptRoot 'build_vsix.py'
             Write-Host '[Lustyx VS Code] Building .vsix from local lustyx-vscode...'
             $pyArgs = @() + $py.Prefix + @($builderFile, '--output', $stagedVsix)
-            & $py.Exe @pyArgs
-            if ($LASTEXITCODE -ne 0) {
-                throw "build_vsix.py failed with exit code $LASTEXITCODE."
+            $prevPyPref = $ErrorActionPreference
+            $ErrorActionPreference = 'Continue'
+            try {
+                & $py.Exe @pyArgs
+                $buildExit = $LASTEXITCODE
+            } finally {
+                $ErrorActionPreference = $prevPyPref
+            }
+            if ($buildExit -ne 0) {
+                throw "build_vsix.py failed with exit code $buildExit."
             }
         } else {
             $existingVsix = Get-ChildItem -LiteralPath $PSScriptRoot -Filter 'lustyx-lang-*.vsix' -File | Sort-Object LastWriteTime -Descending | Select-Object -First 1
@@ -255,9 +269,16 @@ try {
     }
 
     Write-Host "[Lustyx VS Code] Installing extension via $editorCli..."
-    & $editorCli --install-extension $stagedVsix --force
-    if ($LASTEXITCODE -ne 0) {
-        throw "Editor CLI failed to install extension (exit code $LASTEXITCODE)."
+    $prevInstPref = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        & $editorCli --install-extension $stagedVsix --force
+        $instExit = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $prevInstPref
+    }
+    if ($instExit -ne 0) {
+        throw "Editor CLI failed to install extension (exit code $instExit)."
     }
 
     $prevPref = $ErrorActionPreference
