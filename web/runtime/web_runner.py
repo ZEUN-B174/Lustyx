@@ -7,7 +7,9 @@ lustyx 패키지 코어를 수정하지 않고 브라우저(Emscripten/Pyodide) 
 
 from __future__ import annotations
 
+from collections import deque
 from contextlib import nullcontext
+from itertools import islice
 import json
 from pathlib import Path
 import platform
@@ -22,6 +24,7 @@ from lustyx.errors import (
     LustError,
     LustExit,
     LustRuntimeError,
+    OverstimulatedError,
 )
 from lustyx.values import (
     LustDict,
@@ -37,13 +40,21 @@ from lustyx.values import (
 )
 
 
-def _preview_value(val: Any, _seen: set[int]) -> str:
+def _preview_value(
+    val: Any,
+    _seen: set[int],
+    *,
+    _max_items: int = 24,
+    _max_str: int = 160,
+) -> str:
     if val is None:
         return "dry"
     if isinstance(val, bool):
         return "hard" if val else "soft"
     if isinstance(val, int) and val.bit_length() >= 14000:
         return msg("(초대형 정수)", "(huge integer)")
+    if isinstance(val, str):
+        return val[:_max_str] + "…" if len(val) > _max_str else val
     if isinstance(val, LustInstance):
         return f"<{val.role.name} instance>"
     if isinstance(val, LustScar):
@@ -58,7 +69,13 @@ def _preview_value(val: Any, _seen: set[int]) -> str:
             return "harem([...])"
         _seen.add(obj_id)
         try:
-            return "harem([" + ", ".join(_preview_value(v, _seen) for v in val.to_list()) + "])"
+            with val._lock:
+                sample = [k.value for k in islice(val._data, _max_items + 1)]
+            truncated = len(sample) > _max_items
+            parts = [_preview_value(v, _seen, _max_items=_max_items, _max_str=_max_str) for v in sample[:_max_items]]
+            if truncated:
+                parts.append("…")
+            return "harem([" + ", ".join(parts) + "])"
         finally:
             _seen.discard(obj_id)
     if isinstance(val, (list, LustDict)):
@@ -68,9 +85,23 @@ def _preview_value(val: Any, _seen: set[int]) -> str:
         _seen.add(obj_id)
         try:
             if isinstance(val, list):
-                return "[" + ", ".join(_preview_value(v, _seen) for v in list(val)) + "]"
-            items = [f"{_preview_value(k, _seen)}: {_preview_value(v, _seen)}" for k, v in val.items()]
-            return "{" + ", ".join(items) + "}"
+                truncated = len(val) > _max_items
+                sample = val[:_max_items]
+                parts = [_preview_value(v, _seen, _max_items=_max_items, _max_str=_max_str) for v in sample]
+                if truncated:
+                    parts.append("…")
+                return "[" + ", ".join(parts) + "]"
+            with val._lock:
+                sample_items = [(k.value, v) for k, v in islice(val._data.items(), _max_items + 1)]
+            truncated = len(sample_items) > _max_items
+            parts = [
+                f"{_preview_value(k, _seen, _max_items=_max_items, _max_str=_max_str)}: "
+                f"{_preview_value(v, _seen, _max_items=_max_items, _max_str=_max_str)}"
+                for k, v in sample_items[:_max_items]
+            ]
+            if truncated:
+                parts.append("…")
+            return "{" + ", ".join(parts) + "}"
         finally:
             _seen.discard(obj_id)
     return str(val)
@@ -100,11 +131,8 @@ class WebInterpreter(lustyx.Interpreter):
         self._emit_fn = emit_fn or (lambda _evt: None)
         self._swallow_fn = swallow_fn
         self._sleep_fn = sleep_fn
-        self._single_thread = (
-            (sys.platform == "emscripten") if single_thread is None else bool(single_thread)
-        )
-        self._tracked_partners: list[LustPartner] = []
-        self._tracked_orgies: list[LustOrgy] = []
+        self._tracked_partners: deque[LustPartner] = deque(maxlen=25)
+        self._tracked_orgies: deque[LustOrgy] = deque(maxlen=25)
         super().__init__(debug=debug, single_thread=single_thread)
 
     def _emit_event(self, event: dict[str, Any]) -> None:
@@ -173,7 +201,7 @@ class WebInterpreter(lustyx.Interpreter):
     def get_inspector_state(self) -> dict[str, Any]:
         """현재 동시성 워커, 실행 안전장치 상한, 최상위 변수 스냅샷을 반환합니다."""
         workers: list[dict[str, Any]] = []
-        for idx, p in enumerate(self._tracked_partners[-25:], start=1):
+        for idx, p in enumerate(self._tracked_partners, start=1):
             snap = p.snapshot()
             st = snap["status"]
             entry: dict[str, Any] = {
@@ -188,7 +216,7 @@ class WebInterpreter(lustyx.Interpreter):
                 entry["detail"] = str(snap["error"])[:100]
             workers.append(entry)
 
-        for idx, o in enumerate(self._tracked_orgies[-25:], start=1):
+        for idx, o in enumerate(self._tracked_orgies, start=1):
             snap = o.snapshot()
             partners = snap["partners"]
             depth = snap["depth"]
@@ -344,6 +372,32 @@ class WebRuntime:
         with self._lang_ctx(lang):
             return self._run_workspace_impl(files_json, entry_file=entry_file, debug=debug)
 
+    def _internal_error_payload(
+        self, exc: Exception, *, needs_more: Optional[bool] = None
+    ) -> dict[str, Any]:
+        payload: dict[str, Any] = {
+            "ok": False,
+            "errorType": exc.__class__.__name__,
+            "line": None,
+            "message": str(exc),
+            "fullError": f"{exc.__class__.__name__}: {exc}",
+        }
+        if needs_more is not None:
+            payload["needsMore"] = needs_more
+        self.emit_fn(
+            {
+                "kind": "error",
+                "errorType": exc.__class__.__name__,
+                "line": None,
+                "message": str(exc),
+                "text": msg(
+                    f"내부 런타임 오류 ({exc.__class__.__name__}): {exc}",
+                    f"Internal runtime error ({exc.__class__.__name__}): {exc}",
+                ),
+            }
+        )
+        return payload
+
     def _run_workspace_impl(
         self,
         files_json: str,
@@ -377,22 +431,7 @@ class WebRuntime:
         except LustError as err:
             result = self._error_payload(err, workspace_files=files)
         except Exception as exc:
-            result = {
-                "ok": False,
-                "errorType": exc.__class__.__name__,
-                "line": None,
-                "message": str(exc),
-                "fullError": f"{exc.__class__.__name__}: {exc}",
-            }
-            self.emit_fn(
-                {
-                    "kind": "error",
-                    "errorType": exc.__class__.__name__,
-                    "line": None,
-                    "message": str(exc),
-                    "text": msg(f"내부 런타임 오류 ({exc.__class__.__name__}): {exc}", f"Internal runtime error ({exc.__class__.__name__}): {exc}"),
-                }
-            )
+            result = self._internal_error_payload(exc)
         finally:
             result["elapsedMs"] = round((time.perf_counter() - started) * 1000.0, 2)
             result["inspector"] = interp.get_inspector_state()
@@ -437,15 +476,24 @@ class WebRuntime:
             return self._repl_eval_impl(line, debug=debug, files_json=files_json)
 
     def _repl_eval_impl(self, line: str, debug: bool = True, files_json: Optional[str] = None) -> str:
-        if files_json is not None:
-            files: dict[str, str] = json.loads(files_json)
-            self._sync_workspace(files)
-
         if self._repl_interp is None:
             self._reset_repl_interpreter(debug=debug)
         else:
             self._repl_interp.debug = debug
         assert self._repl_interp is not None
+
+        if files_json is not None:
+            try:
+                files: dict[str, str] = json.loads(files_json)
+                self._sync_workspace(files)
+            except LustError as err:
+                payload = self._error_payload(err, needs_more=False, workspace_files=self._workspace_files)
+                payload["inspector"] = self._repl_interp.get_inspector_state()
+                return json.dumps(payload, ensure_ascii=False)
+            except Exception as exc:
+                payload = self._internal_error_payload(exc, needs_more=False)
+                payload["inspector"] = self._repl_interp.get_inspector_state()
+                return json.dumps(payload, ensure_ascii=False)
 
         if not self._repl_buffer:
             cmd = line.strip()
@@ -513,28 +561,23 @@ class WebRuntime:
             self._reset_repl_interpreter(debug=debug)
             result["exited"] = True
             result["exitCode"] = sig.code
+        except RecursionError:
+            result = self._error_payload(
+                OverstimulatedError(
+                    msg(
+                        "호출 또는 표현식 중첩 깊이가 한도를 초과했습니다.",
+                        "Call or expression nesting depth exceeded the limit.",
+                    )
+                ),
+                needs_more=False,
+                workspace_files=self._workspace_files,
+            )
         except LustError as err:
             result = self._error_payload(err, needs_more=False, workspace_files=self._workspace_files)
         except Exception as exc:
-            result = {
-                "ok": False,
-                "needsMore": False,
-                "errorType": exc.__class__.__name__,
-                "line": None,
-                "message": str(exc),
-                "fullError": f"{exc.__class__.__name__}: {exc}",
-            }
-            self.emit_fn(
-                {
-                    "kind": "error",
-                    "errorType": exc.__class__.__name__,
-                    "line": None,
-                    "message": str(exc),
-                    "text": msg(f"내부 런타임 오류 ({exc.__class__.__name__}): {exc}", f"Internal runtime error ({exc.__class__.__name__}): {exc}"),
-                }
-            )
+            result = self._internal_error_payload(exc, needs_more=False)
         finally:
-            assert self._repl_interp is not None
-            result["inspector"] = self._repl_interp.get_inspector_state()
+            if self._repl_interp is not None:
+                result["inspector"] = self._repl_interp.get_inspector_state()
 
         return json.dumps(result, ensure_ascii=False)

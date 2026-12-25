@@ -27,7 +27,7 @@ jobs:
           python-version: "3.13"
 
       - name: Compile-check Python sources
-        run: python -m compileall -q lustyx lustyx-vscode/build_vsix.py
+        run: python -m compileall -q lustyx web/build.py web/serve.py web/builder web/runtime lustyx-vscode/build_vsix.py lustyx-vscode/py_launcher.py
 
       - name: Run unittest regression suite
         run: python -m unittest discover -s tests -v

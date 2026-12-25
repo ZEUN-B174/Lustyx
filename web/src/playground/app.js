@@ -1480,9 +1480,24 @@
       try {
         const decoded = await decodePayload(wsParam);
         const parsed = JSON.parse(decoded);
-        if (parsed && parsed.files && Object.keys(parsed.files).length > 0) {
-          setWorkspace(parsed.files, parsed.entry);
-          return;
+        if (parsed && parsed.files && typeof parsed.files === 'object' && !Array.isArray(parsed.files)) {
+          const cleanFiles = {};
+          for (const [rawName, content] of Object.entries(parsed.files)) {
+            if (typeof rawName !== 'string' || typeof content !== 'string') continue;
+            const norm = rawName.replace(/\\/g, '/').replace(/^\/+/, '');
+            const parts = norm.split('/').filter((p) => p && p !== '.');
+            if (!parts.length || parts.some((p) => p === '..')) continue;
+            cleanFiles[parts.join('/')] = content;
+          }
+          const validKeys = Object.keys(cleanFiles);
+          if (validKeys.length > 0) {
+            const safeEntry =
+              typeof parsed.entry === 'string' && Object.prototype.hasOwnProperty.call(cleanFiles, parsed.entry)
+                ? parsed.entry
+                : validKeys[0];
+            setWorkspace(cleanFiles, safeEntry);
+            return;
+          }
         }
       } catch (_err) {}
     }
@@ -1555,8 +1570,19 @@
         renderDiagnosticsSummary(markers);
       },
     });
-    if (editor && typeof editor.setTheme === 'function') {
-      editor.setTheme(currentTheme);
+    if (editor) {
+      const latestCode = files[activeFile] || '';
+      if (editor.getValue() !== latestCode) {
+        suppressEditorChange = true;
+        editor.setValue(latestCode);
+        suppressEditorChange = false;
+      }
+      if (typeof editor.setLang === 'function') {
+        editor.setLang(currentLang);
+      }
+      if (typeof editor.setTheme === 'function') {
+        editor.setTheme(currentTheme);
+      }
     }
   }
 

@@ -51,6 +51,14 @@ class ReusableTCPServer(socketserver.ThreadingMixIn, socketserver.TCPServer):
 
 
 def main() -> None:
+    import sys
+
+    for _stream in (sys.stdout, sys.stderr):
+        if hasattr(_stream, "reconfigure"):
+            try:
+                _stream.reconfigure(encoding="utf-8")
+            except Exception:
+                pass
     parser = argparse.ArgumentParser(description="Lustyx 문서 + 웹 플레이그라운드 로컬 미리보기 서버")
     parser.add_argument("--host", default="127.0.0.1", help="바인딩 호스트 (기본: 127.0.0.1)")
     parser.add_argument("--port", type=int, default=8000, help="포트 번호 (기본: 8000)")

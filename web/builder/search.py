@@ -9,7 +9,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
-from .config import SITE_BASE_URL, SRC_ROOT, DocSpec
+from .config import SITE_BASE_URL, SRC_ROOT, DocSpec, _KO_SPEC_BY_SLUG
 
 
 class _SearchSectionExtractor(HTMLParser):

@@ -558,6 +558,7 @@ class Interpreter:
 
     def _exec_foreplay(self, stmt: ForeplayStmt, env: Environment) -> int:
         try:
+            # Intentional spec (v1.2 B3): foreplay reuses global_env so -i REPL and Web Inspector can read its variables.
             self.exec_block(stmt.body, env, reuse_env=env.is_root_scope)
             return 0
         except _ClimaxSignal as sig:

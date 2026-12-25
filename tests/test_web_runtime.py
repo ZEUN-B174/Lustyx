@@ -805,6 +805,81 @@ class TestWebRuntime(unittest.TestCase):
             ):
                 self.assertRegex(pg_html, pattern, pattern)
 
+    def test_audit_v131_web_regressions(self) -> None:
+        import typing
+        from unittest.mock import patch
+        from builder import config as wb_config
+        from builder import markdown as wb_markdown
+        from builder import search as wb_search
+
+        # W1: _KO_SPEC_BY_SLUG imported in search.py; Optional imported in markdown.py
+        missing_en = wb_config.DOC_SPECS_EN[0].__class__(
+            **{**wb_config.DOC_SPECS_EN[0].__dict__, "src_path": wb_config.REPO_ROOT / "docs" / "en" / "NONEXISTENT.md"}
+        )
+        sitemap_xml = wb_search.build_sitemap_xml([missing_en])
+        self.assertIn("<loc>", sitemap_xml)
+        hints = typing.get_type_hints(wb_markdown._read_braced_arg)
+        self.assertIn("return", hints)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            rt = web_runner.WebRuntime(workspace_root=tmp, single_thread=True)
+
+            # W2: RecursionError converts to OverstimulatedError in both run_workspace & repl_eval
+            with patch.object(web_runner.WebInterpreter, "run_file", side_effect=RecursionError("deep")):
+                res_ws = json.loads(
+                    rt.run_workspace(json.dumps({"main.lx": "foreplay {} aftercare"}), "main.lx")
+                )
+            self.assertFalse(res_ws["ok"])
+            self.assertEqual(res_ws["errorType"], "OverstimulatedError")
+
+            rt.repl_reset()
+            with patch.object(web_runner.WebInterpreter, "eval_repl", side_effect=RecursionError("deep")):
+                res_repl_rec = json.loads(rt.repl_eval("1 + 1"))
+            self.assertFalse(res_repl_rec["ok"])
+            self.assertEqual(res_repl_rec["errorType"], "OverstimulatedError")
+
+            # W3: Invalid workspace path in repl_eval returns structured JSON error
+            res_bad_ws = json.loads(
+                rt.repl_eval("1 + 1", files_json=json.dumps({"../bad.lx": "foreplay {} aftercare"}))
+            )
+            self.assertFalse(res_bad_ws["ok"])
+            self.assertIn("inspector", res_bad_ws)
+
+            # W7: Tracked partners capped at 25 and large collection preview stays bounded
+            rt.repl_reset()
+            res_partners = json.loads(
+                rt.repl_eval(
+                    "caress i in 0 edging 30 { touch p = partner(() -> i); p.finish() }"
+                )
+            )
+            self.assertTrue(res_partners["ok"], res_partners.get("fullError"))
+            self.assertLessEqual(len(rt._repl_interp._tracked_partners), 25)
+
+            res_big = json.loads(rt.repl_eval("touch big = 1 till 50000"))
+            self.assertTrue(res_big["ok"], res_big.get("fullError"))
+            big_entry = next(g for g in res_big["inspector"]["globals"] if g["name"] == "big")
+            self.assertLessEqual(len(big_entry["value"]), 120)
+
+            # W4: monaco-lustyx.js analysisCache includes lang in cache key
+            monaco_src = (REPO_ROOT / "web" / "src" / "playground" / "monaco-lustyx.js").read_text(encoding="utf-8")
+            self.assertIn("cached.lang === lang", monaco_src)
+
+            # W8: EN JSON-LD uses /en/ root URL & dist app.js cache-busts worker.js
+            dist = web_build.build_site(Path(tmp) / "dist", quiet=True)
+            for rel in ("en/index.html", "en/download.html", "en/docs/01-basics.html"):
+                page_html = (dist / rel).read_text(encoding="utf-8")
+                self.assertIn('"@type": "WebSite"', page_html, rel)
+                m = re.search(r'<script type="application/ld\+json">(.*?)</script>', page_html, re.S)
+                self.assertIsNotNone(m, rel)
+                data = json.loads(m.group(1))
+                for node in data["@graph"]:
+                    if node["@type"] == "SoftwareApplication" and rel == "en/index.html":
+                        self.assertTrue(node["url"].endswith("/en/"), (rel, node["url"]))
+                    if node["@type"] == "BreadcrumbList":
+                        self.assertTrue(node["itemListElement"][0]["item"].endswith("/en/"), (rel, node))
+            app_dist = (dist / "playground" / "app.js").read_text(encoding="utf-8")
+            self.assertRegex(app_dist, r"\./worker\.js\?v=[0-9a-f]{8}")
+
 
 if __name__ == "__main__":
     unittest.main()

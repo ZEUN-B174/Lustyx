@@ -387,12 +387,13 @@
     const analysisCache = new WeakMap();
     function getInfo(model) {
       const version = model.getVersionId();
+      const lang = uiLang();
       const cached = analysisCache.get(model);
-      if (cached && cached.version === version) {
+      if (cached && cached.version === version && cached.lang === lang) {
         return cached.info;
       }
       const info = Lang.analyzeDocument(model.getValue());
-      analysisCache.set(model, { version, info });
+      analysisCache.set(model, { version, lang, info });
       return info;
     }
 

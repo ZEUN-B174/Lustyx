@@ -44,7 +44,7 @@ def render_json_ld(doc: DocSpec, canonical_url: str) -> str:
                 "applicationCategory": "DeveloperApplication",
                 "operatingSystem": "Windows, macOS, Linux, Web",
                 "softwareVersion": LUSTYX_VERSION,
-                "url": f"{SITE_BASE_URL}/",
+                "url": home_url,
                 "downloadUrl": f"{GITHUB_REPO_URL}/releases/latest",
                 "codeRepository": GITHUB_REPO_URL,
                 "license": "https://opensource.org/licenses/MIT",
@@ -75,7 +75,7 @@ def render_json_ld(doc: DocSpec, canonical_url: str) -> str:
                         "@type": "ListItem",
                         "position": 1,
                         "name": SITE_NAME,
-                        "item": f"{SITE_BASE_URL}/",
+                        "item": home_url,
                     },
                     {
                         "@type": "ListItem",
@@ -105,7 +105,7 @@ def render_json_ld(doc: DocSpec, canonical_url: str) -> str:
                         "@type": "ListItem",
                         "position": 1,
                         "name": SITE_NAME,
-                        "item": f"{SITE_BASE_URL}/",
+                        "item": home_url,
                     },
                     {
                         "@type": "ListItem",

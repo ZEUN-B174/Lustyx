@@ -821,6 +821,17 @@ if (fs.existsSync(bundlePath)) {
   const cmdDedup = runner.formatTerminalCommand(['python', '-m', 'lustyx', 'a.lx'], 'cmd', { pythonPath: 'C:\\Lustyx' });
   assert.ok(cmdDedup.includes('findstr'), `CMD command must guard duplicate PYTHONPATH: ${cmdDedup}`);
 
+  // V8: CMD PYTHONPATH quotes echo target & Code Runner quotes $ / ; args
+  const cmdSafe = runner.formatTerminalCommand(['python', '-m', 'lustyx', 'a.lx'], 'cmd', { pythonPath: 'C:\\Work (dev)\\Lustyx' });
+  assert.ok(cmdSafe.includes('echo ";%PYTHONPATH%;"'), `CMD command must quote echo target: ${cmdSafe}`);
+  assert.ok(cmdSafe.includes('findstr'), `CMD command must keep findstr dedup: ${cmdSafe}`);
+  const crQuoted = runner.buildCodeRunnerExecutorCommand(
+    { ok: true, mode: 'executable', executable: 'C:\\Lustyx\\lustyx.exe', source: 'path' },
+    { extraArgs: ['--tag=$foo', 'a;b'] }
+  );
+  assert.ok(crQuoted.includes('"--tag=$foo"'), `Code Runner must quote $ args: ${crQuoted}`);
+  assert.ok(crQuoted.includes('"a;b"'), `Code Runner must quote ; args: ${crQuoted}`);
+
   // Semantics hardening checks (ASI, duplicate-declaration, leading-zero ints, non-associative comparison)
   const asiSep = parser.parseLustyx('foreplay {\n  touch a = 1\n  - 2\n  touch xs = [1, 2]\n  xs.stroke(x -> {\n    moan(x)\n    -1\n  })\n} aftercare');
   assert.strictEqual(asiSep.diagnostics.length, 0, `ASI separation should parse cleanly: ${JSON.stringify(asiSep.diagnostics)}`);

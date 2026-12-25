@@ -1796,14 +1796,20 @@ async function checkLustyxFile(context, resourceUri) {
       : resolved.packageRoot;
   }
 
+  const isWinBatch = process.platform === 'win32' && /\.(cmd|bat)$/i.test(exe);
+  const spawnExe = isWinBatch ? (process.env.ComSpec || 'cmd.exe') : exe;
+  const spawnArgs = isWinBatch ? ['/d', '/s', '/c', `"${formatTerminalCommand(cmdParts, 'cmd')}"`] : args;
+  const spawnOpts = {
+    cwd: path.dirname(filePath),
+    env: execEnv,
+    timeout: 15000,
+    ...(isWinBatch ? { windowsVerbatimArguments: true } : {}),
+  };
+
   execFile(
-    exe,
-    args,
-    {
-      cwd: path.dirname(filePath),
-      env: execEnv,
-      timeout: 15000,
-    },
+    spawnExe,
+    spawnArgs,
+    spawnOpts,
     (err, _stdout, stderr) => {
       if (!err) {
         vscode.window.showInformationMessage(

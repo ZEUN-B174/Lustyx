@@ -413,6 +413,9 @@ class LustInstance:
     def _resolve_own_locked_member(
         self, name: str, caller_class: Optional[LustRole], *, allow_methods: bool
     ) -> Any:
+        # Intentional spec (v1.2.1 B3 / v1.2.3 §5): caller_class's own locked members
+        # (including locked freeuse) take precedence over inherited exposed/intimate members
+        # so parent/child locked namespaces remain completely isolated.
         if caller_class is None or not self.role.is_sub_of(caller_class):
             return _MISSING_ATTR
         own_lf = self.locked_fields.get((caller_class, name))

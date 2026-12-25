@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import ast
+import builtins
 from html.parser import HTMLParser
 import importlib.util
 import json
@@ -547,6 +549,307 @@ class TestProjectSync(unittest.TestCase):
                 self.assertTrue(target.is_file(), entry["url"])
                 if has_frag and frag and target in page_ids:
                     self.assertIn(frag, page_ids[target], entry["url"])
+
+    def test_python_sources_no_undefined_names(self) -> None:
+        """AST guardrail: catch missing imports/undefined names even in unexecuted branches."""
+        targets: list[Path] = []
+        targets.extend(sorted((REPO_ROOT / "lustyx").glob("*.py")))
+        for py in sorted((REPO_ROOT / "web").rglob("*.py")):
+            if "dist" not in py.relative_to(REPO_ROOT / "web").parts and "__pycache__" not in py.parts:
+                targets.append(py)
+        for extra in (VSCODE_DIR / "build_vsix.py", VSCODE_DIR / "py_launcher.py"):
+            if extra.is_file():
+                targets.append(extra)
+
+        builtin_names = set(dir(builtins)) | {
+            "__name__", "__file__", "__doc__", "__package__", "__spec__",
+            "__all__", "__annotations__", "__path__", "__builtins__", "__cached__", "__loader__",
+        }
+
+        def _is_type_checking_test(node: ast.expr) -> bool:
+            if isinstance(node, ast.Name) and node.id == "TYPE_CHECKING":
+                return True
+            if isinstance(node, ast.Attribute) and node.attr == "TYPE_CHECKING":
+                return True
+            return False
+
+        def _target_names(node: ast.AST) -> set[str]:
+            out: set[str] = set()
+            if isinstance(node, ast.Name):
+                out.add(node.id)
+            elif isinstance(node, (ast.Tuple, ast.List)):
+                for elt in node.elts:
+                    out |= _target_names(elt)
+            elif isinstance(node, ast.Starred):
+                out |= _target_names(node.value)
+            return out
+
+        def _pattern_names(pat: ast.pattern) -> set[str]:
+            out: set[str] = set()
+            if isinstance(pat, ast.MatchAs):
+                if pat.name:
+                    out.add(pat.name)
+                if pat.pattern is not None:
+                    out |= _pattern_names(pat.pattern)
+            elif isinstance(pat, ast.MatchStar):
+                if pat.name:
+                    out.add(pat.name)
+            elif isinstance(pat, ast.MatchMapping):
+                if pat.rest:
+                    out.add(pat.rest)
+                for p in pat.patterns:
+                    out |= _pattern_names(p)
+            elif isinstance(pat, ast.MatchSequence):
+                for p in pat.patterns:
+                    out |= _pattern_names(p)
+            elif isinstance(pat, ast.MatchClass):
+                for p in pat.patterns:
+                    out |= _pattern_names(p)
+                for p in pat.kwd_patterns:
+                    out |= _pattern_names(p)
+            elif isinstance(pat, ast.MatchOr):
+                for p in pat.patterns:
+                    out |= _pattern_names(p)
+            return out
+
+        def _collect_defs(stmts: list[ast.stmt], *, into_tc: bool = False) -> tuple[set[str], set[str], set[str]]:
+            defs: set[str] = set()
+            tc_defs: set[str] = set()
+            nonlocals: set[str] = set()
+
+            def _add(name: str, is_tc: bool) -> None:
+                if is_tc:
+                    tc_defs.add(name)
+                else:
+                    defs.add(name)
+
+            def _walk_body(body: list[ast.stmt], is_tc: bool) -> None:
+                for stmt in body:
+                    if isinstance(stmt, ast.If) and _is_type_checking_test(stmt.test):
+                        _walk_body(stmt.body, True)
+                        _walk_body(stmt.orelse, is_tc)
+                        continue
+                    if isinstance(stmt, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                        _add(stmt.name, is_tc)
+                        continue
+                    if isinstance(stmt, ast.Import):
+                        for alias in stmt.names:
+                            bound = alias.asname or alias.name.split(".", 1)[0]
+                            _add(bound, is_tc)
+                    elif isinstance(stmt, ast.ImportFrom):
+                        for alias in stmt.names:
+                            if alias.name != "*":
+                                _add(alias.asname or alias.name, is_tc)
+                    elif isinstance(stmt, ast.Assign):
+                        for tgt in stmt.targets:
+                            for n in _target_names(tgt):
+                                _add(n, is_tc)
+                    elif isinstance(stmt, ast.AnnAssign):
+                        for n in _target_names(stmt.target):
+                            _add(n, is_tc)
+                    elif isinstance(stmt, ast.AugAssign):
+                        for n in _target_names(stmt.target):
+                            _add(n, is_tc)
+                    elif isinstance(stmt, (ast.For, ast.AsyncFor)):
+                        for n in _target_names(stmt.target):
+                            _add(n, is_tc)
+                        _walk_body(stmt.body, is_tc)
+                        _walk_body(stmt.orelse, is_tc)
+                    elif isinstance(stmt, (ast.With, ast.AsyncWith)):
+                        for item in stmt.items:
+                            if item.optional_vars is not None:
+                                for n in _target_names(item.optional_vars):
+                                    _add(n, is_tc)
+                        _walk_body(stmt.body, is_tc)
+                    elif isinstance(stmt, ast.If):
+                        _walk_body(stmt.body, is_tc)
+                        _walk_body(stmt.orelse, is_tc)
+                    elif isinstance(stmt, ast.While):
+                        _walk_body(stmt.body, is_tc)
+                        _walk_body(stmt.orelse, is_tc)
+                    elif isinstance(stmt, (ast.Try, ast.TryStar)):
+                        _walk_body(stmt.body, is_tc)
+                        for h in stmt.handlers:
+                            if h.name:
+                                _add(h.name, is_tc)
+                            _walk_body(h.body, is_tc)
+                        _walk_body(stmt.orelse, is_tc)
+                        _walk_body(stmt.finalbody, is_tc)
+                    elif isinstance(stmt, ast.Match):
+                        for case in stmt.cases:
+                            for n in _pattern_names(case.pattern):
+                                _add(n, is_tc)
+                            _walk_body(case.body, is_tc)
+                    elif isinstance(stmt, (ast.Global, ast.Nonlocal)):
+                        nonlocals.update(stmt.names)
+                    # Collect walrus operator targets in expressions (excluding nested funcs/classes/comps)
+                    if not isinstance(stmt, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                        stack: list[ast.AST] = []
+                        for child in ast.iter_child_nodes(stmt):
+                            if not isinstance(child, ast.stmt):
+                                stack.append(child)
+                        while stack:
+                            cur = stack.pop()
+                            if isinstance(cur, (ast.Lambda, ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)):
+                                continue
+                            if isinstance(cur, ast.NamedExpr) and isinstance(cur.target, ast.Name):
+                                _add(cur.target.id, is_tc)
+                            stack.extend(ast.iter_child_nodes(cur))
+
+            _walk_body(stmts, into_tc)
+            defs -= nonlocals
+            return defs, tc_defs, nonlocals
+
+        def _param_names(args: ast.arguments) -> set[str]:
+            names = {a.arg for a in (*args.posonlyargs, *args.args, *args.kwonlyargs)}
+            if args.vararg:
+                names.add(args.vararg.arg)
+            if args.kwarg:
+                names.add(args.kwarg.arg)
+            return names
+
+        missing: list[str] = []
+
+        for py_path in targets:
+            rel = py_path.relative_to(REPO_ROOT).as_posix()
+            tree = ast.parse(py_path.read_text(encoding="utf-8-sig"), filename=rel)
+            mod_defs, mod_tc_defs, _ = _collect_defs(tree.body)
+            # Track forward-compatible annotation names (also include all class defs for self-refs)
+            has_future_ann = any(
+                isinstance(s, ast.ImportFrom) and s.module == "__future__"
+                and any(a.name == "annotations" for a in s.names)
+                for s in tree.body
+            )
+            mod_scope = builtin_names | mod_defs
+
+            def _check_node(
+                node: ast.AST,
+                scopes: list[set[str]],
+                *,
+                in_ann: bool = False,
+                in_tc: bool = False,
+            ) -> None:
+                if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load):
+                    if node.id in mod_scope:
+                        return
+                    if (in_ann or in_tc) and node.id in mod_tc_defs:
+                        return
+                    if any(node.id in sc for sc in scopes):
+                        return
+                    tag = "annotation" if in_ann else "runtime"
+                    missing.append(f"{rel}:{getattr(node, 'lineno', '?')}: undefined {tag} name '{node.id}'")
+                    return
+
+                if isinstance(node, ast.If) and _is_type_checking_test(node.test):
+                    _check_node(node.test, scopes, in_ann=in_ann, in_tc=in_tc)
+                    for s in node.body:
+                        _check_node(s, scopes, in_ann=True, in_tc=True)
+                    for s in node.orelse:
+                        _check_node(s, scopes, in_ann=in_ann, in_tc=in_tc)
+                    return
+
+                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    for dec in node.decorator_list:
+                        _check_node(dec, scopes, in_ann=in_ann, in_tc=in_tc)
+                    for d in (*node.args.defaults, *(x for x in node.args.kw_defaults if x is not None)):
+                        _check_node(d, scopes, in_ann=in_ann, in_tc=in_tc)
+                    ann_in = True if has_future_ann else in_ann
+                    for a in (*node.args.posonlyargs, *node.args.args, *node.args.kwonlyargs):
+                        if a.annotation is not None:
+                            _check_node(a.annotation, scopes, in_ann=ann_in, in_tc=in_tc)
+                    for opt in (node.args.vararg, node.args.kwarg):
+                        if opt is not None and opt.annotation is not None:
+                            _check_node(opt.annotation, scopes, in_ann=ann_in, in_tc=in_tc)
+                    if node.returns is not None:
+                        _check_node(node.returns, scopes, in_ann=ann_in, in_tc=in_tc)
+                    fn_defs, _, _ = _collect_defs(node.body)
+                    fn_scope = _param_names(node.args) | fn_defs
+                    new_scopes = [*scopes, fn_scope]
+                    for s in node.body:
+                        _check_node(s, new_scopes, in_ann=in_ann, in_tc=in_tc)
+                    return
+
+                if isinstance(node, ast.Lambda):
+                    for d in (*node.args.defaults, *(x for x in node.args.kw_defaults if x is not None)):
+                        _check_node(d, scopes, in_ann=in_ann, in_tc=in_tc)
+                    lam_scope = _param_names(node.args)
+                    stack: list[ast.AST] = [node.body]
+                    while stack:
+                        cur = stack.pop()
+                        if isinstance(cur, (ast.Lambda, ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)):
+                            continue
+                        if isinstance(cur, ast.NamedExpr) and isinstance(cur.target, ast.Name):
+                            lam_scope.add(cur.target.id)
+                        stack.extend(ast.iter_child_nodes(cur))
+                    _check_node(node.body, [*scopes, lam_scope], in_ann=in_ann, in_tc=in_tc)
+                    return
+
+                if isinstance(node, ast.ClassDef):
+                    for dec in node.decorator_list:
+                        _check_node(dec, scopes, in_ann=in_ann, in_tc=in_tc)
+                    for b in node.bases:
+                        _check_node(b, scopes, in_ann=in_ann, in_tc=in_tc)
+                    for kw in node.keywords:
+                        _check_node(kw.value, scopes, in_ann=in_ann, in_tc=in_tc)
+                    cls_defs, _, _ = _collect_defs(node.body)
+                    # Class body sees cls_defs, but methods/lambdas inside do NOT enclose cls_defs
+                    cls_body_scopes = [*scopes, cls_defs]
+                    for s in node.body:
+                        if isinstance(s, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                            # Decorators/defaults/annotations in class scope see cls_defs
+                            if isinstance(s, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                                for dec in s.decorator_list:
+                                    _check_node(dec, cls_body_scopes, in_ann=in_ann, in_tc=in_tc)
+                                for d in (*s.args.defaults, *(x for x in s.args.kw_defaults if x is not None)):
+                                    _check_node(d, cls_body_scopes, in_ann=in_ann, in_tc=in_tc)
+                                ann_in = True if has_future_ann else in_ann
+                                for a in (*s.args.posonlyargs, *s.args.args, *s.args.kwonlyargs):
+                                    if a.annotation is not None:
+                                        _check_node(a.annotation, cls_body_scopes, in_ann=ann_in, in_tc=in_tc)
+                                for opt in (s.args.vararg, s.args.kwarg):
+                                    if opt is not None and opt.annotation is not None:
+                                        _check_node(opt.annotation, cls_body_scopes, in_ann=ann_in, in_tc=in_tc)
+                                if s.returns is not None:
+                                    _check_node(s.returns, cls_body_scopes, in_ann=ann_in, in_tc=in_tc)
+                                fn_defs, _, _ = _collect_defs(s.body)
+                                fn_scope = _param_names(s.args) | fn_defs
+                                for bs in s.body:
+                                    _check_node(bs, [*scopes, fn_scope], in_ann=in_ann, in_tc=in_tc)
+                            else:
+                                _check_node(s, scopes, in_ann=in_ann, in_tc=in_tc)
+                        else:
+                            _check_node(s, cls_body_scopes, in_ann=in_ann, in_tc=in_tc)
+                    return
+
+                if isinstance(node, (ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)):
+                    comp_scope: set[str] = set()
+                    cur_scopes = [*scopes, comp_scope]
+                    for i, gen in enumerate(node.generators):
+                        _check_node(gen.iter, scopes if i == 0 else cur_scopes, in_ann=in_ann, in_tc=in_tc)
+                        comp_scope |= _target_names(gen.target)
+                        for if_expr in gen.ifs:
+                            _check_node(if_expr, cur_scopes, in_ann=in_ann, in_tc=in_tc)
+                    if isinstance(node, ast.DictComp):
+                        _check_node(node.key, cur_scopes, in_ann=in_ann, in_tc=in_tc)
+                        _check_node(node.value, cur_scopes, in_ann=in_ann, in_tc=in_tc)
+                    else:
+                        _check_node(node.elt, cur_scopes, in_ann=in_ann, in_tc=in_tc)
+                    return
+
+                if isinstance(node, ast.AnnAssign):
+                    _check_node(node.target, scopes, in_ann=in_ann, in_tc=in_tc)
+                    _check_node(node.annotation, scopes, in_ann=True if has_future_ann else in_ann, in_tc=in_tc)
+                    if node.value is not None:
+                        _check_node(node.value, scopes, in_ann=in_ann, in_tc=in_tc)
+                    return
+
+                for child in ast.iter_child_nodes(node):
+                    _check_node(child, scopes, in_ann=in_ann, in_tc=in_tc)
+
+            for stmt in tree.body:
+                _check_node(stmt, [])
+
+        self.assertEqual(missing, [], "Undefined Python names detected:\n" + "\n".join(missing))
 
 
 if __name__ == "__main__":

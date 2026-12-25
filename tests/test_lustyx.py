@@ -1060,6 +1060,8 @@ class TestOOP(unittest.TestCase):
         self.assertEqual(ctx_same.exception.line, 4)
 
     def test_locked_member_isolation_matrix(self) -> None:
+        # Intentional spec (v1.2.1 B3): locked members (instance & freeuse) are strictly isolated per class
+        # and take precedence over inherited exposed/intimate members.
         code = """
         // B1: Parent locked freeuse field & method vs Child exposed freeuse field/method & instance field
         dom role P1 {

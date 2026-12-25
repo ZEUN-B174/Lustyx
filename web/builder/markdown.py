@@ -6,10 +6,9 @@ import html
 import re
 import unicodedata
 from pathlib import Path
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Tuple
 
 from .config import (
-    DOC_SPECS_EN,
     GITHUB_REPO_URL,
     DocSpec,
     _site_prefixes,

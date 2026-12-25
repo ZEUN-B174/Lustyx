@@ -439,7 +439,7 @@ function quotePowerShell(arg) {
 }
 
 function quoteCmd(arg) {
-  const s = String(arg);
+  const s = String(arg).replace(/[\r\n]/g, '');
   if (!/[\s"&|<>^()%!]/.test(s) && s.length > 0) return s;
   return `"${s.replace(/"/g, '""')}"`;
 }
@@ -469,9 +469,9 @@ function formatTerminalCommand(commandParts, shellKind, options = {}) {
     if (options.clear) segments.push('cls');
     if (options.cwd) segments.push(`cd /d ${quoteCmd(options.cwd)}`);
     if (options.pythonPath) {
-      const cleanPy = String(options.pythonPath).replace(/"/g, '');
+      const cleanPy = String(options.pythonPath).replace(/[\r\n"]/g, '');
       segments.push(
-        `if defined PYTHONPATH (echo ;%PYTHONPATH%; | findstr /i /c:";${cleanPy};" >nul || set "PYTHONPATH=${cleanPy};%PYTHONPATH%") else (set "PYTHONPATH=${cleanPy}")`
+        `if defined PYTHONPATH (echo ";%PYTHONPATH%;" | findstr /i /c:";${cleanPy};" >nul || set "PYTHONPATH=${cleanPy};%PYTHONPATH%") else (set "PYTHONPATH=${cleanPy}")`
       );
     }
     segments.push(commandParts.map(quoteCmd).join(' '));
@@ -504,7 +504,7 @@ function formatTerminalCommand(commandParts, shellKind, options = {}) {
 
 function quoteCodeRunnerArg(arg) {
   const s = String(arg);
-  if (/[\s"&|<>^()]/.test(s) || s.length === 0) {
+  if (/[\s"&|<>^();$`'%!]/.test(s) || s.length === 0) {
     return `"${s.replace(/"/g, '\\"')}"`;
   }
   return s;

@@ -655,6 +655,7 @@ class Parser:
     def _parse_factor(self) -> Any: return self._parse_left_assoc(self._parse_cast, "STAR", "SLASH", "FLOORDIV", "MOD")
 
     def _parse_cast(self) -> Any:
+        # Intentional spec (v1.2 B2): 'as' stays below '**' so '-5 as String' == "-5"; use Number("2") ** 3 for precedence.
         expr = self._parse_unary()
         while self._match("AS", "ROLEPLAY_AS"):
             tok = self._previous()

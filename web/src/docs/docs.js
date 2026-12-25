@@ -516,6 +516,7 @@
         `"${escapeHtml(raw)}"에 해당하는 제목 또는 본문 내용이 없습니다.`,
         `No headings or content matched "${escapeHtml(raw)}".`
       )}</div>`;
+      if (searchInput) searchInput.removeAttribute('aria-activedescendant');
       return;
     }
 

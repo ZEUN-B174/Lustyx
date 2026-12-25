@@ -190,7 +190,18 @@ python -m unittest discover -s tests -v    # 전체 회귀 테스트 스위트 �
 
 ---
 
-## 7. 상세 문서 레퍼런스
+## 7. 의도된 사양 (버그로 오인 주의)
+
+이전 점검(`v1.2`~`v1.2.3`)에서 의도된 사양으로 확정된 항목들입니다. 감사·리팩터링 시 버그로 재분류하거나 임의로 변경하지 마세요.
+
+- **`locked` 멤버 격리 우선순위 (`v1.2.1 B3`)**: `sub`의 `locked` 멤버(`locked freeuse` 포함)는 상속된 `dom role`의 `exposed`/`intimate` 멤버보다 본인 클래스 내부(`self.x` 포함)에서 우선합니다.
+- **`foreplay`의 `global_env` 재사용 (`v1.2 B3`)**: `-i` REPL 및 웹 인스펙터에서 `foreplay` 내부 변수를 조회할 수 있도록 루트 스코프를 공유합니다.
+- **`as` 연산자 우선순위 (`v1.2 B2`)**: `-5 as String == "-5"`를 유지하기 위해 `as`는 단항/`**`보다 낮게 유지하며, 우선순위가 필요하면 `Number("2") ** 3` 직접 타입 호출을 사용합니다.
+- **`MasterProxy` 외부 유출 차단**: `master`는 파서 단계에서 `master.메서드(...)` 형태만 허용합니다.
+
+---
+
+## 8. 상세 문서 레퍼런스
 
 세부 규칙·예제·전체 에러 사전은 [README.md](README.md)와 [docs/](docs/01-basics.md)를 참고하세요:
 - [01-basics.md](docs/01-basics.md) · [02-control-and-functions.md](docs/02-control-and-functions.md) · [03-data-structures-and-strings.md](docs/03-data-structures-and-strings.md) · [04-oop.md](docs/04-oop.md) · [05-concurrency-and-safety.md](docs/05-concurrency-and-safety.md) · [06-modules-and-stdlib.md](docs/06-modules-and-stdlib.md) · [07-errors-and-repl.md](docs/07-errors-and-repl.md) · [mascot.md](docs/mascot.md) · [AGENTS-users.md](docs/AGENTS-users.md)

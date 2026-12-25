@@ -132,7 +132,14 @@ def build_site(out_dir: Optional[Path] = None, *, quiet: bool = False) -> Path:
     lang_js_v = _asset_hash(dist_root / "playground" / "vendor" / "lustyx-lang.js")
     examples_v = _asset_hash(dist_root / "playground" / "examples.js")
     monaco_v = _asset_hash(dist_root / "playground" / "monaco-lustyx.js")
-    app_v = _asset_hash(dist_root / "playground" / "app.js")
+    worker_out = dist_root / "playground" / "worker.js"
+    app_out = dist_root / "playground" / "app.js"
+    if worker_out.is_file() and app_out.is_file():
+        worker_v = _asset_hash(worker_out)
+        app_text = app_out.read_text(encoding="utf-8")
+        app_text = app_text.replace("'./worker.js'", f"'./worker.js?v={worker_v}'")
+        app_out.write_text(app_text, encoding="utf-8")
+    app_v = _asset_hash(app_out)
 
     pg_index_out = dist_root / "playground" / "index.html"
     if pg_index_out.is_file():
