@@ -259,12 +259,12 @@ kbd {
   height: 15px;
 }
 
-.btn > .ui-icon:first-child:not(:last-child),
+.btn:not(.header-theme-btn):not(.pg-theme-btn) > .ui-icon:first-child:not(:last-child),
 .header-pg-full > .ui-icon:first-child:not(:last-child) {
   margin-left: -2px;
 }
 
-.btn > .ui-icon:last-child:not(:first-child) {
+.btn:not(.header-theme-btn):not(.pg-theme-btn) > .ui-icon:last-child:not(:first-child) {
   margin-right: -2px;
 }
 
@@ -1605,14 +1605,27 @@ kbd {
 /* ==========================================================================
    Theme Toggle Button & Alili Lavender Light Theme
    ========================================================================== */
-.site-header .header-right .header-theme-btn,
-.pg-header-right .pg-theme-btn {
+.site-header .header-right .header-theme-btn {
   width: 34px;
   min-width: 34px;
   height: 34px;
   padding: 0;
   justify-content: center;
   flex-shrink: 0;
+}
+
+.pg-header-right .pg-theme-btn {
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+  padding: 0;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.header-theme-btn .ui-icon,
+.pg-theme-btn .ui-icon {
+  margin: 0;
 }
 
 .theme-icon-moon {
@@ -1682,6 +1695,42 @@ html[data-theme="light"] ::-webkit-scrollbar-thumb:hover {
 
 html[data-theme="light"] .site-header {
   background: rgba(250, 247, 252, 0.92);
+}
+
+html[data-theme="light"] .docs-sidebar {
+  background: var(--bg-sidebar);
+}
+
+html[data-theme="light"] .hero-title {
+  color: var(--text);
+}
+
+html[data-theme="light"] .nav-link:hover,
+html[data-theme="light"] .sidebar-link:hover {
+  background: rgba(48, 29, 66, 0.06);
+  color: var(--text);
+}
+
+html[data-theme="light"] .math {
+  color: #7e1c4a;
+}
+
+html[data-theme="light"] .pager-card {
+  background: var(--bg-surface);
+}
+
+html[data-theme="light"] .pager-card:hover {
+  background: var(--bg-elevated);
+  color: var(--text);
+}
+
+html[data-theme="light"] .search-close-btn {
+  background: rgba(48, 29, 66, 0.05);
+}
+
+html[data-theme="light"] .search-close-btn:hover {
+  background: rgba(194, 24, 91, 0.12);
+  color: #9c1449;
 }
 
 html[data-theme="light"] .brand-link:hover,

@@ -1060,6 +1060,12 @@ body.playground-body {
     font-size: 0.76rem;
     gap: 4px;
   }
+  .pg-header-right .pg-theme-btn {
+    width: 28px;
+    min-width: 28px;
+    height: 28px;
+    padding: 0;
+  }
   .pg-select {
     font-size: 0.78rem;
     padding: 6px 26px 6px 9px;
@@ -1240,6 +1246,11 @@ html[data-theme="light"] .file-tab.active {
   color: #9c1449;
 }
 
+html[data-theme="light"] .file-tab-add:hover {
+  color: var(--text);
+  background: rgba(194, 24, 91, 0.1);
+}
+
 html[data-theme="light"] .file-tab-save-all {
   border-color: rgba(124, 58, 237, 0.35);
   color: var(--purple-num);
@@ -1257,6 +1268,11 @@ html[data-theme="light"] .editor-statusbar {
 html[data-theme="light"] .panel-tab {
   background: rgba(48, 29, 66, 0.04);
   color: var(--text-secondary);
+}
+
+html[data-theme="light"] .panel-tab:hover {
+  background: rgba(48, 29, 66, 0.08);
+  color: var(--text);
 }
 
 html[data-theme="light"] .panel-tab.active {
