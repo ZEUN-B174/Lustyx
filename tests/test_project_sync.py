@@ -469,7 +469,8 @@ class TestProjectSync(unittest.TestCase):
         for dom_id in set(re.findall(r"getElementById\(\s*['\"]([^'\"]+)['\"]\s*\)", app_src)):
             self.assertIn(dom_id, html_ids)
 
-        build_src = (WEB_DIR / "build.py").read_text(encoding="utf-8")
+        builder_files = [WEB_DIR / "build.py", *sorted((WEB_DIR / "builder").glob("*.py"))]
+        build_src = "\n".join(p.read_text(encoding="utf-8") for p in builder_files if p.is_file())
         docs_js = (WEB_DIR / "src" / "docs" / "docs.js").read_text(encoding="utf-8")
         build_ids = set(re.findall(r'\bid="([^"]+)"', build_src))
         for dom_id in set(re.findall(r"getElementById\(\s*['\"]([^'\"]+)['\"]\s*\)", docs_js)):

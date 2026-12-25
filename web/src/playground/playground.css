@@ -9,6 +9,57 @@ body.playground-body {
   display: flex;
   flex-direction: column;
   background: var(--bg-void);
+
+  /* Playground semantic tokens (dark default) */
+  --pg-select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%23c9bad4' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+  --pg-stop-bg: rgba(255, 107, 107, 0.16);
+  --pg-stop-border: rgba(255, 107, 107, 0.45);
+  --pg-stop-fg: #ff9c9c;
+  --pg-stop-hover-bg: rgba(255, 107, 107, 0.3);
+  --pg-stop-hover-fg: #fff;
+  --pg-save-all-border: rgba(199, 125, 255, 0.36);
+  --pg-save-all-hover-bg: rgba(199, 125, 255, 0.16);
+  --pg-save-all-hover-fg: #fff;
+  --pg-statusbar-fg: #f3d7e8;
+  --pg-tab-badge-bg: rgba(255, 255, 255, 0.08);
+  --pg-tab-badge-danger-bg: rgba(255, 107, 107, 0.22);
+  --pg-tab-badge-danger-fg: #ff9c9c;
+  --pg-input-bg: var(--bg-editor);
+  --pg-prestdin-bg: rgba(17, 13, 20, 0.75);
+  --pg-card-bg: rgba(21, 17, 24, 0.86);
+  --pg-card-head-bg: rgba(33, 26, 39, 0.8);
+  --pg-card-head-fg: #f4dff2;
+  --pg-worker-bg: rgba(255, 255, 255, 0.03);
+  --pg-worker-ruined-bg: rgba(255, 107, 107, 0.22);
+  --pg-worker-ruined-fg: #ffb0b0;
+  --pg-toast-bg: #23172d;
+  --pg-toast-fg: #fff;
+  --pg-stdin-bg: linear-gradient(90deg, rgba(86, 207, 225, 0.14), rgba(199, 125, 255, 0.1));
+  --pg-stdin-border: rgba(86, 207, 225, 0.42);
+  --pg-note-bg: rgba(199, 125, 255, 0.08);
+  --pg-note-border: rgba(199, 125, 255, 0.25);
+
+  --log-whisper-fg: #c5a3e6;
+  --log-whisper-bg: rgba(199, 125, 255, 0.06);
+  --log-whisper-tag-bg: rgba(199, 125, 255, 0.18);
+  --log-whimper-fg: #ff9cb8;
+  --log-whimper-bg: rgba(255, 77, 141, 0.08);
+  --log-whimper-tag-bg: rgba(255, 77, 141, 0.22);
+  --log-whimper-tag-fg: #ffb3c9;
+  --log-warn-fg: #ffe094;
+  --log-warn-bg: rgba(255, 209, 102, 0.09);
+  --log-warn-tag-bg: rgba(255, 209, 102, 0.22);
+  --log-warn-tag-fg: var(--amber);
+  --log-err-fg: #ffb0b0;
+  --log-err-bg: rgba(255, 107, 107, 0.11);
+  --log-err-tag-bg: rgba(255, 107, 107, 0.26);
+  --log-err-tag-fg: #ffc5c5;
+  --log-repl-help-bg: rgba(234, 225, 238, 0.03);
+  --jump-btn-bg: rgba(255, 107, 107, 0.18);
+  --jump-btn-border: rgba(255, 107, 107, 0.42);
+  --jump-btn-fg: #ffd0d0;
+  --jump-btn-hover-bg: rgba(255, 107, 107, 0.34);
+  --jump-btn-hover-fg: #fff;
 }
 
 /* Top Toolbar */
@@ -43,22 +94,20 @@ body.playground-body {
   font-weight: 600;
   line-height: 1.2;
   color: var(--text-secondary);
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--bg-subtle);
   border: 1px solid var(--border);
   white-space: nowrap;
 }
 
 .pg-back-link:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--bg-subtle-hover);
   border-color: var(--border-strong);
-  color: #fff;
+  color: var(--text-strong);
 }
 
 .pg-select {
   appearance: none;
-  background: var(--bg-elevated)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%23c9bad4' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E")
-    no-repeat right 10px center;
+  background: var(--bg-elevated) var(--pg-select-arrow) no-repeat right 10px center;
   border: 1px solid var(--border-strong);
   color: var(--text);
   font-family: inherit;
@@ -77,15 +126,15 @@ body.playground-body {
 }
 
 .btn-stop {
-  background: rgba(255, 107, 107, 0.16);
-  border-color: rgba(255, 107, 107, 0.45);
-  color: #ff9c9c;
+  background: var(--pg-stop-bg);
+  border-color: var(--pg-stop-border);
+  color: var(--pg-stop-fg);
 }
 
 .btn-stop:hover:not(:disabled) {
-  background: rgba(255, 107, 107, 0.3);
+  background: var(--pg-stop-hover-bg);
   border-color: var(--coral);
-  color: #fff;
+  color: var(--pg-stop-hover-fg);
 }
 
 .btn:disabled {
@@ -101,7 +150,7 @@ body.playground-body {
   padding: 5px 10px;
   border-radius: 8px;
   border: 1px solid var(--border);
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--bg-subtle);
   color: var(--text-secondary);
   font-size: 0.8rem;
   font-weight: 600;
@@ -128,15 +177,15 @@ body.playground-body {
 }
 
 .pg-lang-btn {
-  background: rgba(255, 77, 141, 0.14);
-  border-color: rgba(255, 122, 168, 0.55);
-  color: #fff;
+  background: var(--tint-bg);
+  border-color: var(--tint-border);
+  color: var(--tint-fg);
 }
 
 .pg-lang-btn:hover {
-  background: rgba(255, 77, 141, 0.24);
+  background: var(--tint-hover);
   border-color: var(--accent);
-  color: #fff;
+  color: var(--tint-fg-hover);
 }
 
 .pg-back-short,
@@ -164,7 +213,7 @@ body.playground-body {
   padding: 6px 8px;
   border-radius: 8px;
   border: 1px solid var(--border);
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--bg-subtle);
   color: var(--text-muted);
   font-family: inherit;
   font-size: 0.78rem;
@@ -174,9 +223,9 @@ body.playground-body {
 }
 
 .mobile-view-tab.active {
-  background: rgba(255, 77, 141, 0.16);
-  border-color: rgba(255, 77, 141, 0.44);
-  color: #fff;
+  background: var(--tint-bg);
+  border-color: var(--tint-border);
+  color: var(--tint-fg);
 }
 
 /* Main Split Workspace */
@@ -252,13 +301,13 @@ body.playground-body {
 
 .file-tab:hover {
   color: var(--text);
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--bg-subtle);
 }
 
 .file-tab.active {
   background: var(--bg-editor);
   border-color: var(--border);
-  color: #fff;
+  color: var(--text-strong);
   font-weight: 600;
   box-shadow: inset 0 2px 0 var(--accent);
 }
@@ -297,9 +346,9 @@ body.playground-body {
 }
 
 .file-tab-add:hover {
-  color: #fff;
+  color: var(--text-strong);
   border-color: var(--accent);
-  background: rgba(255, 77, 141, 0.12);
+  background: var(--tint-bg);
 }
 
 .file-tab-save-all {
@@ -307,14 +356,14 @@ body.playground-body {
   align-items: center;
   gap: 5px;
   border-style: solid;
-  border-color: rgba(199, 125, 255, 0.36);
+  border-color: var(--pg-save-all-border);
   color: var(--purple-num);
 }
 
 .file-tab-save-all:hover {
   border-color: var(--purple);
-  background: rgba(199, 125, 255, 0.16);
-  color: #fff;
+  background: var(--pg-save-all-hover-bg);
+  color: var(--pg-save-all-hover-fg);
 }
 
 /* Editor Container */
@@ -379,7 +428,7 @@ body.playground-body {
   background: var(--bg-status);
   border-top: 1px solid var(--border);
   font-size: 0.75rem;
-  color: #f3d7e8;
+  color: var(--pg-statusbar-fg);
 }
 
 .status-group {
@@ -492,13 +541,13 @@ body.playground-body {
 
 .panel-tab:hover {
   color: var(--text);
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--bg-subtle-hover);
 }
 
 .panel-tab.active {
-  color: #fff;
-  background: rgba(255, 77, 141, 0.16);
-  border-color: rgba(255, 77, 141, 0.36);
+  color: var(--tint-fg);
+  background: var(--tint-bg);
+  border-color: var(--tint-border);
 }
 
 .tab-badge {
@@ -506,13 +555,13 @@ body.playground-body {
   font-size: 0.69rem;
   padding: 1px 6px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--pg-tab-badge-bg);
   color: var(--text-secondary);
 }
 
 .tab-badge.danger {
-  background: rgba(255, 107, 107, 0.22);
-  color: #ff9c9c;
+  background: var(--pg-tab-badge-danger-bg);
+  color: var(--pg-tab-badge-danger-fg);
 }
 
 .panel-tools {
@@ -527,7 +576,7 @@ body.playground-body {
   padding: 4px 8px;
   border-radius: 6px;
   border: 1px solid var(--border);
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--bg-subtle);
   color: var(--text-secondary);
   font-family: inherit;
   font-size: 0.74rem;
@@ -537,8 +586,8 @@ body.playground-body {
 }
 
 .mini-btn:hover {
-  background: rgba(255, 255, 255, 0.09);
-  color: #fff;
+  background: var(--bg-subtle-hover);
+  color: var(--text-strong);
 }
 
 .panel-view {
@@ -601,47 +650,47 @@ body.playground-body {
 }
 
 .log-whisper {
-  color: #c5a3e6;
+  color: var(--log-whisper-fg);
   font-style: italic;
-  background: rgba(199, 125, 255, 0.06);
+  background: var(--log-whisper-bg);
 }
 
 .log-whisper .log-tag {
-  background: rgba(199, 125, 255, 0.18);
+  background: var(--log-whisper-tag-bg);
   color: var(--purple-num);
 }
 
 .log-whimper {
-  color: #ff9cb8;
-  background: rgba(255, 77, 141, 0.08);
+  color: var(--log-whimper-fg);
+  background: var(--log-whimper-bg);
 }
 
 .log-whimper .log-tag {
-  background: rgba(255, 77, 141, 0.22);
-  color: #ffb3c9;
+  background: var(--log-whimper-tag-bg);
+  color: var(--log-whimper-tag-fg);
 }
 
 .log-warning {
-  color: #ffe094;
-  background: rgba(255, 209, 102, 0.09);
+  color: var(--log-warn-fg);
+  background: var(--log-warn-bg);
   border-left: 3px solid var(--amber);
 }
 
 .log-warning .log-tag {
-  background: rgba(255, 209, 102, 0.22);
-  color: var(--amber);
+  background: var(--log-warn-tag-bg);
+  color: var(--log-warn-tag-fg);
 }
 
 .log-error {
-  color: #ffb0b0;
-  background: rgba(255, 107, 107, 0.11);
+  color: var(--log-err-fg);
+  background: var(--log-err-bg);
   border-left: 3px solid var(--coral);
   padding: 6px 8px;
 }
 
 .log-error .log-tag {
-  background: rgba(255, 107, 107, 0.26);
-  color: #ffc5c5;
+  background: var(--log-err-tag-bg);
+  color: var(--log-err-tag-fg);
 }
 
 .log-system {
@@ -672,7 +721,7 @@ body.playground-body {
   font-family: var(--font-mono);
   font-size: 0.78rem;
   line-height: 1.5;
-  background: rgba(234, 225, 238, 0.03);
+  background: var(--log-repl-help-bg);
   border-left: 3px solid var(--purple);
   padding: 8px 10px;
 }
@@ -680,9 +729,9 @@ body.playground-body {
 .jump-line-btn {
   margin-left: auto;
   flex-shrink: 0;
-  border: 1px solid rgba(255, 107, 107, 0.42);
-  background: rgba(255, 107, 107, 0.18);
-  color: #ffd0d0;
+  border: 1px solid var(--jump-btn-border);
+  background: var(--jump-btn-bg);
+  color: var(--jump-btn-fg);
   font-family: var(--font-mono);
   font-size: 0.72rem;
   padding: 2px 7px;
@@ -691,8 +740,8 @@ body.playground-body {
 }
 
 .jump-line-btn:hover {
-  background: rgba(255, 107, 107, 0.34);
-  color: #fff;
+  background: var(--jump-btn-hover-bg);
+  color: var(--jump-btn-hover-fg);
 }
 
 /* Interactive swallow() Prompt Bar */
@@ -701,8 +750,8 @@ body.playground-body {
   flex-direction: column;
   gap: 6px;
   padding: 10px 12px;
-  background: linear-gradient(90deg, rgba(86, 207, 225, 0.14), rgba(199, 125, 255, 0.1));
-  border-top: 1px solid rgba(86, 207, 225, 0.42);
+  background: var(--pg-stdin-bg);
+  border-top: 1px solid var(--pg-stdin-border);
 }
 
 .stdin-bar.active {
@@ -728,8 +777,8 @@ body.playground-body {
   padding: 8px 11px;
   border-radius: 8px;
   border: 1px solid var(--border-strong);
-  background: var(--bg-editor);
-  color: #fff;
+  background: var(--pg-input-bg);
+  color: var(--text-strong);
   font-family: var(--font-mono);
   font-size: 0.86rem;
   outline: none;
@@ -744,7 +793,7 @@ body.playground-body {
 /* Preloaded Stdin Fallback Drawer */
 .prestdin-box {
   border-top: 1px solid var(--border-subtle);
-  background: rgba(17, 13, 20, 0.75);
+  background: var(--pg-prestdin-bg);
   padding: 8px 12px;
 }
 
@@ -802,8 +851,8 @@ body.playground-body {
   flex: 0 0 auto;
   padding: 9px 12px;
   border-radius: 8px;
-  background: rgba(199, 125, 255, 0.08);
-  border: 1px solid rgba(199, 125, 255, 0.25);
+  background: var(--pg-note-bg);
+  border: 1px solid var(--pg-note-border);
   color: var(--text-secondary);
   font-size: 0.78rem;
   line-height: 1.5;
@@ -813,7 +862,7 @@ body.playground-body {
   flex: 0 0 auto;
   border-radius: var(--radius-md);
   border: 1px solid var(--border);
-  background: rgba(21, 17, 24, 0.86);
+  background: var(--pg-card-bg);
   overflow: hidden;
 }
 
@@ -822,11 +871,11 @@ body.playground-body {
   align-items: center;
   justify-content: space-between;
   padding: 9px 12px;
-  background: rgba(33, 26, 39, 0.8);
+  background: var(--pg-card-head-bg);
   border-bottom: 1px solid var(--border-subtle);
   font-size: 0.81rem;
   font-weight: 700;
-  color: #f4dff2;
+  color: var(--pg-card-head-fg);
 }
 
 .inspector-card-body {
@@ -855,7 +904,7 @@ body.playground-body {
   gap: 8px;
   padding: 7px 10px;
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--pg-worker-bg);
   border: 1px solid var(--border-subtle);
   font-family: var(--font-mono);
   font-size: 0.78rem;
@@ -879,8 +928,8 @@ body.playground-body {
 }
 
 .worker-badge.ruined {
-  background: rgba(255, 107, 107, 0.22);
-  color: #ffb0b0;
+  background: var(--pg-worker-ruined-bg);
+  color: var(--pg-worker-ruined-fg);
 }
 
 .globals-table {
@@ -917,9 +966,9 @@ body.playground-body {
   z-index: 200;
   padding: 10px 15px;
   border-radius: 10px;
-  background: #23172d;
+  background: var(--pg-toast-bg);
   border: 1px solid var(--accent);
-  color: #fff;
+  color: var(--pg-toast-fg);
   font-size: 0.83rem;
   font-weight: 600;
   box-shadow: var(--shadow-lg);
@@ -1171,230 +1220,56 @@ body.playground-body {
 }
 
 /* ==========================================================================
-   Alili Lavender Light Theme Overrides (Playground)
+   Alili Lavender Light Theme Token Overrides (Playground)
    ========================================================================== */
-html[data-theme="light"] .pg-back-link {
-  background: rgba(48, 29, 66, 0.05);
-  border-color: var(--border);
-  color: var(--text-secondary);
-}
+html[data-theme="light"] body.playground-body {
+  --pg-select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%234a3d57' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+  --pg-stop-bg: rgba(190, 18, 60, 0.1);
+  --pg-stop-border: rgba(190, 18, 60, 0.36);
+  --pg-stop-fg: #be123c;
+  --pg-stop-hover-bg: rgba(190, 18, 60, 0.18);
+  --pg-stop-hover-fg: #881337;
+  --pg-save-all-border: rgba(124, 58, 237, 0.35);
+  --pg-save-all-hover-bg: rgba(124, 58, 237, 0.1);
+  --pg-save-all-hover-fg: #5b21b6;
+  --pg-statusbar-fg: var(--text-secondary);
+  --pg-tab-badge-bg: rgba(48, 29, 66, 0.08);
+  --pg-tab-badge-danger-bg: rgba(190, 18, 60, 0.14);
+  --pg-tab-badge-danger-fg: #be123c;
+  --pg-input-bg: var(--bg-surface);
+  --pg-prestdin-bg: var(--bg-sidebar);
+  --pg-card-bg: var(--bg-surface);
+  --pg-card-head-bg: var(--bg-activity);
+  --pg-card-head-fg: var(--text);
+  --pg-worker-bg: var(--bg-editor);
+  --pg-worker-ruined-bg: rgba(190, 18, 60, 0.12);
+  --pg-worker-ruined-fg: #be123c;
+  --pg-toast-bg: var(--bg-surface);
+  --pg-toast-fg: var(--text);
+  --pg-stdin-bg: linear-gradient(90deg, rgba(14, 116, 144, 0.1), rgba(124, 58, 237, 0.07));
+  --pg-stdin-border: rgba(14, 116, 144, 0.34);
+  --pg-note-bg: rgba(124, 58, 237, 0.07);
+  --pg-note-border: rgba(124, 58, 237, 0.22);
 
-html[data-theme="light"] .pg-back-link:hover {
-  background: rgba(48, 29, 66, 0.09);
-  border-color: var(--border-strong);
-  color: var(--text);
-}
-
-html[data-theme="light"] .pg-select {
-  background: var(--bg-surface)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%234a3d57' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E")
-    no-repeat right 10px center;
-  color: var(--text);
-}
-
-html[data-theme="light"] .btn-stop {
-  background: rgba(190, 18, 60, 0.1);
-  border-color: rgba(190, 18, 60, 0.36);
-  color: #be123c;
-}
-
-html[data-theme="light"] .btn-stop:hover:not(:disabled) {
-  background: rgba(190, 18, 60, 0.18);
-  border-color: #be123c;
-  color: #881337;
-}
-
-html[data-theme="light"] .quiet-toggle {
-  background: rgba(48, 29, 66, 0.04);
-}
-
-html[data-theme="light"] .pg-lang-btn {
-  background: rgba(194, 24, 91, 0.09);
-  border-color: rgba(194, 24, 91, 0.34);
-  color: #9c1449;
-}
-
-html[data-theme="light"] .pg-lang-btn:hover {
-  background: rgba(194, 24, 91, 0.16);
-  border-color: var(--accent);
-  color: #7a0e38;
-}
-
-html[data-theme="light"] .mobile-view-tab {
-  background: rgba(48, 29, 66, 0.04);
-  color: var(--text-secondary);
-}
-
-html[data-theme="light"] .mobile-view-tab.active {
-  background: rgba(194, 24, 91, 0.12);
-  border-color: rgba(194, 24, 91, 0.38);
-  color: #9c1449;
-}
-
-html[data-theme="light"] .file-tab {
-  background: rgba(48, 29, 66, 0.04);
-  color: var(--text-secondary);
-}
-
-html[data-theme="light"] .file-tab:hover {
-  color: var(--text);
-}
-
-html[data-theme="light"] .file-tab.active {
-  background: rgba(194, 24, 91, 0.11);
-  border-color: rgba(194, 24, 91, 0.35);
-  color: #9c1449;
-}
-
-html[data-theme="light"] .file-tab-add:hover {
-  color: var(--text);
-  background: rgba(194, 24, 91, 0.1);
-}
-
-html[data-theme="light"] .file-tab-save-all {
-  border-color: rgba(124, 58, 237, 0.35);
-  color: var(--purple-num);
-}
-
-html[data-theme="light"] .file-tab-save-all:hover {
-  background: rgba(124, 58, 237, 0.1);
-  color: #5b21b6;
-}
-
-html[data-theme="light"] .editor-statusbar {
-  color: var(--text-secondary);
-}
-
-html[data-theme="light"] .panel-tab {
-  background: rgba(48, 29, 66, 0.04);
-  color: var(--text-secondary);
-}
-
-html[data-theme="light"] .panel-tab:hover {
-  background: rgba(48, 29, 66, 0.08);
-  color: var(--text);
-}
-
-html[data-theme="light"] .panel-tab.active {
-  background: rgba(194, 24, 91, 0.12);
-  border-color: rgba(194, 24, 91, 0.34);
-  color: #9c1449;
-}
-
-html[data-theme="light"] .tab-badge {
-  background: rgba(48, 29, 66, 0.08);
-  color: var(--text-secondary);
-}
-
-html[data-theme="light"] .tab-badge.danger {
-  background: rgba(190, 18, 60, 0.14);
-  color: #be123c;
-}
-
-html[data-theme="light"] .mini-btn {
-  background: rgba(48, 29, 66, 0.05);
-  color: var(--text-secondary);
-}
-
-html[data-theme="light"] .mini-btn:hover {
-  background: rgba(48, 29, 66, 0.1);
-  color: var(--text);
-}
-
-html[data-theme="light"] .log-whisper {
-  color: #6d28d9;
-  background: rgba(124, 58, 237, 0.06);
-}
-
-html[data-theme="light"] .log-whisper .log-tag {
-  background: rgba(124, 58, 237, 0.14);
-}
-
-html[data-theme="light"] .log-whimper {
-  color: #b51756;
-  background: rgba(194, 24, 91, 0.07);
-}
-
-html[data-theme="light"] .log-whimper .log-tag {
-  background: rgba(194, 24, 91, 0.16);
-  color: #9c1449;
-}
-
-html[data-theme="light"] .log-warning {
-  color: #92400e;
-  background: rgba(217, 119, 6, 0.1);
-}
-
-html[data-theme="light"] .log-warning .log-tag {
-  background: rgba(217, 119, 6, 0.2);
-  color: #78350f;
-}
-
-html[data-theme="light"] .log-error {
-  color: #9f1239;
-  background: rgba(190, 18, 60, 0.08);
-}
-
-html[data-theme="light"] .log-error .log-tag {
-  background: rgba(190, 18, 60, 0.18);
-  color: #881337;
-}
-
-html[data-theme="light"] .log-repl-help {
-  background: rgba(124, 58, 237, 0.05);
-}
-
-html[data-theme="light"] .jump-line-btn {
-  background: rgba(190, 18, 60, 0.1);
-  border-color: rgba(190, 18, 60, 0.34);
-  color: #9f1239;
-}
-
-html[data-theme="light"] .jump-line-btn:hover {
-  background: rgba(190, 18, 60, 0.2);
-  color: #881337;
-}
-
-html[data-theme="light"] .stdin-bar {
-  background: linear-gradient(90deg, rgba(14, 116, 144, 0.1), rgba(124, 58, 237, 0.07));
-  border-top-color: rgba(14, 116, 144, 0.34);
-}
-
-html[data-theme="light"] .stdin-input,
-html[data-theme="light"] .repl-input {
-  background: var(--bg-surface);
-  color: var(--text);
-}
-
-html[data-theme="light"] .prestdin-box {
-  background: var(--bg-sidebar);
-}
-
-html[data-theme="light"] .inspector-note {
-  background: rgba(124, 58, 237, 0.07);
-  border-color: rgba(124, 58, 237, 0.22);
-}
-
-html[data-theme="light"] .inspector-card {
-  background: var(--bg-surface);
-}
-
-html[data-theme="light"] .inspector-card-head {
-  background: var(--bg-activity);
-  color: var(--text);
-}
-
-html[data-theme="light"] .worker-row {
-  background: var(--bg-editor);
-}
-
-html[data-theme="light"] .worker-badge.ruined {
-  background: rgba(190, 18, 60, 0.12);
-  color: #be123c;
-}
-
-html[data-theme="light"] .toast {
-  background: var(--bg-surface);
-  border-color: var(--accent);
-  color: var(--text);
+  --log-whisper-fg: #6d28d9;
+  --log-whisper-bg: rgba(124, 58, 237, 0.06);
+  --log-whisper-tag-bg: rgba(124, 58, 237, 0.14);
+  --log-whimper-fg: #b51756;
+  --log-whimper-bg: rgba(194, 24, 91, 0.07);
+  --log-whimper-tag-bg: rgba(194, 24, 91, 0.16);
+  --log-whimper-tag-fg: #9c1449;
+  --log-warn-fg: #92400e;
+  --log-warn-bg: rgba(217, 119, 6, 0.1);
+  --log-warn-tag-bg: rgba(217, 119, 6, 0.2);
+  --log-warn-tag-fg: #78350f;
+  --log-err-fg: #9f1239;
+  --log-err-bg: rgba(190, 18, 60, 0.08);
+  --log-err-tag-bg: rgba(190, 18, 60, 0.18);
+  --log-err-tag-fg: #881337;
+  --log-repl-help-bg: rgba(124, 58, 237, 0.05);
+  --jump-btn-bg: rgba(190, 18, 60, 0.1);
+  --jump-btn-border: rgba(190, 18, 60, 0.34);
+  --jump-btn-fg: #9f1239;
+  --jump-btn-hover-bg: rgba(190, 18, 60, 0.2);
+  --jump-btn-hover-fg: #881337;
 }

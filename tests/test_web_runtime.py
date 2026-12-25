@@ -786,6 +786,25 @@ class TestWebRuntime(unittest.TestCase):
             self.assertIn("'alili-light'", monaco_js)
             self.assertIn("setTheme:", monaco_js)
 
+    def test_web_asset_cache_busting(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            dist = web_build.build_site(Path(tmp) / "dist", quiet=True)
+            for rel in ("index.html", "en/index.html", "download.html", "docs/01-basics.html"):
+                page_html = (dist / rel).read_text(encoding="utf-8")
+                self.assertRegex(page_html, r"assets/velvet\.css\?v=[0-9a-f]{8}", rel)
+                self.assertRegex(page_html, r"assets/docs\.js\?v=[0-9a-f]{8}", rel)
+
+            pg_html = (dist / "playground" / "index.html").read_text(encoding="utf-8")
+            for pattern in (
+                r"\.\./assets/velvet\.css\?v=[0-9a-f]{8}",
+                r"\./playground\.css\?v=[0-9a-f]{8}",
+                r"\./vendor/lustyx-lang\.js\?v=[0-9a-f]{8}",
+                r"\./examples\.js\?v=[0-9a-f]{8}",
+                r"\./monaco-lustyx\.js\?v=[0-9a-f]{8}",
+                r"\./app\.js\?v=[0-9a-f]{8}",
+            ):
+                self.assertRegex(pg_html, pattern, pattern)
+
 
 if __name__ == "__main__":
     unittest.main()
