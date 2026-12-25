@@ -846,12 +846,12 @@ class Interpreter:
             prev_fd = seen_inst_fields.get(fd.name)
             if prev_fd is not None:
                 if prev_fd.is_const:
-                    raise ChastityViolationError(msg(f"잠겨 있는 상수 필드 '{stmt.name}.{fd.name}'을(를) 다시 선언하여 덮어쓸 수 없습니다.", f"Cannot redeclare and overwrite locked constant field '{stmt.name}.{fd.name}'."), fd_line)
+                    raise ChastityViolationError(msg(f"잠겨 있는 상수 필드 '{stmt.name}.{fd.name}'을(를) 다시 선언하여 덮어쓸 수 없습니다.", f"Cannot redeclare and overwrite chastity constant field '{stmt.name}.{fd.name}'."), fd_line)
             if parent_role is not None and fd.visibility != "locked":
                 for anc in parent_role.lineage():
                     for pfd in anc.field_decls:
                         if not pfd.is_static and pfd.visibility != "locked" and pfd.name == fd.name and pfd.is_const:
-                            raise ChastityViolationError(msg(f"잠겨 있는 상수 필드 '{anc.name}.{fd.name}'을(를) 하위 role에서 재선언할 수 없습니다.", f"Cannot redeclare locked constant field '{anc.name}.{fd.name}' in a sub role."), fd_line)
+                            raise ChastityViolationError(msg(f"잠겨 있는 상수 필드 '{anc.name}.{fd.name}'을(를) 하위 role에서 재선언할 수 없습니다.", f"Cannot redeclare chastity constant field '{anc.name}.{fd.name}' in a sub role."), fd_line)
             seen_inst_fields[fd.name] = fd
         seen_static_fields: dict[str, RoleFieldDecl] = {}
         for fd in static_fields:
@@ -859,11 +859,11 @@ class Interpreter:
             prev_fd = seen_static_fields.get(fd.name)
             if prev_fd is not None:
                 if prev_fd.is_const:
-                    raise ChastityViolationError(msg(f"잠겨 있는 freeuse 상수 필드 '{stmt.name}.{fd.name}'을(를) 다시 선언하여 덮어쓸 수 없습니다.", f"Cannot redeclare and overwrite locked freeuse constant field '{stmt.name}.{fd.name}'."), fd_line)
+                    raise ChastityViolationError(msg(f"잠겨 있는 freeuse 상수 필드 '{stmt.name}.{fd.name}'을(를) 다시 선언하여 덮어쓸 수 없습니다.", f"Cannot redeclare and overwrite freeuse chastity constant field '{stmt.name}.{fd.name}'."), fd_line)
             if parent_role is not None and fd.visibility != "locked":
                 p_sf = parent_role.find_inheritable_static_field(fd.name)
                 if p_sf is not None and p_sf.cell.is_const:
-                    raise ChastityViolationError(msg(f"잠겨 있는 freeuse 상수 필드 '{p_sf.owner.name}.{fd.name}'을(를) 하위 role에서 재선언할 수 없습니다.", f"Cannot redeclare locked freeuse constant field '{p_sf.owner.name}.{fd.name}' in a sub role."), fd_line)
+                    raise ChastityViolationError(msg(f"잠겨 있는 freeuse 상수 필드 '{p_sf.owner.name}.{fd.name}'을(를) 하위 role에서 재선언할 수 없습니다.", f"Cannot redeclare freeuse chastity constant field '{p_sf.owner.name}.{fd.name}' in a sub role."), fd_line)
             seen_static_fields[fd.name] = fd
 
         role_obj = LustRole(
@@ -935,7 +935,7 @@ class Interpreter:
                 impl_min, impl_max = self._param_arity(found.fn.params)
                 if not (impl_min <= sig_min and impl_max >= sig_max):
                     raise ContractBreachError(
-                        msg(f"contract '{contract.name}'의 '{sig.name}'은(는) 매개변수 {len(sig.params)}개 규약과 호환되지 않습니다 (구현: {len(found.fn.params)}개).", f"Method '{sig.name}' does not match contract '{contract.name}' signature: expected {len(sig.params)} parameters (implemented: {len(found.fn.params)})."),
+                        msg(f"contract '{contract.name}'의 '{sig.name}'은(는) 매개변수 {len(sig.params)}개 규약과 호환되지 않습니다 (구현: {len(found.fn.params)}개).", f"Method '{sig.name}' does not match contract '{contract.name}' signature: expected {len(sig.params)} {'parameter' if len(sig.params) == 1 else 'parameters'} (implemented: {len(found.fn.params)})."),
                         stmt.line,
                     )
 
@@ -1387,7 +1387,7 @@ class Interpreter:
     ) -> dict[str, Any]:
         """Validate positional and keyword arguments before pushing callee frame."""
         if len(pos_args) > len(params):
-            raise LustTypeError(msg(f"'{fn_label}'은(는) 최대 {len(params)}개의 위치 인자만 받습니다 (전달: {len(pos_args)}개).", f"'{fn_label}' accepts at most {len(params)} positional arguments (got {len(pos_args)})."), line)
+            raise LustTypeError(msg(f"'{fn_label}'은(는) 최대 {len(params)}개의 위치 인자만 받습니다 (전달: {len(pos_args)}개).", f"'{fn_label}' accepts at most {len(params)} positional {'argument' if len(params) == 1 else 'arguments'} (got {len(pos_args)})."), line)
         param_names = {p.name for p in params}
         for k in kw_args:
             if k not in param_names:
@@ -1440,7 +1440,7 @@ class Interpreter:
                     raise LustTypeError(msg(f"'{callee.name}()'은(는) 알 수 없는 키워드 인자 '{k}'를 받을 수 없습니다.", f"'{callee.name}()' got an unexpected keyword argument '{k}'."), line)
         if not has_var_pos and len(pos_args) > len(pos_params):
             raise LustTypeError(
-                msg(f"'{callee.name}()'은(는) 최대 {len(pos_params)}개의 위치 인자만 받습니다 (전달: {len(pos_args)}개).", f"'{callee.name}()' accepts at most {len(pos_params)} positional arguments (got {len(pos_args)})."), line
+                msg(f"'{callee.name}()'은(는) 최대 {len(pos_params)}개의 위치 인자만 받습니다 (전달: {len(pos_args)}개).", f"'{callee.name}()' accepts at most {len(pos_params)} positional {'argument' if len(pos_params) == 1 else 'arguments'} (got {len(pos_args)})."), line
             )
         for p in pos_params[:len(pos_args)]:
             if p.kind == inspect.Parameter.POSITIONAL_OR_KEYWORD and p.name in kw_args:
@@ -1654,7 +1654,7 @@ class Interpreter:
             elif args or kw:
                 if len(args) > len(auto_slots):
                     raise LustTypeError(
-                        msg(f"role '{role_cls.name}' 자동 생성자는 최대 {len(auto_slots)}개의 인자만 받을 수 있습니다 (전달: {len(args)}개).", f"Auto-constructor for role '{role_cls.name}' accepts at most {len(auto_slots)} arguments (got {len(args)})."),
+                        msg(f"role '{role_cls.name}' 자동 생성자는 최대 {len(auto_slots)}개의 인자만 받을 수 있습니다 (전달: {len(args)}개).", f"Auto-constructor for role '{role_cls.name}' accepts at most {len(auto_slots)} {'argument' if len(auto_slots) == 1 else 'arguments'} (got {len(args)})."),
                         line,
                     )
                 assigned: set[str] = set()
@@ -1672,9 +1672,10 @@ class Interpreter:
                         if non_auto is not None:
                             if non_auto.visibility != "exposed":
                                 _check_member_access(k, non_auto.visibility, non_auto.owner, caller, line, non_auto.access_owner)
-                                raise LustTypeError(msg(f"role '{role_cls.name}' 자동 생성자는 exposed 가변(touch) 필드만 초기화할 수 있습니다 ('{k}'는 {non_auto.visibility} 필드입니다).", f"Auto-constructor for role '{role_cls.name}' can only initialize exposed mutable (touch) fields ('{k}' is a {non_auto.visibility} field)."), line)
+                                article = "an" if non_auto.visibility[:1].lower() in "aeiou" else "a"
+                                raise LustTypeError(msg(f"role '{role_cls.name}' 자동 생성자는 exposed 가변(touch) 필드만 초기화할 수 있습니다 ('{k}'는 {non_auto.visibility} 필드입니다).", f"Auto-constructor for role '{role_cls.name}' can only initialize exposed mutable (touch) fields ('{k}' is {article} {non_auto.visibility} field)."), line)
                             if non_auto.cell.is_const:
-                                raise ChastityViolationError(msg(f"잠겨 있는 상수 필드 '{role_cls.name}.{k}'는 자동 생성자 키워드 인자로 덮어쓸 수 없습니다.", f"Locked constant field '{role_cls.name}.{k}' cannot be overwritten via auto-constructor keyword argument."), line)
+                                raise ChastityViolationError(msg(f"잠겨 있는 상수 필드 '{role_cls.name}.{k}'는 자동 생성자 키워드 인자로 덮어쓸 수 없습니다.", f"Chastity constant field '{role_cls.name}.{k}' cannot be overwritten via auto-constructor keyword argument."), line)
                         fl = inst._find_any_locked_slot(k)
                         if fl is not None:
                             _check_member_access(k, "locked", fl.owner, caller, line)

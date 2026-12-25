@@ -207,6 +207,19 @@ python -m unittest discover -s tests -v    # 전체 회귀 테스트 스위트 �
 - **`m"..."` 보간 스캐닝·문법 변경**: `lustyx/lexer.py` · `lustyx-vscode/src/lexer.js` · `analyzer.js` · `lustyx.tmLanguage.json` · `web/builder/highlighter.py`
 - **Windows 설치 계약 변경**: `install.ps1` 레지스트리/환경변수 계약 ↔ `installer/windows/lustyx.iss` 동시 확인
 
+### 한/영 번역 고정·금지 용어표
+| 한국어 표현 | 권장 영어 표기 | 금지 (오역 주의) |
+| --- | --- | --- |
+| 잠겨 있는 상수 (`chastity`) | `chastity constant` | ~~`locked constant`~~ (`locked` 비공개 키워드와 충돌) |
+| 일반 식 (범위 등) | `standalone expression` / `ordinary expression` | ~~`regular expression`~~ (정규표현식 오역) |
+| 증감 (`harder`/`gentler`) | `incrementing/decrementing` | ~~`mutating`~~ (단순 대입과 혼동) |
+| `soothe` 탈출문 | `jump statements inside soothe` | ~~`soothe escapes`~~ (문자열 이스케이프와 혼동) |
+| `0x`/`0b`/`0o` 진수 리터럴 | `0x numeric literal` | ~~`0x radix numeric literal`~~ |
+| 저장되지 않은 파일 | `unsaved .lx files` | ~~`dirty .lx files`~~ |
+| Lustyx 한 줄 소개 | `a custom language with a pure-Python interpreter` | ~~`a Python interpreter`~~ (PyPy처럼 오해) |
+| 영문 문서 AI 가이드 경로 | `/en/llms.txt` | ~~`/llms.txt`~~ (한국어판 경로) |
+| `msg()`/`tr()` 영문 출력 | `a`/`an`·단복수 분기, `.example` 영어 번역 필수 | 하드코딩 `a {word}`, `1 parameters` |
+
 ---
 
 ## 8. 상세 문서 레퍼런스

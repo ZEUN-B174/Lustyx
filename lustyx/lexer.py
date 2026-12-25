@@ -311,8 +311,8 @@ class Lexer:
             while self.pos < self.length and (self._peek() in valid or self._peek() == "_"):
                 digits.append(self._advance())
             if self.pos < self.length and (self._peek().isalnum() or self._peek() == "_"):
-                raise LustSyntaxError(msg(f"잘못된 0{prefix} 진수 리터럴입니다.", f"Invalid 0{prefix} radix numeric literal."), start_line)
-            return Token("NUMBER", int(_clean_digits("".join(digits), msg(f"잘못된 0{prefix} 진수 리터럴입니다.", f"Invalid 0{prefix} radix numeric literal.")), base), start_line, self.line)
+                raise LustSyntaxError(msg(f"잘못된 0{prefix} 진수 리터럴입니다.", f"Invalid 0{prefix} numeric literal."), start_line)
+            return Token("NUMBER", int(_clean_digits("".join(digits), msg(f"잘못된 0{prefix} 진수 리터럴입니다.", f"Invalid 0{prefix} numeric literal.")), base), start_line, self.line)
 
         is_float = False
         while self.pos < self.length and (_is_ascii_digit(self._peek()) or self._peek() == "_"):

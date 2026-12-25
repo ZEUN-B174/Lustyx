@@ -53,7 +53,7 @@ BaseException
 | `RangeLimitError` | `LustRuntimeError` | Range expression List exceeding `max_range` (default 100,000) |
 | `DryCollectionError` | `LustRuntimeError` | Calling `pleasure.bottom()`, `pleasure.peak()`, or `pleasure.pick()` on an empty List |
 | `DryPullOutError` | `DryCollectionError` | Calling `list.pull_out()` on an empty List |
-| `HardLimitError` | `LustRuntimeError` | Accessing a missing `Dict` key (`d[k]`/`d.unfasten(k)`) or `banish()`ing a missing `Harem` element |
+| `HardLimitError` | `LustRuntimeError` | Accessing a missing `Dict` key (`d[k]`/`d.unfasten(k)`) or calling `banish()` on a missing `Harem` element |
 | `ChastityViolationError` | `LustRuntimeError` | Redeclaring/reassigning a `chastity` constant or shadowing any of the 41 reserved type/error names |
 | `CollarViolationError` | `ChastityViolationError` | Mutating a collared collection, unlocking a permanent collar, wrong key in `uncollar()`, or re-collaring an already locked collection |
 | `PrematureClimaxError` | `LustRuntimeError` | Executing `climax` while unreachable trailing statements remain in the same block |

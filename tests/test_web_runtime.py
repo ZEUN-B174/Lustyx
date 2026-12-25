@@ -978,6 +978,23 @@ class TestWebRuntime(unittest.TestCase):
                         moans = [e["text"] for e in events if e["kind"] == "moan"]
                         self.assertEqual(moans, ["ok"], (label, entry, moans))
 
+        # English inspector pluralization and pendingTasks field for orgy workers
+        with tempfile.TemporaryDirectory() as tmp:
+            rt_en = web_runner.WebRuntime(workspace_root=tmp, single_thread=True, lang="en")
+            code_1 = "foreplay { touch pool = orgy(1); pool.dispatch(() -> 1) } aftercare\n"
+            res_1 = json.loads(rt_en.run_workspace(json.dumps({"main.lx": code_1}), "main.lx"))
+            self.assertTrue(res_1["ok"], res_1.get("fullError"))
+            w1 = res_1["inspector"]["workers"][0]
+            self.assertEqual(w1["pendingTasks"], 1)
+            self.assertEqual(w1["detail"], "1 pending task")
+
+            code_0 = "foreplay { touch pool = orgy(1); pool.finish() } aftercare\n"
+            res_0 = json.loads(rt_en.run_workspace(json.dumps({"main.lx": code_0}), "main.lx"))
+            self.assertTrue(res_0["ok"], res_0.get("fullError"))
+            w0 = res_0["inspector"]["workers"][0]
+            self.assertEqual(w0["pendingTasks"], 0)
+            self.assertEqual(w0["detail"], "0 pending tasks")
+
 
 if __name__ == "__main__":
     unittest.main()

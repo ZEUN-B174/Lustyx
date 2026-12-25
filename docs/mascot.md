@@ -85,7 +85,7 @@ foreplay {
 ### 자유롭게 허용 (사전 허가 불필요)
 - 팬아트, 일러스트, 만화, 소설, 영상, 코스프레, 밈, 팬 게임 등 **비상업적 2차 창작·수정·공유**
 - 개인·동인 서클·인디 창작자 규모의 **소규모 수익화** (동인 행사 부스, 소량 굿즈, 후원 연동, 인디 작품 등)
-- **출처 표기 (권장·자유):** `Lustyx` 또는 `Erxe Alili (Lustyx)` *(개인 닉네임 표기 불필요, 링크 선택)*
+- **출처 표기 (권장·자유):** `Lustyx` 또는 `Erxe Alili (Lustyx)`
 - **팬아트 태그 (권장·선택):** SNS 등에 공유하실 때 **`#ErxeFanart`** 태그를 달아 주시면 환영합니다!
 
 ### 하지 말아 주세요
@@ -99,7 +99,7 @@ foreplay {
 | 파일 경로 | 용도 | 라이선스 |
 | --- | --- | --- |
 | `logo.png` | 공식 마스코트 에르헤 알릴리(Erxe Alili) 원본 이미지 (4096×4096) | All Rights Reserved + 2차 창작 가이드라인 |
-| `assets/erxe-alili-profile.png` | 문서(`docs/mascot.md`, `web/dist/assets/`)용 마스코트 프로필 이미지 | All Rights Reserved + 2차 창작 가이드라인 |
+| `assets/erxe-alili-profile.png` | 문서(`docs/mascot.md`) 및 공식 웹사이트용 마스코트 프로필 이미지 | All Rights Reserved + 2차 창작 가이드라인 |
 | `assets/lustyx.ico` | Windows 실행 파일(`lustyx.exe`)·설치 마법사·웹 파비콘(`favicon.ico`) | All Rights Reserved + 2차 창작 가이드라인 |
 | `lustyx-vscode/icons/lustyx-icon.png` | VS Code 확장 메인 아이콘·웹 파비콘(`favicon.png`) | All Rights Reserved + 2차 창작 가이드라인 |
 | `web/src/assets/og-docs.png` | 공식 문서 Open Graph / Twitter 미리보기 이미지 | All Rights Reserved + 2차 창작 가이드라인 |

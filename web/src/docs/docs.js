@@ -139,7 +139,7 @@
 
     const copyLlmsBtn = event.target.closest('[data-action="copy-llms"]');
     if (copyLlmsBtn) {
-      const url = copyLlmsBtn.getAttribute('data-llms-url') || `${rootPrefix}llms.txt`;
+      const url = copyLlmsBtn.getAttribute('data-llms-url') || `${langRoot}llms.txt`;
       const labelEl = copyLlmsBtn.querySelector('span') || copyLlmsBtn;
       const original = labelEl.textContent;
       try {
@@ -494,7 +494,7 @@
       if (!terms.length) {
         searchStatus.textContent = t(
           '제목과 본문 내용 전체를 검색합니다 · ↑↓ 이동 · Enter 열기',
-          'Search headings and full content · ↑↓ navigate · Enter open'
+          'Search headings and full content · ↑↓ to navigate · Enter to open'
         );
       } else if (totalMatches === 0) {
         searchStatus.textContent = t('검색 결과 0건', '0 results');

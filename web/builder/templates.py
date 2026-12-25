@@ -160,7 +160,7 @@ def render_download_content(lang: str = "ko") -> Tuple[str, List[Dict[str, objec
   <div class="dl-actions">
     <a class="btn btn-primary" href="{dl_base}/lustyx-setup-windows-x64.exe">{svg_download}<span>lustyx-setup-windows-x64.exe 다운로드</span></a>
     <a class="btn btn-ghost" href="{dl_base}/lustyx-windows-x64.exe">무설치 단독 .exe</a>
-    <a class="btn btn-ghost" href="{GITHUB_REPO_URL}/releases/latest" target="_blank" rel="noopener"><span>GitHub Releases 전체 보기</span>{svg_external}</a>
+    <a class="btn btn-ghost" href="{GITHUB_REPO_URL}/releases" target="_blank" rel="noopener"><span>GitHub Releases 전체 보기</span>{svg_external}</a>
   </div>
   <p class="dl-note">
     코드 서명 인증서가 없는 오픈소스 바이너리이므로 Windows SmartScreen 경고가 뜰 수 있습니다.
@@ -283,10 +283,10 @@ def _render_download_content_en() -> Tuple[str, List[Dict[str, object]]]:
     headings: List[Dict[str, object]] = [
         {"level": 1, "id": "download-title", "title": "Download Lustyx (.lx)"},
         {"level": 2, "id": "dl-recommended-title", "title": "Windows Installer (GUI)"},
-        {"level": 2, "id": "binaries", "title": "Standalone Binaries & Other OS"},
+        {"level": 2, "id": "binaries", "title": "Standalone Binaries & Other Platforms"},
         {"level": 2, "id": "quick-install", "title": "One-Line Terminal Install"},
         {"level": 2, "id": "vscode-extension", "title": "VS Code Extension (.vsix)"},
-        {"level": 2, "id": "ai-agent-guide", "title": "AI Agent Guide (AGENTS.md · /llms.txt)"},
+        {"level": 2, "id": "ai-agent-guide", "title": "AI Agent Guide (AGENTS.md · /en/llms.txt)"},
     ]
 
     article_html = f"""
@@ -307,7 +307,7 @@ def _render_download_content_en() -> Tuple[str, List[Dict[str, object]]]:
   <div class="dl-actions">
     <a class="btn btn-primary" href="{dl_base}/lustyx-setup-windows-x64.exe">{svg_download}<span>Download lustyx-setup-windows-x64.exe</span></a>
     <a class="btn btn-ghost" href="{dl_base}/lustyx-windows-x64.exe">Portable standalone .exe</a>
-    <a class="btn btn-ghost" href="{GITHUB_REPO_URL}/releases/latest" target="_blank" rel="noopener"><span>All GitHub Releases</span>{svg_external}</a>
+    <a class="btn btn-ghost" href="{GITHUB_REPO_URL}/releases" target="_blank" rel="noopener"><span>All GitHub Releases</span>{svg_external}</a>
   </div>
   <p class="dl-note">
     Because this is an unsigned open-source binary, Windows SmartScreen may show a warning.
@@ -315,7 +315,7 @@ def _render_download_content_en() -> Tuple[str, List[Dict[str, object]]]:
   </p>
 </section>
 
-<h2 id="binaries">Standalone Binaries &amp; Other OS<a class="heading-anchor" href="#binaries" aria-label="Section link">#</a></h2>
+<h2 id="binaries">Standalone Binaries &amp; Other Platforms<a class="heading-anchor" href="#binaries" aria-label="Section link">#</a></h2>
 <p>Fixed asset names published on the latest release (<code>releases/latest</code>). Drop the binary anywhere and run immediately with zero setup.</p>
 <div class="table-wrap" tabindex="0" role="region" aria-label="Platform binary downloads">
   <table>
@@ -385,7 +385,7 @@ def _render_download_content_en() -> Tuple[str, List[Dict[str, object]]]:
 
 <h2 id="vscode-extension">VS Code Extension (.vsix)<a class="heading-anchor" href="#vscode-extension" aria-label="Section link">#</a></h2>
 <div class="dl-card">
-  <p>Provides syntax highlighting, IntelliSense, real-time parser diagnostics &amp; Quick Fixes (ko/en), Alili Dark theme, and custom <code>.lx</code> file icons.</p>
+  <p>Provides syntax highlighting, IntelliSense, real-time parser diagnostics &amp; Quick Fixes (ko/en), the Alili Dark theme, and custom <code>.lx</code> file icons.</p>
   <div class="dl-actions">
     <a class="btn btn-primary" href="{dl_base}/lustyx-vscode.vsix">{svg_download}<span>Download lustyx-vscode.vsix</span></a>
     <a class="btn btn-ghost" href="./docs/vscode-extension.html"><span>Installation Guide</span>{svg_arrow_right}</a>
@@ -399,7 +399,7 @@ def _render_download_content_en() -> Tuple[str, List[Dict[str, object]]]:
   <pre tabindex="0"><code>{html.escape(vsix_cmd)}</code></pre>
 </div>
 
-<h2 id="ai-agent-guide">AI Agent Guide (AGENTS.md · /llms.txt)<a class="heading-anchor" href="#ai-agent-guide" aria-label="Section link">#</a></h2>
+<h2 id="ai-agent-guide">AI Agent Guide (AGENTS.md · /en/llms.txt)<a class="heading-anchor" href="#ai-agent-guide" aria-label="Section link">#</a></h2>
 <div class="dl-card">
   <p>
     Save as <code>AGENTS.md</code> in your <code>.lx</code> project root or pass <code>{SITE_BASE_URL}/en/llms.txt</code> to an AI assistant

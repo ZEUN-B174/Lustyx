@@ -483,7 +483,7 @@ class Parser:
     def _validate_soothe_stmts(self, stmts: list[Any], *, in_loop: bool) -> None:
         for s in stmts:
             if isinstance(s, ClimaxStmt):
-                raise LustSyntaxError(msg("'soothe' 블록에서는 'climax'로 바깥 함수나 foreplay로 빠져나갈 수 없습니다.", "Cannot use 'climax' inside a 'soothe' block to exit an enclosing function or foreplay."), s.line)
+                raise LustSyntaxError(msg("'soothe' 블록에서는 'climax'로 바깥 함수나 foreplay로 빠져나갈 수 없습니다.", "Cannot use 'climax' inside a 'soothe' block to exit an enclosing function or foreplay block."), s.line)
             if isinstance(s, (SafewordStmt, DeeperStmt)) and not in_loop:
                 kw = "safeword" if isinstance(s, SafewordStmt) else "deeper"
                 raise LustSyntaxError(msg(f"'soothe' 블록에서는 '{kw}'로 바깥 반복문을 빠져나갈 수 없습니다.", f"Cannot use '{kw}' inside a 'soothe' block to exit an enclosing loop."), s.line)

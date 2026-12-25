@@ -422,11 +422,11 @@ function tokenize(source, baseOffset = 0, baseLine = 1) {
         }
         if (pos < n && (isIdentPart(peek()) && peek() !== '_')) {
           while (pos < n && isIdentPart(peek())) advance();
-          addDiag(diagnostics, baseOffset + startPos, baseOffset + pos, tr(`LustSyntaxError: 잘못된 0${prefix} 진수 리터럴입니다.`, `LustSyntaxError: Invalid 0${prefix} radix numeric literal.`));
+          addDiag(diagnostics, baseOffset + startPos, baseOffset + pos, tr(`LustSyntaxError: 잘못된 0${prefix} 진수 리터럴입니다.`, `LustSyntaxError: Invalid 0${prefix} numeric literal.`));
         } else {
           const dstr = digits.join('');
           if (!dstr || dstr.startsWith('_') || dstr.endsWith('_') || dstr.includes('__')) {
-            addDiag(diagnostics, baseOffset + startPos, baseOffset + pos, tr(`LustSyntaxError: 잘못된 0${prefix} 진수 리터럴입니다.`, `LustSyntaxError: Invalid 0${prefix} radix numeric literal.`));
+            addDiag(diagnostics, baseOffset + startPos, baseOffset + pos, tr(`LustSyntaxError: 잘못된 0${prefix} 진수 리터럴입니다.`, `LustSyntaxError: Invalid 0${prefix} numeric literal.`));
           } else {
             numVal = parseInt(dstr.replace(/_/g, ''), prefix === 'x' ? 16 : prefix === 'b' ? 2 : 8);
           }

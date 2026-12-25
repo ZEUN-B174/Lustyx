@@ -307,7 +307,7 @@ class LustRole:
         if cell is None:
             raise LustRuntimeError(msg(f"role '{self.name}'에 존재하지 않는 freeuse(정적) 필드 '{name}'에 대입할 수 없습니다.", f"Cannot assign to non-existent freeuse (static) field '{name}' on role '{self.name}'."), line)
         if cell.is_const:
-            raise ChastityViolationError(msg(f"잠겨 있는 freeuse 상수 필드 '{self.name}.{name}'에 억지로 손을 댔습니다.", f"Cannot modify locked freeuse constant field '{self.name}.{name}'."), line)
+            raise ChastityViolationError(msg(f"잠겨 있는 freeuse 상수 필드 '{self.name}.{name}'에 억지로 손을 댔습니다.", f"Cannot modify freeuse chastity constant field '{self.name}.{name}'."), line)
         return cell
 
     def set_static_field(
@@ -469,7 +469,7 @@ class LustInstance:
                 _check_member_access(name, "locked", owner, caller_class, line)
             raise LustRuntimeError(msg(f"'{self.role.name}' 인스턴스에 존재하지 않는 필드 '{name}'에 대입할 수 없습니다.", f"Cannot assign to non-existent field '{name}' on '{self.role.name}' instance."), line)
         if cell.is_const:
-            raise ChastityViolationError(msg(f"잠겨 있는 상수 필드 '{self.role.name}.{name}'에 억지로 손을 댔습니다.", f"Cannot modify locked constant field '{self.role.name}.{name}'."), line)
+            raise ChastityViolationError(msg(f"잠겨 있는 상수 필드 '{self.role.name}.{name}'에 억지로 손을 댔습니다.", f"Cannot modify chastity constant field '{self.role.name}.{name}'."), line)
         return cell
 
     def set_field(self, name: str, value: Any, caller_class: Optional[LustRole], line: Optional[int] = None) -> None:

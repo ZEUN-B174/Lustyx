@@ -1245,6 +1245,58 @@ if (fs.existsSync(bundlePath)) {
     intellisense.computeHover(smokeInfo, dotOff + 1, word, dotOff, {});
     intellisense.computeSignatureHelp(smokeInfo, dotOff + word.length, {});
   }
+
+  // 4. English i18n zero-Hangul check, Scar.depth() doc precedence, and src/commands.js imports
+  const prevLang = lang.getLang();
+  try {
+    lang.setLang('en');
+    const hangulRe = /[가-힣]/;
+    for (const [tableName, tableObj] of [
+      ['KEYWORDS', lang.KEYWORDS],
+      ['DECORATORS', lang.DECORATORS],
+      ['BUILTINS', lang.BUILTINS],
+    ]) {
+      for (const [k, v] of Object.entries(tableObj)) {
+        for (const field of ['detail', 'doc', 'example']) {
+          if (typeof v[field] === 'string') {
+            assert.ok(!hangulRe.test(v[field]), `Korean leaked in ${tableName}.${k}.${field} (en): ${v[field]}`);
+          }
+        }
+      }
+    }
+    for (const [owner, list] of Object.entries(lang.METHODS_BY_TYPE)) {
+      for (const m of list) {
+        for (const field of ['detail', 'doc', 'example']) {
+          if (typeof m[field] === 'string') {
+            assert.ok(!hangulRe.test(m[field]), `Korean leaked in METHODS_BY_TYPE.${owner}.${m.label}.${field} (en): ${m[field]}`);
+          }
+        }
+      }
+    }
+    for (const [modName, spec] of Object.entries(lang.STDLIB)) {
+      assert.ok(!hangulRe.test(spec.doc || ''), `Korean leaked in STDLIB.${modName}.doc (en): ${spec.doc}`);
+      for (const m of spec.members) {
+        for (const field of ['detail', 'doc', 'example']) {
+          if (typeof m[field] === 'string') {
+            assert.ok(!hangulRe.test(m[field]), `Korean leaked in STDLIB.${modName}.${m.label}.${field} (en): ${m[field]}`);
+          }
+        }
+      }
+    }
+    const scarDepth = lang.METHODS_BY_TYPE.Scar.find((m) => m.label === 'depth');
+    assert.ok(scarDepth && !/element count/i.test(scarDepth.detail), `Scar.depth() used collection doc in en mode: ${JSON.stringify(scarDepth)}`);
+    assert.ok(scarDepth && /character/i.test(scarDepth.doc), `Scar.depth() should use String doc in en mode: ${JSON.stringify(scarDepth)}`);
+    lang.setLang('ko');
+    assert.strictEqual(lang.KEYWORDS.spank.example, 'spank "허용되지 않은 상태"');
+    assert.strictEqual(lang.BUILTINS.swear.example, 'swear(x > 0, "양수 필요")');
+  } finally {
+    lang.setLang(prevLang);
+  }
+
+  const commandsSrc = fs.readFileSync(path.join(VSCODE_DIR, 'src', 'commands.js'), 'utf8');
+  for (const needed of ["require('fs')", 'analyzeDocument', 'LANGUAGE_ID', 'syncExtensionLanguage']) {
+    assert.ok(commandsSrc.includes(needed), `src/commands.js missing import/reference: ${needed}`);
+  }
 }
 
 console.log('test_js_analyzer.js: ALL v1.3.1 CHECKS PASSED');

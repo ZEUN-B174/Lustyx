@@ -614,10 +614,17 @@
                 : w.status === 'ruined'
                   ? 'ruined'
                   : 'active';
+            const detailText =
+              w.kind === 'orgy' && typeof w.pendingTasks === 'number'
+                ? tr(
+                    `작업 대기 ${w.pendingTasks}건`,
+                    `${w.pendingTasks} pending ${w.pendingTasks === 1 ? 'task' : 'tasks'}`
+                  )
+                : w.detail;
             return `
           <div class="worker-row">
             <span>#${escapeHtml(w.id)} <strong>${escapeHtml(w.name)}</strong>${
-              w.detail ? ` <span style="color:var(--text-muted)">→ ${escapeHtml(w.detail)}</span>` : ''
+              detailText ? ` <span style="color:var(--text-muted)">→ ${escapeHtml(detailText)}</span>` : ''
             }</span>
             <span class="worker-badge ${badgeClass}">${escapeHtml(w.status)}</span>
           </div>
@@ -1218,7 +1225,7 @@
       if (shouldSwapExample) {
         loadExample(currentExampleKey, { silent: true });
       }
-      showToast(next === 'en' ? 'Switched to English mode' : '한국어 모드로 전환했습니다.');
+      showToast(next === 'en' ? 'Switched to English mode.' : '한국어 모드로 전환했습니다.');
     });
   }
 

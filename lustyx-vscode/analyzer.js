@@ -146,10 +146,11 @@ function analyzeDocument(text, options = {}) {
       return false;
     }
     if (scopeStack.length === 1 && Object.prototype.hasOwnProperty.call(BUILTINS, name)) {
+      const article = /^[aeiou]/i.test(kindLabel) ? 'an' : 'a';
       addLocalDiag(
         start,
         end,
-        tr(`ChastityViolationError: 전역 내장 함수 '${name}'은(는) ${kindLabel}(으)로 가릴 수 없습니다.`, `ChastityViolationError: Cannot shadow global built-in function '${name}' with a ${kindLabel}.`),
+        tr(`ChastityViolationError: 전역 내장 함수 '${name}'은(는) ${kindLabel}(으)로 가릴 수 없습니다.`, `ChastityViolationError: Cannot shadow global built-in function '${name}' with ${article} ${kindLabel}.`),
         'chastity-violation',
         'error'
       );
@@ -1160,7 +1161,7 @@ function analyzeDocument(text, options = {}) {
               addLocalDiag(
                 stmt.nameTok.start,
                 stmt.nameTok.end,
-                tr(`ContractBreachError: contract '${cname}'의 '${sig.name}'은(는) 매개변수 ${sig.maxParams}개 규약과 호환되지 않습니다 (구현: ${impl.maxParams}개).`, `ContractBreachError: Method '${sig.name}' does not match contract '${cname}' parameter count (${sig.maxParams} required, ${impl.maxParams} implemented).`),
+                tr(`ContractBreachError: contract '${cname}'의 '${sig.name}'은(는) 매개변수 ${sig.maxParams}개 규약과 호환되지 않습니다 (구현: ${impl.maxParams}개).`, `ContractBreachError: Method '${sig.name}' does not match contract '${cname}' parameter count (${sig.maxParams} expected, ${impl.maxParams} implemented).`),
                 'contract-breach',
                 'error'
               );

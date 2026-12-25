@@ -73,7 +73,7 @@ foreplay {
 
 > **Deprecated:** Legacy `all_the_way` remains as an alias for `till`, but **may be removed in a future major version**. Use `till` in new code.
 
-Evaluating a range as a regular expression (e.g., `touch arr = 1 till 5`, `touch nums = edging 5`) constructs a `List` and raises **`RangeLimitError`** if it exceeds `max_range` (default `100,000`). When used directly as a `caress` iterable, however, it streams lazily in $O(1)$ memory without allocating a List.
+Evaluating a range as a standalone expression (e.g., `touch arr = 1 till 5`, `touch nums = edging 5`) constructs a `List` and raises **`RangeLimitError`** if it exceeds `max_range` (default `100,000`). When used directly as a `caress` iterable, however, it streams lazily in $O(1)$ memory without allocating a List.
 
 ```lustyx
 foreplay {

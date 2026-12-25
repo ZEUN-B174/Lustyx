@@ -255,7 +255,7 @@ foreplay {
 
     demo_code_en = r"""// ============================================================
 // Lustyx (.lx) v1.3.1 Comprehensive Feature Demo
-// Run: python -m lustyx --lang en demo.lx
+// Run locally: python -m lustyx --lang en <file.lx>
 // ============================================================
 
 invite "std/pleasure" as pleasure
@@ -380,7 +380,7 @@ foreplay {
     moan("\n=== [3] Functions, Closures, @gag / @blindfold ===")
     moan("Keyword args:", score_calc(5, mult=3))
     touch acc = make_accumulator(100)
-    moan("Closure sum:", acc(10), acc(5))
+    moan("Closure accumulator:", acc(10), acc(5))
     moan("gag return:", silent_helper("mute"))
     beg {
         secret_gate(soft)
@@ -521,7 +521,7 @@ role VelvetDom sub ManorDom submits_to TrialMaster {
     @gag
     exposed pose gagged_endure(player_name) {
         moan(m"{player_name}: Mmph...! Hold on...!")
-        climax "Endured in complete silence behind the gag without making a sound."
+        climax "Endured behind the gag without making a single sound."
     }
 
     // @blindfold: hides error location and details on failure
@@ -578,7 +578,7 @@ foreplay {
         touch power = dom_master.prepare_round(round_num)
         show_status(round_num, max_rounds, stamina, composure, obedience)
 
-        moan("  [1] Obey obediently     (Steady obedience gain / stamina cost)")
+        moan("  [1] Comply willingly    (Steady obedience gain / stamina cost)")
         moan("  [2] Endure gagged       (@gag muted endurance / high gain / heavy cost)")
         moan("  [3] Blindfold roulette  (@blindfold high-risk gamble)")
         moan("  [4] Catch your breath   (Recover stamina & composure / slight obedience drop)")
@@ -600,7 +600,7 @@ foreplay {
                         obedience += gain
                         memory_logs.slide_in(m"R{round_num}: Obeyed calmly (Obedience +{gain})")
                         dom_master.reward_favor(10)
-                        moan(m"  -> Lowered your gaze and obeyed smoothly. (Obedience +{gain}, Stamina -{power})")
+                        moan(m"  -> Lowered your gaze and obeyed without hesitation. (Obedience +{gain}, Stamina -{power})")
                         valid_choice = hard
                     }
                     scene "2" {

@@ -345,7 +345,7 @@ def convert_markdown(md_text: str, doc: DocSpec) -> Tuple[str, List[Dict[str, ob
     if not doc.is_home:
         while lines and not lines[-1].strip():
             lines.pop()
-        if lines and "../README.md" in lines[-1] and "|" in lines[-1]:
+        if lines and ("../README.md" in lines[-1] or "README.en.md" in lines[-1]) and "|" in lines[-1]:
             lines.pop()
             while lines and lines[-1].strip() in ("", "---"):
                 lines.pop()

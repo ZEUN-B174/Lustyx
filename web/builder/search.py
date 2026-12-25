@@ -63,7 +63,7 @@ class _SearchSectionExtractor(HTMLParser):
             self._skip_depth = 1
             return
         if "doc-censor" in classes:
-            label = attr_map.get("data-censor-label") or attr_map.get("title") or "스포일러"
+            label = attr_map.get("data-censor-label") or attr_map.get("title") or ("Spoiler" if self.doc.lang == "en" else "스포일러")
             self._current_buf.append(f" [{label}] ")
             self._skip_depth = 1
             return

@@ -115,7 +115,7 @@ Dedicated JSON module; conversion errors raise **`PillowtalkError`**.
 - **`murmur(value, indent=dry, sort_keys=soft)`**: Serializes Lustyx values (`Number`, `String`, `Bool`, `dry`, `List`, and String-keyed `Dict`) to a JSON string.
   - `indent` must be `dry` or an integer in `0`-`64`.
   - `NaN`/`Infinity`, cyclic references, non-String Dict keys, and non-JSON types (`Harem`, `Role` instances, etc.) raise `PillowtalkError`.
-- **`decipher(text)`**: Parses a JSON string into Lustyx values (`LustDict` / `LustList`).
+- **`decipher(text)`**: Parses a JSON string into Lustyx values (objects as `Dict`, arrays as `List`).
   - Non-standard JSON tokens (`NaN`, `Infinity`, `-Infinity`) or malformed JSON raise `PillowtalkError`.
 
 ```lustyx
@@ -138,14 +138,14 @@ Provides 12 runtime control utilities.
 | Function | Returns / Behavior | Description |
 | --- | --- | --- |
 | `whispers()` | `List` | CLI arguments passed to the script |
-| `entry_letter()` | `String` or `dry` | Absolute path of the main script (`dry` in `-c`/REPL/stdin) |
+| `entry_letter()` | `String` or `dry` | Absolute path of the main script (`dry` in REPL/stdin) |
 | `scent(name, default=dry)` | `String` or `default` | Reads environment variable `name` |
 | `all_scents()` | `Dict` | Copy of all current process environment variables |
 | `infuse_scent(name, value)` | `String` | Sets environment variable `name` and returns `value` |
 | `clear_scent(name)` | `Bool` | Deletes environment variable `name`; returns `hard` if it existed |
 | `bed()` | `String` | Runtime platform (`"windows"`, `"linux"`, `"macos"`, or `"web"` on Pyodide) |
 | `edition()` | `String` | Interpreter version (`"1.3.1"`) |
-| `is_host()` | `Bool` | `hard` if defined in the entry script, `soft` if in an imported module |
+| `is_host()` | `Bool` | `hard` if the calling code is defined in the entry script, `soft` if in an imported module |
 | `retreat(code=0)` | Exits immediately | Raises `LustExit` with code `0`-`255` (uncatchable by `punish`) |
 | `safewords()` | `Dict` | Current limits `{"max_thrust", "max_depth", "max_range"}` |
 | `set_safewords(cfg)` | `Dict` | Updates `{"max_thrust": N\|dry, "max_depth": 1..500, "max_range": N\|dry}` and returns the updated Dict |

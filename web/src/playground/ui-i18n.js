@@ -104,15 +104,15 @@
       stdin_aria: 'swallow standard input',
       stdin_placeholder: 'Type a value and press Enter...',
       btn_send: 'Send',
-      prestdin_summary: 'Preloaded stdin buffer — for automated input or non-SAB environments',
+      prestdin_summary: 'Preloaded stdin buffer — for automated input or when live input is unavailable',
       prestdin_aria: 'Preloaded stdin buffer',
       prestdin_placeholder: 'Enter line-by-line values to feed into swallow() calls.',
       repl_welcome:
-        'Lustyx (.lx) Interactive REPL — variables and functions persist across commands. Type help for syntax, reset to clear session; multi-line blocks ({ ... }) are auto-detected.',
+        'Lustyx (.lx) Interactive REPL — variables and functions persist across commands. Type help for syntax or reset to clear the session; multi-line blocks ({ ... }) are auto-detected.',
       repl_aria: 'REPL command input',
       repl_placeholder: 'e.g. touch x = 21  or  "velvet".scream()',
       inspector_note:
-        'In browser (Pyodide WASM), <code>partner</code> and <code>orgy</code> run via a single-threaded deferred fallback instead of OS threads. ' +
+        'In the browser (Pyodide WASM), <code>partner</code> and <code>orgy</code> run via a single-threaded deferred fallback instead of OS threads. ' +
         'After execution, concurrency workers, runtime limits (<code>safewords</code>), and top-level symbols appear here.',
       inspector_workers_title: 'Concurrency Workers (Partner · Orgy)',
       inspector_workers_empty: 'No partner/orgy workers have been executed.',

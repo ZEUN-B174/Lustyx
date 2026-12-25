@@ -4,12 +4,12 @@
 
 Official Website: https://zeun-b174.github.io/Lustyx/en/
 
-A pure-Python recursive-descent interpreter implementing core computer science concepts (lexical scoping, closures, decorators, OOP with inheritance/contracts/access control, concurrency mutexes/workers/thread pools, structured exceptions with stack traces, and math/date/JSON/runtime standard modules) wrapped entirely in **Lustyx** vocabulary and lore. If you're wondering why on earth I made this — honestly it started as a joke out of boredom, then I had way too much fun talking with an LLM and somehow ended up here;
+A pure-Python recursive-descent interpreter implementing core computer science concepts (lexical scoping, closures, decorators, OOP with inheritance/contracts/access control, concurrency mutexes/workers/thread pools, structured exceptions with stack traces, and math/date/JSON/runtime standard modules) wrapped entirely in **Lustyx** vocabulary and lore. If you're wondering why on earth I made this — honestly it started as a joke out of boredom, then I had way too much fun talking with an LLM and somehow ended up here.
 
 > **Note:** Lustyx is a purely educational/experimental programming language project borrowing adult-humor and parody terminology; it has nothing to do with actual NSFW media or non-consensual behavior. Seriously, **do not commit to a gimmick like this** — or if you must, **at least don't make it this ridiculously massive**; it will melt both your tokens and your sanity.
 
 - **Zero-Dependency Package Architecture**: Runs strictly on the Python standard library with no external packages required (`lustyx/` package).
-- **Full-Immersion Design**: Blocks leaking Python built-in methods and provides 68 dedicated methods across `List`, `Dict`, `Harem`, and `String`, plus a 26-class custom exception hierarchy (24 catchable `LustRuntimeError` subclasses).
+- **Full-Immersion Design**: Prevents Python built-in methods from leaking through and provides 68 dedicated methods across `List`, `Dict`, `Harem`, and `String`, plus a 26-class custom exception hierarchy (24 catchable `LustRuntimeError` subclasses).
 - **Practical Runtime Environment**: Supports `.lx` script execution (CLI arguments, exit codes, configurable execution limits, `--lang ko|en`), full call stack traces, an interactive REPL with auto-balancing brackets, 4 built-in standard modules (`std/pleasure`, `std/afterglow`, `std/pillowtalk`, `std/chamber`), and single-threaded deferred concurrency fallback in the browser (Pyodide WASM).
 
 ---
@@ -109,7 +109,7 @@ foreplay {
 | Area | Lustyx Syntax | Notes |
 | --- | --- | --- |
 | Entry Block | `foreplay { ... } aftercare` | Single top-level main entry point (`climax [0..255]` sets exit code; omitting `aftercare` emits `NoAftercareWarning`) |
-| Variables / Constants | `touch x = 1`, `chastity PI = 3.14` | `chastity` requires an initializer (reassignment raises `ChastityViolationError`); duplicate declarations in the same scope are forbidden |
+| Variables / Constants | `touch x = 1`, `chastity PI = 3.14` | `chastity` requires an initializer (reassignment raises `ChastityViolationError`); duplicate declarations in the same scope are forbidden (except top-level non-constants in REPL) |
 | Primitive Types | `Number`, `String`, `Bool` (`hard`/`soft`), `Dry` (`dry`) | Falsy values: `dry`, `soft`, `0`, `0.0`, `""`, `[]`, `{}`, empty `harem()` |
 | Strings | `"regular"`, `r"raw\n"`, `m"interp {x}"` | Escape literal braces inside `m"..."` as `{{` / `}}` |
 | Collections | `[1, 2]`, `{"a": 1}`, `harem([1, 2])` | `hard` and `1` are strictly distinct keys/elements |
@@ -140,7 +140,7 @@ foreplay {
 | [06. Modules & Standard Library](docs/en/06-modules-and-stdlib.md) | `invite`, `from ... invite`, `locked` exports, `std/pleasure`, `std/afterglow`, `std/pillowtalk`, `std/chamber` |
 | [07. Error Reference & CLI / REPL](docs/en/07-errors-and-repl.md) | 26-class `Scar` exception hierarchy, `LustExit`, `NoAftercareWarning`, CLI flags (`--lang`), and REPL guide |
 | [AI Agent Guide (Users)](docs/en/AGENTS-users.md) | Ruleset for writing and verifying `.lx` scripts using the global `lustyx` CLI |
-| [AI Agent Guide (Repository)](AGENTS.md) | Internal guide for interpreter development and repository maintenance |
+| [AI Agent Guide (Repository, Korean)](AGENTS.md) | Internal guide for interpreter development and repository maintenance |
 | [Official Mascot (Erxe Alili)](docs/en/mascot.md) | Profile, visual design, lore, and fan-work guidelines for official mascot Erxe Alili |
 | [VS Code Extension Guide](lustyx-vscode/README.en.md) | One-click `.vsix` install, syntax highlighting, IntelliSense, Alili Dark theme, and bilingual ko/en diagnostics |
 

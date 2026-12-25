@@ -771,7 +771,7 @@ const EN_STDLIB = {
       clear_scent: ['Delete environment variable', 'Deletes `name` and returns `hard` if it existed.'],
       bed: ['Runtime platform string', 'Returns `"windows"`, `"linux"`, `"macos"`, or `"web"`.'],
       edition: ['Interpreter version', 'Returns the current Lustyx version string (`"1.3.1"`).'],
-      is_host: ['Check if main entry file', 'Returns `hard` if defined in the entry script, `soft` if in an imported module.'],
+      is_host: ['Check if main entry file', 'Returns `hard` when called from the entry script, or `soft` when called from code defined in an imported module (even if invoked from the entry script).'],
       retreat: ['Exit with status code', 'Raises `LustExit` with exit code 0-255 (uncatchable by `punish`).'],
       safewords: ['Get runtime limits', 'Returns `{"max_thrust", "max_depth", "max_range"}`.'],
       set_safewords: ['Update runtime limits', 'Dynamically updates `max_thrust`, `max_depth`, and `max_range`.'],
@@ -832,6 +832,21 @@ const EN_FORBIDDEN_BUILTINS = {
   set: 'Use harem([...]) instead of set().',
 };
 
+const EN_EXAMPLES = {
+  KEYWORDS: {
+    spank: 'spank "Invalid state"',
+  },
+  DECORATORS: {
+    gag: '@gag\npose quiet_work() {\n    moan("muted")\n    climax "ok"\n}',
+    blindfold: '@blindfold\npose secret_op() {\n    spank "hidden cause"\n}',
+  },
+  BUILTINS: {
+    whimper: 'whimper("Warning:", err)',
+    swallow: 'touch name = swallow("Name: ")',
+    swear: 'swear(x > 0, "positive value required")',
+  },
+};
+
 const _KO_SNAPSHOT = {
   KEYWORDS: {},
   SPECIAL_VARS: {},
@@ -845,16 +860,26 @@ const _KO_SNAPSHOT = {
   STDLIB: {},
   FORBIDDEN_METHODS: {},
   FORBIDDEN_BUILTINS: {},
+  EXAMPLES: { KEYWORDS: {}, DECORATORS: {}, BUILTINS: {} },
 };
 
-for (const [k, v] of Object.entries(KEYWORDS)) _KO_SNAPSHOT.KEYWORDS[k] = [v.category, v.detail, v.doc];
+for (const [k, v] of Object.entries(KEYWORDS)) {
+  _KO_SNAPSHOT.KEYWORDS[k] = [v.category, v.detail, v.doc];
+  if (EN_EXAMPLES.KEYWORDS[k] !== undefined) _KO_SNAPSHOT.EXAMPLES.KEYWORDS[k] = v.example;
+}
 for (const [k, v] of Object.entries(SPECIAL_VARS)) _KO_SNAPSHOT.SPECIAL_VARS[k] = [v.detail, v.doc];
 for (const [k, v] of Object.entries(SPECIAL_METHODS)) _KO_SNAPSHOT.SPECIAL_METHODS[k] = [v.detail, v.doc];
 for (const [k, v] of Object.entries(CAST_TYPES)) _KO_SNAPSHOT.CAST_TYPES[k] = [v.detail, v.doc];
 for (const [k, v] of Object.entries(FITS_TYPES)) _KO_SNAPSHOT.FITS_TYPES[k] = [v.detail, v.doc];
 for (const [k, v] of Object.entries(ERROR_TYPES)) _KO_SNAPSHOT.ERROR_TYPES[k] = [v.detail, v.doc];
-for (const [k, v] of Object.entries(DECORATORS)) _KO_SNAPSHOT.DECORATORS[k] = [v.detail, v.doc];
-for (const [k, v] of Object.entries(BUILTINS)) _KO_SNAPSHOT.BUILTINS[k] = [v.detail, v.doc];
+for (const [k, v] of Object.entries(DECORATORS)) {
+  _KO_SNAPSHOT.DECORATORS[k] = [v.detail, v.doc];
+  if (EN_EXAMPLES.DECORATORS[k] !== undefined) _KO_SNAPSHOT.EXAMPLES.DECORATORS[k] = v.example;
+}
+for (const [k, v] of Object.entries(BUILTINS)) {
+  _KO_SNAPSHOT.BUILTINS[k] = [v.detail, v.doc];
+  if (EN_EXAMPLES.BUILTINS[k] !== undefined) _KO_SNAPSHOT.EXAMPLES.BUILTINS[k] = v.example;
+}
 for (const [owner, list] of Object.entries(METHODS_BY_TYPE)) {
   _KO_SNAPSHOT.METHODS_BY_TYPE[owner] = {};
   for (const m of list) _KO_SNAPSHOT.METHODS_BY_TYPE[owner][m.label] = [m.detail, m.doc];
@@ -887,20 +912,26 @@ function setLang(lang) {
   for (const [k, v] of Object.entries(KEYWORDS)) {
     const src = isEn ? EN_KEYWORDS[k] : _KO_SNAPSHOT.KEYWORDS[k];
     if (src) { v.category = src[0]; v.detail = src[1]; v.doc = src[2]; }
+    if (EN_EXAMPLES.KEYWORDS[k] !== undefined) {
+      v.example = isEn ? EN_EXAMPLES.KEYWORDS[k] : _KO_SNAPSHOT.EXAMPLES.KEYWORDS[k];
+    }
   }
   const pairMaps = [
-    [SPECIAL_VARS, EN_SPECIAL_VARS, _KO_SNAPSHOT.SPECIAL_VARS],
-    [SPECIAL_METHODS, EN_SPECIAL_METHODS, _KO_SNAPSHOT.SPECIAL_METHODS],
-    [CAST_TYPES, EN_CAST_TYPES, _KO_SNAPSHOT.CAST_TYPES],
-    [FITS_TYPES, EN_FITS_TYPES, _KO_SNAPSHOT.FITS_TYPES],
-    [ERROR_TYPES, EN_ERROR_TYPES, _KO_SNAPSHOT.ERROR_TYPES],
-    [DECORATORS, EN_DECORATORS, _KO_SNAPSHOT.DECORATORS],
-    [BUILTINS, EN_BUILTINS, _KO_SNAPSHOT.BUILTINS],
+    [SPECIAL_VARS, EN_SPECIAL_VARS, _KO_SNAPSHOT.SPECIAL_VARS, null],
+    [SPECIAL_METHODS, EN_SPECIAL_METHODS, _KO_SNAPSHOT.SPECIAL_METHODS, null],
+    [CAST_TYPES, EN_CAST_TYPES, _KO_SNAPSHOT.CAST_TYPES, null],
+    [FITS_TYPES, EN_FITS_TYPES, _KO_SNAPSHOT.FITS_TYPES, null],
+    [ERROR_TYPES, EN_ERROR_TYPES, _KO_SNAPSHOT.ERROR_TYPES, null],
+    [DECORATORS, EN_DECORATORS, _KO_SNAPSHOT.DECORATORS, 'DECORATORS'],
+    [BUILTINS, EN_BUILTINS, _KO_SNAPSHOT.BUILTINS, 'BUILTINS'],
   ];
-  for (const [target, enMap, koMap] of pairMaps) {
+  for (const [target, enMap, koMap, exKey] of pairMaps) {
     for (const [k, v] of Object.entries(target)) {
       const src = isEn ? enMap[k] : koMap[k];
       if (src) { v.detail = src[0]; v.doc = src[1]; }
+      if (exKey && EN_EXAMPLES[exKey][k] !== undefined) {
+        v.example = isEn ? EN_EXAMPLES[exKey][k] : _KO_SNAPSHOT.EXAMPLES[exKey][k];
+      }
     }
   }
   for (const [owner, list] of Object.entries(METHODS_BY_TYPE)) {
@@ -908,7 +939,7 @@ function setLang(lang) {
     const koOwner = _KO_SNAPSHOT.METHODS_BY_TYPE[owner] || {};
     for (const m of list) {
       const src = isEn
-        ? (enOwner[m.label] || EN_COLLAR_METHODS[m.label] || (owner === 'Scar' ? EN_METHODS_BY_TYPE.String[m.label] : null))
+        ? (enOwner[m.label] || (owner === 'Scar' ? EN_METHODS_BY_TYPE.String[m.label] : null) || EN_COLLAR_METHODS[m.label])
         : koOwner[m.label];
       if (src) { m.detail = src[0]; m.doc = src[1]; }
     }

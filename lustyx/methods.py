@@ -377,7 +377,7 @@ def _resolve_string_method(interp: Interpreter, obj: str, attr: str) -> Optional
     elif attr == "muffle":
         def _muffle(mask: Any = "*") -> str:
             if not isinstance(mask, str):
-                raise LustTypeError(msg("muffle()의 마스킹 문자는 문자열(String)이어야 합니다.", "muffle() mask character must be a String."))
+                raise LustTypeError(msg("muffle()의 마스킹 문자는 문자열(String)이어야 합니다.", "muffle() mask must be a String."))
             return "".join(ch if ch.isspace() else mask for ch in obj)
         fn = _muffle
     elif attr == "pant":

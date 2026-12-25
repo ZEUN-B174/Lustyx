@@ -220,13 +220,18 @@ class WebInterpreter(lustyx.Interpreter):
             snap = o.snapshot()
             partners = snap["partners"]
             depth = snap["depth"]
+            pending = snap["pending_tasks"]
             workers.append(
                 {
                     "id": f"O{idx}",
                     "kind": "orgy",
                     "name": f"orgy({depth}): " + ", ".join(partners[:4]) + ("…" if depth > 4 else ""),
                     "status": snap["status"],
-                    "detail": msg(f"작업 대기 {snap['pending_tasks']}건", f"{snap['pending_tasks']} pending tasks"),
+                    "pendingTasks": pending,
+                    "detail": msg(
+                        f"작업 대기 {pending}건",
+                        f"{pending} pending {'task' if pending == 1 else 'tasks'}",
+                    ),
                 }
             )
 
@@ -288,7 +293,7 @@ class WebRuntime:
         cleaned = rel_name.replace("\\", "/").lstrip("/")
         parts = [p for p in cleaned.split("/") if p and p != "."]
         if not parts or any(p == ".." for p in parts):
-            raise LustRuntimeError(msg(f"허용되지 않는 워크스페이스 파일 이름입니다: {rel_name}", f"Disallowed workspace filename: {rel_name}"))
+            raise LustRuntimeError(msg(f"허용되지 않는 워크스페이스 파일 이름입니다: {rel_name}", f"Invalid workspace filename: {rel_name}"))
         return self.workspace_root.joinpath(*parts)
 
     def _sync_workspace(self, files: dict[str, str]) -> None:

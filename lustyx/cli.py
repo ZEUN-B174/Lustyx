@@ -63,7 +63,7 @@ Quick syntax reference:
   caress x in 1 till 5 { ... }           Loop (ranges: edging / till / pace, default start=0)
   pose f(a, b = 1) { climax a + b }      Function (pose), kwargs, lambda (x -> x * 2)
   dom role / role / sub / contract       OOP (obey, freeuse, master, moan_as)
-  cuffs() / partner(...) / orgy(2)       Concurrency (auto deferred fallback on Pyodide)
+  cuffs() / partner(...) / orgy(2)       Concurrency (auto-deferred fallback on Pyodide)
   invite "std/pleasure" as p             Stdlib (pleasure, afterglow, pillowtalk, chamber)
 
 Tip: Unclosed brackets ({} () []), strings, moan-strings, or block comments (/* ... */)

@@ -138,7 +138,7 @@ foreplay {
 | 함수 | 반환/동작 | 설명 |
 | --- | --- | --- |
 | `whispers()` | `List` | 스크립트에 전달된 CLI 인자 리스트 |
-| `entry_letter()` | `String` 또는 `dry` | 실행 중인 메인 스크립트 파일의 절대 경로 (`-c`/REPL/stdin에서는 `dry`) |
+| `entry_letter()` | `String` 또는 `dry` | 실행 중인 메인 스크립트 파일의 절대 경로 (REPL/stdin에서는 `dry`) |
 | `scent(name, default=dry)` | `String` 또는 `default` | 환경 변수 `name` 조회 |
 | `all_scents()` | `Dict` | 현재 프로세스 환경 변수 전체 복사본 |
 | `infuse_scent(name, value)` | `String` | 환경 변수 설정 후 `value` 반환 |

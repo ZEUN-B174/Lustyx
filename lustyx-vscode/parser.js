@@ -799,7 +799,7 @@ class Parser {
     for (const s of stmts) {
       if (!s) continue;
       if (s.type === 'ClimaxStmt') {
-        this.report(s, tr("LustSyntaxError: 'soothe' 블록에서는 'climax'로 바깥 함수나 foreplay로 빠져나갈 수 없습니다.", "LustSyntaxError: Cannot use 'climax' inside a 'soothe' block to exit an enclosing function or foreplay."));
+        this.report(s, tr("LustSyntaxError: 'soothe' 블록에서는 'climax'로 바깥 함수나 foreplay로 빠져나갈 수 없습니다.", "LustSyntaxError: Cannot use 'climax' inside a 'soothe' block to exit an enclosing function or foreplay block."));
       } else if ((s.type === 'SafewordStmt' || s.type === 'DeeperStmt') && !inLoop) {
         const kw = s.type === 'SafewordStmt' ? 'safeword' : 'deeper';
         this.report(s, tr(`LustSyntaxError: 'soothe' 블록에서는 '${kw}'로 바깥 반복문을 빠져나갈 수 없습니다.`, `LustSyntaxError: Cannot use '${kw}' inside a 'soothe' block to exit an enclosing loop.`));

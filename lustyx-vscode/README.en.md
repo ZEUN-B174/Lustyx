@@ -1,5 +1,7 @@
 # Lustyx (`.lx`) VS Code Extension (v1.3.1)
 
+[한국어](README.md) | **English**
+
 Official VS Code extension for **Lustyx v1.3.1**, written in pure JavaScript with zero external dependencies (`node_modules`).
 
 ## Features
@@ -20,8 +22,8 @@ Official VS Code extension for **Lustyx v1.3.1**, written in pure JavaScript wit
 - **Strict Real-Time Parser Diagnostics & Quick Fixes**:
   - Built-in pure-JS lexer/recursive-descent parser (`parser.js`) aligned 1:1 with `lustyx/` v1.3.1 detects unclosed strings/comments/brackets, invalid escapes/numbers/decorators/`punish` types/`as` casts, chained comparisons, top-level executable statements outside `foreplay`, misplaced `climax`/`safeword`/`deeper`, and parameter errors in real time.
   - Catches foreign language habits (`if`/`elif`/`else`, `for`/`while`, `def`/`function`, `let`/`var`/`const`, `class`/`extends`/`implements`, `return`/`break`/`continue`, `try`/`catch`/`except`/`finally`, `throw`/`raise`, `true`/`false`/`None`/`null`, `this`/`super`, `&&`/`||`/`!`/`===`/`!==`/`++`/`--`/`#` comments, `console.log()`, `.append()`, `.pop()`, `len()`, etc.) with one-click Quick Fixes.
-  - Flags missing `aftercare` (with Quick Fix), unreachable code after `climax` (`PrematureClimaxError`), invalid `soothe` escapes, `chastity`/reserved-name violations, duplicate declarations, and OOP/`contract` breaches.
-- **Go to Definition (`Ctrl+Click` / `F12`) & Document Outline (`Ctrl+Shift+O`)** across local symbols and `invite`d `.lx` files.
+  - Flags missing `aftercare` (with Quick Fix), unreachable code after `climax` (`PrematureClimaxError`), invalid jump statements inside `soothe` (`climax`/`safeword`/`deeper`), `chastity`/reserved-name violations, duplicate declarations, and OOP/`contract` breaches.
+- **Go to Definition (`Ctrl+Click` / `F12`) & Document Outline (`Ctrl+Shift+O`)** across local symbols and `.lx` files loaded via `invite`.
 - **21 Code Snippets, Erxe Alili Extension Icon, Purple-Heart `.lx` File Icon, and Alili Dark Theme**.
 
 ## Installation / Update

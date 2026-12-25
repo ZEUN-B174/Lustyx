@@ -176,7 +176,7 @@ DOC_SPECS_EN: List[DocSpec] = [
         nav_num="00",
         nav_title="Overview & Cheat Sheet",
         page_title="Lustyx (.lx) — Official Docs & Web Interpreter",
-        description="Official documentation and browser Pyodide WASM Web Playground for Lustyx (.lx), a zero-dependency Python interpreter.",
+        description="Official documentation and browser Pyodide WASM Web Playground for Lustyx (.lx), a custom language with a zero-dependency pure-Python interpreter.",
         is_home=True,
         lang="en",
     ),
@@ -277,7 +277,7 @@ DOC_SPECS_EN: List[DocSpec] = [
         nav_num="AI",
         nav_title="AI Agent Guide",
         page_title="AI Agent Guide (Users) — Lustyx",
-        description="Ruleset and /llms.txt reference for AI agents writing and verifying Lustyx (.lx) scripts via the global CLI.",
+        description="Ruleset and /en/llms.txt reference for AI agents writing and verifying Lustyx (.lx) scripts via the global CLI.",
         lang="en",
     ),
 ]

@@ -5,8 +5,10 @@
  */
 
 const { execFile } = require('child_process');
+const fs = require('fs');
 const path = require('path');
 const vscode = require('vscode');
+const { analyzeDocument } = require('../analyzer');
 const { tr } = require('../languageData');
 const {
   resolveRuntime,
@@ -18,12 +20,14 @@ const {
   formatTerminalCommand,
 } = require('../runner');
 const {
+  LANGUAGE_ID,
   TERMINAL_NAME,
   CODE_RUNNER_EXTENSION_ID,
   CODE_RUNNER_SYNC_STATE_KEY,
   getLustTerminal,
   setLustTerminal,
   enqueueCodeRunnerSync,
+  syncExtensionLanguage,
 } = require('./state');
 
 function getWorkspaceFolderPaths() {
@@ -305,7 +309,7 @@ async function checkLustyxFile(context, resourceUri) {
         const first = errs[0];
         const pos = info.lineIndex.positionAt(first.start);
         vscode.window.showErrorMessage(
-          tr(`Lustyx 문법 오류 ${errs.length}건 (${fileName}:${pos.line + 1}): ${first.message}`, `Lustyx syntax error (${errs.length} found at ${fileName}:${pos.line + 1}): ${first.message}`)
+          tr(`Lustyx 문법 오류 ${errs.length}건 (${fileName}:${pos.line + 1}): ${first.message}`, `Lustyx syntax error (${errs.length} total; ${fileName}:${pos.line + 1}): ${first.message}`)
         );
       }
     } catch (err) {

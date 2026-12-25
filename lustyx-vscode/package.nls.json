@@ -22,7 +22,7 @@
   "config.runner.pythonPath.description": "Optional path or command for Python (e.g. 'python', 'python3', or full path). Leave empty for auto-detection.",
   "config.runner.interpreterPath.description": "Optional path to the 'lustyx' package root (or lustyx/__main__.py, supports ${workspaceFolder}). Leave empty to search automatically near the file or workspace.",
   "config.runner.quiet.description": "Pass -q (--quiet) to suppress whisper() debug logs when running .lx files.",
-  "config.runner.saveBeforeRun.description": "Automatically save dirty .lx files before executing or checking syntax.",
+  "config.runner.saveBeforeRun.description": "Automatically save unsaved .lx files before executing or checking syntax.",
   "config.runner.clearTerminal.description": "Clear the Lustyx integrated terminal before each run.",
   "config.runner.extraArgs.description": "Additional CLI flags passed before the .lx file path when running (e.g. [\"-i\"] to enter REPL after execution).",
   "config.runner.integrateCodeRunner.description": "Automatically register the .lx executor in Code Runner (code-runner.executorMapByFileExtension) when the Code Runner extension is installed."

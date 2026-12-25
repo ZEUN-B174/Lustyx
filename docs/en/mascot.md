@@ -25,7 +25,7 @@
 
 ## Overview
 
-A human who became the incarnation of the esoteric programming language she created after death. She now handles maintenance, feature additions, and various odd jobs around the project.
+A human who, after death, became the incarnation of the esoteric programming language she had created. She now handles maintenance, feature additions, and various odd jobs around the project.
 
 ---
 
@@ -85,7 +85,7 @@ The **Erxe Alili** character and official visual assets are separate from the MI
 ### Freely Allowed (No Prior Permission Needed)
 - **Non-commercial derivative works**: Fan art, illustrations, comics, fiction, videos, cosplay, memes, and fan games (creation, editing, and sharing).
 - **Small-scale individual / doujin / indie monetization**: Convention booths, small-batch goods, creator tips/support, and indie projects.
-- **Attribution (Recommended / Optional):** `Lustyx` or `Erxe Alili (Lustyx)` *(no personal handle required; links optional)*.
+- **Attribution (Recommended / Optional):** `Lustyx` or `Erxe Alili (Lustyx)`
 - **Fan-Art Tag (Recommended / Optional):** Feel free to tag **`#ErxeFanart`** when sharing on social media!
 
 ### Please Do Not
@@ -99,7 +99,7 @@ The **Erxe Alili** character and official visual assets are separate from the MI
 | File Path | Usage | License |
 | --- | --- | --- |
 | `logo.png` | Official mascot Erxe Alili master artwork (4096×4096) | All Rights Reserved + Fan-Work Guidelines |
-| `assets/erxe-alili-profile.png` | Mascot profile image for docs (`docs/mascot.md`, `web/dist/assets/`) | All Rights Reserved + Fan-Work Guidelines |
+| `assets/erxe-alili-profile.png` | Mascot profile image for docs (`docs/en/mascot.md`, `docs/mascot.md`) and official website | All Rights Reserved + Fan-Work Guidelines |
 | `assets/lustyx.ico` | Windows executable (`lustyx.exe`), installer & web favicon (`favicon.ico`) | All Rights Reserved + Fan-Work Guidelines |
 | `lustyx-vscode/icons/lustyx-icon.png` | VS Code extension main icon & web favicon (`favicon.png`) | All Rights Reserved + Fan-Work Guidelines |
 | `web/src/assets/og-docs.png` | Official docs Open Graph / Twitter preview image | All Rights Reserved + Fan-Work Guidelines |

@@ -7,7 +7,7 @@ Lustyx v1.3.1은 뮤텍스 락, 단일 백그라운드 워커, 스레드 풀을 
 ## 1. 동시성 실행 모델 (네이티브 스레드 & 웹 Pyodide 폴백)
 
 - **네이티브 환경 (Windows / Linux / macOS)**: `partner()`와 `orgy()`는 Python `threading.Thread` 기반의 데몬 워커 스레드에서 실제로 병렬 실행됩니다.
-- **웹 브라우저 환경 (Pyodide / Emscripten)**: OS 스레드를 만들 수 없는 싱글스레드 환경(`sys.platform == "emscripten"`)에서는 별도 어댑터 없이도 인터프리터 코어가 자동으로 **지연 순차 실행(deferred execution)**으로 폴백합니다. 즉, `.finish()` 호출 시점에 예약된 작업이 안전하게 실행·수집되므로 동일한 `.lx` 동시성 코드가 CLI와 웹 플레이그라운드 모두에서 동작합니다.
+- **웹 브라우저 환경 (Pyodide / Emscripten)**: OS 스레드를 만들 수 없는 싱글스레드 환경(`sys.platform == "emscripten"`)에서는 인터프리터가 자동으로 **지연 순차 실행(deferred execution)**으로 폴백합니다. 즉, `.finish()` 호출 시점에 예약된 작업이 안전하게 실행·수집되므로 동일한 `.lx` 동시성 코드가 CLI와 웹 플레이그라운드 모두에서 동작합니다.
 - **컨텍스트 전파**: 워커 생성 시 호출자의 `@gag` 상태, 파일 스택, 모듈 깊이, 인클로징 `role` 컨텍스트가 워커로 전달됩니다.
 
 ---
