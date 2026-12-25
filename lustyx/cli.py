@@ -75,26 +75,51 @@ def get_repl_help_text() -> str:
     return msg(REPL_HELP_TEXT, REPL_HELP_TEXT_EN)
 
 
-def is_repl_input_complete(source: str) -> bool:
-    """괄호({} () []), 문자열, moan-string, 블록 주석(/* ... */)이 모두 닫혔는지 판별합니다."""
+def inspect_repl_input(source: str) -> dict[str, object]:
+    """괄호({} () []), 문자열, moan-string, 블록 주석(/* ... */)의 열림 상태를 상세 반환합니다."""
     n = len(source)
     i = 0
     depth = 0
+    closer_map = {"(": ")", "[": "]", "{": "}"}
+    closers: list[str] = []
     while i < n:
         span = _scan_non_code_span(source, i)
         if span is not None:
             next_pos, err_kind = span
             if err_kind:
-                return False
+                if err_kind in ("str", "escape"):
+                    quote = source[i + 1] if source[i] in ("r", "R") and i + 1 < n else source[i]
+                    return {"complete": False, "expected": [quote], "unclosedKind": "string"}
+                if err_kind == "moan":
+                    quote = source[i + 1] if i + 1 < n else '"'
+                    return {"complete": False, "expected": [quote], "unclosedKind": "moan_string"}
+                if err_kind == "expr":
+                    return {"complete": False, "expected": ["}"], "unclosedKind": "moan_expr"}
+                if err_kind == "comment":
+                    return {"complete": False, "expected": ["*/"], "unclosedKind": "comment"}
+                return {"complete": False, "expected": [], "unclosedKind": err_kind}
             i = next_pos
             continue
         ch = source[i]
-        if ch in "([{":
+        if ch in closer_map:
             depth += 1
+            closers.append(closer_map[ch])
         elif ch in ")]}":
             depth -= 1
+            if closers and closers[-1] == ch:
+                closers.pop()
+            elif ch in closers:
+                idx = len(closers) - 1 - closers[::-1].index(ch)
+                del closers[idx]
         i += 1
-    return depth <= 0
+    if depth > 0:
+        return {"complete": False, "expected": list(reversed(closers)), "unclosedKind": "bracket"}
+    return {"complete": True, "expected": [], "unclosedKind": None}
+
+
+def is_repl_input_complete(source: str) -> bool:
+    """괄호({} () []), 문자열, moan-string, 블록 주석(/* ... */)이 모두 닫혔는지 판별합니다."""
+    return bool(inspect_repl_input(source)["complete"])
 
 
 def _fresh_repl_interpreter(prev: Interpreter) -> Interpreter:

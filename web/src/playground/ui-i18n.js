@@ -50,9 +50,16 @@
       prestdin_aria: '사전 입력 stdin 버퍼',
       prestdin_placeholder: '줄 단위로 swallow()에 전달할 입력값을 미리 적어둘 수 있습니다.',
       repl_welcome:
-        'Lustyx (.lx) 대화형 REPL — 변수와 함수가 세션 동안 유지됩니다. 도움말은 help, 초기화는 reset, 여러 줄 블록({ ... })도 자동 인식합니다.',
-      repl_aria: 'REPL 명령 입력',
-      repl_placeholder: '예: touch x = 21  또는  "velvet".scream()',
+        'Lustyx (.lx) 대화형 REPL — 변수와 함수가 세션 동안 유지됩니다. 도움말은 help, 초기화는 reset, Shift+Enter로 줄바꿈하며, 열린 블록({ ... })은 자동으로 이어 입력(... )됩니다(Esc 취소).',
+      repl_output_aria: 'REPL 출력',
+      repl_aria: 'REPL 명령 입력 (포커스 이동: Esc 후 Tab 또는 Ctrl+M)',
+      repl_placeholder: '예: touch x = 21  (Shift+Enter로 줄바꿈)',
+      repl_placeholder_cont: '이어서 입력... 블록을 닫아 실행 · Esc로 취소',
+      btn_cancel_multiline: '입력 취소 (Esc)',
+      btn_repl_append: '줄 추가',
+      repl_hint_normal: 'Enter 실행 · Shift+Enter 줄바꿈 · Tab 들여쓰기 · Ctrl+M 포커스 이동 · ↑↓ 기록',
+      repl_hint_cont: '닫는 기호 후 Enter 실행 · Shift+Enter 줄바꿈 · Tab 들여쓰기 · Ctrl+M 포커스 이동 · Esc 취소',
+      repl_hint_tab_focus: 'Tab 포커스 이동 켜짐 (Ctrl+M으로 들여쓰기 복귀)',
       inspector_note:
         '브라우저(Pyodide WASM) 환경에서는 OS 스레드 대신 싱글스레드 지연 순차 폴백으로 ' +
         '<code>partner</code>와 <code>orgy</code>를 실행합니다. ' +
@@ -108,9 +115,16 @@
       prestdin_aria: 'Preloaded stdin buffer',
       prestdin_placeholder: 'Enter line-by-line values to feed into swallow() calls.',
       repl_welcome:
-        'Lustyx (.lx) Interactive REPL — variables and functions persist across commands. Type help for syntax or reset to clear the session; multi-line blocks ({ ... }) are auto-detected.',
-      repl_aria: 'REPL command input',
-      repl_placeholder: 'e.g. touch x = 21  or  "velvet".scream()',
+        'Lustyx (.lx) Interactive REPL — variables and functions persist across commands. Type help or reset, press Shift+Enter for a newline; unclosed blocks ({ ... }) auto-continue (... ) and can be cancelled with Esc.',
+      repl_output_aria: 'REPL output',
+      repl_aria: 'REPL command input (Move focus: Esc then Tab or Ctrl+M)',
+      repl_placeholder: 'e.g. touch x = 21  (Shift+Enter for newline)',
+      repl_placeholder_cont: 'Continue typing... close block to run · Esc to cancel',
+      btn_cancel_multiline: 'Cancel (Esc)',
+      btn_repl_append: 'Add line',
+      repl_hint_normal: 'Enter run · Shift+Enter newline · Tab indent · Ctrl+M focus mode · ↑↓ history',
+      repl_hint_cont: 'Close delimiter & Enter · Shift+Enter newline · Tab indent · Ctrl+M focus mode · Esc cancel',
+      repl_hint_tab_focus: 'Tab focus mode ON (Ctrl+M to return to indent)',
       inspector_note:
         'In the browser (Pyodide WASM), <code>partner</code> and <code>orgy</code> run via a single-threaded deferred fallback instead of OS threads. ' +
         'After execution, concurrency workers, runtime limits (<code>safewords</code>), and top-level symbols appear here.',

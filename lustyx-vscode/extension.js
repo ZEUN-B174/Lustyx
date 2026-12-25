@@ -9,6 +9,7 @@ const vscode = require('vscode');
 const {
   DIAGNOSTIC_SOURCE,
   docCache,
+  externalModuleCache,
   debounceTimers,
   getLustTerminal,
   setLustTerminal,
@@ -71,7 +72,19 @@ function activate(context) {
     }),
     vscode.workspace.onDidOpenTextDocument((doc) => updateDiagnostics(doc, diagnosticCollection)),
     vscode.workspace.onDidChangeTextDocument((ev) => scheduleDiagnostics(ev.document, diagnosticCollection)),
-    vscode.workspace.onDidSaveTextDocument((doc) => updateDiagnostics(doc, diagnosticCollection)),
+    vscode.workspace.onDidSaveTextDocument((doc) => {
+      if (doc && doc.languageId === 'lustyx') {
+        docCache.clear();
+        if (doc.uri && doc.uri.scheme === 'file') {
+          externalModuleCache.delete(doc.uri.fsPath);
+        }
+        for (const openDoc of vscode.workspace.textDocuments) {
+          updateDiagnostics(openDoc, diagnosticCollection);
+        }
+        return;
+      }
+      updateDiagnostics(doc, diagnosticCollection);
+    }),
     vscode.workspace.onDidCloseTextDocument((doc) => {
       const key = doc.uri.toString();
       if (debounceTimers.has(key)) {

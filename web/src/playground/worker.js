@@ -233,6 +233,13 @@ self.onmessage = async (event) => {
       return;
     }
 
+    if (msg.type === 'repl_cancel') {
+      if (msg.lang) currentLang = normalizeLang(msg.lang);
+      const resultJson = runtime.repl_cancel(msg.debug !== false, currentLang);
+      self.postMessage({ type: 'repl_done', result: JSON.parse(resultJson), cancelled: true });
+      return;
+    }
+
     if (msg.type === 'repl_reset') {
       if (msg.lang) currentLang = normalizeLang(msg.lang);
       const resultJson = runtime.repl_reset(msg.debug !== false, currentLang);

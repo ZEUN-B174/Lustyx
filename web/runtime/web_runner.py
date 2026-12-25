@@ -508,6 +508,22 @@ class WebRuntime:
             needs_more=False,
         )
 
+    def repl_cancel(self, debug: bool = True, lang: Optional[str] = None) -> str:
+        def _action(result: dict[str, Any], _synced: Optional[dict[str, str]]) -> None:
+            if self._repl_interp is None:
+                self._reset_repl_interpreter(debug=debug)
+            discarded = len("\n".join(self._repl_buffer).splitlines()) if self._repl_buffer else 0
+            self._repl_buffer.clear()
+            result["cancelled"] = True
+            result["discardedLines"] = discarded
+
+        return self._run_guarded(
+            lambda: self._repl_interp,
+            _action,
+            lang=lang,
+            needs_more=False,
+        )
+
     def _reset_repl_interpreter(self, debug: bool = True) -> None:
         self._repl_interp = WebInterpreter(
             debug=debug,
@@ -559,8 +575,12 @@ class WebRuntime:
 
             self._repl_buffer.append(line)
             code = "\n".join(self._repl_buffer)
-            if not lustyx.is_repl_input_complete(code):
+            info = lustyx.inspect_repl_input(code)
+            if not info["complete"]:
                 result["needsMore"] = True
+                result["bufferedLines"] = max(len(self._repl_buffer), len(code.splitlines()))
+                result["expectedClosers"] = info["expected"]
+                result["unclosedKind"] = info["unclosedKind"]
                 return
 
             self._repl_buffer.clear()

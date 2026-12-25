@@ -51,6 +51,7 @@ from .cli import (
     REPL_HELP_TEXT,
     build_arg_parser,
     get_repl_help_text,
+    inspect_repl_input,
     is_repl_input_complete,
     main,
     run_repl,
@@ -254,6 +255,7 @@ __all__ = [
     # cli
     "REPL_HELP_TEXT",
     "get_repl_help_text",
+    "inspect_repl_input",
     "is_repl_input_complete",
     "run_repl",
     "build_arg_parser",

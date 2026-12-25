@@ -1299,4 +1299,293 @@ if (fs.existsSync(bundlePath)) {
   }
 }
 
+// Issue #40: Comprehensive static call-signature & argument validation checks
+{
+  const { spawnSync } = require('child_process');
+  const codesOf = (src, opts = {}) =>
+    analyzer.analyzeDocument(src, opts).diagnostics.map((d) => d.code);
+  const diagsOf = (src, opts = {}) =>
+    analyzer.analyzeDocument(src, opts).diagnostics.filter((d) => d.severity === 'error');
+  const hasCode = (src, code, opts = {}) => codesOf(src, opts).includes(code);
+
+  // 1. User pose functions (missing, defaults, too many, kwargs, duplicates, hoisting, shadowing)
+  assert.ok(hasCode('pose f(a, b) { climax a + b }\nforeplay { f(1) } aftercare', 'missing-argument'));
+  assert.ok(hasCode('pose f(a, b, c) { climax a + b + c }\nforeplay { f(1) } aftercare', 'missing-argument'));
+  assert.ok(
+    analyzer.analyzeDocument('pose f(a, b, c) { climax a + b + c }\nforeplay { f(1) } aftercare')
+      .diagnostics.find((d) => d.code === 'missing-argument').message.includes("'b'")
+  );
+  assert.strictEqual(diagsOf('pose f(a, b = 10) { climax a + b }\nforeplay { f(1); f(1, 2); f(b=2, a=1) } aftercare').length, 0);
+  assert.ok(hasCode('pose f(a, b = 10) { climax a + b }\nforeplay { f(b=2) } aftercare', 'missing-argument'));
+  assert.ok(hasCode('pose f(a) { climax a }\nforeplay { f(1, 2) } aftercare', 'too-many-arguments'));
+  assert.ok(hasCode('pose f(a, b) { climax a + b }\nforeplay { f(1, x=2) } aftercare', 'unexpected-keyword-arg'));
+  const kwTypoDiag = analyzer.analyzeDocument('pose f(alpha) { climax alpha }\nforeplay { f(alpa=1) } aftercare')
+    .diagnostics.find((d) => d.code === 'unexpected-keyword-arg');
+  assert.ok(kwTypoDiag && kwTypoDiag.quickFix && kwTypoDiag.quickFix.replaceText === 'alpha', 'Expected keyword typo quickFix');
+  assert.ok(hasCode('pose f(a, b) { climax a + b }\nforeplay { f(a=1, a=2) } aftercare', 'duplicate-keyword-arg'));
+  assert.ok(hasCode('pose f(a, b) { climax a + b }\nforeplay { f(1, a=2) } aftercare', 'duplicate-argument'));
+  // Hoisted mutual recursion
+  assert.strictEqual(
+    diagsOf('pose a(n) { probe n <= 0 { climax 0 }; climax b(n - 1) }\npose b(n) { climax a(n) }\nforeplay { a(2) } aftercare').length,
+    0
+  );
+  assert.ok(
+    hasCode('pose a(n) { climax b() }\npose b(x) { climax x }\nforeplay { a(1) } aftercare', 'missing-argument')
+  );
+  // Local pose & shadowed parameter hiding builtin
+  assert.ok(
+    hasCode('foreplay { pose inner(x, y) { climax x + y }; inner(1) } aftercare', 'missing-argument')
+  );
+  assert.strictEqual(
+    diagsOf('pose g(moan) { moan(1, 2, 3) }\nforeplay { g(x -> x) } aftercare').length,
+    0,
+    'Parameter shadowing builtin moan must not trigger builtin validation'
+  );
+
+  // 2. Lambdas (OneNightExpr) immediately invoked & bound to touch/chastity vars
+  assert.ok(hasCode('foreplay { ((a, b) -> a + b)(1) } aftercare', 'missing-argument'));
+  assert.ok(hasCode('foreplay { touch fn = (a, b) -> a + b; fn(1) } aftercare', 'missing-argument'));
+  assert.ok(hasCode('foreplay { chastity fn = (a, b) -> a + b; fn(1, 2, 3) } aftercare', 'too-many-arguments'));
+  assert.strictEqual(
+    diagsOf('foreplay { touch fn = (a, b) -> a + b; fn = x -> x; fn(1) } aftercare').length,
+    0,
+    'Reassigned touch lambda variable must clear old callableSig'
+  );
+
+  // 3. All 11 builtins
+  assert.ok(hasCode('foreplay { taste() } aftercare', 'missing-argument'));
+  assert.ok(hasCode('foreplay { refractory() } aftercare', 'missing-argument'));
+  assert.ok(hasCode('foreplay { swear() } aftercare', 'missing-argument'));
+  assert.ok(hasCode('foreplay { cuffs(1) } aftercare', 'too-many-arguments'));
+  assert.ok(hasCode('foreplay { moan(a=1) } aftercare', 'unexpected-keyword-arg'));
+  assert.ok(hasCode('foreplay { partner() } aftercare', 'missing-argument'));
+  assert.ok(hasCode('foreplay { partner("w") } aftercare', 'missing-argument'));
+  assert.ok(hasCode('foreplay { orgy(1, 2) } aftercare', 'too-many-arguments'));
+  assert.ok(hasCode('foreplay { harem(1, 2) } aftercare', 'too-many-arguments'));
+  assert.strictEqual(
+    diagsOf('foreplay { moan(1, 2, 3); swallow(); swallow("p"); harem(); harem([1]); orgy(); orgy(2); cuffs(); taste(1); swear(hard, "ok"); partner("w", x -> x, 1); partner(x -> x, 1) } aftercare').length,
+    0
+  );
+
+  // 4. Callable vs non-callable types & error types
+  assert.ok(hasCode('foreplay { String(1, 2) } aftercare', 'too-many-arguments'));
+  assert.ok(hasCode('foreplay { String(x=1) } aftercare', 'unexpected-keyword-arg'));
+  assert.ok(hasCode('foreplay { Dict() } aftercare', 'not-callable'));
+  assert.ok(hasCode('foreplay { HardLimitError() } aftercare', 'not-callable'));
+  assert.strictEqual(
+    diagsOf('foreplay { String(); String(1); Number("2"); Bool(1); List("ab"); Harem([1]) } aftercare').length,
+    0
+  );
+
+  // 5. Builtin methods (List, Dict, Harem, String, Scar, Cuffs, Partner, Orgy)
+  assert.ok(hasCode('foreplay { touch a = [1]; a.slip_in(0) } aftercare', 'missing-argument'));
+  assert.ok(hasCode('foreplay { touch a = [1]; a.pull_out(0, 1) } aftercare', 'too-many-arguments'));
+  assert.ok(hasCode('foreplay { touch a = [1]; a.tame(fn=x -> x) } aftercare', 'unexpected-keyword-arg'));
+  assert.strictEqual(diagsOf('foreplay { touch a = [1]; a.slide_in(); a.slide_in(2, 3) } aftercare').length, 0);
+  assert.ok(hasCode('foreplay { touch d = {"a": 1}; d.peek() } aftercare', 'missing-argument'));
+  assert.ok(hasCode('foreplay { touch h = harem(); h.claim() } aftercare', 'missing-argument'));
+  assert.ok(hasCode('foreplay { touch s = "hi"; s.swap("h") } aftercare', 'missing-argument'));
+  assert.ok(hasCode('foreplay { beg { spank "x" } punish (err) { err.kind() } } aftercare', 'not-callable'));
+  assert.ok(hasCode('foreplay { touch c = cuffs(); c.untie(1) } aftercare', 'too-many-arguments'));
+  assert.ok(hasCode('foreplay { touch pt = partner(() -> 1); pt.name() } aftercare', 'not-callable'));
+  assert.ok(hasCode('foreplay { touch pool = orgy(1); pool.partners(); pool.dispatch() } aftercare', 'not-callable'));
+  assert.ok(hasCode('foreplay { touch pool = orgy(1); pool.dispatch() } aftercare', 'missing-argument'));
+  // Unknown method + quickFix
+  const unkMethodDiag = analyzer.analyzeDocument('foreplay { touch a = [1]; a.slid_in(2) } aftercare')
+    .diagnostics.find((d) => d.code === 'unknown-method');
+  assert.ok(unkMethodDiag && unkMethodDiag.quickFix && unkMethodDiag.quickFix.replaceText === 'slide_in');
+  // No duplicate diag alongside forbidden-method
+  const appendDiags = diagsOf('foreplay { touch a = [1]; a.append(2) } aftercare');
+  assert.strictEqual(appendDiags.length, 1);
+  assert.strictEqual(appendDiags[0].code, 'forbidden-method');
+  // Mutable dry-initialized or reassigned variable must NOT false-positive
+  assert.strictEqual(
+    diagsOf('foreplay { touch x; probe hard { x = [1, 2] }; moan(x.depth()) } aftercare').length,
+    0,
+    'Mutable variable initialized as dry must not false-positive unknown-method'
+  );
+  assert.strictEqual(
+    diagsOf('foreplay { touch x = 1; x = [1, 2]; moan(x.depth()) } aftercare').length,
+    0,
+    'Reassigned variable with type change must not false-positive unknown-method'
+  );
+
+  // 6. Stdlib modules & from ... invite
+  assert.ok(hasCode('invite "std/pleasure" as pl\nforeplay { pl.restrain(1, 2) } aftercare', 'missing-argument'));
+  assert.ok(hasCode('invite "std/pleasure" as pl\nforeplay { pl.PI() } aftercare', 'not-callable'));
+  assert.ok(hasCode('invite "std/pleasure" as pl\nforeplay { pl.smooth(3.14, digits=2) } aftercare', 'unexpected-keyword-arg'));
+  assert.ok(hasCode('invite "std/pleasure" as pl\nforeplay { pl.bottom() } aftercare', 'missing-argument'));
+  assert.ok(hasCode('invite "std/pleasure" as pl\nforeplay { pl.typo(1) } aftercare', 'unknown-module-member'));
+  assert.ok(hasCode('invite "std/afterglow" as ag\nforeplay { ag.mark_date(2026, 12) } aftercare', 'missing-argument'));
+  assert.ok(hasCode('invite "std/pillowtalk" as pt\nforeplay { pt.murmur() } aftercare', 'missing-argument'));
+  assert.ok(hasCode('invite "std/chamber" as ch\nforeplay { ch.infuse_scent("A") } aftercare', 'missing-argument'));
+  assert.ok(hasCode('from "std/pleasure" invite PI, restrain\nforeplay { PI(); restrain(1) } aftercare', 'not-callable'));
+  assert.ok(hasCode('from "std/pleasure" invite PI, restrain\nforeplay { PI(); restrain(1) } aftercare', 'missing-argument'));
+  assert.strictEqual(
+    diagsOf('invite "std/pleasure" as pl\ninvite "std/afterglow" as ag\nforeplay { pl.smooth(3.14, 2); pl.bottom(1, 2); ag.mark_date(2026, 12, 25) } aftercare').length,
+    0
+  );
+
+  // 7. OOP (init, inherited init, locked init, auto-ctor, methods, static, boundary, incomplete lineage)
+  assert.ok(hasCode('role R { pose init(a, b) { self.a = a }\nexposed touch a = 0 }\nforeplay { R(1) } aftercare', 'missing-argument'));
+  assert.ok(
+    hasCode(
+      'dom role B { exposed pose init(x) { self.x = x }; exposed touch x = 0 }\nrole C sub B {}\nforeplay { C() } aftercare',
+      'missing-argument'
+    )
+  );
+  assert.ok(
+    hasCode(
+      'role Secret { locked pose init() {} }\nforeplay { Secret() } aftercare',
+      'boundary-violation'
+    )
+  );
+  assert.ok(hasCode('role A { exposed touch x = 1; exposed touch y = 2 }\nforeplay { A(1, 2, 3) } aftercare', 'too-many-arguments'));
+  const autoKwTypo = analyzer.analyzeDocument('role A { exposed touch name = "a" }\nforeplay { A(nme="b") } aftercare')
+    .diagnostics.find((d) => d.code === 'unexpected-keyword-arg');
+  assert.ok(autoKwTypo && autoKwTypo.quickFix && autoKwTypo.quickFix.replaceText === 'name');
+  assert.ok(hasCode('role A { chastity k = 1 }\nforeplay { A(k=2) } aftercare', 'chastity-violation'));
+  assert.ok(hasCode('role A { locked touch s = 1 }\nforeplay { A(s=2) } aftercare', 'unexpected-keyword-arg'));
+  assert.ok(hasCode('role A { intimate touch p = 1 }\nforeplay { A(p=2) } aftercare', 'unexpected-keyword-arg'));
+  assert.ok(hasCode('role A { exposed touch x = 1 }\nforeplay { A(1, x=2) } aftercare', 'duplicate-argument'));
+  assert.ok(
+    hasCode(
+      'role A {\n  exposed pose greet(a, b) { climax a + b }\n  exposed pose test() { climax self.greet(1) }\n}\nforeplay { touch a = A(); a.greet(1) } aftercare',
+      'missing-argument'
+    )
+  );
+  assert.ok(
+    hasCode(
+      'role A {\n  exposed pose greet(a, b) { climax a + b }\n  exposed pose test() { climax greet(1) }\n}\nforeplay {} aftercare',
+      'missing-argument'
+    )
+  );
+  assert.ok(
+    hasCode(
+      'dom role B { exposed pose hi(a, b) { climax a } }\nrole S sub B { obey exposed pose hi(a, b) { climax master.hi(a) } }\nforeplay {} aftercare',
+      'missing-argument'
+    )
+  );
+  assert.ok(
+    hasCode(
+      'role A { freeuse pose add(a, b) { climax a + b } }\nforeplay { A.add(1) } aftercare',
+      'missing-argument'
+    )
+  );
+  assert.ok(
+    hasCode(
+      'role A { exposed pose inst(x) { climax x } }\nforeplay { A.inst(1) } aftercare',
+      'unknown-method'
+    )
+  );
+  assert.ok(
+    hasCode(
+      'role A { locked pose secret() {} }\nforeplay { touch a = A(); a.secret() } aftercare',
+      'boundary-violation'
+    )
+  );
+  // External parent lineage incomplete -> must NOT false-positive
+  assert.strictEqual(
+    diagsOf('invite "./ext.lx" as ext\nrole Sub sub ext.Base { exposed touch tag = "x" }\nforeplay { touch s = Sub(1, 2, 3); s.inherited_fn() } aftercare').length,
+    0,
+    'Incomplete external lineage must not false-positive'
+  );
+
+  // 8. External module callback
+  const extModInfo = analyzer.analyzeDocument([
+    'pose helper(a, b) { climax a + b }',
+    'role Guest { exposed touch name = "A"; exposed touch tier = 1; exposed pose greet(who) { climax who } }',
+    'locked pose hidden() {}',
+  ].join('\n'));
+  const extOpts = { getExternalModule: (modPath) => (modPath === './mod.lx' ? extModInfo : null) };
+  assert.ok(hasCode('invite "./mod.lx" as m\nforeplay { m.helper(1) } aftercare', 'missing-argument', extOpts));
+  assert.ok(hasCode('invite "./mod.lx" as m\nforeplay { m.Guest(1, 2, 3) } aftercare', 'too-many-arguments', extOpts));
+  assert.ok(hasCode('invite "./mod.lx" as m\nforeplay { touch g = m.Guest("x", 2); g.greet() } aftercare', 'missing-argument', extOpts));
+  assert.ok(hasCode('from "./mod.lx" invite helper\nforeplay { helper(1) } aftercare', 'missing-argument', extOpts));
+  assert.strictEqual(
+    diagsOf('invite "./mod.lx" as m\nforeplay { m.helper(1, 2); touch g = m.Guest("x"); g.greet("y") } aftercare', extOpts).length,
+    0
+  );
+
+  // 9. English i18n zero-Hangul check for new call-validation diagnostics
+  const prevLang = lang.getLang();
+  try {
+    lang.setLang('en');
+    const enSamples = [
+      'pose f(a, b) { climax a + b }\nforeplay { f(1); f(1, 2, 3); f(1, z=2); f(1, a=2); f(a=1, a=2) } aftercare',
+      'invite "std/pleasure" as pl\nforeplay { pl.PI(); pl.typo(1) } aftercare',
+      'role A { exposed touch x = 1; locked pose sec() {} }\nforeplay { touch a = A(1, 2); A(y=1); a.sec(); a.miss() } aftercare',
+      'foreplay { Dict(); partner("w"); touch p = partner(() -> 1); p.name() } aftercare',
+    ];
+    for (const s of enSamples) {
+      const ds = analyzer.analyzeDocument(s).diagnostics;
+      assert.ok(ds.length > 0);
+      for (const d of ds) {
+        assert.ok(!/[가-힣]/.test(d.message), `Korean leaked in en call diagnostic: ${d.message}`);
+        if (d.quickFix && d.quickFix.title) {
+          assert.ok(!/[가-힣]/.test(d.quickFix.title), `Korean leaked in en quickFix title: ${d.quickFix.title}`);
+        }
+      }
+    }
+  } finally {
+    lang.setLang(prevLang);
+  }
+
+  // 10. Bundled repo .lx files must produce 0 call-validation errors (hello_world.lx has an intentional chastity demo)
+  for (const lxFile of ['hello.lx', 'hello_world.lx', 'demo.lx', 'velvet_trial.lx']) {
+    const src = fs.readFileSync(path.join(REPO_ROOT, lxFile), 'utf8');
+    const errs = analyzer.analyzeDocument(src).diagnostics.filter((d) => d.severity === 'error');
+    const allowed = lxFile === 'hello_world.lx'
+      ? errs.filter((d) => d.code !== 'chastity-violation')
+      : errs;
+    assert.strictEqual(allowed.length, 0, `${lxFile} unexpected analyzer errors: ${JSON.stringify(allowed)}`);
+  }
+
+  // 11. Python <-> JS differential cross-check for call validation
+  const pyRt = runner.resolvePythonRuntime({ workspaceFolders: [REPO_ROOT] });
+  if (pyRt.ok) {
+    const pyEnv = { ...process.env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8', PYTHONPATH: pyRt.packageRoot || '' };
+    const runPy = (code) =>
+      spawnSync(pyRt.executable, [...pyRt.argsPrefix, '-'], {
+        input: code,
+        encoding: 'utf-8',
+        cwd: REPO_ROOT,
+        env: pyEnv,
+        timeout: 10000,
+      });
+
+    const callMustPass = [
+      ['pose-defaults-kwargs', 'pose f(a, b = 10) { climax a + b }\nforeplay { moan(f(1), f(1, 2), f(b=2, a=1)) } aftercare'],
+      ['list-slide-in-empty', 'foreplay { touch a = [1]; a.slide_in(); moan(a.depth()) } aftercare'],
+      ['auto-ctor-kwargs', 'role Hero { exposed touch name = "A"; exposed touch hp = 1 }\nforeplay { touch h = Hero(hp=99); moan(h.name, h.hp) } aftercare'],
+      ['lambda-reassigned', 'foreplay { touch fn = (a, b) -> a + b; fn = x -> x; moan(fn(5)) } aftercare'],
+      ['mutable-dry-then-list', 'foreplay { touch x; probe hard { x = [1, 2] }; moan(x.depth()) } aftercare'],
+    ];
+    const callMustFail = [
+      ['pose-missing-arg', 'pose f(a, b) { climax a + b }\nforeplay { f(1) } aftercare'],
+      ['pose-too-many-args', 'pose f(a) { climax a }\nforeplay { f(1, 2) } aftercare'],
+      ['pose-bad-kwarg', 'pose f(a) { climax a }\nforeplay { f(z=1) } aftercare'],
+      ['list-slip-in-missing', 'foreplay { touch a = [1]; a.slip_in(0) } aftercare'],
+      ['pleasure-smooth-kwarg', 'invite "std/pleasure" as pl\nforeplay { pl.smooth(3.14, digits=2) } aftercare'],
+      ['pleasure-pi-call', 'invite "std/pleasure" as pl\nforeplay { pl.PI() } aftercare'],
+      ['scar-kind-call', 'foreplay { beg { spank "x" } punish (e) { e.kind() } } aftercare'],
+      ['role-auto-ctor-overflow', 'role A { exposed touch x = 1 }\nforeplay { A(1, 2) } aftercare'],
+      ['partner-name-only', 'foreplay { partner("only_name") } aftercare'],
+      ['dict-call', 'foreplay { Dict() } aftercare'],
+    ];
+    for (const [label, code] of callMustPass) {
+      const res = runPy(code);
+      assert.strictEqual(res.status, 0, `Call diff mustPass '${label}' failed in Python: ${res.stderr}`);
+      const ds = diagsOf(code);
+      assert.strictEqual(ds.length, 0, `Call diff mustPass '${label}' flagged JS errors: ${JSON.stringify(ds)}`);
+    }
+    for (const [label, code] of callMustFail) {
+      const res = runPy(code);
+      assert.notStrictEqual(res.status, 0, `Call diff mustFail '${label}' passed in Python`);
+      const ds = diagsOf(code);
+      assert.ok(ds.length >= 1, `Call diff mustFail '${label}' missed in JS analyzer`);
+    }
+  }
+}
+
 console.log('test_js_analyzer.js: ALL v1.3.1 CHECKS PASSED');

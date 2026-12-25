@@ -66,7 +66,13 @@ function getAnalysis(document) {
   if (cached && cached.version === document.version && cached.checkUndefined === checkUndefined && cached.lang === lang) {
     return cached.info;
   }
-  const info = analyzeDocument(document.getText(), { checkUndefined });
+  const info = analyzeDocument(document.getText(), {
+    checkUndefined,
+    getExternalModule(modPath) {
+      const extFile = resolveLocalModuleFile(document, modPath);
+      return extFile ? getExternalModuleAnalysis(extFile) : null;
+    },
+  });
   docCache.set(key, { version: document.version, checkUndefined, lang, info });
   return info;
 }

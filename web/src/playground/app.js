@@ -40,10 +40,14 @@
   const prestdinTextarea = document.getElementById('prestdin-textarea');
 
   const replOutput = document.getElementById('repl-output');
+  const replMultilineBar = document.getElementById('repl-multiline-bar');
+  const replMultilineText = document.getElementById('repl-multiline-text');
+  const replCancelBtn = document.getElementById('repl-cancel-btn');
   const replForm = document.getElementById('repl-form');
   const replPrompt = document.getElementById('repl-prompt');
   const replInput = document.getElementById('repl-input');
   const replSubmit = document.getElementById('repl-submit');
+  const replHint = document.getElementById('repl-hint');
 
   const workersSummary = document.getElementById('workers-summary');
   const workersBody = document.getElementById('workers-body');
@@ -212,6 +216,7 @@
       workersSummary.textContent = tr('0개', '0');
       globalsSummary.textContent = tr('0개', '0');
     }
+    renderReplMultilineUi();
 
     if (editor && typeof editor.setLang === 'function') {
       editor.setLang(currentLang);
@@ -253,6 +258,91 @@
 
   const replHistory = [];
   let replHistoryIdx = -1;
+  let replAllowTabEscape = false;
+  let replTabMovesFocus = false;
+  let replState = { needsMore: false, bufferedLines: 0, expectedClosers: [], unclosedKind: null };
+  let replPendingBlock = [];
+
+  function autoResizeReplInput() {
+    if (!replInput) return;
+    replInput.style.height = 'auto';
+    const nextHeight = Math.min(Math.max(replInput.scrollHeight, 36), 144);
+    replInput.style.height = `${nextHeight}px`;
+  }
+
+  function formatExpectedClosers(closers, unclosedKind) {
+    if (Array.isArray(closers) && closers.length > 0) {
+      return closers.join(' ');
+    }
+    if (unclosedKind === 'comment') return '*/';
+    if (unclosedKind === 'moan_expr') return '}';
+    if (unclosedKind === 'string' || unclosedKind === 'moan_string') return '"';
+    return '}';
+  }
+
+  function resetReplMultilineState() {
+    replState = { needsMore: false, bufferedLines: 0, expectedClosers: [], unclosedKind: null };
+    replPendingBlock = [];
+  }
+
+  function renderReplMultilineUi() {
+    const dict = UI_STRINGS[currentLang] || UI_STRINGS.ko;
+    const isMulti = Boolean(replState.needsMore);
+    if (replForm) replForm.classList.toggle('is-multiline', isMulti);
+    if (replPrompt) {
+      replPrompt.classList.toggle('is-multiline', isMulti);
+      replPrompt.textContent = isMulti ? '...' : 'lx>';
+    }
+    if (replMultilineBar) {
+      replMultilineBar.hidden = !isMulti;
+    }
+    if (replMultilineText && isMulti) {
+      const lines = Math.max(1, Number(replState.bufferedLines) || replPendingBlock.length || 1);
+      const closersStr = formatExpectedClosers(replState.expectedClosers, replState.unclosedKind);
+      replMultilineText.textContent = tr(
+        `여러 줄 입력 대기 중 (${lines}줄 · 닫힘 대기: ${closersStr})`,
+        `Multi-line input (${lines} ${lines === 1 ? 'line' : 'lines'} buffered · waiting for ${closersStr})`
+      );
+    }
+    if (replInput) {
+      replInput.placeholder = isMulti
+        ? (dict.repl_placeholder_cont || '')
+        : (dict.repl_placeholder || '');
+    }
+    if (replSubmit) {
+      replSubmit.textContent = isMulti
+        ? (dict.btn_repl_append || dict.btn_send)
+        : dict.btn_send;
+    }
+    if (replHint) {
+      const baseHint = isMulti
+        ? (dict.repl_hint_cont || '')
+        : (dict.repl_hint_normal || '');
+      replHint.textContent = replTabMovesFocus
+        ? (dict.repl_hint_tab_focus || baseHint)
+        : baseHint;
+    }
+  }
+
+  function appendReplEcho(rawText, isContinuation) {
+    const lines = String(rawText).replace(/\r\n/g, '\n').split('\n');
+    lines.forEach((ln, idx) => {
+      const cont = isContinuation || idx > 0;
+      const echo = document.createElement('div');
+      echo.className = cont ? 'log-line log-repl-in log-repl-cont' : 'log-line log-repl-in';
+      echo.textContent = `${cont ? '...' : 'lx>'} ${ln}`;
+      replOutput.appendChild(echo);
+    });
+    replOutput.scrollTop = replOutput.scrollHeight;
+  }
+
+  function cancelReplMultiline() {
+    if (!engineReady || isRunning || !worker || !replState.needsMore) return;
+    isRunning = true;
+    activeRunMode = 'repl';
+    setRuntimeUiState('running', tr('여러 줄 입력 취소 중...', 'Cancelling multi-line input...'));
+    worker.postMessage({ type: 'repl_cancel', debug: !quietToggle.checked, lang: currentLang });
+  }
 
   // Helpers
   let toastTimer = null;
@@ -694,6 +784,7 @@
     runBtn.disabled = !engineReady || isRunning;
     stopBtn.disabled = !isRunning;
     replSubmit.disabled = !engineReady || isRunning;
+    if (replCancelBtn) replCancelBtn.disabled = !engineReady || isRunning;
   }
 
   function hideStdinBar() {
@@ -793,9 +884,36 @@
         if (msg.reset) {
           replOutput.innerHTML =
             '<div class="log-line log-system">' + tr('REPL 세션이 초기화되었습니다.', 'REPL session has been reset.') + '</div>';
-          replPrompt.textContent = 'lx>';
+          resetReplMultilineState();
+          renderReplMultilineUi();
+        } else if (msg.cancelled) {
+          resetReplMultilineState();
+          renderReplMultilineUi();
+          const row = document.createElement('div');
+          row.className = 'log-line log-system';
+          row.textContent = tr(
+            '여러 줄 입력을 취소했습니다. (세션 변수 유지)',
+            'Multi-line input cancelled (session preserved).'
+          );
+          replOutput.appendChild(row);
+          replOutput.scrollTop = replOutput.scrollHeight;
         } else {
-          replPrompt.textContent = res.needsMore ? '...' : 'lx>';
+          if (res.needsMore) {
+            replState = {
+              needsMore: true,
+              bufferedLines: Number(res.bufferedLines) || replPendingBlock.length || 1,
+              expectedClosers: Array.isArray(res.expectedClosers) ? res.expectedClosers : [],
+              unclosedKind: res.unclosedKind || null,
+            };
+          } else {
+            const combined = replPendingBlock.join('\n');
+            if (combined.trim()) {
+              replHistory.push(combined);
+              replHistoryIdx = replHistory.length;
+            }
+            resetReplMultilineState();
+          }
+          renderReplMultilineUi();
           if (res.ok && res.help) {
             const row = document.createElement('div');
             row.className = 'log-line log-repl-help';
@@ -945,7 +1063,8 @@
       !isRepl
     );
     if (isRepl) {
-      replPrompt.textContent = 'lx>';
+      resetReplMultilineState();
+      renderReplMultilineUi();
     }
     spawnWorker();
   });
@@ -955,17 +1074,12 @@
     e.preventDefault();
     if (!engineReady || isRunning || !worker) return;
     const line = replInput.value;
+    const wasContinuation = Boolean(replState.needsMore);
     replInput.value = '';
-    if (line.trim()) {
-      replHistory.push(line);
-      replHistoryIdx = replHistory.length;
-    }
+    autoResizeReplInput();
 
-    const echo = document.createElement('div');
-    echo.className = 'log-line log-repl-in';
-    echo.textContent = `${replPrompt.textContent} ${line}`;
-    replOutput.appendChild(echo);
-    replOutput.scrollTop = replOutput.scrollHeight;
+    appendReplEcho(line, wasContinuation);
+    replPendingBlock.push(line);
 
     if (editor) files[activeFile] = editor.getValue();
     isRunning = true;
@@ -985,21 +1099,111 @@
     });
   });
 
+  if (replCancelBtn) {
+    replCancelBtn.addEventListener('click', cancelReplMultiline);
+  }
+
+  replInput.addEventListener('input', autoResizeReplInput);
+
+  replInput.addEventListener('blur', () => {
+    replAllowTabEscape = false;
+  });
+
   replInput.addEventListener('keydown', (e) => {
+    if (e.ctrlKey && !e.altKey && !e.metaKey && e.key.toLowerCase() === 'm') {
+      e.preventDefault();
+      replTabMovesFocus = !replTabMovesFocus;
+      replAllowTabEscape = false;
+      renderReplMultilineUi();
+      showToast(
+        replTabMovesFocus
+          ? tr('REPL: Tab 키가 이제 포커스 이동으로 동작합니다. (Ctrl+M으로 해제)', 'REPL: Tab now moves focus. (Press Ctrl+M to toggle back)')
+          : tr('REPL: Tab 키가 이제 들여쓰기로 동작합니다. (Ctrl+M으로 포커스 이동)', 'REPL: Tab now indents. (Press Ctrl+M to move focus)')
+      );
+      return;
+    }
+    if (e.key === 'Escape') {
+      if (replState.needsMore) {
+        e.preventDefault();
+        replAllowTabEscape = false;
+        cancelReplMultiline();
+      } else {
+        replAllowTabEscape = true;
+      }
+      return;
+    }
+    if (e.key === 'Tab') {
+      if (replTabMovesFocus || replAllowTabEscape) {
+        replAllowTabEscape = false;
+        return;
+      }
+      e.preventDefault();
+      const val = replInput.value;
+      const start = replInput.selectionStart ?? 0;
+      const end = replInput.selectionEnd ?? 0;
+      if (e.shiftKey) {
+        const lineStart = val.lastIndexOf('\n', start - 1) + 1;
+        const block = val.slice(lineStart, end);
+        const lines = block.split('\n');
+        let removedBeforeStart = 0;
+        let totalRemoved = 0;
+        const nextLines = lines.map((ln, idx) => {
+          const m = ln.match(/^(?: {1,4}|\t)/);
+          if (!m) return ln;
+          const r = m[0].length;
+          totalRemoved += r;
+          if (idx === 0) {
+            removedBeforeStart = Math.min(r, Math.max(0, start - lineStart));
+          }
+          return ln.slice(r);
+        });
+        replInput.value = val.slice(0, lineStart) + nextLines.join('\n') + val.slice(end);
+        replInput.selectionStart = Math.max(lineStart, start - removedBeforeStart);
+        replInput.selectionEnd = Math.max(replInput.selectionStart, end - totalRemoved);
+      } else {
+        replInput.value = val.slice(0, start) + '    ' + val.slice(end);
+        replInput.selectionStart = replInput.selectionEnd = start + 4;
+      }
+      autoResizeReplInput();
+      return;
+    }
+    replAllowTabEscape = false;
+
+    if (e.key === 'Enter' && !e.shiftKey) {
+      if (e.isComposing || e.keyCode === 229) return;
+      e.preventDefault();
+      if (typeof replForm.requestSubmit === 'function') {
+        replForm.requestSubmit();
+      } else {
+        replForm.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+      }
+      return;
+    }
     if (e.key === 'ArrowUp') {
-      if (replHistoryIdx > 0) {
+      const selStart = replInput.selectionStart ?? 0;
+      const selEnd = replInput.selectionEnd ?? 0;
+      const onFirstLine = selStart === selEnd && !replInput.value.slice(0, selStart).includes('\n');
+      if (onFirstLine && replHistoryIdx > 0) {
         e.preventDefault();
         replHistoryIdx--;
         replInput.value = replHistory[replHistoryIdx];
+        autoResizeReplInput();
       }
     } else if (e.key === 'ArrowDown') {
+      const selStart = replInput.selectionStart ?? 0;
+      const selEnd = replInput.selectionEnd ?? 0;
+      const onLastLine = selStart === selEnd && !replInput.value.slice(selEnd).includes('\n');
+      if (!onLastLine) return;
       if (replHistoryIdx < replHistory.length - 1) {
         e.preventDefault();
         replHistoryIdx++;
         replInput.value = replHistory[replHistoryIdx];
-      } else {
+        autoResizeReplInput();
+      } else if (replHistoryIdx === replHistory.length - 1) {
+        e.preventDefault();
         replHistoryIdx = replHistory.length;
         replInput.value = '';
+        autoResizeReplInput();
       }
     }
   });

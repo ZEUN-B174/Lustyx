@@ -266,6 +266,121 @@ class TestProjectSync(unittest.TestCase):
         for prop in set(re.findall(r"\bLang\.([A-Za-z_][A-Za-z0-9_]*)", monaco_src)):
             self.assertIn(prop, bundle_exports)
 
+    def test_vscode_call_specs_parity_with_python_runtime(self) -> None:
+        """Ensure lustyx-vscode/src/calls.js covers all runtime builtins, stdlib members, and type methods."""
+        import shutil
+        import subprocess
+
+        node = shutil.which("node")
+        if node is None:
+            self.skipTest("node not installed")
+
+        js_script = (
+            "const c = require('./lustyx-vscode/src/calls.js');"
+            "const dump = (map) => Object.fromEntries(Object.entries(map).map(([k, s]) => "
+            "[k, s.nonCallable ? {nonCallable: true} : {kind: s.kind, minPos: s.minPos, maxPos: Number.isFinite(s.maxPos) ? s.maxPos : null, "
+            "allowKw: s.allowKw, allowAnyKw: s.allowAnyKw, params: s.params}]));"
+            "console.log(JSON.stringify({"
+            "builtins: dump(c.BUILTIN_CALL_SPECS),"
+            "methods: Object.fromEntries(Object.entries(c.METHOD_CALL_SPECS).map(([t, m]) => [t, dump(m)])),"
+            "stdlib: Object.fromEntries(Object.entries(c.STDLIB_CALL_SPECS).map(([m, s]) => [m, dump(s)]))"
+            "}));"
+        )
+        proc = subprocess.run(
+            [node, "-e", js_script],
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        js_specs = json.loads(proc.stdout)
+
+        import inspect
+        interp = ls_interp.Interpreter()
+
+        def _check_sig_parity(py_val: object, js_spec: dict, label: str) -> None:
+            if not isinstance(py_val, lustyx.LustBuiltin):
+                self.assertTrue(js_spec.get("nonCallable"), f"{label} should be marked nonCallable")
+                return
+            self.assertFalse(js_spec.get("nonCallable"), f"{label} should be callable")
+            sig = py_val.signature
+            if sig is None:
+                return
+            py_params = list(sig.parameters.values())
+            has_var_pos = any(p.kind == inspect.Parameter.VAR_POSITIONAL for p in py_params)
+            has_var_kw = any(p.kind == inspect.Parameter.VAR_KEYWORD for p in py_params)
+            if has_var_pos or has_var_kw:
+                return
+            expected_names = [p.name for p in py_params]
+            expected_defaults = [p.default is not inspect.Parameter.empty for p in py_params]
+            js_params = js_spec["params"]
+            self.assertEqual([p["name"] for p in js_params], expected_names, f"{label} param names mismatch")
+            self.assertEqual([p["hasDefault"] for p in js_params], expected_defaults, f"{label} defaults mismatch")
+
+        # 1. Builtins
+        py_builtins = {
+            k: cell.value for k, cell in interp.builtins_env.cells.items() if isinstance(cell.value, lustyx.LustBuiltin)
+        }
+        self.assertEqual(set(js_specs["builtins"].keys()), set(py_builtins.keys()))
+        for name, b_val in py_builtins.items():
+            _check_sig_parity(b_val, js_specs["builtins"][name], f"builtin.{name}")
+
+        # 2. Stdlib modules
+        py_stdlib = {
+            name: mod.exports for name, mod in interp._module_cache.items() if name.startswith("std/")
+        }
+        self.assertEqual(set(js_specs["stdlib"].keys()), set(py_stdlib.keys()))
+        for mod_name, exports in py_stdlib.items():
+            self.assertEqual(set(js_specs["stdlib"][mod_name].keys()), set(exports.keys()), mod_name)
+            for mem_name, mem_val in exports.items():
+                _check_sig_parity(mem_val, js_specs["stdlib"][mod_name][mem_name], f"{mod_name}.{mem_name}")
+
+        # 3. Builtin type methods & properties
+        samples = {
+            "List": interp.run_source("[1, 2]", interactive=True),
+            "Dict": interp.run_source("{1: 2}", interactive=True),
+            "Harem": interp.run_source("harem([1])", interactive=True),
+            "String": "hi",
+            "Scar": interp.run_source('touch _scar; beg { spank "x" } punish (e) { _scar = e }; _scar', interactive=True),
+            "Cuffs": interp.run_source("cuffs()", interactive=True),
+            "Partner": interp.run_source("partner(() -> 1)", interactive=True),
+            "Orgy": interp.run_source("orgy(1)", interactive=True),
+        }
+        self.assertEqual(set(js_specs["methods"].keys()), set(samples.keys()))
+        for type_name, obj in samples.items():
+            for attr, spec in js_specs["methods"][type_name].items():
+                member = interp._eval_member(obj, attr, 1)
+                _check_sig_parity(member, spec, f"{type_name}.{attr}")
+
+    def test_js_sources_valid_syntax(self) -> None:
+        """Guardrail: ensure all JS files under web/src and lustyx-vscode pass node --check."""
+        import shutil
+        import subprocess
+
+        node = shutil.which("node")
+        if node is None:
+            self.skipTest("node not installed")
+
+        js_files = sorted(
+            [
+                *(WEB_DIR / "src").rglob("*.js"),
+                *VSCODE_DIR.rglob("*.js"),
+            ]
+        )
+        bundle = WEB_DIR / "dist" / "playground" / "vendor" / "lustyx-lang.js"
+        if bundle.is_file():
+            js_files.append(bundle)
+
+        for jf in js_files:
+            if "node_modules" in jf.parts:
+                continue
+            proc = subprocess.run(
+                [node, "--check", str(jf)],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(proc.returncode, 0, f"JS syntax error in {jf}:\n{proc.stderr}")
+
     def test_vscode_vsix_builder_and_installers(self) -> None:
         builder_path = VSCODE_DIR / "build_vsix.py"
         self.assertTrue(builder_path.is_file())
@@ -301,6 +416,7 @@ class TestProjectSync(unittest.TestCase):
                     "extension/src/lexer.js",
                     "extension/src/text.js",
                     "extension/src/symbols.js",
+                    "extension/src/calls.js",
                     "extension/src/state.js",
                     "extension/src/providers.js",
                     "extension/src/commands.js",

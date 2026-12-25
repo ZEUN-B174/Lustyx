@@ -201,16 +201,22 @@
 
       <!-- Interactive REPL View -->
       <div class="panel-view" id="panel-repl" role="tabpanel" aria-labelledby="tab-repl">
-        <div class="console-output" id="repl-output">
+        <div class="console-output" id="repl-output" role="log" aria-live="polite" aria-relevant="additions" aria-label="REPL 출력" data-i18n-aria="repl_output_aria">
           <div class="log-line log-system" data-i18n="repl_welcome">
-            Lustyx (.lx) 대화형 REPL — 변수와 함수가 세션 동안 유지됩니다. 여러 줄 블록({ ... })도 자동 인식합니다.
+            Lustyx (.lx) 대화형 REPL — 변수와 함수가 세션 동안 유지됩니다. 도움말은 help, 초기화는 reset, Shift+Enter로 줄바꿈하며, 열린 블록({ ... })은 자동으로 이어 입력(... )됩니다(Esc 취소).
           </div>
+        </div>
+        <div class="repl-multiline-bar" id="repl-multiline-bar" role="status" aria-live="polite" hidden>
+          <span class="repl-multiline-indicator" aria-hidden="true"></span>
+          <span class="repl-multiline-text" id="repl-multiline-text"></span>
+          <button id="repl-cancel-btn" class="mini-btn repl-cancel-btn" type="button" data-i18n="btn_cancel_multiline">입력 취소 (Esc)</button>
         </div>
         <form class="repl-input-bar" id="repl-form">
           <span class="repl-prompt" id="repl-prompt">lx&gt;</span>
-          <input id="repl-input" class="repl-input" type="text" autocomplete="off" aria-label="REPL 명령 입력" data-i18n-aria="repl_aria" placeholder='예: touch x = 21  또는  "velvet".scream()' data-i18n-placeholder="repl_placeholder" />
+          <textarea id="repl-input" class="repl-input" rows="1" spellcheck="false" autocomplete="off" aria-label="REPL 명령 입력 (포커스 이동: Esc 후 Tab 또는 Ctrl+M)" data-i18n-aria="repl_aria" aria-describedby="repl-hint" placeholder='예: touch x = 21  (Shift+Enter로 줄바꿈)' data-i18n-placeholder="repl_placeholder"></textarea>
           <button class="btn btn-primary" type="submit" id="repl-submit" disabled data-i18n="btn_send">전송</button>
         </form>
+        <div class="repl-hint" id="repl-hint" data-i18n="repl_hint_normal">Enter 실행 · Shift+Enter 줄바꿈 · Tab 들여쓰기 · ↑↓ 기록</div>
       </div>
 
       <!-- Runtime Inspector View -->

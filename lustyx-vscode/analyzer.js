@@ -48,6 +48,12 @@ const {
   inferExpressionType,
   getCallContext,
 } = require('./src/symbols');
+const {
+  STDLIB_CALL_SPECS,
+  buildUserCallSpec,
+  resolveExprCallableSpec,
+  validateCallExpr,
+} = require('./src/calls');
 
 const RESERVED_GLOBAL_NAMES = new Set([
   ...Object.keys(FITS_TYPES),
@@ -197,6 +203,7 @@ function analyzeDocument(text, options = {}) {
     rolesByName,
     functionsByName,
     resolveVar,
+    getExternalModule: typeof options.getExternalModule === 'function' ? options.getExternalModule : null,
   };
 
   function getImplicitRoleMembers() {
@@ -335,6 +342,7 @@ function analyzeDocument(text, options = {}) {
           return;
         }
         checkExpr(expr.obj);
+        let flaggedForbiddenMethod = false;
         if (Object.prototype.hasOwnProperty.call(FORBIDDEN_METHODS, expr.attr)) {
           const fm = FORBIDDEN_METHODS[expr.attr];
           const recvType = inferAstType(expr.obj, ctx);
@@ -354,11 +362,38 @@ function analyzeDocument(text, options = {}) {
               'error',
               { title: tr(`'.${expr.attr}'를 '.${rep}'로 변경`, `Replace '.${expr.attr}' with '.${rep}'`), replaceStart: expr.attrTok.start, replaceEnd: expr.attrTok.end, replaceText: rep }
             );
+            flaggedForbiddenMethod = true;
+          }
+        }
+        if (!flaggedForbiddenMethod) {
+          const recvType = inferAstType(expr.obj, ctx);
+          if (recvType && recvType.startsWith('module:')) {
+            const modPath = recvType.slice('module:'.length);
+            const stdMod = STDLIB[modPath];
+            if (stdMod && !stdMod.members.some((m) => m.label === expr.attr)) {
+              const candidates = stdMod.members.map((m) => m.label);
+              const suggestion = suggestClosest(expr.attr, candidates);
+              const qf = suggestion
+                ? { title: tr(`'.${suggestion}'(으)로 수정`, `Change to '.${suggestion}'`), replaceStart: expr.attrTok.start, replaceEnd: expr.attrTok.end, replaceText: suggestion }
+                : null;
+              addLocalDiag(
+                expr.attrTok.start,
+                expr.attrTok.end,
+                tr(
+                  `ModuleInviteError: 표준 모듈 '${modPath}'에 '${expr.attr}' 멤버가 없습니다.${suggestion ? ` ('${suggestion}'을(를) 의도하셨나요?)` : ''}`,
+                  `ModuleInviteError: Standard module '${modPath}' has no member '${expr.attr}'.${suggestion ? ` (Did you mean '${suggestion}'?)` : ''}`
+                ),
+                'unknown-module-member',
+                'error',
+                qf
+              );
+            }
           }
         }
         return;
       }
       case 'CallExpr': {
+        let isForbiddenBuiltin = false;
         if (expr.callee.type === 'VarExpr') {
           const cname = expr.callee.name;
           const isUserRoleMember = isImplicitRoleMemberName(cname);
@@ -367,6 +402,7 @@ function analyzeDocument(text, options = {}) {
             !isUserRoleMember &&
             Object.prototype.hasOwnProperty.call(FORBIDDEN_BUILTINS, cname)
           ) {
+            isForbiddenBuiltin = true;
             const fb = FORBIDDEN_BUILTINS[cname];
             addLocalDiag(
               expr.callee.start,
@@ -386,6 +422,9 @@ function analyzeDocument(text, options = {}) {
         }
         for (const arg of expr.args) {
           checkExpr(arg.type === 'KeywordArg' ? arg.value : arg);
+        }
+        if (!isForbiddenBuiltin) {
+          validateCallExpr(expr, ctx, lookupSymbol, getImplicitRoleMembers, addLocalDiag);
         }
         return;
       }
@@ -512,9 +551,14 @@ function analyzeDocument(text, options = {}) {
   const unvisitedPredeclared = new WeakSet();
 
   function buildPositionObj(stmt, isLocked, isTopLevel = false, scopeStart = 0, scopeEnd = text.length) {
+    const paramSpecs = stmt.params.map((p) => ({ name: p.name, hasDefault: Boolean(p.defaultExpr) }));
     return {
+      kind: 'function',
       name: stmt.name,
       params: stmt.params.map((p) => p.name),
+      paramSpecs,
+      minParams: paramSpecs.filter((p) => !p.hasDefault).length,
+      maxParams: paramSpecs.length,
       isLocked: Boolean(isLocked),
       isTopLevel: Boolean(isTopLevel),
       scopeStart,
@@ -530,6 +574,7 @@ function analyzeDocument(text, options = {}) {
 
   function buildContractObj(stmt, isLocked, isTopLevel = false, scopeStart = 0, scopeEnd = text.length) {
     return {
+      kind: 'contract',
       name: stmt.name,
       isLocked: Boolean(isLocked),
       isTopLevel: Boolean(isTopLevel),
@@ -566,27 +611,33 @@ function analyzeDocument(text, options = {}) {
       nameEnd: f.nameTok.end,
       initExpr: f.init ? text.slice(f.init.start, f.init.end).trim() : null,
       inferredType: null,
+      callableSig: null,
       declaredIn: stmt.name,
     }));
-    const methodsList = stmt.methods.map((m) => ({
-      name: m.name,
-      params: m.params.map((p) => p.name),
-      minParams: m.params.filter((p) => !p.defaultExpr).length,
-      maxParams: m.params.length,
-      visibility: m.visibility,
-      isOverride: m.isOverride,
-      isStatic: m.isStatic,
-      gag: m.gag,
-      blindfold: m.blindfold,
-      start: m.start,
-      end: m.end,
-      bodyStart: m.bodyStart ?? null,
-      bodyEnd: m.bodyEnd ?? null,
-      nameStart: m.nameTok.start,
-      nameEnd: m.nameTok.end,
-      declaredIn: stmt.name,
-    }));
+    const methodsList = stmt.methods.map((m) => {
+      const paramSpecs = m.params.map((p) => ({ name: p.name, hasDefault: Boolean(p.defaultExpr) }));
+      return {
+        name: m.name,
+        params: m.params.map((p) => p.name),
+        paramSpecs,
+        minParams: paramSpecs.filter((p) => !p.hasDefault).length,
+        maxParams: paramSpecs.length,
+        visibility: m.visibility,
+        isOverride: m.isOverride,
+        isStatic: m.isStatic,
+        gag: m.gag,
+        blindfold: m.blindfold,
+        start: m.start,
+        end: m.end,
+        bodyStart: m.bodyStart ?? null,
+        bodyEnd: m.bodyEnd ?? null,
+        nameStart: m.nameTok.start,
+        nameEnd: m.nameTok.end,
+        declaredIn: stmt.name,
+      };
+    });
     return {
+      kind: 'role',
       name: stmt.name,
       isDom: stmt.isDom,
       isLocked: Boolean(isLocked),
@@ -719,8 +770,11 @@ function analyzeDocument(text, options = {}) {
           end: stmt.end,
         });
         const stdMod = STDLIB[stmt.modulePath];
+        const extInfo = !stdMod && ctx.getExternalModule ? ctx.getExternalModule(stmt.modulePath) : null;
         for (const item of stmt.items) {
           let inferred = null;
+          let callableSig = null;
+          let externalRole = null;
           if (stdMod) {
             const mem = stdMod.members.find((m) => m.label === item.orig);
             if (!mem) {
@@ -733,16 +787,37 @@ function analyzeDocument(text, options = {}) {
               );
             } else {
               inferred = mem.isProperty ? mem.returnType : 'Position';
+              const specMap = STDLIB_CALL_SPECS[stmt.modulePath];
+              if (specMap && Object.prototype.hasOwnProperty.call(specMap, item.orig)) {
+                callableSig = specMap[item.orig];
+              }
+            }
+          } else if (extInfo) {
+            const extFn = resolveExportedFunction(extInfo, item.orig);
+            if (extFn) {
+              inferred = 'Position';
+              callableSig = buildUserCallSpec(
+                item.bind,
+                extFn.paramSpecs || (extFn.params || []).map((n) => ({ name: n, hasDefault: false }))
+              );
+            } else {
+              const extRole = resolveExportedRole(extInfo, item.orig);
+              if (extRole) {
+                inferred = `role-static:${extRole.name}`;
+                externalRole = { extInfo, roleName: extRole.name };
+              }
             }
           }
           checkDefinableName(item.bind, item.bindTok.start, item.bindTok.end, tr('invite 멤버', 'invited member'));
           const vEntry = {
+            kind: 'variable',
             name: item.bind,
             isConst: false,
             isTopLevel: scopeStack.length === 1 && !inForeplay,
             isRootScope: scopeStack.length === 1,
             isParam: false,
             isLoopVar: false,
+            typeUncertain: false,
             scopeStart,
             scopeEnd,
             start: item.bindTok.start,
@@ -751,6 +826,8 @@ function analyzeDocument(text, options = {}) {
             declEnd: stmt.end,
             initExpr: `${stmt.modulePath}.${item.orig}`,
             inferredType: inferred,
+            callableSig,
+            externalRole,
           };
           variables.push(vEntry);
           defineSymbol(item.bind, vEntry);
@@ -761,7 +838,44 @@ function analyzeDocument(text, options = {}) {
         checkDefinableName(stmt.name, stmt.nameTok.start, stmt.nameTok.end, tr('변수', 'variable'));
         if (stmt.value) checkExpr(stmt.value);
         const inferredType = stmt.value ? inferAstType(stmt.value, ctx) : 'Dry';
+        let callableSig = null;
+        let externalRoleRef = null;
+        if (
+          stmt.value &&
+          (stmt.value.type === 'OneNightExpr' ||
+            stmt.value.type === 'VarExpr' ||
+            stmt.value.type === 'MemberExpr')
+        ) {
+          const resolvedSpec = resolveExprCallableSpec(stmt.value, ctx, lookupSymbol, getImplicitRoleMembers);
+          if (
+            resolvedSpec &&
+            !resolvedSpec.nonCallable &&
+            !resolvedSpec.boundaryError &&
+            !resolvedSpec.unknownMethod
+          ) {
+            callableSig = stmt.value.type === 'OneNightExpr'
+              ? { ...resolvedSpec, label: stmt.name }
+              : resolvedSpec;
+          }
+        }
+        if (stmt.value && stmt.value.type === 'CallExpr' && ctx.getExternalModule) {
+          const callee = stmt.value.callee;
+          if (callee.type === 'MemberExpr' && callee.obj.type === 'VarExpr') {
+            const imp = importsByAlias.get(callee.obj.name);
+            if (imp && !STDLIB[imp.modulePath]) {
+              const extInfo = ctx.getExternalModule(imp.modulePath);
+              const extRole = resolveExportedRole(extInfo, callee.attr);
+              if (extRole) externalRoleRef = { extInfo, roleName: extRole.name };
+            }
+          } else if (callee.type === 'VarExpr') {
+            const sym = lookupSymbol(callee.name);
+            if (sym && sym.kind === 'variable' && sym.externalRole) {
+              externalRoleRef = sym.externalRole;
+            }
+          }
+        }
         const vEntry = {
+          kind: 'variable',
           name: stmt.name,
           isConst: stmt.isConst,
           isLocked: Boolean(isLocked),
@@ -769,6 +883,7 @@ function analyzeDocument(text, options = {}) {
           isRootScope: scopeStack.length === 1,
           isParam: false,
           isLoopVar: false,
+          typeUncertain: false,
           scopeStart,
           scopeEnd,
           start: stmt.nameTok.start,
@@ -777,6 +892,8 @@ function analyzeDocument(text, options = {}) {
           declEnd: stmt.end,
           initExpr: stmt.value ? text.slice(stmt.value.start, stmt.value.end).trim() : null,
           inferredType,
+          callableSig,
+          externalRoleRef,
         };
         variables.push(vEntry);
         defineSymbol(stmt.name, vEntry);
@@ -846,6 +963,16 @@ function analyzeDocument(text, options = {}) {
                 'undefined-identifier',
                 'error'
               );
+            }
+          } else if (existing && !existing.isConst && existing.kind === 'variable') {
+            existing.callableSig = null;
+            existing.externalRole = null;
+            existing.externalRoleRef = null;
+            if (stmt.type === 'AssignStmt') {
+              const newType = stmt.value ? inferAstType(stmt.value, ctx) : 'Dry';
+              if (!newType || newType !== existing.inferredType) {
+                existing.typeUncertain = true;
+              }
             }
           }
         } else {
@@ -1049,6 +1176,12 @@ function analyzeDocument(text, options = {}) {
           const f = stmt.fields[idx];
           if (f.init && roleObj.fields[idx]) {
             roleObj.fields[idx].inferredType = inferAstType(f.init, ctx);
+            if (f.isConst && f.init.type === 'OneNightExpr') {
+              const resolvedSpec = resolveExprCallableSpec(f.init, ctx, lookupSymbol, getImplicitRoleMembers);
+              if (resolvedSpec && !resolvedSpec.nonCallable) {
+                roleObj.fields[idx].callableSig = { ...resolvedSpec, label: `${stmt.name}.${f.name}` };
+              }
+            }
           }
         }
         roles.push(roleObj);

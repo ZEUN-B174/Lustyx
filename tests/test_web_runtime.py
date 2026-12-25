@@ -189,10 +189,42 @@ class TestWebRuntime(unittest.TestCase):
             r3 = json.loads(rt.repl_eval("position add1(n) {"))
             self.assertTrue(r3["ok"])
             self.assertTrue(r3["needsMore"])
+            self.assertEqual(r3["bufferedLines"], 1)
+            self.assertEqual(r3["expectedClosers"], ["}"])
+            self.assertEqual(r3["unclosedKind"], "bracket")
 
             r4 = json.loads(rt.repl_eval("climax n + 1\n}"))
             self.assertTrue(r4["ok"])
             self.assertFalse(r4["needsMore"])
+
+            # Unclosed string & comment inspection + non-destructive repl_cancel
+            r_str = json.loads(rt.repl_eval('touch s = "hello'))
+            self.assertTrue(r_str["needsMore"])
+            self.assertEqual(r_str["expectedClosers"], ['"'])
+            self.assertEqual(r_str["unclosedKind"], "string")
+            r_cancel_str = json.loads(rt.repl_cancel())
+            self.assertTrue(r_cancel_str["ok"])
+            self.assertTrue(r_cancel_str["cancelled"])
+            self.assertFalse(r_cancel_str["needsMore"])
+            self.assertEqual(r_cancel_str["discardedLines"], 1)
+
+            r_cmt = json.loads(rt.repl_eval("/* open comment"))
+            self.assertTrue(r_cmt["needsMore"])
+            self.assertEqual(r_cmt["expectedClosers"], ["*/"])
+            self.assertEqual(r_cmt["unclosedKind"], "comment")
+            r_cancel_cmt = json.loads(rt.repl_cancel())
+            self.assertTrue(r_cancel_cmt["cancelled"])
+
+            # Session variable must remain intact after repl_cancel
+            r_keep = json.loads(rt.repl_eval("x"))
+            self.assertTrue(r_keep["ok"])
+            self.assertEqual(r_keep["value"], "20")
+
+            # Full multi-line block pasted at once executes immediately
+            r_paste = json.loads(rt.repl_eval("pose double(n) {\n  climax n * 2\n}"))
+            self.assertTrue(r_paste["ok"])
+            self.assertFalse(r_paste["needsMore"])
+            self.assertEqual(json.loads(rt.repl_eval("double(6)"))["value"], "12")
 
             r5 = json.loads(rt.repl_eval("add1(x)"))
             self.assertEqual(r5["value"], "21")
@@ -687,6 +719,14 @@ class TestWebRuntime(unittest.TestCase):
             self.assertIn('class="skip-link" href="#pg-workspace"', pg_html)
             self.assertIn('class="sr-only"', pg_html)
             self.assertIn('id="lang-toggle"', pg_html)
+            self.assertIn('<textarea id="repl-input"', pg_html)
+            self.assertIn('aria-describedby="repl-hint"', pg_html)
+            self.assertIn('id="repl-multiline-bar"', pg_html)
+            self.assertIn('id="repl-cancel-btn"', pg_html)
+            self.assertIn('id="repl-output" role="log" aria-live="polite"', pg_html)
+            self.assertIn('Ctrl+M', pg_html)
+            worker_js = (dist / "playground" / "worker.js").read_text(encoding="utf-8")
+            self.assertIn("msg.type === 'repl_cancel'", worker_js)
 
             # Every built HTML page must have >= 1 h1 and no skipped heading levels (e.g. h1 -> h3)
             for hf in sorted(dist.rglob("*.html")):
