@@ -1,0 +1,356 @@
+'use strict';
+
+/**
+ * Lustyx (.lx) v1.3.1 Text, Range & Masking Utilities (Pure JS)
+ * Extracted from analyzer.js — zero internal dependencies.
+ */
+
+class LineIndex {
+  constructor(text) {
+    this.text = text;
+    this.lineStarts = [0];
+    for (let i = 0; i < text.length; i++) {
+      if (text[i] === '\n') this.lineStarts.push(i + 1);
+    }
+  }
+
+  positionAt(offset) {
+    const clamped = Math.max(0, Math.min(offset, this.text.length));
+    let lo = 0;
+    let hi = this.lineStarts.length - 1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (this.lineStarts[mid] <= clamped) lo = mid + 1;
+      else hi = mid - 1;
+    }
+    const line = Math.max(0, hi);
+    return { line, character: clamped - this.lineStarts[line] };
+  }
+
+  offsetAt(line, character) {
+    const l = Math.max(0, Math.min(line, this.lineStarts.length - 1));
+    const lineStart = this.lineStarts[l];
+    const nextStart = l + 1 < this.lineStarts.length ? this.lineStarts[l + 1] - 1 : this.text.length;
+    return Math.min(lineStart + Math.max(0, character), nextStart);
+  }
+}
+
+function isInRanges(ranges, offset, inclusiveEnd = false) {
+  for (const r of ranges) {
+    if (offset >= r.start && (inclusiveEnd ? offset <= r.end : offset < r.end)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function isOffsetInComment(commentRanges, offset) {
+  for (const r of commentRanges) {
+    if (r.kind === 'line' || r.closed === false) {
+      if (offset > r.start && offset <= r.end) return true;
+    } else if (offset > r.start && offset < r.end) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function isOffsetInString(stringRanges, offset) {
+  for (const r of stringRanges) {
+    if (r.closed === false) {
+      if (offset > r.start && offset <= r.end) return true;
+    } else if (offset > r.start && offset < r.end) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function isDeclarationNamePosition(beforeCursor) {
+  if (/\b(?:touch|chastity|pose|position|role|contract|caress)\s+[A-Za-z0-9_]*$/.test(beforeCursor)) {
+    return true;
+  }
+  if (/\bcaress\s+[A-Za-z_][A-Za-z0-9_]*\s*,\s*[A-Za-z0-9_]*$/.test(beforeCursor)) {
+    return true;
+  }
+  if (/\b(?:invite|from)\b.*\bas\s+[A-Za-z0-9_]*$/.test(beforeCursor)) {
+    return true;
+  }
+  if (/\bpunish\s*\([^)]*\bas\s+[A-Za-z0-9_]*$/.test(beforeCursor)) {
+    return true;
+  }
+  return false;
+}
+
+function defaultModuleAlias(modulePath) {
+  if (!modulePath || typeof modulePath !== 'string') return 'mod';
+  const cleaned = modulePath.replace(/\\/g, '/').replace(/\/+$/, '');
+  const last = cleaned.split('/').pop() || 'mod';
+  return last.endsWith('.lx') ? last.slice(0, -3) : last;
+}
+
+function maskCode(text) {
+  const n = text.length;
+  const out = new Array(n);
+  const stringRanges = [];
+  const commentRanges = [];
+  let i = 0;
+
+  const blankChar = (ch) => (ch === '\n' ? '\n' : ' ');
+
+  function maskMoanString(startIdx) {
+    let p = startIdx;
+    let segStart = p;
+    let closed = false;
+    const quote = text[p + 1];
+    out[p++] = ' ';
+    out[p++] = ' ';
+    while (p < n) {
+      const c = text[p];
+      if (c === '\\' && p + 1 < n) {
+        out[p] = blankChar(text[p]); p++;
+        out[p] = blankChar(text[p]); p++;
+        continue;
+      }
+      if (c === quote) {
+        out[p++] = ' ';
+        closed = true;
+        break;
+      }
+      if (c === '{') {
+        if (p + 1 < n && text[p + 1] === '{') {
+          out[p++] = ' ';
+          out[p++] = ' ';
+          continue;
+        }
+        out[p++] = '{';
+        stringRanges.push({ start: segStart, end: p, closed: true });
+        p = maskMoanInterpolation(p);
+        segStart = p;
+        continue;
+      }
+      out[p] = blankChar(c);
+      p++;
+    }
+    if (p > segStart) {
+      stringRanges.push({ start: segStart, end: p, closed });
+    }
+    return p;
+  }
+
+  function maskMoanInterpolation(startIdx) {
+    let p = startIdx;
+    let depth = 1;
+    while (p < n && depth > 0) {
+      const ch = text[p];
+      const nxt = p + 1 < n ? text[p + 1] : '\0';
+      const prevOk = p === 0 || !/[\p{L}\p{N}_]/u.test(text[p - 1]);
+      if (ch === '/' && nxt === '/') {
+        const cStart = p;
+        while (p < n && text[p] !== '\n') out[p++] = ' ';
+        commentRanges.push({ start: cStart, end: p, kind: 'line', closed: false });
+        continue;
+      }
+      if (ch === '/' && nxt === '*') {
+        const cStart = p;
+        let closed = false;
+        out[p++] = ' ';
+        out[p++] = ' ';
+        while (p < n && !(text[p] === '*' && p + 1 < n && text[p + 1] === '/')) {
+          out[p] = blankChar(text[p]);
+          p++;
+        }
+        if (p + 1 < n) {
+          out[p++] = ' ';
+          out[p++] = ' ';
+          closed = true;
+        }
+        commentRanges.push({ start: cStart, end: p, kind: 'block', closed });
+        continue;
+      }
+      if (prevOk && ch === 'm' && (nxt === '"' || nxt === "'")) {
+        p = maskMoanString(p);
+        continue;
+      }
+      if (ch === '"' || ch === "'" || (prevOk && (ch === 'r' || ch === 'R') && (nxt === '"' || nxt === "'"))) {
+        const isRaw = ch === 'r' || ch === 'R';
+        const quote = isRaw ? nxt : ch;
+        const sStart = p;
+        let closed = false;
+        out[p++] = ' ';
+        if (isRaw) out[p++] = ' ';
+        while (p < n) {
+          if (text[p] === '\\' && p + 1 < n) {
+            out[p] = blankChar(text[p]); p++;
+            out[p] = blankChar(text[p]); p++;
+            continue;
+          }
+          if (text[p] === quote) {
+            out[p++] = ' ';
+            closed = true;
+            break;
+          }
+          out[p] = blankChar(text[p]);
+          p++;
+        }
+        stringRanges.push({ start: sStart, end: p, closed });
+        continue;
+      }
+      if (ch === '{') depth++;
+      else if (ch === '}') depth--;
+      out[p] = text[p];
+      p++;
+    }
+    return p;
+  }
+
+  while (i < n) {
+    const ch = text[i];
+    const nxt = i + 1 < n ? text[i + 1] : '\0';
+    const prevOk = i === 0 || !/[\p{L}\p{N}_]/u.test(text[i - 1]);
+
+    if (ch === '/' && nxt === '/') {
+      const start = i;
+      while (i < n && text[i] !== '\n') out[i++] = ' ';
+      commentRanges.push({ start, end: i, kind: 'line', closed: false });
+      continue;
+    }
+    if (ch === '/' && nxt === '*') {
+      const start = i;
+      let closed = false;
+      out[i++] = ' ';
+      out[i++] = ' ';
+      while (i < n && !(text[i] === '*' && i + 1 < n && text[i + 1] === '/')) {
+        out[i] = blankChar(text[i]);
+        i++;
+      }
+      if (i + 1 < n) {
+        out[i++] = ' ';
+        out[i++] = ' ';
+        closed = true;
+      }
+      commentRanges.push({ start, end: i, kind: 'block', closed });
+      continue;
+    }
+    if (prevOk && ch === 'm' && (nxt === '"' || nxt === "'")) {
+      i = maskMoanString(i);
+      continue;
+    }
+    if (ch === '"' || ch === "'" || (prevOk && (ch === 'r' || ch === 'R') && (nxt === '"' || nxt === "'"))) {
+      const isRaw = ch === 'r' || ch === 'R';
+      const quote = isRaw ? nxt : ch;
+      const sStart = i;
+      let closed = false;
+      out[i++] = ' ';
+      if (isRaw) out[i++] = ' ';
+      while (i < n) {
+        if (text[i] === '\\' && i + 1 < n) {
+          out[i] = blankChar(text[i]); i++;
+          out[i] = blankChar(text[i]); i++;
+          continue;
+        }
+        if (text[i] === quote) {
+          out[i++] = ' ';
+          closed = true;
+          break;
+        }
+        out[i] = blankChar(text[i]);
+        i++;
+      }
+      stringRanges.push({ start: sStart, end: i, closed });
+      continue;
+    }
+    out[i] = ch;
+    i++;
+  }
+
+  return { masked: out.join(''), stringRanges, commentRanges };
+}
+
+function editDistance(a, b) {
+  const m = a.length;
+  const n = b.length;
+  if (Math.abs(m - n) > 3) return 99;
+  const dp = Array.from({ length: m + 1 }, (_, i) => i);
+  for (let j = 1; j <= n; j++) {
+    let prev = dp[0];
+    dp[0] = j;
+    for (let i = 1; i <= m; i++) {
+      const tmp = dp[i];
+      dp[i] = a[i - 1] === b[j - 1] ? prev : 1 + Math.min(prev, dp[i], dp[i - 1]);
+      prev = tmp;
+    }
+  }
+  return dp[m];
+}
+
+function suggestClosest(name, candidates) {
+  let best = null;
+  let bestDist = 3;
+  for (const c of candidates) {
+    if (!c || c === name) continue;
+    const d = editDistance(name, c);
+    if (d < bestDist) {
+      bestDist = d;
+      best = c;
+    }
+  }
+  return best;
+}
+
+
+function extractReceiverExpression(text, masked, dotOffset) {
+  let i = dotOffset - 1;
+  while (i >= 0 && /\s/.test(text[i])) i--;
+  if (i < 0) return '';
+  let end = i + 1;
+  let paren = 0;
+  let brack = 0;
+  let brace = 0;
+  while (i >= 0) {
+    const ch = masked[i];
+    if (ch === ')') paren++;
+    else if (ch === '(') {
+      if (paren === 0) break;
+      paren--;
+    } else if (ch === ']') brack++;
+    else if (ch === '[') {
+      if (brack === 0) break;
+      brack--;
+    } else if (ch === '}') brace++;
+    else if (ch === '{') {
+      if (brace === 0) break;
+      brace--;
+    } else if (paren === 0 && brack === 0 && brace === 0) {
+      if (!/[A-Za-z0-9_.\u0080-\uffff]/.test(ch)) {
+        // Include string literal receiver ending right at i
+        if (i + 1 === end && (text[i] === '"' || text[i] === "'")) {
+          const q = text[i];
+          i--;
+          while (i >= 0) {
+            if (text[i] === q && text[i - 1] !== '\\') break;
+            i--;
+          }
+          return text.slice(Math.max(0, i), end).trim();
+        }
+        break;
+      }
+    }
+    i--;
+  }
+  return text.slice(i + 1, end).trim();
+}
+
+
+module.exports = {
+  LineIndex,
+  isInRanges,
+  isOffsetInComment,
+  isOffsetInString,
+  isDeclarationNamePosition,
+  defaultModuleAlias,
+  maskCode,
+  editDistance,
+  suggestClosest,
+  extractReceiverExpression,
+};

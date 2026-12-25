@@ -132,6 +132,8 @@ def build_site(out_dir: Optional[Path] = None, *, quiet: bool = False) -> Path:
     lang_js_v = _asset_hash(dist_root / "playground" / "vendor" / "lustyx-lang.js")
     examples_v = _asset_hash(dist_root / "playground" / "examples.js")
     monaco_v = _asset_hash(dist_root / "playground" / "monaco-lustyx.js")
+    ui_i18n_v = _asset_hash(dist_root / "playground" / "ui-i18n.js")
+    share_zip_v = _asset_hash(dist_root / "playground" / "share-zip.js")
     worker_out = dist_root / "playground" / "worker.js"
     app_out = dist_root / "playground" / "app.js"
     if worker_out.is_file() and app_out.is_file():
@@ -150,6 +152,8 @@ def build_site(out_dir: Optional[Path] = None, *, quiet: bool = False) -> Path:
             ('src="./vendor/lustyx-lang.js"', f'src="./vendor/lustyx-lang.js?v={lang_js_v}"'),
             ('src="./examples.js"', f'src="./examples.js?v={examples_v}"'),
             ('src="./monaco-lustyx.js"', f'src="./monaco-lustyx.js?v={monaco_v}"'),
+            ('src="./ui-i18n.js"', f'src="./ui-i18n.js?v={ui_i18n_v}"'),
+            ('src="./share-zip.js"', f'src="./share-zip.js?v={share_zip_v}"'),
             ('src="./app.js"', f'src="./app.js?v={app_v}"'),
         )
         for old, new in pg_replacements:

@@ -801,6 +801,8 @@ class TestWebRuntime(unittest.TestCase):
                 r"\./vendor/lustyx-lang\.js\?v=[0-9a-f]{8}",
                 r"\./examples\.js\?v=[0-9a-f]{8}",
                 r"\./monaco-lustyx\.js\?v=[0-9a-f]{8}",
+                r"\./ui-i18n\.js\?v=[0-9a-f]{8}",
+                r"\./share-zip\.js\?v=[0-9a-f]{8}",
                 r"\./app\.js\?v=[0-9a-f]{8}",
             ):
                 self.assertRegex(pg_html, pattern, pattern)
@@ -895,9 +897,13 @@ class TestWebRuntime(unittest.TestCase):
             wiki_html = wb_markdown.render_inline("[wiki](https://en.wikipedia.org/wiki/Foo_(bar))", ko_doc)
             self.assertIn('href="https://en.wikipedia.org/wiki/Foo_(bar)"', wiki_html)
 
-            # W5: Monaco parity (quote triggerCharacters + duplicate-paren guard)
+            # W5: Monaco parity (quote triggerCharacters + shared intellisense duplicate-paren guard)
             self.assertIn("triggerCharacters: ['.', '@', '\"', \"'\"]", monaco_src)
-            self.assertIn("hasOpenParen", monaco_src)
+            self.assertIn("Lang.computeCompletions(", monaco_src)
+            self.assertIn("Lang.computeHover(", monaco_src)
+            self.assertIn("Lang.computeSignatureHelp(", monaco_src)
+            intellisense_src = (REPO_ROOT / "lustyx-vscode" / "intellisense.js").read_text(encoding="utf-8")
+            self.assertIn("/^\\s*\\(/.test(afterCursor", intellisense_src)
 
 
 if __name__ == "__main__":

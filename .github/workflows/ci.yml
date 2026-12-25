@@ -70,9 +70,18 @@ jobs:
           node --check lustyx-vscode/languageData.js
           node --check lustyx-vscode/parser.js
           node --check lustyx-vscode/analyzer.js
+          node --check lustyx-vscode/intellisense.js
           node --check lustyx-vscode/runner.js
           node --check lustyx-vscode/extension.js
+          node --check lustyx-vscode/src/lexer.js
+          node --check lustyx-vscode/src/text.js
+          node --check lustyx-vscode/src/symbols.js
+          node --check lustyx-vscode/src/state.js
+          node --check lustyx-vscode/src/providers.js
+          node --check lustyx-vscode/src/commands.js
           node --check web/src/playground/monaco-lustyx.js
+          node --check web/src/playground/ui-i18n.js
+          node --check web/src/playground/share-zip.js
           node --check web/src/playground/app.js
           node --check web/src/playground/worker.js
           node --check web/src/playground/coi-serviceworker.js

@@ -920,10 +920,13 @@ if (fs.existsSync(bundlePath)) {
     false,
     'First char of moan-string interpolation must not be treated as inside string literal'
   );
-  const extSrc = fs.readFileSync(path.join(VSCODE_DIR, 'extension.js'), 'utf8');
+  const extSrc = [
+    path.join(VSCODE_DIR, 'extension.js'),
+    ...fs.readdirSync(path.join(VSCODE_DIR, 'src')).filter((f) => f.endsWith('.js')).map((f) => path.join(VSCODE_DIR, 'src', f)),
+  ].map((p) => fs.readFileSync(p, 'utf8')).join('\n');
   assert.ok(
     !extSrc.includes('isInRanges(docInfo.stringRanges, offset, true)'),
-    'extension.js hover must not use inclusiveEnd=true on stringRanges'
+    'extension providers must not use inclusiveEnd=true on stringRanges'
   );
 
   // V2: hoisting parity (top-level pose deferred, RoleDecl/ContractDecl NOT hoisted)
@@ -1034,6 +1037,91 @@ if (fs.existsSync(bundlePath)) {
   const tmRaw = JSON.parse(fs.readFileSync(path.join(VSCODE_DIR, 'syntaxes', 'lustyx.tmLanguage.json'), 'utf8'));
   for (const pat of tmRaw.repository.keywords.patterns) {
     assert.ok(pat.match.startsWith('(?<!\\.)'), `tmLanguage keyword rule missing (?<!\\.): ${pat.match}`);
+  }
+}
+
+// R1: Shared intellisense.js core + browser bundle export checks
+{
+  const vm = require('vm');
+  const intellisense = require(path.join(VSCODE_DIR, 'intellisense'));
+
+  // 1. computeCompletions: invite module path, @ decorator, as cast vs alias parens, fits, punish, member, general
+  const modSrc = 'invite "std/"\nforeplay {} aftercare';
+  const modInfo = analyzer.analyzeDocument(modSrc);
+  const modOff = modSrc.indexOf('std/') + 4;
+  const modRes = intellisense.computeCompletions(modInfo, modOff, 'invite "std/', '"\n', {});
+  assert.strictEqual(modRes.replaceMode, 'modulePath');
+  assert.ok(modRes.items.some((x) => x.label === 'std/pleasure'));
+
+  const decSrc = '@\npose f() {}\nforeplay {} aftercare';
+  const decRes = intellisense.computeCompletions(analyzer.analyzeDocument(decSrc), 1, '@', '', {});
+  assert.ok(decRes.items.some((x) => x.label === 'gag'));
+
+  const castSrc = 'touch x = 1 as \nforeplay {} aftercare';
+  const castOff = castSrc.indexOf('as ') + 3;
+  const castRes = intellisense.computeCompletions(analyzer.analyzeDocument(castSrc), castOff, 'touch x = 1 as ', '', {});
+  assert.ok(castRes.items.some((x) => x.label === 'String'));
+
+  const aliasSrc = 'from "std/pleasure" invite (\n  PI as \n)\nforeplay {} aftercare';
+  const aliasOff = aliasSrc.indexOf('as ') + 3;
+  const aliasRes = intellisense.computeCompletions(analyzer.analyzeDocument(aliasSrc), aliasOff, '  PI as ', '', {});
+  assert.strictEqual(aliasRes, null, 'from ... invite (... as ...) must not offer cast types');
+
+  const fitsSrc = 'role Hero { exposed touch hp = 1 }\nforeplay { touch ok = 1 fits  } aftercare';
+  const fitsOff = fitsSrc.indexOf('fits ') + 5;
+  const fitsRes = intellisense.computeCompletions(analyzer.analyzeDocument(fitsSrc), fitsOff, 'foreplay { touch ok = 1 fits ', ' }', {});
+  assert.ok(fitsRes.items.some((x) => x.label === 'Hero') && fitsRes.items.some((x) => x.label === 'Number'));
+
+  const punishSrc = 'foreplay { beg {} punish () {} } aftercare';
+  const punishOff = punishSrc.indexOf('punish (') + 'punish ('.length;
+  const punishRes = intellisense.computeCompletions(analyzer.analyzeDocument(punishSrc), punishOff, 'foreplay { beg {} punish (', ') {} }', {});
+  assert.ok(punishRes.items.some((x) => x.label === 'HardLimitError'));
+
+  const memSrc = 'invite "std/pleasure" as pl\nforeplay { pl. } aftercare';
+  const memOff = memSrc.indexOf('pl.') + 3;
+  const memRes = intellisense.computeCompletions(analyzer.analyzeDocument(memSrc), memOff, 'foreplay { pl.', ' }', {});
+  assert.ok(memRes.items.some((x) => x.label === 'restrain'));
+
+  const listSrc = 'touch arr = [1, 2]\nforeplay { arr. } aftercare';
+  const listOff = listSrc.indexOf('arr.') + 4;
+  const listRes = intellisense.computeCompletions(analyzer.analyzeDocument(listSrc), listOff, 'foreplay { arr.', ' }', {});
+  assert.ok(listRes.items.some((x) => x.label === 'slide_in'));
+
+  // 2. computeHover: variable, hoisted pose, role, stdlib member, comment/string suppression
+  const hovSrc = 'invite "std/pleasure" as pl\n// moan\npose greet(name) { climax name }\nrole Hero { exposed touch hp = 100 }\nforeplay {\n  touch s = "hi"\n  moan(pl.restrain(1, 0, 2), greet(s), Hero(100))\n} aftercare';
+  const hovInfo = analyzer.analyzeDocument(hovSrc);
+  assert.strictEqual(intellisense.computeHover(hovInfo, hovSrc.indexOf('moan') + 1, 'moan', hovSrc.indexOf('moan'), {}), null);
+  assert.ok(intellisense.computeHover(hovInfo, hovSrc.indexOf('greet(s)') + 1, 'greet', hovSrc.indexOf('greet(s)'), {}).markdown.includes('pose greet(name)'));
+  assert.ok(intellisense.computeHover(hovInfo, hovSrc.indexOf('Hero(100)') + 1, 'Hero', hovSrc.indexOf('Hero(100)'), {}).markdown.includes('role Hero'));
+  assert.ok(intellisense.computeHover(hovInfo, hovSrc.indexOf('restrain') + 1, 'restrain', hovSrc.indexOf('restrain'), {}).markdown.includes('restrain'));
+  assert.ok(intellisense.computeHover(hovInfo, hovSrc.indexOf('greet(s)') + 6, 's', hovSrc.indexOf('greet(s)') + 6, {}).markdown.includes('String'));
+
+  // 3. computeSignatureHelp: builtin, stdlib member, user pose, role auto-constructor
+  const sigSrc = 'invite "std/pleasure" as pl\npose add(a, b) { climax a + b }\nrole Hero { exposed touch name = "A"; exposed touch hp = 1 }\nforeplay {\n  pl.restrain(1, 2, )\n  add(1, )\n  Hero("x", )\n  moan(1, )\n} aftercare';
+  const sigInfo = analyzer.analyzeDocument(sigSrc);
+  const plSig = intellisense.computeSignatureHelp(sigInfo, sigSrc.indexOf('pl.restrain(1, 2, )') + 'pl.restrain(1, 2, '.length, {});
+  assert.strictEqual(plSig.activeParameter, 2);
+  const addSig = intellisense.computeSignatureHelp(sigInfo, sigSrc.indexOf('add(1, )') + 'add(1, '.length, {});
+  assert.strictEqual(addSig.activeParameter, 1);
+  const heroSig = intellisense.computeSignatureHelp(sigInfo, sigSrc.indexOf('Hero("x", )') + 'Hero("x", '.length, {});
+  assert.strictEqual(heroSig.activeParameter, 1);
+  assert.ok(heroSig.signatures[0].label.includes('name?') && heroSig.signatures[0].label.includes('hp?'));
+  const moanSig = intellisense.computeSignatureHelp(sigInfo, sigSrc.indexOf('moan(1, )') + 'moan(1, '.length, {});
+  assert.ok(moanSig && moanSig.signatures[0].label.includes('moan'));
+
+  // 4. Verify bundled web/dist/playground/vendor/lustyx-lang.js exposes intellisense functions
+  const bundlePath = path.join(REPO_ROOT, 'web', 'dist', 'playground', 'vendor', 'lustyx-lang.js');
+  if (fs.existsSync(bundlePath)) {
+    const sandbox = { console };
+    sandbox.window = sandbox;
+    sandbox.globalThis = sandbox;
+    vm.createContext(sandbox);
+    vm.runInContext(fs.readFileSync(bundlePath, 'utf8'), sandbox, { filename: 'lustyx-lang.js' });
+    assert.strictEqual(typeof sandbox.LustyxLang.computeCompletions, 'function');
+    assert.strictEqual(typeof sandbox.LustyxLang.computeHover, 'function');
+    assert.strictEqual(typeof sandbox.LustyxLang.computeSignatureHelp, 'function');
+    const bInfo = sandbox.LustyxLang.analyzeDocument(modSrc);
+    assert.ok(sandbox.LustyxLang.computeCompletions(bInfo, modOff, 'invite "std/', '"\n', {}).items.length > 0);
   }
 }
 

@@ -207,6 +207,10 @@ class TestProjectSync(unittest.TestCase):
             self.assertTrue((VSCODE_DIR / rel).resolve().is_file(), rel)
 
         ext_src = (VSCODE_DIR / "extension.js").read_text(encoding="utf-8")
+        ext_all_src = "\n".join(
+            p.read_text(encoding="utf-8")
+            for p in [VSCODE_DIR / "extension.js", *sorted((VSCODE_DIR / "src").glob("*.js"))]
+        )
         pkg_cmds = {c["command"] for c in pkg["contributes"]["commands"]}
         reg_cmds = set(re.findall(r"registerCommand\(\s*['\"]([^'\"]+)['\"]", ext_src))
         self.assertEqual(pkg_cmds, reg_cmds)
@@ -225,30 +229,39 @@ class TestProjectSync(unittest.TestCase):
                 self.assertIn(ev.split(":", 1)[1], pkg_cmds)
 
         pkg_cfg = {k.removeprefix("lustyx.") for k in pkg["contributes"]["configuration"]["properties"]}
-        ext_cfg = set(re.findall(r"config\.get\(\s*['\"]([^'\"]+)['\"]", ext_src))
-        ext_cfg |= set(re.findall(r"cfg\.update\(\s*['\"]([^'\"]+)['\"]", ext_src))
-        ext_cfg |= {k.removeprefix("lustyx.") for k in re.findall(r"affectsConfiguration\(\s*['\"]([^'\"]+)['\"]", ext_src)}
+        ext_cfg = set(re.findall(r"config\.get\(\s*['\"]([^'\"]+)['\"]", ext_all_src))
+        ext_cfg |= set(re.findall(r"cfg\.update\(\s*['\"]([^'\"]+)['\"]", ext_all_src))
+        ext_cfg |= {k.removeprefix("lustyx.") for k in re.findall(r"affectsConfiguration\(\s*['\"]([^'\"]+)['\"]", ext_all_src)}
         self.assertEqual(ext_cfg, pkg_cfg)
 
-        js_files = ["languageData.js", "parser.js", "analyzer.js", "runner.js", "extension.js"]
+        js_paths = sorted(
+            [p for p in VSCODE_DIR.glob("*.js")] + [p for p in (VSCODE_DIR / "src").glob("*.js")]
+        )
+        js_rel_files = [p.relative_to(VSCODE_DIR).as_posix() for p in js_paths]
         exports_map: dict[str, set[str]] = {}
-        for jf in js_files:
-            src = (VSCODE_DIR / jf).read_text(encoding="utf-8")
+        for p, rel in zip(js_paths, js_rel_files):
+            src = p.read_text(encoding="utf-8")
             m = re.search(r"module\.exports\s*=\s*\{([^}]+)\}", src)
-            exports_map[jf] = (
+            exports_map[rel] = (
                 {x.strip().split(":")[0].strip() for x in m.group(1).split(",") if x.strip()} if m else set()
             )
-        for jf in js_files:
-            src = (VSCODE_DIR / jf).read_text(encoding="utf-8")
-            for m in re.finditer(r"const\s*\{([^}]+)\}\s*=\s*require\(\s*['\"](\./[^'\"]+)['\"]\s*\)", src):
+        for p, rel in zip(js_paths, js_rel_files):
+            src = p.read_text(encoding="utf-8")
+            for m in re.finditer(r"const\s*\{([^}]+)\}\s*=\s*require\(\s*['\"](\.\.?/[^'\"]+)['\"]\s*\)", src):
                 req_names = {x.strip().split(":")[0].strip() for x in m.group(1).split(",") if x.strip()}
-                target = m.group(2).removeprefix("./")
-                if not target.endswith(".js"):
-                    target += ".js"
-                self.assertTrue((VSCODE_DIR / target).is_file(), target)
-                self.assertEqual(req_names - exports_map[target], set(), (jf, target))
+                target_path = (p.parent / m.group(2)).resolve()
+                if target_path.suffix != ".js":
+                    target_path = target_path.with_suffix(".js")
+                self.assertTrue(target_path.is_file(), (rel, m.group(2)))
+                target_rel = target_path.relative_to(VSCODE_DIR.resolve()).as_posix()
+                self.assertEqual(req_names - exports_map[target_rel], set(), (rel, target_rel))
 
-        bundle_exports = exports_map["languageData.js"] | exports_map["parser.js"] | exports_map["analyzer.js"]
+        bundle_exports = (
+            exports_map["languageData.js"]
+            | exports_map["parser.js"]
+            | exports_map["analyzer.js"]
+            | exports_map["intellisense.js"]
+        )
         monaco_src = (WEB_DIR / "src" / "playground" / "monaco-lustyx.js").read_text(encoding="utf-8")
         for prop in set(re.findall(r"\bLang\.([A-Za-z_][A-Za-z0-9_]*)", monaco_src)):
             self.assertIn(prop, bundle_exports)
@@ -282,8 +295,15 @@ class TestProjectSync(unittest.TestCase):
                     "extension/extension.js",
                     "extension/parser.js",
                     "extension/analyzer.js",
+                    "extension/intellisense.js",
                     "extension/languageData.js",
                     "extension/runner.js",
+                    "extension/src/lexer.js",
+                    "extension/src/text.js",
+                    "extension/src/symbols.js",
+                    "extension/src/state.js",
+                    "extension/src/providers.js",
+                    "extension/src/commands.js",
                     "extension/py_launcher.py",
                     "extension/language-configuration.json",
                     "extension/syntaxes/lustyx.tmLanguage.json",
