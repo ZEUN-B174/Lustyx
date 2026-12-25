@@ -60,7 +60,51 @@
   const outputPane = document.getElementById('output-pane');
   const langToggleBtn = document.getElementById('lang-toggle');
   const langToggleLabel = document.getElementById('lang-toggle-label');
+  const themeToggleBtn = document.getElementById('theme-toggle');
+  const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+  const brandLogoImgs = Array.from(document.querySelectorAll('.brand-logo-img'));
   const docHomeLinks = Array.from(document.querySelectorAll('.pg-header-left .brand-link, .pg-header-left .pg-back-link'));
+
+  // Theme (dark default / light)
+  const THEME_STORAGE_KEY = 'lustyx-theme';
+  let currentTheme = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+
+  function syncThemeButtonLabel() {
+    if (!themeToggleBtn) return;
+    const isLight = currentTheme === 'light';
+    const label = isLight
+      ? tr('다크 모드로 전환', 'Switch to dark mode')
+      : tr('라이트 모드로 전환', 'Switch to light mode');
+    themeToggleBtn.setAttribute('aria-pressed', String(isLight));
+    themeToggleBtn.setAttribute('aria-label', label);
+    themeToggleBtn.title = label;
+  }
+
+  function applyTheme(theme, opts) {
+    const isLight = theme === 'light';
+    currentTheme = isLight ? 'light' : 'dark';
+    if (isLight) {
+      document.documentElement.setAttribute('data-theme', 'light');
+    } else {
+      document.documentElement.removeAttribute('data-theme');
+    }
+    if (themeColorMeta) {
+      themeColorMeta.setAttribute('content', isLight ? '#faf7fc' : '#e86a92');
+    }
+    const logoSrc = `../assets/${isLight ? 'lustyx-light.svg' : 'lustyx-dark.svg'}`;
+    brandLogoImgs.forEach((img) => {
+      img.setAttribute('src', logoSrc);
+    });
+    syncThemeButtonLabel();
+    if (editor && typeof editor.setTheme === 'function') {
+      editor.setTheme(currentTheme);
+    }
+    if (opts && opts.persist) {
+      try {
+        window.localStorage.setItem(THEME_STORAGE_KEY, currentTheme);
+      } catch (_err) {}
+    }
+  }
 
   // UI i18n (ko / en)
   const LANG_STORAGE_KEY = 'lustyx-lang';
@@ -216,10 +260,10 @@
         '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg><span>' +
         tr('실시간 swallow() 지원', 'Live swallow() ready') +
         '</span>';
-      sabBadge.style.color = '#6ee7b7';
+      sabBadge.style.color = 'var(--mint)';
     } else {
       sabBadge.textContent = tr('사전 stdin 모드', 'Preloaded stdin mode');
-      sabBadge.style.color = '#ffd166';
+      sabBadge.style.color = 'var(--amber)';
     }
   }
 
@@ -232,13 +276,13 @@
         '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>' +
         tr('문제 없음', 'No issues') +
         '</span>';
-      diagSummary.style.color = '#6ee7b7';
+      diagSummary.style.color = 'var(--mint)';
     } else {
       diagSummary.textContent = tr(
         `오류 ${errs} · 경고 ${warns}`,
         `${errs} ${errs === 1 ? 'error' : 'errors'} · ${warns} ${warns === 1 ? 'warning' : 'warnings'}`
       );
-      diagSummary.style.color = errs > 0 ? '#ff9c9c' : '#ffd166';
+      diagSummary.style.color = errs > 0 ? 'var(--coral)' : 'var(--amber)';
     }
   }
 
@@ -286,6 +330,7 @@
         langToggleBtn.setAttribute('aria-label', '한국어 — Switch to English');
       }
     }
+    syncThemeButtonLabel();
 
     readyStatusText = tr(`Lustyx ${lastLustyxVersion} 준비 완료`, `Lustyx ${lastLustyxVersion} ready`);
     if (engineReady && !isRunning) {
@@ -1476,7 +1521,20 @@
     });
   }
 
+  if (themeToggleBtn) {
+    themeToggleBtn.addEventListener('click', () => {
+      const next = currentTheme === 'light' ? 'dark' : 'light';
+      applyTheme(next, { persist: true });
+      showToast(
+        next === 'light'
+          ? tr('라이트 모드로 전환했습니다.', 'Switched to light mode.')
+          : tr('다크 모드로 전환했습니다.', 'Switched to dark mode.')
+      );
+    });
+  }
+
   async function bootstrap() {
+    applyTheme(currentTheme, { persist: false });
     applyUiLanguage(currentLang, { skipWorkerSync: true });
     await resolveInitialWorkspace();
     spawnWorker();
@@ -1497,6 +1555,9 @@
         renderDiagnosticsSummary(markers);
       },
     });
+    if (editor && typeof editor.setTheme === 'function') {
+      editor.setTheme(currentTheme);
+    }
   }
 
   bootstrap();

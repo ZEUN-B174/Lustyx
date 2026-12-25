@@ -7,6 +7,58 @@
   const isEn = (document.documentElement.lang || '').toLowerCase().startsWith('en');
   const t = (ko, en) => (isEn ? en : ko);
   const announcer = document.getElementById('a11y-announcer');
+  const THEME_STORAGE_KEY = 'lustyx-theme';
+  const themeToggleBtn = document.getElementById('theme-toggle');
+  const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+  const brandLogoImgs = Array.from(document.querySelectorAll('.brand-logo-img'));
+
+  function applyTheme(theme, opts) {
+    const isLight = theme === 'light';
+    if (isLight) {
+      document.documentElement.setAttribute('data-theme', 'light');
+    } else {
+      document.documentElement.removeAttribute('data-theme');
+    }
+    if (themeColorMeta) {
+      themeColorMeta.setAttribute('content', isLight ? '#faf7fc' : '#e86a92');
+    }
+    const logoSrc = `${rootPrefix}assets/${isLight ? 'lustyx-light.svg' : 'lustyx-dark.svg'}`;
+    brandLogoImgs.forEach((img) => {
+      img.setAttribute('src', logoSrc);
+    });
+    if (themeToggleBtn) {
+      const label = isLight
+        ? t('다크 모드로 전환', 'Switch to dark mode')
+        : t('라이트 모드로 전환', 'Switch to light mode');
+      themeToggleBtn.setAttribute('aria-pressed', String(isLight));
+      themeToggleBtn.setAttribute('aria-label', label);
+      themeToggleBtn.setAttribute('title', label);
+    }
+    if (opts && opts.persist) {
+      try {
+        window.localStorage.setItem(THEME_STORAGE_KEY, isLight ? 'light' : 'dark');
+      } catch (_err) {}
+    }
+    if (opts && opts.announce) {
+      announce(
+        isLight
+          ? t('라이트 모드로 전환되었습니다.', 'Switched to light mode.')
+          : t('다크 모드로 전환되었습니다.', 'Switched to dark mode.')
+      );
+    }
+  }
+
+  applyTheme(
+    document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark',
+    { persist: false, announce: false }
+  );
+
+  if (themeToggleBtn) {
+    themeToggleBtn.addEventListener('click', () => {
+      const curLight = document.documentElement.getAttribute('data-theme') === 'light';
+      applyTheme(curLight ? 'dark' : 'light', { persist: true, announce: true });
+    });
+  }
 
   function announce(message) {
     if (!announcer) return;

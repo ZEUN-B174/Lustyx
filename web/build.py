@@ -1544,6 +1544,8 @@ def render_doc_page(
     svg_download = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>'
     svg_copy = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>'
     svg_globe = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>'
+    svg_sun = '<svg class="ui-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>'
+    svg_moon = '<svg class="ui-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>'
 
     hero_html = ""
     if doc.is_home:
@@ -1707,6 +1709,7 @@ def render_doc_page(
     )
     search_close_aria = "Close search" if is_en else "검색 닫기"
     search_results_aria = "Search results" if is_en else "검색 결과"
+    theme_toggle_label = "Switch to light mode" if is_en else "라이트 모드로 전환"
 
     if is_en:
         footer_html = f"""
@@ -1767,6 +1770,7 @@ def render_doc_page(
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Noto+Sans+Tifinagh&display=swap" />
+  <script>(function(){{try{{if(localStorage.getItem('lustyx-theme')==='light'){{document.documentElement.setAttribute('data-theme','light');}}}}catch(e){{}}}})();</script>
   <link rel="stylesheet" href="{root_prefix}assets/velvet.css" />
 </head>
 <body>
@@ -1776,7 +1780,7 @@ def render_doc_page(
       <button id="menu-toggle" class="menu-toggle" type="button" aria-label="{menu_aria}" aria-controls="docs-sidebar">{svg_menu}</button>
       <a class="brand-link" href="{lang_root}index.html">
         <span class="brand-icon" aria-hidden="true">
-          <img src="{root_prefix}assets/lustyx-dark.svg" width="18" height="18" alt="" />
+          <img class="brand-logo-img" src="{root_prefix}assets/lustyx-dark.svg" width="18" height="18" alt="" />
         </span>
         <span>Lustyx</span>
         <span class="brand-badge">v{LUSTYX_SHORT_VERSION}</span>
@@ -1803,6 +1807,9 @@ def render_doc_page(
       <a class="btn header-lang-btn" href="{lang_switch_href}" data-target-lang="{lang_switch_target}" title="{lang_switch_title}" aria-label="{lang_switch_aria}">
         {svg_globe}<span>{lang_switch_label}</span>
       </a>
+      <button id="theme-toggle" class="btn btn-ghost header-theme-btn" type="button" title="{theme_toggle_label}" aria-label="{theme_toggle_label}" aria-pressed="false">
+        {svg_sun}{svg_moon}
+      </button>
     </div>
   </header>
 
@@ -2860,6 +2867,10 @@ def build_site(out_dir: Optional[Path] = None, *, quiet: bool = False) -> Path:
     shutil.copy2(
         REPO_ROOT / "lustyx-vscode" / "icons" / "lustyx-dark.svg",
         dist_root / "assets" / "lustyx-dark.svg",
+    )
+    shutil.copy2(
+        REPO_ROOT / "lustyx-vscode" / "icons" / "lustyx-light.svg",
+        dist_root / "assets" / "lustyx-light.svg",
     )
     shutil.copy2(REPO_ROOT / "assets" / "lustyx.ico", dist_root / "favicon.ico")
     shutil.copy2(

@@ -759,6 +759,33 @@ class TestWebRuntime(unittest.TestCase):
                 combined_out = "\n".join(str(e.get("text", "")) for e in ex_events)
                 self.assertFalse(hangul.search(combined_out), (ex_key, combined_out))
 
+    def test_web_light_mode_support(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            dist = web_build.build_site(Path(tmp) / "dist", quiet=True)
+            self.assertTrue((dist / "assets" / "lustyx-light.svg").is_file())
+
+            for rel in (
+                "index.html",
+                "en/index.html",
+                "download.html",
+                "en/download.html",
+                "playground/index.html",
+            ):
+                page_html = (dist / rel).read_text(encoding="utf-8")
+                self.assertIn('id="theme-toggle"', page_html, rel)
+                self.assertIn("localStorage.getItem('lustyx-theme')", page_html, rel)
+                self.assertIn("brand-logo-img", page_html, rel)
+
+            velvet_css = (dist / "assets" / "velvet.css").read_text(encoding="utf-8")
+            self.assertIn('html[data-theme="light"]', velvet_css)
+
+            pg_css = (dist / "playground" / "playground.css").read_text(encoding="utf-8")
+            self.assertIn('html[data-theme="light"]', pg_css)
+
+            monaco_js = (dist / "playground" / "monaco-lustyx.js").read_text(encoding="utf-8")
+            self.assertIn("'alili-light'", monaco_js)
+            self.assertIn("setTheme:", monaco_js)
+
 
 if __name__ == "__main__":
     unittest.main()

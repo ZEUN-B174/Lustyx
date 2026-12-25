@@ -13,6 +13,7 @@
   const MONACO_CDN = 'https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs';
   const LANG_ID = 'lustyx';
   const THEME_ID = 'alili-dark';
+  const THEME_LIGHT_ID = 'alili-light';
 
   function loadScript(src) {
     return new Promise((resolve, reject) => {
@@ -105,6 +106,54 @@
         'editorHoverWidget.border': '#3B2C42',
         'editorBracketMatch.background': '#4A254580',
         'editorBracketMatch.border': '#FF4D8D',
+      },
+    });
+
+    monaco.editor.defineTheme(THEME_LIGHT_ID, {
+      base: 'vs',
+      inherit: true,
+      rules: [
+        { token: '', foreground: '1F1726', background: 'FAF7FC' },
+        { token: 'comment', foreground: '6D5F7A', fontStyle: 'italic' },
+        { token: 'string', foreground: '0F766E' },
+        { token: 'string.escape', foreground: 'B51756' },
+        { token: 'delimiter.interpolation', foreground: 'C2185B', fontStyle: 'bold' },
+        { token: 'number', foreground: '6D28D9' },
+        { token: 'constant.language', foreground: 'BE123C', fontStyle: 'bold' },
+        { token: 'keyword.structure', foreground: 'B51756', fontStyle: 'bold' },
+        { token: 'keyword.flow', foreground: 'C2185B' },
+        { token: 'keyword.decl', foreground: '7C3AED' },
+        { token: 'keyword.modifier', foreground: '6D28D9', fontStyle: 'italic' },
+        { token: 'keyword.operator', foreground: 'C2185B' },
+        { token: 'decorator', foreground: '9A5506', fontStyle: 'bold' },
+        { token: 'type', foreground: '0F766E', fontStyle: 'bold' },
+        { token: 'variable.self', foreground: 'BE123C', fontStyle: 'italic' },
+        { token: 'support.io', foreground: '1D4ED8' },
+        { token: 'support.method', foreground: '1D4ED8' },
+        { token: 'support.magic', foreground: '0E7490', fontStyle: 'bold' },
+        { token: 'entity.function', foreground: '1D4ED8' },
+        { token: 'operator', foreground: '1F1726' },
+      ],
+      colors: {
+        'editor.background': '#FAF7FC',
+        'editor.foreground': '#1F1726',
+        'editorCursor.foreground': '#C2185B',
+        'editor.lineHighlightBackground': '#F1EAF7',
+        'editor.selectionBackground': '#F3CFE0',
+        'editor.inactiveSelectionBackground': '#EAE0F2',
+        'editorLineNumber.foreground': '#7D6D8C',
+        'editorLineNumber.activeForeground': '#B51756',
+        'editorIndentGuide.background1': '#E7DCEF',
+        'editorIndentGuide.activeBackground1': '#C9B5DA',
+        'editorWidget.background': '#FFFFFF',
+        'editorWidget.border': '#D8CBE3',
+        'editorSuggestWidget.background': '#FFFFFF',
+        'editorSuggestWidget.border': '#D8CBE3',
+        'editorSuggestWidget.selectedBackground': '#F3E5F0',
+        'editorHoverWidget.background': '#FFFFFF',
+        'editorHoverWidget.border': '#D8CBE3',
+        'editorBracketMatch.background': '#F3CFE099',
+        'editorBracketMatch.border': '#C2185B',
       },
     });
   }
@@ -1030,7 +1079,7 @@
       const editor = monaco.editor.create(container, {
         value: opts.value || '',
         language: LANG_ID,
-        theme: THEME_ID,
+        theme: document.documentElement.getAttribute('data-theme') === 'light' ? THEME_LIGHT_ID : THEME_ID,
         ariaLabel: t('Lustyx 코드 에디터 (Tab 포커스 이동 전환: Ctrl+M)', 'Lustyx code editor (Toggle Tab focus mode: Ctrl+M)'),
         automaticLayout: true,
         fontFamily:
@@ -1172,6 +1221,9 @@
           });
           refreshDiagnostics();
         },
+        setTheme: (theme) => {
+          monaco.editor.setTheme(theme === 'light' ? THEME_LIGHT_ID : THEME_ID);
+        },
       };
     } catch (err) {
       // Fallback textarea editor if Monaco CDN is unreachable
@@ -1235,6 +1287,7 @@
             t('Lustyx 코드 에디터 (나가려면 Esc 누른 뒤 Tab)', 'Lustyx code editor (Press Esc then Tab to leave)')
           );
         },
+        setTheme: () => {},
       };
     }
   }

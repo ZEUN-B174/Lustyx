@@ -1163,3 +1163,222 @@ body.playground-body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ==========================================================================
+   Alili Lavender Light Theme Overrides (Playground)
+   ========================================================================== */
+html[data-theme="light"] .pg-back-link {
+  background: rgba(48, 29, 66, 0.05);
+  border-color: var(--border);
+  color: var(--text-secondary);
+}
+
+html[data-theme="light"] .pg-back-link:hover {
+  background: rgba(48, 29, 66, 0.09);
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+html[data-theme="light"] .pg-select {
+  background: var(--bg-surface)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%234a3d57' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E")
+    no-repeat right 10px center;
+  color: var(--text);
+}
+
+html[data-theme="light"] .btn-stop {
+  background: rgba(190, 18, 60, 0.1);
+  border-color: rgba(190, 18, 60, 0.36);
+  color: #be123c;
+}
+
+html[data-theme="light"] .btn-stop:hover:not(:disabled) {
+  background: rgba(190, 18, 60, 0.18);
+  border-color: #be123c;
+  color: #881337;
+}
+
+html[data-theme="light"] .quiet-toggle {
+  background: rgba(48, 29, 66, 0.04);
+}
+
+html[data-theme="light"] .pg-lang-btn {
+  background: rgba(194, 24, 91, 0.09);
+  border-color: rgba(194, 24, 91, 0.34);
+  color: #9c1449;
+}
+
+html[data-theme="light"] .pg-lang-btn:hover {
+  background: rgba(194, 24, 91, 0.16);
+  border-color: var(--accent);
+  color: #7a0e38;
+}
+
+html[data-theme="light"] .mobile-view-tab {
+  background: rgba(48, 29, 66, 0.04);
+  color: var(--text-secondary);
+}
+
+html[data-theme="light"] .mobile-view-tab.active {
+  background: rgba(194, 24, 91, 0.12);
+  border-color: rgba(194, 24, 91, 0.38);
+  color: #9c1449;
+}
+
+html[data-theme="light"] .file-tab {
+  background: rgba(48, 29, 66, 0.04);
+  color: var(--text-secondary);
+}
+
+html[data-theme="light"] .file-tab:hover {
+  color: var(--text);
+}
+
+html[data-theme="light"] .file-tab.active {
+  background: rgba(194, 24, 91, 0.11);
+  border-color: rgba(194, 24, 91, 0.35);
+  color: #9c1449;
+}
+
+html[data-theme="light"] .file-tab-save-all {
+  border-color: rgba(124, 58, 237, 0.35);
+  color: var(--purple-num);
+}
+
+html[data-theme="light"] .file-tab-save-all:hover {
+  background: rgba(124, 58, 237, 0.1);
+  color: #5b21b6;
+}
+
+html[data-theme="light"] .editor-statusbar {
+  color: var(--text-secondary);
+}
+
+html[data-theme="light"] .panel-tab {
+  background: rgba(48, 29, 66, 0.04);
+  color: var(--text-secondary);
+}
+
+html[data-theme="light"] .panel-tab.active {
+  background: rgba(194, 24, 91, 0.12);
+  border-color: rgba(194, 24, 91, 0.34);
+  color: #9c1449;
+}
+
+html[data-theme="light"] .tab-badge {
+  background: rgba(48, 29, 66, 0.08);
+  color: var(--text-secondary);
+}
+
+html[data-theme="light"] .tab-badge.danger {
+  background: rgba(190, 18, 60, 0.14);
+  color: #be123c;
+}
+
+html[data-theme="light"] .mini-btn {
+  background: rgba(48, 29, 66, 0.05);
+  color: var(--text-secondary);
+}
+
+html[data-theme="light"] .mini-btn:hover {
+  background: rgba(48, 29, 66, 0.1);
+  color: var(--text);
+}
+
+html[data-theme="light"] .log-whisper {
+  color: #6d28d9;
+  background: rgba(124, 58, 237, 0.06);
+}
+
+html[data-theme="light"] .log-whisper .log-tag {
+  background: rgba(124, 58, 237, 0.14);
+}
+
+html[data-theme="light"] .log-whimper {
+  color: #b51756;
+  background: rgba(194, 24, 91, 0.07);
+}
+
+html[data-theme="light"] .log-whimper .log-tag {
+  background: rgba(194, 24, 91, 0.16);
+  color: #9c1449;
+}
+
+html[data-theme="light"] .log-warning {
+  color: #92400e;
+  background: rgba(217, 119, 6, 0.1);
+}
+
+html[data-theme="light"] .log-warning .log-tag {
+  background: rgba(217, 119, 6, 0.2);
+  color: #78350f;
+}
+
+html[data-theme="light"] .log-error {
+  color: #9f1239;
+  background: rgba(190, 18, 60, 0.08);
+}
+
+html[data-theme="light"] .log-error .log-tag {
+  background: rgba(190, 18, 60, 0.18);
+  color: #881337;
+}
+
+html[data-theme="light"] .log-repl-help {
+  background: rgba(124, 58, 237, 0.05);
+}
+
+html[data-theme="light"] .jump-line-btn {
+  background: rgba(190, 18, 60, 0.1);
+  border-color: rgba(190, 18, 60, 0.34);
+  color: #9f1239;
+}
+
+html[data-theme="light"] .jump-line-btn:hover {
+  background: rgba(190, 18, 60, 0.2);
+  color: #881337;
+}
+
+html[data-theme="light"] .stdin-bar {
+  background: linear-gradient(90deg, rgba(14, 116, 144, 0.1), rgba(124, 58, 237, 0.07));
+  border-top-color: rgba(14, 116, 144, 0.34);
+}
+
+html[data-theme="light"] .stdin-input,
+html[data-theme="light"] .repl-input {
+  background: var(--bg-surface);
+  color: var(--text);
+}
+
+html[data-theme="light"] .prestdin-box {
+  background: var(--bg-sidebar);
+}
+
+html[data-theme="light"] .inspector-note {
+  background: rgba(124, 58, 237, 0.07);
+  border-color: rgba(124, 58, 237, 0.22);
+}
+
+html[data-theme="light"] .inspector-card {
+  background: var(--bg-surface);
+}
+
+html[data-theme="light"] .inspector-card-head {
+  background: var(--bg-activity);
+  color: var(--text);
+}
+
+html[data-theme="light"] .worker-row {
+  background: var(--bg-editor);
+}
+
+html[data-theme="light"] .worker-badge.ruined {
+  background: rgba(190, 18, 60, 0.12);
+  color: #be123c;
+}
+
+html[data-theme="light"] .toast {
+  background: var(--bg-surface);
+  border-color: var(--accent);
+  color: var(--text);
+}
