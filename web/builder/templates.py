@@ -431,7 +431,6 @@ def render_doc_page(
     v_css = f"?v={asset_versions['velvet.css']}" if asset_versions and "velvet.css" in asset_versions else ""
     v_js = f"?v={asset_versions['docs.js']}" if asset_versions and "docs.js" in asset_versions else ""
     pg_href = f"{root_prefix}playground/index.html?lang=en" if is_en else f"{root_prefix}playground/index.html"
-    pg_ex = lambda name: f"{root_prefix}playground/index.html?example={name}&lang=en" if is_en else f"{root_prefix}playground/index.html?example={name}"
 
     if is_en:
         counterpart_rel = doc.out_rel[3:] if doc.out_rel.startswith("en/") else doc.out_rel
@@ -474,8 +473,6 @@ def render_doc_page(
     svg_search = ICONS["search"]
     svg_menu = ICONS["menu"]
     svg_close = ICONS["close"]
-    svg_file = ICONS["file"]
-    svg_layers = ICONS["layers"]
     svg_external = ICONS["external"]
     svg_arrow_right = ICONS["arrow_right"]
     svg_download = ICONS["download"]
@@ -630,10 +627,8 @@ def render_doc_page(
     pg_btn_aria = "Open Web Playground" if is_en else "웹 플레이그라운드 열기"
     sidebar_aria = "Documentation navigation" if is_en else "문서 목차"
     sidebar_guide_title = "Official Guide" if is_en else "공식 가이드"
-    sidebar_run_title = "Download &amp; Run" if is_en else "다운로드 &amp; 실행"
+    sidebar_run_title = "Links" if is_en else "바로가기"
     sidebar_dl_label = "Download (.exe · CLI)" if is_en else "다운로드 (.exe · CLI)"
-    sidebar_ide_label = "Web Interpreter IDE" if is_en else "웹 인터프리터 IDE"
-    sidebar_multi_label = "Multi-file invite demo" if is_en else "멀티파일 invite 데모"
     sidebar_gh_label = "GitHub Repository" if is_en else "GitHub 저장소"
     pager_aria = "Document navigation" if is_en else "문서 이동"
     toc_aria = "Table of contents" if is_en else "페이지 목차"
@@ -726,7 +721,6 @@ def render_doc_page(
         <a class="nav-link{home_nav_cls}" href="{lang_root}index.html"{home_nav_aria}>{nav_home}</a>
         <a class="nav-link{guide_nav_cls}" href="{lang_root}docs/01-basics.html"{guide_nav_aria}>{nav_guide}</a>
         <a class="nav-link{dl_nav_cls}" href="{lang_root}download.html"{dl_nav_aria}>{nav_dl}</a>
-        <a class="nav-link" href="{pg_href}">{nav_pg}</a>
       </nav>
     </div>
 
@@ -760,14 +754,10 @@ def render_doc_page(
           {"".join(sidebar_items)}
         </ul>
       </div>
-      <div class="sidebar-group">
+      <div class="sidebar-group sidebar-mobile-only">
         <div class="sidebar-title">{sidebar_run_title}</div>
         <ul class="sidebar-list">
           <li><a class="sidebar-link{dl_sidebar_cls}" href="{lang_root}download.html"{dl_sidebar_aria}><span class="sidebar-num">{svg_download}</span><span>{sidebar_dl_label}</span></a></li>
-          <li><a class="sidebar-link" href="{pg_href}"><span class="sidebar-num">{svg_play}</span><span>{sidebar_ide_label}</span></a></li>
-          <li><a class="sidebar-link" href="{pg_ex('hello_world')}"><span class="sidebar-num">{svg_file}</span><span>hello_world.lx</span></a></li>
-          <li><a class="sidebar-link" href="{pg_ex('velvet_trial')}"><span class="sidebar-num">{svg_file}</span><span>velvet_trial.lx</span></a></li>
-          <li><a class="sidebar-link" href="{pg_ex('multifile')}"><span class="sidebar-num">{svg_layers}</span><span>{sidebar_multi_label}</span></a></li>
           <li><a class="sidebar-link" href="{GITHUB_REPO_URL}" target="_blank" rel="noopener"><span class="sidebar-num">{svg_external}</span><span>{sidebar_gh_label}</span></a></li>
         </ul>
       </div>

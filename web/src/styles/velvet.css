@@ -528,6 +528,10 @@ kbd {
   margin-bottom: 22px;
 }
 
+.sidebar-mobile-only {
+  display: none;
+}
+
 .sidebar-title {
   font-size: 0.72rem;
   font-weight: 700;
@@ -1503,6 +1507,9 @@ kbd {
   }
   .nav-links {
     display: none;
+  }
+  .sidebar-mobile-only {
+    display: block;
   }
   .docs-shell {
     grid-template-columns: minmax(0, 1fr);
