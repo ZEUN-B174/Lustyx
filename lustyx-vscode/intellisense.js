@@ -24,9 +24,13 @@ const {
   inferExpressionType,
   extractReceiverExpression,
   findEnclosingRole,
+  isSymbolVisibleAt,
   resolveVariableAt,
   resolveFunctionAt,
   resolveExportedFunction,
+  resolveRoleAt,
+  resolveExportedRole,
+  resolveContractAt,
   getRoleMembers,
   findRoleInit,
   getAutoConstructorParams,
@@ -331,6 +335,7 @@ function computeCompletions(docInfo, offset, linePrefix, afterCursor, opts = {})
       });
     }
     for (const r of docInfo.roles || []) {
+      if (!isSymbolVisibleAt(r, offset)) continue;
       items.push({
         label: r.name,
         kind: 'Class',
@@ -341,6 +346,7 @@ function computeCompletions(docInfo, offset, linePrefix, afterCursor, opts = {})
       });
     }
     for (const c of docInfo.contracts || []) {
+      if (!isSymbolVisibleAt(c, offset)) continue;
       items.push({
         label: c.name,
         kind: 'Interface',
@@ -502,7 +508,7 @@ function computeCompletions(docInfo, offset, linePrefix, afterCursor, opts = {})
     return {
       replaceMode: 'word',
       items: (docInfo.roles || [])
-        .filter((r) => r.isDom)
+        .filter((r) => r.isDom && isSymbolVisibleAt(r, offset))
         .map((r) => ({
           label: r.name,
           kind: 'Class',
@@ -516,14 +522,16 @@ function computeCompletions(docInfo, offset, linePrefix, afterCursor, opts = {})
   if (/\bsubmits_to\s+(?:[A-Za-z_][A-Za-z0-9_.]*\s*,\s*)*[A-Za-z0-9_]*$/.test(beforeCursor)) {
     return {
       replaceMode: 'word',
-      items: (docInfo.contracts || []).map((c) => ({
-        label: c.name,
-        kind: 'Interface',
-        detail: `contract ${c.name}`,
-        insertText: c.name,
-        isSnippet: false,
-        sortText: `0_0_${c.name}`,
-      })),
+      items: (docInfo.contracts || [])
+        .filter((c) => isSymbolVisibleAt(c, offset))
+        .map((c) => ({
+          label: c.name,
+          kind: 'Interface',
+          detail: `contract ${c.name}`,
+          insertText: c.name,
+          isSnippet: false,
+          sortText: `0_0_${c.name}`,
+        })),
     };
   }
 
@@ -822,8 +830,8 @@ function computeHover(docInfo, offset, word, wordStartOffset, opts = {}) {
               ),
             };
           }
-          const extRole = extInfo.rolesByName && extInfo.rolesByName.get(word);
-          if (extRole && extRole.isTopLevel && !extRole.isLocked) {
+          const extRole = resolveExportedRole(extInfo, word);
+          if (extRole) {
             const sig = `${extRole.isDom ? 'dom ' : ''}role ${extRole.name}`;
             return {
               markdown: buildMarkdownDoc(
@@ -971,7 +979,7 @@ function computeHover(docInfo, offset, word, wordStartOffset, opts = {}) {
     };
   }
 
-  const role = docInfo.rolesByName && docInfo.rolesByName.get(word);
+  const role = resolveRoleAt(docInfo, word, offset);
   if (role) {
     const header =
       `${role.isDom ? 'dom ' : ''}role ${role.name}` +
@@ -1027,7 +1035,7 @@ function computeHover(docInfo, offset, word, wordStartOffset, opts = {}) {
     };
   }
 
-  const contract = docInfo.contractsByName && docInfo.contractsByName.get(word);
+  const contract = resolveContractAt(docInfo, word, offset);
   if (contract) {
     const sigs = contract.methods.map((m) => `- \`pose ${m.name}(${m.params.join(', ')})\``).join('\n');
     return {
@@ -1228,7 +1236,7 @@ function computeSignatureHelp(docInfo, offset, opts = {}) {
           )
         );
       }
-      const role = docInfo.rolesByName && docInfo.rolesByName.get(calleeName);
+      const role = resolveRoleAt(docInfo, calleeName, offset);
       if (role) {
         const initM = findRoleInit(docInfo, role.name);
         if (initM) {

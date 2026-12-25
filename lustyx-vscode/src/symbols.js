@@ -216,6 +216,13 @@ function resolveVariableAt(docInfo, name, offset) {
   return null;
 }
 
+function isSymbolVisibleAt(sym, offset) {
+  if (!sym) return false;
+  if (sym.isTopLevel) return true;
+  if (offset < sym.scopeStart || offset > sym.scopeEnd) return false;
+  return typeof sym.start !== 'number' || offset >= sym.start;
+}
+
 function resolveFunctionAt(docInfo, name, offset) {
   if (!docInfo || !Array.isArray(docInfo.functions)) return null;
   for (let i = docInfo.functions.length - 1; i >= 0; i--) {
@@ -230,6 +237,38 @@ function resolveFunctionAt(docInfo, name, offset) {
 function resolveExportedFunction(extInfo, name) {
   if (!extInfo || !Array.isArray(extInfo.functions)) return null;
   return extInfo.functions.find((f) => f.name === name && f.isTopLevel && !f.isLocked) || null;
+}
+
+function resolveRoleAt(docInfo, name, offset) {
+  if (!docInfo || !Array.isArray(docInfo.roles)) return null;
+  for (let i = docInfo.roles.length - 1; i >= 0; i--) {
+    const r = docInfo.roles[i];
+    if (r.name === name && !r.isTopLevel && offset >= r.scopeStart && offset <= r.scopeEnd) {
+      return r;
+    }
+  }
+  return docInfo.roles.find((r) => r.name === name && r.isTopLevel) || null;
+}
+
+function resolveExportedRole(extInfo, name) {
+  if (!extInfo || !Array.isArray(extInfo.roles)) return null;
+  return extInfo.roles.find((r) => r.name === name && r.isTopLevel && !r.isLocked) || null;
+}
+
+function resolveContractAt(docInfo, name, offset) {
+  if (!docInfo || !Array.isArray(docInfo.contracts)) return null;
+  for (let i = docInfo.contracts.length - 1; i >= 0; i--) {
+    const c = docInfo.contracts[i];
+    if (c.name === name && !c.isTopLevel && offset >= c.scopeStart && offset <= c.scopeEnd) {
+      return c;
+    }
+  }
+  return docInfo.contracts.find((c) => c.name === name && c.isTopLevel) || null;
+}
+
+function resolveExportedContract(extInfo, name) {
+  if (!extInfo || !Array.isArray(extInfo.contracts)) return null;
+  return extInfo.contracts.find((c) => c.name === name && c.isTopLevel && !c.isLocked) || null;
 }
 
 function getRoleMembers(docInfo, roleName, accessMode = 'external', callerRoleName = null) {
@@ -385,9 +424,14 @@ module.exports = {
   getRoleMembersFromMaps,
   findEnclosingRole,
   isVarActiveAt,
+  isSymbolVisibleAt,
   resolveVariableAt,
   resolveFunctionAt,
   resolveExportedFunction,
+  resolveRoleAt,
+  resolveExportedRole,
+  resolveContractAt,
+  resolveExportedContract,
   getRoleMembers,
   findRoleInit,
   getAutoConstructorParams,

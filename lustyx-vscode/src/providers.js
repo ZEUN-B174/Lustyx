@@ -18,6 +18,10 @@ const {
   resolveVariableAt,
   resolveFunctionAt,
   resolveExportedFunction,
+  resolveRoleAt,
+  resolveExportedRole,
+  resolveContractAt,
+  resolveExportedContract,
   getRoleMembers,
   findRoleInit,
   isInRanges,
@@ -266,12 +270,12 @@ function createDefinitionProvider() {
               if (extFn) {
                 return new vscode.Location(extUri, toVscodeRange(extInfo.lineIndex, extFn.nameStart, extFn.nameEnd));
               }
-              const extRole = extInfo.rolesByName.get(word);
-              if (extRole && extRole.isTopLevel && !extRole.isLocked) {
+              const extRole = resolveExportedRole(extInfo, word);
+              if (extRole) {
                 return new vscode.Location(extUri, toVscodeRange(extInfo.lineIndex, extRole.nameStart, extRole.nameEnd));
               }
-              const extContract = extInfo.contractsByName.get(word);
-              if (extContract && extContract.isTopLevel && !extContract.isLocked) {
+              const extContract = resolveExportedContract(extInfo, word);
+              if (extContract) {
                 return new vscode.Location(extUri, toVscodeRange(extInfo.lineIndex, extContract.nameStart, extContract.nameEnd));
               }
               const extVar = extInfo.variables.find((v) => v.name === word && v.isTopLevel && !v.isLocked);
@@ -285,11 +289,11 @@ function createDefinitionProvider() {
       }
 
       // 3. Same-file definitions
-      const role = docInfo.rolesByName.get(word);
+      const role = resolveRoleAt(docInfo, word, offset);
       if (role) {
         return new vscode.Location(document.uri, toVscodeRange(docInfo.lineIndex, role.nameStart, role.nameEnd));
       }
-      const contract = docInfo.contractsByName.get(word);
+      const contract = resolveContractAt(docInfo, word, offset);
       if (contract) {
         return new vscode.Location(document.uri, toVscodeRange(docInfo.lineIndex, contract.nameStart, contract.nameEnd));
       }

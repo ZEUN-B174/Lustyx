@@ -199,6 +199,14 @@ python -m unittest discover -s tests -v    # 전체 회귀 테스트 스위트 �
 - **`as` 연산자 우선순위 (`v1.2 B2`)**: `-5 as String == "-5"`를 유지하기 위해 `as`는 단항/`**`보다 낮게 유지하며, 우선순위가 필요하면 `Number("2") ** 3` 직접 타입 호출을 사용합니다.
 - **`MasterProxy` 외부 유출 차단**: `master`는 파서 단계에서 `master.메서드(...)` 형태만 허용합니다.
 
+### 수정 시 동반 확인 (형제 경로 체크표)
+- **`web/runtime/web_runner.py`**: `run_workspace` ↔ `repl_eval` ↔ `repl_reset` (공통 래퍼 `_run_guarded` 경유 유지)
+- **`lustyx-vscode/analyzer.js`**: `variables` 스코프/`isTopLevel` 변경 ↔ `functions` · `roles` · `contracts` 동시 적용
+- **`lustyx-vscode/` ↔ 웹 플레이그라운드**: `extension.js`, `src/providers.js`, `intellisense.js` ↔ `web/src/playground/monaco-lustyx.js`
+- **`lustyx/` 예외 메시지 값 포맷팅**: `format_lust_value()` 대신 `_safe_error_repr()` 사용 (`SpankError`/`SwearError` 사용자 페이로드 제외)
+- **`m"..."` 보간 스캐닝·문법 변경**: `lustyx/lexer.py` · `lustyx-vscode/src/lexer.js` · `analyzer.js` · `lustyx.tmLanguage.json` · `web/builder/highlighter.py`
+- **Windows 설치 계약 변경**: `install.ps1` 레지스트리/환경변수 계약 ↔ `installer/windows/lustyx.iss` 동시 확인
+
 ---
 
 ## 8. 상세 문서 레퍼런스

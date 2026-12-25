@@ -882,6 +882,45 @@ class TestProjectSync(unittest.TestCase):
 
         self.assertEqual(missing, [], "Undefined Python names detected:\n" + "\n".join(missing))
 
+    def test_python_error_raises_avoid_unsafe_format_lust_value(self) -> None:
+        """AST guardrail: require _safe_error_repr() instead of format_lust_value() inside raise."""
+        allowed_user_payload_errors = {"SpankError", "SwearError"}
+        violations: list[str] = []
+
+        def _call_name(call: ast.Call) -> str | None:
+            if isinstance(call.func, ast.Name):
+                return call.func.id
+            if isinstance(call.func, ast.Attribute):
+                return call.func.attr
+            return None
+
+        def _scan_exc_expr(rel: str, node: ast.AST, in_allowed_payload: bool) -> None:
+            if isinstance(node, ast.Call):
+                cname = _call_name(node)
+                if cname == "format_lust_value" and not in_allowed_payload:
+                    violations.append(
+                        f"{rel}:{getattr(node, 'lineno', '?')}: use _safe_error_repr() instead of format_lust_value() inside raise"
+                    )
+                child_allowed = in_allowed_payload or (cname in allowed_user_payload_errors)
+                for child in ast.iter_child_nodes(node):
+                    _scan_exc_expr(rel, child, child_allowed)
+                return
+            for child in ast.iter_child_nodes(node):
+                _scan_exc_expr(rel, child, in_allowed_payload)
+
+        for py_path in sorted((REPO_ROOT / "lustyx").glob("*.py")):
+            rel = str(py_path.relative_to(REPO_ROOT)).replace("\\", "/")
+            tree = ast.parse(py_path.read_text(encoding="utf-8"), filename=rel)
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Raise) and node.exc is not None:
+                    _scan_exc_expr(rel, node.exc, False)
+
+        self.assertEqual(
+            violations,
+            [],
+            "Unsafe format_lust_value() inside raise detected:\n" + "\n".join(violations),
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

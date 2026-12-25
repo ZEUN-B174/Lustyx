@@ -362,16 +362,6 @@ class WebRuntime:
         )
         return payload
 
-    def run_workspace(
-        self,
-        files_json: str,
-        entry_file: str = "main.lx",
-        debug: bool = True,
-        lang: Optional[str] = None,
-    ) -> str:
-        with self._lang_ctx(lang):
-            return self._run_workspace_impl(files_json, entry_file=entry_file, debug=debug)
-
     def _internal_error_payload(
         self, exc: Exception, *, needs_more: Optional[bool] = None
     ) -> dict[str, Any]:
@@ -398,11 +388,81 @@ class WebRuntime:
         )
         return payload
 
-    def _run_workspace_impl(
+    def _sync_workspace_json(self, files_json: str) -> dict[str, str]:
+        parsed = json.loads(files_json)
+        if not isinstance(parsed, dict) or not all(
+            isinstance(k, str) and isinstance(v, str) for k, v in parsed.items()
+        ):
+            raise LustRuntimeError(
+                msg(
+                    "유효하지 않은 워크스페이스 파일 목록입니다.",
+                    "Invalid workspace files payload.",
+                )
+            )
+        self._sync_workspace(parsed)
+        return parsed
+
+    def _run_guarded(
+        self,
+        interp_getter: Callable[[], Optional[WebInterpreter]],
+        action: Callable[[dict[str, Any], Optional[dict[str, str]]], Optional[dict[str, Any]]],
+        *,
+        lang: Optional[str] = None,
+        files_json: Optional[str] = None,
+        needs_more: Optional[bool] = None,
+        measure_time: bool = False,
+        on_exit: Optional[Callable[[LustExit, dict[str, Any]], None]] = None,
+    ) -> str:
+        with self._lang_ctx(lang):
+            started = time.perf_counter() if measure_time else 0.0
+            result: dict[str, Any] = {"ok": True}
+            if needs_more is not None:
+                result["needsMore"] = needs_more
+            synced_files: Optional[dict[str, str]] = self._workspace_files or None
+            try:
+                if files_json is not None:
+                    synced_files = self._sync_workspace_json(files_json)
+                override = action(result, synced_files)
+                if override is not None:
+                    result = override
+            except LustExit as sig:
+                if on_exit is not None:
+                    on_exit(sig, result)
+                else:
+                    result["exitCode"] = sig.code
+            except RecursionError:
+                result = self._error_payload(
+                    OverstimulatedError(
+                        msg(
+                            "호출 또는 표현식 중첩 깊이가 한도를 초과했습니다.",
+                            "Call or expression nesting depth exceeded the limit.",
+                        )
+                    ),
+                    needs_more=needs_more,
+                    workspace_files=synced_files,
+                )
+            except LustError as err:
+                result = self._error_payload(
+                    err,
+                    needs_more=needs_more,
+                    workspace_files=synced_files,
+                )
+            except Exception as exc:
+                result = self._internal_error_payload(exc, needs_more=needs_more)
+            finally:
+                if measure_time:
+                    result["elapsedMs"] = round((time.perf_counter() - started) * 1000.0, 2)
+                interp = interp_getter()
+                if interp is not None:
+                    result["inspector"] = interp.get_inspector_state()
+            return json.dumps(result, ensure_ascii=False)
+
+    def run_workspace(
         self,
         files_json: str,
         entry_file: str = "main.lx",
         debug: bool = True,
+        lang: Optional[str] = None,
     ) -> str:
         interp = WebInterpreter(
             debug=debug,
@@ -412,35 +472,36 @@ class WebRuntime:
             single_thread=self.single_thread,
         )
 
-        started = time.perf_counter()
-        result: dict[str, Any] = {"ok": True}
-        files: Optional[dict[str, str]] = None
-        try:
-            files = json.loads(files_json)
-            self._sync_workspace(files)
+        def _action(_result: dict[str, Any], _synced: Optional[dict[str, str]]) -> None:
             entry_path = self._safe_workspace_path(entry_file)
             if not entry_path.is_file():
-                raise LustRuntimeError(msg(f"실행할 파일 '{entry_file}'을 찾을 수 없습니다.", f"Entry file '{entry_file}' not found."))
+                raise LustRuntimeError(
+                    msg(
+                        f"실행할 파일 '{entry_file}'을 찾을 수 없습니다.",
+                        f"Entry file '{entry_file}' not found.",
+                    )
+                )
             interp.run_file(entry_path)
-        except LustExit as sig:
-            result["exitCode"] = sig.code
-        except RecursionError:
-            result = self._error_payload(
-                OverstimulatedError(msg("호출 또는 표현식 중첩 깊이가 한도를 초과했습니다.", "Call or expression nesting depth exceeded the limit."))
-            )
-        except LustError as err:
-            result = self._error_payload(err, workspace_files=files)
-        except Exception as exc:
-            result = self._internal_error_payload(exc)
-        finally:
-            result["elapsedMs"] = round((time.perf_counter() - started) * 1000.0, 2)
-            result["inspector"] = interp.get_inspector_state()
 
-        return json.dumps(result, ensure_ascii=False)
+        return self._run_guarded(
+            lambda: interp,
+            _action,
+            lang=lang,
+            files_json=files_json,
+            measure_time=True,
+        )
 
     def repl_reset(self, debug: bool = True, lang: Optional[str] = None) -> str:
-        with self._lang_ctx(lang):
-            return self._repl_reset_impl(debug=debug)
+        def _action(result: dict[str, Any], _synced: Optional[dict[str, str]]) -> None:
+            self._reset_repl_interpreter(debug=debug)
+            result["reset"] = True
+
+        return self._run_guarded(
+            lambda: self._repl_interp,
+            _action,
+            lang=lang,
+            needs_more=False,
+        )
 
     def _reset_repl_interpreter(self, debug: bool = True) -> None:
         self._repl_interp = WebInterpreter(
@@ -452,19 +513,6 @@ class WebRuntime:
         )
         self._repl_buffer.clear()
 
-    def _repl_reset_impl(self, debug: bool = True) -> str:
-        self._reset_repl_interpreter(debug=debug)
-        assert self._repl_interp is not None
-        return json.dumps(
-            {
-                "ok": True,
-                "needsMore": False,
-                "reset": True,
-                "inspector": self._repl_interp.get_inspector_state(),
-            },
-            ensure_ascii=False,
-        )
-
     def repl_eval(
         self,
         line: str,
@@ -472,112 +520,58 @@ class WebRuntime:
         files_json: Optional[str] = None,
         lang: Optional[str] = None,
     ) -> str:
-        with self._lang_ctx(lang):
-            return self._repl_eval_impl(line, debug=debug, files_json=files_json)
-
-    def _repl_eval_impl(self, line: str, debug: bool = True, files_json: Optional[str] = None) -> str:
         if self._repl_interp is None:
             self._reset_repl_interpreter(debug=debug)
         else:
             self._repl_interp.debug = debug
         assert self._repl_interp is not None
 
-        if files_json is not None:
-            try:
-                files: dict[str, str] = json.loads(files_json)
-                self._sync_workspace(files)
-            except LustError as err:
-                payload = self._error_payload(err, needs_more=False, workspace_files=self._workspace_files)
-                payload["inspector"] = self._repl_interp.get_inspector_state()
-                return json.dumps(payload, ensure_ascii=False)
-            except Exception as exc:
-                payload = self._internal_error_payload(exc, needs_more=False)
-                payload["inspector"] = self._repl_interp.get_inspector_state()
-                return json.dumps(payload, ensure_ascii=False)
-
-        if not self._repl_buffer:
-            cmd = line.strip()
-            if cmd in ("help", ".help"):
-                return json.dumps(
-                    {
-                        "ok": True,
-                        "needsMore": False,
-                        "help": lustyx.get_repl_help_text(),
-                        "inspector": self._repl_interp.get_inspector_state(),
-                    },
-                    ensure_ascii=False,
-                )
-            if cmd in (".reset", "reset"):
-                return self._repl_reset_impl(debug=debug)
-            if cmd in ("exit", "quit", ".exit", ".quit"):
-                self._reset_repl_interpreter(debug=debug)
-                assert self._repl_interp is not None
-                return json.dumps(
-                    {
-                        "ok": True,
-                        "needsMore": False,
-                        "exited": True,
-                        "exitCode": 0,
-                        "message": msg(
-                            "애프터케어 완료. REPL 세션을 종료하고 초기화했습니다.",
-                            "Aftercare complete. REPL session ended and reset.",
-                        ),
-                        "inspector": self._repl_interp.get_inspector_state(),
-                    },
-                    ensure_ascii=False,
-                )
-
-        self._repl_buffer.append(line)
-        code = "\n".join(self._repl_buffer)
-        if not lustyx.is_repl_input_complete(code):
-            return json.dumps(
-                {
-                    "ok": True,
-                    "needsMore": True,
-                    "inspector": self._repl_interp.get_inspector_state(),
-                },
-                ensure_ascii=False,
-            )
-
-        self._repl_buffer.clear()
-        if not code.strip():
-            return json.dumps(
-                {
-                    "ok": True,
-                    "needsMore": False,
-                    "inspector": self._repl_interp.get_inspector_state(),
-                },
-                ensure_ascii=False,
-            )
-
-        interp = self._repl_interp
-        result: dict[str, Any] = {"ok": True, "needsMore": False}
-        entry_anchor = self.workspace_root / "__repl__.lx"
-        try:
-            evaluated = interp.eval_repl(code, filename=entry_anchor)
-            if evaluated is not None:
-                result["value"], result["valueType"] = evaluated
-        except LustExit as sig:
+        def _on_exit(sig: LustExit, result: dict[str, Any]) -> None:
             self._reset_repl_interpreter(debug=debug)
             result["exited"] = True
             result["exitCode"] = sig.code
-        except RecursionError:
-            result = self._error_payload(
-                OverstimulatedError(
-                    msg(
-                        "호출 또는 표현식 중첩 깊이가 한도를 초과했습니다.",
-                        "Call or expression nesting depth exceeded the limit.",
-                    )
-                ),
-                needs_more=False,
-                workspace_files=self._workspace_files,
-            )
-        except LustError as err:
-            result = self._error_payload(err, needs_more=False, workspace_files=self._workspace_files)
-        except Exception as exc:
-            result = self._internal_error_payload(exc, needs_more=False)
-        finally:
-            if self._repl_interp is not None:
-                result["inspector"] = self._repl_interp.get_inspector_state()
 
-        return json.dumps(result, ensure_ascii=False)
+        def _action(result: dict[str, Any], _synced: Optional[dict[str, str]]) -> None:
+            assert self._repl_interp is not None
+            if not self._repl_buffer:
+                cmd = line.strip()
+                if cmd in ("help", ".help"):
+                    result["help"] = lustyx.get_repl_help_text()
+                    return
+                if cmd in (".reset", "reset"):
+                    self._reset_repl_interpreter(debug=debug)
+                    result["reset"] = True
+                    return
+                if cmd in ("exit", "quit", ".exit", ".quit"):
+                    self._reset_repl_interpreter(debug=debug)
+                    result["exited"] = True
+                    result["exitCode"] = 0
+                    result["message"] = msg(
+                        "애프터케어 완료. REPL 세션을 종료하고 초기화했습니다.",
+                        "Aftercare complete. REPL session ended and reset.",
+                    )
+                    return
+
+            self._repl_buffer.append(line)
+            code = "\n".join(self._repl_buffer)
+            if not lustyx.is_repl_input_complete(code):
+                result["needsMore"] = True
+                return
+
+            self._repl_buffer.clear()
+            if not code.strip():
+                return
+
+            entry_anchor = self.workspace_root / "__repl__.lx"
+            evaluated = self._repl_interp.eval_repl(code, filename=entry_anchor)
+            if evaluated is not None:
+                result["value"], result["valueType"] = evaluated
+
+        return self._run_guarded(
+            lambda: self._repl_interp,
+            _action,
+            lang=lang,
+            files_json=files_json,
+            needs_more=False,
+            on_exit=_on_exit,
+        )

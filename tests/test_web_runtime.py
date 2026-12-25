@@ -905,6 +905,79 @@ class TestWebRuntime(unittest.TestCase):
             intellisense_src = (REPO_ROOT / "lustyx-vscode" / "intellisense.js").read_text(encoding="utf-8")
             self.assertIn("/^\\s*\\(/.test(afterCursor", intellisense_src)
 
+    def test_web_runtime_entrypoint_parity_matrix(self) -> None:
+        """Parity matrix: run_workspace and repl_eval must handle the same boundary inputs symmetrically."""
+        from unittest.mock import patch
+
+        cases = [
+            ("malformed_json", "{bad json", False, None, None),
+            ("non_dict_json", "[1, 2]", False, "LustRuntimeError", None),
+            ("non_str_value_json", json.dumps({"main.lx": 123}), False, "LustRuntimeError", None),
+            ("traversal_path", json.dumps({"../evil.lx": "foreplay {} aftercare"}), False, "LustRuntimeError", None),
+            ("recursion_error", None, False, "OverstimulatedError", "recursion"),
+            ("lust_exit_7", None, True, None, "exit7"),
+            ("lust_type_error", None, False, "LustTypeError", "type_err"),
+            ("moan_as_side_effect", None, True, None, "moan_as"),
+        ]
+
+        code_by_mode = {
+            "recursion": (
+                "foreplay { moan(1) } aftercare",
+                "1 + 1",
+            ),
+            "exit7": (
+                'invite "std/chamber" as ch\nforeplay { ch.retreat(7) } aftercare',
+                'invite "std/chamber" as ch\nch.retreat(7)',
+            ),
+            "type_err": (
+                'foreplay { moan(1 + "a") } aftercare',
+                '1 + "a"',
+            ),
+            "moan_as": (
+                'invite "std/chamber" as ch\n'
+                'role Evil { exposed pose moan_as() { moan("SIDE_EFFECT"); ch.retreat(9) } }\n'
+                'foreplay { touch e = Evil(); moan("ok") } aftercare',
+                'invite "std/chamber" as ch\n'
+                'role Evil { exposed pose moan_as() { moan("SIDE_EFFECT"); ch.retreat(9) } }\n'
+                'touch e = Evil()\nmoan("ok")',
+            ),
+        }
+
+        for label, bad_files_json, expect_ok, expect_err_type, mode in cases:
+            for entry in ("run_workspace", "repl_eval"):
+                events: list[dict] = []
+                with self.subTest(case=label, entrypoint=entry), tempfile.TemporaryDirectory() as tmp:
+                    rt = web_runner.WebRuntime(workspace_root=tmp, emit_fn=events.append, single_thread=True)
+                    if bad_files_json is not None:
+                        if entry == "run_workspace":
+                            res = json.loads(rt.run_workspace(bad_files_json, "main.lx"))
+                        else:
+                            res = json.loads(rt.repl_eval("1 + 1", files_json=bad_files_json))
+                    else:
+                        assert mode is not None
+                        ws_code, repl_code = code_by_mode[mode]
+                        if mode == "recursion":
+                            if entry == "run_workspace":
+                                with patch.object(web_runner.WebInterpreter, "run_file", side_effect=RecursionError("deep")):
+                                    res = json.loads(rt.run_workspace(json.dumps({"main.lx": ws_code}), "main.lx"))
+                            else:
+                                with patch.object(web_runner.WebInterpreter, "eval_repl", side_effect=RecursionError("deep")):
+                                    res = json.loads(rt.repl_eval(repl_code))
+                        elif entry == "run_workspace":
+                            res = json.loads(rt.run_workspace(json.dumps({"main.lx": ws_code}), "main.lx"))
+                        else:
+                            res = json.loads(rt.repl_eval(repl_code))
+
+                    self.assertEqual(res["ok"], expect_ok, (label, entry, res))
+                    self.assertIn("inspector", res, (label, entry, res))
+                    if expect_err_type is not None:
+                        self.assertEqual(res.get("errorType"), expect_err_type, (label, entry, res))
+                    if mode == "exit7":
+                        self.assertEqual(res.get("exitCode"), 7, (label, entry, res))
+                    if mode == "moan_as":
+                        moans = [e["text"] for e in events if e["kind"] == "moan"]
+                        self.assertEqual(moans, ["ok"], (label, entry, moans))
+
 
 if __name__ == "__main__":
     unittest.main()

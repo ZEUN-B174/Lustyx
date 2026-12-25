@@ -1125,4 +1125,126 @@ if (fs.existsSync(bundlePath)) {
   }
 }
 
+// Guardrails: analyzeDocument schema contract, 4-symbol scope symmetry, and intellisense smoke checks
+{
+  const intellisense = require(path.join(VSCODE_DIR, 'intellisense'));
+
+  // 1. analyzeDocument() return schema contract
+  const schemaInfo = analyzer.analyzeDocument('touch x = 1\nforeplay { moan(x) } aftercare');
+  const requiredStrKeys = ['text', 'masked'];
+  const requiredArrKeys = [
+    'stringRanges', 'commentRanges', 'foreplayBlocks',
+    'imports', 'variables', 'functions', 'roles', 'contracts', 'diagnostics',
+  ];
+  const requiredMapKeys = ['importsByAlias', 'functionsByName', 'rolesByName', 'contractsByName'];
+  for (const k of requiredStrKeys) {
+    assert.strictEqual(typeof schemaInfo[k], 'string', `analyzeDocument().${k} must be string`);
+  }
+  assert.ok(schemaInfo.lineIndex && typeof schemaInfo.lineIndex === 'object', 'analyzeDocument().lineIndex must be object');
+  for (const k of requiredArrKeys) {
+    assert.ok(Array.isArray(schemaInfo[k]), `analyzeDocument().${k} must be Array`);
+  }
+  for (const k of requiredMapKeys) {
+    assert.ok(schemaInfo[k] instanceof Map, `analyzeDocument().${k} must be Map`);
+  }
+
+  // 2. 4-symbol (variables, functions, roles, contracts) scope symmetry from offset 0
+  const symSrc = [
+    'pose outer(param_x) {',
+    '  touch inner_v = 1',
+    '  pose inner_fn() { climax 1 }',
+    '  role InnerRole { exposed touch a = 1 }',
+    '  contract InnerContract { exposed pose m() }',
+    '  climax inner_v',
+    '}',
+    'foreplay {',
+    '  outer(1)',
+    '  ',
+    '} aftercare',
+  ].join('\n');
+  const symInfo = analyzer.analyzeDocument(symSrc);
+  const innerVar = symInfo.variables.find((v) => v.name === 'inner_v');
+  const paramVar = symInfo.variables.find((v) => v.name === 'param_x');
+  const innerFn = symInfo.functions.find((f) => f.name === 'inner_fn');
+  const innerRole = symInfo.roles.find((r) => r.name === 'InnerRole');
+  const innerContract = symInfo.contracts.find((c) => c.name === 'InnerContract');
+  assert.ok(paramVar && paramVar.isTopLevel === false, 'param_x must not be top-level');
+  assert.ok(innerVar && innerVar.isTopLevel === false, 'inner_v must not be top-level');
+  assert.ok(innerFn && innerFn.isTopLevel === false, 'inner_fn must not be top-level');
+  assert.ok(innerRole && innerRole.isTopLevel === false, 'InnerRole must not be top-level');
+  assert.ok(innerContract && innerContract.isTopLevel === false, 'InnerContract must not be top-level');
+  assert.strictEqual(analyzer.resolveExportedFunction(symInfo, 'inner_fn'), null);
+  assert.strictEqual(analyzer.resolveExportedRole(symInfo, 'InnerRole'), null);
+  assert.strictEqual(analyzer.resolveExportedContract(symInfo, 'InnerContract'), null);
+
+  const fpOff = symSrc.indexOf('\n  \n} aftercare') + 3;
+  assert.strictEqual(analyzer.resolveRoleAt(symInfo, 'InnerRole', fpOff), null);
+  assert.strictEqual(analyzer.resolveContractAt(symInfo, 'InnerContract', fpOff), null);
+  const fpComp = intellisense.computeCompletions(symInfo, fpOff, '  ', '', {});
+  const fpLabels = new Set((fpComp && fpComp.items ? fpComp.items : []).map((x) => x.label));
+  for (const leaked of ['param_x', 'inner_v', 'inner_fn', 'InnerRole', 'InnerContract']) {
+    assert.ok(!fpLabels.has(leaked), `Inner symbol '${leaked}' leaked into foreplay completions`);
+  }
+  const fpFitsComp = intellisense.computeCompletions(symInfo, fpOff, '  x fits ', '', {});
+  const fpFitsLabels = new Set((fpFitsComp && fpFitsComp.items ? fpFitsComp.items : []).map((x) => x.label));
+  assert.ok(!fpFitsLabels.has('InnerRole'), 'InnerRole leaked into foreplay fits completions');
+  assert.ok(!fpFitsLabels.has('InnerContract'), 'InnerContract leaked into foreplay fits completions');
+  assert.strictEqual(intellisense.computeHover(symInfo, fpOff, 'inner_v', fpOff, {}), null);
+  assert.strictEqual(intellisense.computeHover(symInfo, fpOff, 'inner_fn', fpOff, {}), null);
+  assert.strictEqual(intellisense.computeHover(symInfo, fpOff, 'InnerRole', fpOff, {}), null);
+  assert.strictEqual(intellisense.computeHover(symInfo, fpOff, 'InnerContract', fpOff, {}), null);
+
+  const sigLeakSrc = 'pose outer() { pose inner_fn(a, b) { climax a + b }; role InnerRole { exposed touch a = 1 }; climax inner_fn(1, 2) }\nforeplay { inner_fn(1, ); InnerRole(1, ) } aftercare';
+  const sigLeakInfo = analyzer.analyzeDocument(sigLeakSrc);
+  const sigLeakOff = sigLeakSrc.indexOf('inner_fn(1, )') + 'inner_fn(1, '.length;
+  assert.strictEqual(intellisense.computeSignatureHelp(sigLeakInfo, sigLeakOff, {}), null, 'inner_fn leaked into foreplay signature help');
+  const sigRoleLeakOff = sigLeakSrc.indexOf('InnerRole(1, )') + 'InnerRole(1, '.length;
+  assert.strictEqual(intellisense.computeSignatureHelp(sigLeakInfo, sigRoleLeakOff, {}), null, 'InnerRole leaked into foreplay signature help');
+
+  // 3. intellisense.js smoke checks across OOP, module, comment/string, and unknown symbol contexts
+  const smokeSrc = [
+    'invite "std/pleasure" as pl',
+    'dom role Base {',
+    '  freeuse exposed touch count = 0',
+    '  exposed pose greet(msg) { climax msg }',
+    '}',
+    'role Sub sub Base {',
+    '  exposed touch tag = "x"',
+    '  obey exposed pose greet(msg) {',
+    '    touch a = self.tag',
+    '    touch b = master.greet(msg)',
+    '    climax a + b',
+    '  }',
+    '}',
+    'foreplay {',
+    '  touch s = Sub("hi")',
+    '  touch x = s.greet("yo")',
+    '  touch y = Base.count',
+    '  touch z = pl.restrain(1, 0, 2)',
+    '  // greet in comment',
+    '  touch str = "greet in string"',
+    '  touch u = unknown_sym',
+    '} aftercare',
+  ].join('\n');
+  const smokeInfo = analyzer.analyzeDocument(smokeSrc);
+  const smokeTargets = [
+    ['s.', 'greet'],
+    ['Base.', 'count'],
+    ['self.', 'tag'],
+    ['master.', 'greet'],
+    ['pl.', 'restrain'],
+    ['// ', 'greet'],
+    ['"', 'greet'],
+    ['touch u = ', 'unknown_sym'],
+  ];
+  for (const [prefix, word] of smokeTargets) {
+    const idx = smokeSrc.indexOf(prefix + word);
+    assert.ok(idx >= 0, `Missing smoke target: ${prefix}${word}`);
+    const dotOff = idx + prefix.length;
+    intellisense.computeCompletions(smokeInfo, dotOff, prefix, word, {});
+    intellisense.computeHover(smokeInfo, dotOff + 1, word, dotOff, {});
+    intellisense.computeSignatureHelp(smokeInfo, dotOff + word.length, {});
+  }
+}
+
 console.log('test_js_analyzer.js: ALL v1.3.1 CHECKS PASSED');
