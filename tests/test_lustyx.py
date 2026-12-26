@@ -2386,6 +2386,152 @@ class TestCLIReplAndExamples(unittest.TestCase):
             self.assertTrue(real.exists())
             self.assertEqual(real.read_text(encoding="utf-8"), "keep me")
 
+    def test_residual_audit_regressions_and_oop_matrix(self) -> None:
+        # R3 regression: Child redeclaring Parent's instance field must preserve Parent bare-name read
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            Interpreter().run_source(
+                'dom role Parent {\n'
+                '  exposed touch x = "from_parent"\n'
+                '  exposed pose read_bare() { climax x }\n'
+                '  exposed pose read_self() { climax self.x }\n'
+                '}\n'
+                'role Child sub Parent {\n'
+                '  exposed touch x = "from_child"\n'
+                '}\n'
+                'foreplay {\n'
+                '  touch c = Child()\n'
+                '  moan(c.read_self(), c.read_bare())\n'
+                '} aftercare\n'
+            )
+        self.assertEqual(out.getvalue().strip(), "from_child from_child")
+
+        # R3 reverse contract bypass: subclass field shadowing inherited contract method
+        with self.assertRaises(ContractBreachError):
+            Interpreter().run_source(
+                'contract Greeter { pose greet() }\n'
+                'dom role Base submits_to Greeter {\n'
+                '  exposed pose greet() { climax "hi" }\n'
+                '}\n'
+                'role Child sub Base {\n'
+                '  exposed touch greet = "not a fn"\n'
+                '}\n'
+                'foreplay { touch c = Child() } aftercare\n'
+            )
+
+        # R3 mixed Parent field + Child method + Child locked freeuse field -> self.x resolves to method
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            Interpreter().run_source(
+                'dom role Parent { exposed touch x = "parent_field" }\n'
+                'role Child sub Parent {\n'
+                '  locked freeuse touch x = "child_locked_static"\n'
+                '  exposed pose x() { climax "child_method" }\n'
+                '  exposed pose call_self() { climax self.x() }\n'
+                '}\n'
+                'foreplay { moan(Child().call_self()) } aftercare\n'
+            )
+        self.assertEqual(out.getvalue().strip(), "child_method")
+
+        # R5 write-path matrix: external, bare, self (with locked freeuse field + exposed/locked method),
+        # and bare write to locked method shadowing Parent field must all raise LustRuntimeError
+        r5_cases = [
+            (
+                'role Weird {\n'
+                '  exposed freeuse touch x = 10\n'
+                '  exposed pose x() { climax "m" }\n'
+                '}\n'
+                'foreplay { touch w = Weird(); w.x = 999 } aftercare\n'
+            ),
+            (
+                'role Weird {\n'
+                '  exposed freeuse touch x = 10\n'
+                '  exposed pose x() { climax "m" }\n'
+                '  exposed pose mut() { x = 999 }\n'
+                '}\n'
+                'foreplay { Weird().mut() } aftercare\n'
+            ),
+            (
+                'role Weird2 {\n'
+                '  locked freeuse touch x = 10\n'
+                '  exposed pose x() { climax "m" }\n'
+                '  exposed pose mut() { self.x = 999 }\n'
+                '}\n'
+                'foreplay { Weird2().mut() } aftercare\n'
+            ),
+            (
+                'role Weird3 {\n'
+                '  locked freeuse touch x = 10\n'
+                '  locked pose x() { climax "m" }\n'
+                '  exposed pose mut() { self.x = 999 }\n'
+                '}\n'
+                'foreplay { Weird3().mut() } aftercare\n'
+            ),
+            (
+                'dom role Parent { exposed touch foo = 1 }\n'
+                'role Child sub Parent {\n'
+                '  locked pose foo() { climax "m" }\n'
+                '  exposed pose mut() { foo = 99 }\n'
+                '}\n'
+                'foreplay { Child().mut() } aftercare\n'
+            ),
+        ]
+        for idx, code in enumerate(r5_cases):
+            with self.subTest(r5_case=idx):
+                with self.assertRaises(LustRuntimeError):
+                    Interpreter().run_source(code)
+
+        # R6 newline parity matrix between smut.read_pages() and smut.skim()
+        with tempfile.TemporaryDirectory() as tmp:
+            tp = Path(tmp)
+            samples = [
+                b"",
+                b"\n",
+                b"\r\n",
+                b"\r",
+                b"a\nb\r",
+                b"a\r\r\n",
+                b"alpha\rbeta\ngamma\n",
+                b"a\r\nb\r\n",
+            ]
+            for idx, raw in enumerate(samples):
+                fname = f"nl_{idx}.txt"
+                (tp / fname).write_bytes(raw)
+                out = io.StringIO()
+                with contextlib.redirect_stdout(out):
+                    Interpreter(fs_root=tp).run_source(
+                        'invite "std/smut" as smut\n'
+                        'foreplay {\n'
+                        f'  touch rp = smut.read_pages("{fname}")\n'
+                        '  touch sk = []\n'
+                        f'  smut.skim("{fname}", line -> {{ sk.slide_in(line) }})\n'
+                        '  swear(rp == sk, "newline mismatch")\n'
+                        '  moan("ok")\n'
+                        '} aftercare\n'
+                    )
+                self.assertEqual(out.getvalue().strip(), "ok", f"Mismatch for raw={raw!r}")
+
+        # C5: non-error reserved global type names in punish (Type) fail check_syntax with LustSyntaxError
+        for bad_name in ("LustTypeError", "Number", "String", "Dry"):
+            with self.subTest(punish_name=bad_name):
+                with self.assertRaises(LustSyntaxError):
+                    check_syntax(f'foreplay {{ beg {{ moan(1) }} punish ({bad_name}) {{ moan(2) }} }} aftercare\n')
+
+        # C6: --check - returns 130 on KeyboardInterrupt; runtime OSError is not misreported as file read error
+        from lustyx.cli import main as cli_main
+        stderr_buf = io.StringIO()
+        with mock.patch("lustyx.cli._read_source_from_stdin", side_effect=KeyboardInterrupt()), contextlib.redirect_stderr(stderr_buf):
+            self.assertEqual(cli_main(["--check", "-"]), 130)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            script = Path(tmp) / "rt_oserr.lx"
+            script.write_text('foreplay { moan("hi") } aftercare\n', encoding="utf-8")
+            stderr_buf = io.StringIO()
+            with mock.patch.object(Interpreter, "run_source", side_effect=OSError("runtime boom")), contextlib.redirect_stderr(stderr_buf):
+                with self.assertRaises(OSError):
+                    cli_main([str(script)])
+            self.assertNotIn("파일을 읽을 수 없습니다", stderr_buf.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()

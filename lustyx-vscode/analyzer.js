@@ -918,7 +918,7 @@ function analyzeDocument(text, options = {}) {
         if (!reuseRoot) scopeStack.push(new Map());
         inForeplay = true;
         try {
-          checkBlock(stmt.body, stmt.start, stmt.end);
+          checkBlock(stmt.body, reuseRoot ? 0 : stmt.start, reuseRoot ? text.length : stmt.end);
         } finally {
           inForeplay = prevInForeplay;
           if (!reuseRoot) scopeStack.pop();
@@ -1255,7 +1255,7 @@ function analyzeDocument(text, options = {}) {
       case 'ThrustStmt': {
         checkExpr(stmt.condition);
         const loopAssigned = new Map();
-        collectAssignedRhs(stmt.body, loopAssigned, false);
+        collectAssignedRhs(stmt.body, loopAssigned, true);
         for (const [name, rhsList] of loopAssigned.entries()) {
           const res = lookupSymbolWithRole(name);
           if (res && res.source === 'symbol' && res.sym.kind === 'variable' && hasDifferentTypeMutation(res.sym, rhsList)) {
@@ -1271,7 +1271,7 @@ function analyzeDocument(text, options = {}) {
       case 'CaressStmt': {
         checkExpr(stmt.iterable);
         const loopAssigned = new Map();
-        collectAssignedRhs(stmt.body, loopAssigned, false);
+        collectAssignedRhs(stmt.body, loopAssigned, true);
         for (const [name, rhsList] of loopAssigned.entries()) {
           const res = lookupSymbolWithRole(name);
           if (res && res.source === 'symbol' && res.sym.kind === 'variable' && hasDifferentTypeMutation(res.sym, rhsList)) {
@@ -1605,6 +1605,27 @@ function analyzeDocument(text, options = {}) {
           const cObj = contractsByName.get(cname);
           if (!cObj) continue;
           for (const sig of cObj.methods) {
+            let shadowedByField = false;
+            for (let ri = roleLineage.length - 1; ri >= 0; ri--) {
+              const rCls = roleLineage[ri];
+              if ((rCls.fields || []).some((f) => !f.isStatic && f.visibility !== 'locked' && f.name === sig.name)) {
+                shadowedByField = true;
+                break;
+              }
+              if ((rCls.methods || []).some((m) => !m.isStatic && m.visibility !== 'locked' && m.name === sig.name)) {
+                break;
+              }
+            }
+            if (shadowedByField) {
+              addLocalDiag(
+                stmt.nameTok.start,
+                stmt.nameTok.end,
+                tr(`ContractBreachError: role '${stmt.name}'의 필드가 contract '${cname}'의 규약 메서드 '${sig.name}'를 가려 규약을 충족할 수 없습니다.`, `ContractBreachError: Field in role '${stmt.name}' shadows method '${sig.name}' required by contract '${cname}'.`),
+                'contract-breach',
+                'error'
+              );
+              continue;
+            }
             const impl = exposedInstMethods.find((m) => m.name === sig.name);
             if (!impl) {
               addLocalDiag(

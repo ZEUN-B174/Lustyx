@@ -119,6 +119,8 @@ function inferAstType(node, ctx) {
     case 'CallExpr': {
       if (node.callee.type === 'VarExpr') {
         const name = node.callee.name;
+        const shadowed = ctx.resolveVar ? ctx.resolveVar(name, node.start) : null;
+        if (shadowed) return null;
         const builtin = getOwn(BUILTINS, name);
         if (builtin) return builtin.returnType || null;
         if (Object.prototype.hasOwnProperty.call(CAST_TYPES, name)) return name;
@@ -308,7 +310,7 @@ function findRoleInit(docInfo, roleName) {
   let cur = docInfo.rolesByName.get(roleName);
   while (cur && !visited.has(cur.name)) {
     visited.add(cur.name);
-    const m = cur.methods.find((x) => x.name === 'init');
+    const m = cur.methods.find((x) => x.name === 'init' && (cur.name === roleName || x.visibility !== 'locked'));
     if (m) return m;
     cur = cur.parentName ? docInfo.rolesByName.get(cur.parentName) : null;
   }
@@ -378,12 +380,15 @@ function inferExpressionType(exprText, docInfo, offset) {
   if (/^\d/.test(s)) return 'Number';
   if (s === 'hard' || s === 'soft') return 'Bool';
   if (s === 'dry') return 'Dry';
-  if (/^[A-Za-z_]\w*$/.test(s)) {
+  if (/^[\p{L}_][\p{L}\p{N}_]*$/u.test(s)) {
+    const v = resolveVariableAt(docInfo, s, offset);
+    if (v && !v.isRootScope && !v.isTopLevel) {
+      return v.typeUncertain ? null : (v.inferredType || null);
+    }
     const imp = docInfo.imports.find((im) => im.alias === s);
     if (imp) return `module:${imp.modulePath}`;
     if (docInfo.rolesByName.has(s)) return `role-static:${s}`;
-    const v = resolveVariableAt(docInfo, s, offset);
-    if (v && v.inferredType) return v.inferredType;
+    if (v) return v.typeUncertain ? null : (v.inferredType || null);
   }
   return null;
 }

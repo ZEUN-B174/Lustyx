@@ -268,18 +268,19 @@ class LustRole:
         )
 
     def _resolve_own_locked_static(
-        self, name: str, caller_class: Optional[LustRole], *, allow_methods: bool
-    ) -> Any:
+        self, name: str, caller_class: Optional[LustRole]
+    ) -> tuple[str, Any]:
         if caller_class is not self:
-            return _MISSING_ATTR
+            return "missing", None
         own_sf = self.static_locked_fields.get((self, name))
         if own_sf is not None:
-            return own_sf.cell.value if allow_methods else own_sf.cell
-        if allow_methods and name not in self.static_fields:
-            own_sm = self.static_methods.get(name)
-            if own_sm is not None and own_sm.visibility == "locked":
-                return StaticMethodRef(self, own_sm)
-        return _MISSING_ATTR
+            return "static_field", own_sf.cell
+        if name in self.static_fields:
+            return "missing", None
+        own_sm = self.static_methods.get(name)
+        if own_sm is not None and own_sm.visibility == "locked":
+            return "static_method", own_sm
+        return "missing", None
 
     def _resolve_mro_static(
         self, name: str, caller_class: Optional[LustRole], line: Optional[int] = None
@@ -288,25 +289,30 @@ class LustRole:
             slot = cls.static_fields.get(name)
             if slot is not None:
                 _check_member_access(name, slot.visibility, slot.owner, caller_class, line, slot.access_owner)
-                return "field", slot.cell
+                return "static_field", slot.cell
             m = cls.static_methods.get(name)
             if m is not None and m.visibility != "locked":
                 _check_member_access(name, m.visibility, m.owner_class, caller_class, line, m.access_owner)
-                return "method", m
+                return "static_method", m
         return "missing", None
+
+    def resolve_static_member(
+        self, name: str, caller_class: Optional[LustRole], line: Optional[int] = None
+    ) -> tuple[str, Any]:
+        kind, val = self._resolve_own_locked_static(name, caller_class)
+        if kind != "missing":
+            return kind, val
+        return self._resolve_mro_static(name, caller_class, line)
 
     def get_static_attr(
         self, name: str, caller_class: Optional[LustRole], line: Optional[int] = None,
         optional: bool = False, ignore_foreign_locked: bool = False,
     ) -> Any:
-        own_locked = self._resolve_own_locked_static(name, caller_class, allow_methods=True)
-        if own_locked is not _MISSING_ATTR:
-            return own_locked
-        kind, val = self._resolve_mro_static(name, caller_class, line)
-        if kind == "field":
+        kind, val = self.resolve_static_member(name, caller_class, line)
+        if kind == "static_field":
             return val.value
-        if kind == "method":
-            return StaticMethodRef(self, val)
+        if kind == "static_method":
+            return StaticMethodRef(val.owner_class if val.visibility == "locked" else self, val)
         if not ignore_foreign_locked:
             owner = _find_locked_owner(None, self, name, include_methods=True)
             if owner is not None:
@@ -319,23 +325,15 @@ class LustRole:
         self, name: str, caller_class: Optional[LustRole], line: Optional[int] = None,
         *, ignore_foreign_locked: bool = False,
     ) -> Optional[VariableCell]:
-        own_locked = self._resolve_own_locked_static(name, caller_class, allow_methods=False)
-        if own_locked is not _MISSING_ATTR:
-            if own_locked.is_const:
-                raise ChastityViolationError(msg(f"잠겨 있는 freeuse 상수 필드 '{self.name}.{name}'에 억지로 손을 댔습니다.", f"Cannot modify freeuse chastity constant field '{self.name}.{name}'."), line)
-            return own_locked
-        own_locked_val = self._resolve_own_locked_static(name, caller_class, allow_methods=True)
-        if isinstance(own_locked_val, StaticMethodRef):
-            raise LustRuntimeError(msg(f"role '{self.name}'의 freeuse(정적) 메서드 '{name}'에는 대입할 수 없습니다.", f"Cannot assign to freeuse (static) method '{name}' on role '{self.name}'."), line)
-        kind, val = self._resolve_mro_static(name, caller_class, line)
-        if kind == "field":
+        kind, val = self.resolve_static_member(name, caller_class, line)
+        if kind == "static_field":
             if val.is_const:
                 raise ChastityViolationError(msg(f"잠겨 있는 freeuse 상수 필드 '{self.name}.{name}'에 억지로 손을 댔습니다.", f"Cannot modify freeuse chastity constant field '{self.name}.{name}'."), line)
             return val
-        if kind == "method":
+        if kind == "static_method":
             raise LustRuntimeError(msg(f"role '{self.name}'의 freeuse(정적) 메서드 '{name}'에는 대입할 수 없습니다.", f"Cannot assign to freeuse (static) method '{name}' on role '{self.name}'."), line)
         if not ignore_foreign_locked:
-            owner = _find_locked_owner(None, self, name, include_methods=False)
+            owner = _find_locked_owner(None, self, name, include_methods=True)
             if owner is not None:
                 _check_member_access(name, "locked", owner, caller_class, line)
         return None
@@ -449,34 +447,32 @@ class LustInstance:
         )
 
     def _resolve_own_locked_member(
-        self, name: str, caller_class: Optional[LustRole], *, allow_methods: bool
-    ) -> Any:
+        self, name: str, caller_class: Optional[LustRole]
+    ) -> tuple[str, Any]:
         # Intentional spec (v1.2.1 B3 / v1.2.3 §5): caller_class's own locked members
         # (including locked freeuse) take precedence over inherited exposed/intimate members
         # so parent/child locked namespaces remain completely isolated.
         if caller_class is None or not self.role.is_sub_of(caller_class):
-            return _MISSING_ATTR
+            return "missing", None
         own_lf = self.locked_fields.get((caller_class, name))
         if own_lf is not None:
-            return own_lf.cell.value if allow_methods else own_lf.cell
+            return "field", own_lf.cell
         if name in caller_class._own_inst_field_names:
-            return _MISSING_ATTR
+            return "missing", None
         own_m = caller_class.methods.get(name)
-        if allow_methods and own_m is not None:
+        if own_m is not None:
             if own_m.visibility == "locked":
-                return BoundMethod(self, own_m)
-            if name not in self.fields:
-                return _MISSING_ATTR
+                return "method", own_m
+            return "missing", None
         own_lsf = caller_class.static_locked_fields.get((caller_class, name))
         if own_lsf is not None:
-            return own_lsf.cell.value if allow_methods else own_lsf.cell
+            return "static_field", own_lsf.cell
         if name in caller_class.static_fields:
-            return _MISSING_ATTR
-        if allow_methods:
-            own_lsm = caller_class.static_methods.get(name)
-            if own_lsm is not None and own_lsm.visibility == "locked":
-                return StaticMethodRef(caller_class, own_lsm)
-        return _MISSING_ATTR
+            return "missing", None
+        own_lsm = caller_class.static_methods.get(name)
+        if own_lsm is not None and own_lsm.visibility == "locked":
+            return "static_method", own_lsm
+        return "missing", None
 
     def _resolve_mro_instance(
         self, name: str, caller_class: Optional[LustRole], line: Optional[int] = None,
@@ -484,7 +480,7 @@ class LustInstance:
     ) -> tuple[str, Any]:
         slot = self.fields.get(name)
         for cls in reversed((max_role or self.role).lineage()):
-            if slot is not None and slot.owner is cls:
+            if slot is not None and name in cls._own_inst_field_names:
                 _check_member_access(name, slot.visibility, slot.owner, caller_class, line, slot.access_owner)
                 return "field", slot.cell
             m = cls.methods.get(name)
@@ -493,43 +489,46 @@ class LustInstance:
                 return "method", m
         return "missing", None
 
+    def resolve_member(
+        self, name: str, caller_class: Optional[LustRole], line: Optional[int] = None,
+        *, max_role: Optional[LustRole] = None,
+    ) -> tuple[str, Any]:
+        kind, val = self._resolve_own_locked_member(name, caller_class)
+        if kind != "missing":
+            return kind, val
+        kind, val = self._resolve_mro_instance(name, caller_class, line, max_role=max_role)
+        if kind != "missing":
+            return kind, val
+        return (max_role or self.role).resolve_static_member(name, caller_class, line)
+
     def get_attr(self, name: str, caller_class: Optional[LustRole], line: Optional[int] = None) -> Any:
-        own_locked = self._resolve_own_locked_member(name, caller_class, allow_methods=True)
-        if own_locked is not _MISSING_ATTR:
-            return own_locked
-        kind, val = self._resolve_mro_instance(name, caller_class, line)
-        if kind == "field":
+        kind, val = self.resolve_member(name, caller_class, line)
+        if kind in ("field", "static_field"):
             return val.value
         if kind == "method":
             return BoundMethod(self, val)
-        static_val = self.role.get_static_attr(name, caller_class, line, optional=True, ignore_foreign_locked=True)
-        if static_val is not _MISSING_ATTR:
-            return static_val
+        if kind == "static_method":
+            return StaticMethodRef(val.owner_class if val.visibility == "locked" else self.role, val)
         owner = _find_locked_owner(self, self.role, name, include_methods=True)
         if owner is not None:
             _check_member_access(name, "locked", owner, caller_class, line)
         raise LustRuntimeError(msg(f"'{self.role.name}' 인스턴스에 속성 또는 메서드 '{name}'가 없습니다.", f"'{self.role.name}' instance has no attribute or method '{name}'."), line)
 
     def _resolve_writable_cell(self, name: str, caller_class: Optional[LustRole], line: Optional[int] = None) -> VariableCell:
-        own_locked = self._resolve_own_locked_member(name, caller_class, allow_methods=False)
-        if own_locked is not _MISSING_ATTR:
-            if own_locked.is_const:
-                raise ChastityViolationError(msg(f"잠겨 있는 상수 필드 '{self.role.name}.{name}'에 억지로 손을 댔습니다.", f"Cannot modify chastity constant field '{self.role.name}.{name}'."), line)
-            return own_locked
-        own_locked_val = self._resolve_own_locked_member(name, caller_class, allow_methods=True)
-        if isinstance(own_locked_val, (BoundMethod, StaticMethodRef)):
-            raise LustRuntimeError(msg(f"'{self.role.name}'의 메서드 '{name}'에는 대입할 수 없습니다.", f"Cannot assign to method '{name}' on '{self.role.name}'."), line)
-        kind, val = self._resolve_mro_instance(name, caller_class, line)
+        kind, val = self.resolve_member(name, caller_class, line)
         if kind == "field":
             if val.is_const:
                 raise ChastityViolationError(msg(f"잠겨 있는 상수 필드 '{self.role.name}.{name}'에 억지로 손을 댔습니다.", f"Cannot modify chastity constant field '{self.role.name}.{name}'."), line)
             return val
+        if kind == "static_field":
+            if val.is_const:
+                raise ChastityViolationError(msg(f"잠겨 있는 freeuse 상수 필드 '{self.role.name}.{name}'에 억지로 손을 댔습니다.", f"Cannot modify freeuse chastity constant field '{self.role.name}.{name}'."), line)
+            return val
         if kind == "method":
             raise LustRuntimeError(msg(f"'{self.role.name}'의 메서드 '{name}'에는 대입할 수 없습니다.", f"Cannot assign to method '{name}' on '{self.role.name}'."), line)
-        cell = self.role._resolve_writable_static_cell_optional(name, caller_class, line, ignore_foreign_locked=True)
-        if cell is not None:
-            return cell
-        owner = _find_locked_owner(self, self.role, name, include_methods=False)
+        if kind == "static_method":
+            raise LustRuntimeError(msg(f"role '{self.role.name}'의 freeuse(정적) 메서드 '{name}'에는 대입할 수 없습니다.", f"Cannot assign to freeuse (static) method '{name}' on role '{self.role.name}'."), line)
+        owner = _find_locked_owner(self, self.role, name, include_methods=True)
         if owner is not None:
             _check_member_access(name, "locked", owner, caller_class, line)
         raise LustRuntimeError(msg(f"'{self.role.name}' 인스턴스에 존재하지 않는 필드 '{name}'에 대입할 수 없습니다.", f"Cannot assign to non-existent field '{name}' on '{self.role.name}' instance."), line)

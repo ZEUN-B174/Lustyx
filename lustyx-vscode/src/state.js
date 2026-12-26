@@ -90,7 +90,7 @@ function toVscodeRange(lineIndex, startOffset, endOffset) {
 }
 
 function resolveLocalModuleFile(document, modulePath) {
-  if (!modulePath || STDLIB[modulePath]) return null;
+  if (!modulePath || Object.prototype.hasOwnProperty.call(STDLIB, modulePath)) return null;
   if (document.uri.scheme !== 'file') return null;
   const dir = path.dirname(document.uri.fsPath);
   const direct = path.resolve(dir, modulePath);

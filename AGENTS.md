@@ -138,17 +138,17 @@ python -m unittest discover -s tests -v    # 전체 회귀 테스트 스위트 �
 
 ### List 메서드 (21개)
 - 변이(잠금 검사): `slide_in(*items) -> len`, `slip_in(idx, item) -> len`, `pull_out([idx]) -> val` (빈 리스트 시 `DryPullOutError`), `banish(item) -> val`, `cleanse() -> self`, `tame(key_fn=dry, reverse=soft) -> self` (정렬 중 원본 수정 감지 시 `LustRuntimeError`), `flip() -> self`
-- 조회/변환: `dress_up(fn)`, `seduce(fn)`, `melt_into(fn, initial)`, `stroke(fn)`, `holds(item)`, `spot(item)` (없으면 -1), `lace(sep=", ")`, `peel(start=0, end=dry)`, `hold_back(count=1)` (끝 `count`개 제외, 빈 리스트/`count >= len` 시 `[]`), `depth()`
+- 조회/변환: `dress_up(f)`, `seduce(f)`, `melt_into(f, initial)`, `stroke(f)`, `holds(item)`, `spot(item)` (없으면 -1), `lace(sep=", ")`, `peel(start=0, end=dry)`, `hold_back(count=1)` (끝 `count`개 제외, 빈 리스트/`count >= len` 시 `[]`), `depth()`
 - 잠금/복제: `collar([key]) -> self`, `uncollar(key) -> self`, `is_collared() -> Bool`, `mirror() -> uncollared copy`
 
 ### Dict 메서드 (15개)
 - 변이(잠금 검사): `unfasten(k) -> val` (없으면 `HardLimitError`), `cleanse() -> self`, `absorb(other) -> self` (제자리 병합)
-- 조회/변환: `kinks()` (키 리스트), `desires()` (값 리스트), `pairs()` (`[k, v]` 리스트), `holds(k)` (포함 여부), `peek(k, default=dry)`, `entangle(other)` (비파괴 병합), `seduce(fn)` (`fn(k, v)` 필터), `depth()`
+- 조회/변환: `kinks()` (키 리스트), `desires()` (값 리스트), `pairs()` (`[k, v]` 리스트), `holds(k)` (포함 여부), `peek(k, default=dry)`, `entangle(other)` (비파괴 병합), `seduce(f)` (`f(k, v)` 필터), `depth()`
 - 잠금/복제: `collar([key]) -> self`, `uncollar(key) -> self`, `is_collared() -> Bool`, `mirror() -> uncollared copy`
 
 ### Harem 메서드 (20개)
 - 변이(잠금 검사): `claim(*items) -> self` (최소 1개 인자), `banish(item) -> self` (없으면 `HardLimitError`), `release(item) -> Bool`, `cleanse() -> self`
-- 조회/변환: `holds(item)`, `lineup() -> List`, `seduce(fn) -> Harem`, `dress_up(fn) -> Harem`, `stroke(fn)`, `depth()`
+- 조회/변환: `holds(item)`, `lineup() -> List`, `seduce(f) -> Harem`, `dress_up(f) -> Harem`, `stroke(f)`, `depth()`
 - 집합 연산: `entangle(other)` (합집합), `overlap(other)` (교집합), `exclude(other)` (차집합), `clash(other)` (대칭차집합), `bows_to(other)` (부분집합), `dominates(other)` (상위집합)
 - 잠금/복제: `collar([key]) -> self`, `uncollar(key) -> self`, `is_collared() -> Bool`, `mirror() -> uncollared copy`
 

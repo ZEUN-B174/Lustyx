@@ -441,7 +441,7 @@ function quotePowerShell(arg) {
 function quoteCmd(arg) {
   const s = String(arg).replace(/[\r\n]/g, '');
   if (!/[\s"&|<>^()%!]/.test(s) && s.length > 0) return s;
-  return `"${s.replace(/"/g, '""')}"`;
+  return `"${s.replace(/"/g, '""').replace(/%/g, '"^%"')}"`;
 }
 
 function quotePosix(arg) {
@@ -471,7 +471,7 @@ function formatTerminalCommand(commandParts, shellKind, options = {}) {
     if (options.pythonPath) {
       const cleanPy = String(options.pythonPath).replace(/[\r\n"]/g, '');
       segments.push(
-        `(if defined PYTHONPATH (echo ";%PYTHONPATH%;" | findstr /i /c:";${cleanPy};" >nul || set "PYTHONPATH=${cleanPy};%PYTHONPATH%") else (set "PYTHONPATH=${cleanPy}"))`
+        `(if defined PYTHONPATH (echo ";%PYTHONPATH%;" | findstr /i /l /c:";${cleanPy};" >nul || set "PYTHONPATH=${cleanPy};%PYTHONPATH%") else (set "PYTHONPATH=${cleanPy}"))`
       );
     }
     segments.push(commandParts.map(quoteCmd).join(' '));
@@ -502,9 +502,12 @@ function formatTerminalCommand(commandParts, shellKind, options = {}) {
   return segments.join(' && ');
 }
 
-function quoteCodeRunnerArg(arg) {
+function quoteCodeRunnerArg(arg, platform = process.platform) {
   const s = String(arg);
   if (/[\s"&|<>^();$`'%!]/.test(s) || s.length === 0) {
+    if (platform !== 'win32') {
+      return quotePosix(s);
+    }
     return `"${s.replace(/"/g, '\\"')}"`;
   }
   return s;
@@ -523,7 +526,7 @@ function buildCodeRunnerExecutorCommand(resolved, options = {}) {
 
   if (resolved.mode === 'executable') {
     const exeCmd =
-      resolved.source === 'path' ? 'lustyx' : quoteCodeRunnerArg(resolved.executable);
+      resolved.source === 'path' ? 'lustyx' : quoteCodeRunnerArg(resolved.executable, platform);
     parts.push(exeCmd);
   } else {
     const base = path.basename(resolved.executable);
@@ -537,7 +540,7 @@ function buildCodeRunnerExecutorCommand(resolved, options = {}) {
     const pyCmd =
       onPath && path.resolve(onPath) === path.resolve(resolved.executable)
         ? shortName
-        : quoteCodeRunnerArg(resolved.executable);
+        : quoteCodeRunnerArg(resolved.executable, platform);
     parts.push(pyCmd);
 
     const argsPrefix = resolved.argsPrefix || [];
@@ -548,12 +551,12 @@ function buildCodeRunnerExecutorCommand(resolved, options = {}) {
 
     if (resolved.packageRoot) {
       if (options.launcherPath) {
-        parts.push(quoteCodeRunnerArg(options.launcherPath), quoteCodeRunnerArg(resolved.packageRoot));
+        parts.push(quoteCodeRunnerArg(options.launcherPath, platform), quoteCodeRunnerArg(resolved.packageRoot, platform));
       } else {
         parts.push('-m', 'lustyx');
       }
     } else if (resolved.scriptPath) {
-      parts.push(quoteCodeRunnerArg(resolved.scriptPath));
+      parts.push(quoteCodeRunnerArg(resolved.scriptPath, platform));
     }
   }
 
@@ -566,7 +569,7 @@ function buildCodeRunnerExecutorCommand(resolved, options = {}) {
   if (Array.isArray(options.extraArgs)) {
     for (const arg of options.extraArgs) {
       if (typeof arg === 'string' && arg.length > 0) {
-        parts.push(quoteCodeRunnerArg(arg));
+        parts.push(quoteCodeRunnerArg(arg, platform));
       }
     }
   }

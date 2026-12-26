@@ -885,7 +885,7 @@ function computeHover(docInfo, offset, word, wordStartOffset, opts = {}) {
       const method = methods.find((m) => m.name === word);
       if (method) {
         const sig = `${method.isStatic ? 'freeuse ' : ''}${method.visibility} pose ${method.name}(${method.params.join(', ')})`;
-        const specialMeta = !method.isStatic ? SPECIAL_METHODS[method.name] : null;
+        const specialMeta = !method.isStatic ? getOwn(SPECIAL_METHODS, method.name) : null;
         return {
           markdown: buildMarkdownDoc(
             sig,
@@ -944,8 +944,8 @@ function computeHover(docInfo, offset, word, wordStartOffset, opts = {}) {
   }
 
   // 5. Special variables, cast/fits types, error types
-  if (SPECIAL_VARS[word]) {
-    const sv = SPECIAL_VARS[word];
+  const sv = getOwn(SPECIAL_VARS, word);
+  if (sv) {
     const role = findEnclosingRole(docInfo, offset);
     const extra =
       role && word === 'self'
@@ -1054,21 +1054,43 @@ function computeHover(docInfo, offset, word, wordStartOffset, opts = {}) {
     };
   }
 
+  const enclosingRoleHover = findEnclosingRole(docInfo, offset);
   const fn = resolveFunctionAt(docInfo, word, offset);
-  if (fn) {
-    const sig = `pose ${fn.name}(${fn.params.join(', ')})`;
-    return { markdown: buildMarkdownDoc(sig, tr('사용자 정의 함수', 'User-defined function'), '') };
-  }
+  const variable = resolveVariableAt(docInfo, word, offset);
+  const isNarrowerThanRole = (sym) =>
+    sym &&
+    !sym.isTopLevel &&
+    !sym.isRootScope &&
+    (!enclosingRoleHover || (sym.scopeStart >= enclosingRoleHover.start && sym.scopeEnd <= enclosingRoleHover.end));
+
+  const formatVariableHover = (v) => {
+    const kindLabel = v.isConst
+      ? 'chastity'
+      : v.isParam
+        ? tr('매개변수', 'Parameter')
+        : v.isLoopVar
+          ? tr('caress 루프 변수', 'caress loop variable')
+          : 'touch';
+    const typeStr = v.inferredType ? `: ${v.inferredType}` : '';
+    return {
+      markdown: buildMarkdownDoc(
+        `${v.isConst ? 'chastity' : 'touch'} ${v.name}${typeStr}`,
+        kindLabel,
+        v.initExpr
+          ? tr(`초기화: \`${v.initExpr}\``, `Initialized to: \`${v.initExpr}\``)
+          : ''
+      ),
+    };
+  };
 
   // Role method declaration hover (including special methods `init` and `moan_as`)
-  const enclosingRoleHover = findEnclosingRole(docInfo, offset);
   if (enclosingRoleHover) {
     const declaredMethod = enclosingRoleHover.methods.find(
       (mt) => mt.name === word && offset >= mt.nameStart && offset <= mt.nameEnd
     );
     if (declaredMethod) {
       const sig = `${declaredMethod.isStatic ? 'freeuse ' : ''}${declaredMethod.visibility} pose ${declaredMethod.name}(${declaredMethod.params.join(', ')})`;
-      const specialMeta = !declaredMethod.isStatic ? SPECIAL_METHODS[declaredMethod.name] : null;
+      const specialMeta = !declaredMethod.isStatic ? getOwn(SPECIAL_METHODS, declaredMethod.name) : null;
       return {
         markdown: buildMarkdownDoc(
           sig,
@@ -1082,34 +1104,24 @@ function computeHover(docInfo, offset, word, wordStartOffset, opts = {}) {
     }
   }
 
-  const variable = resolveVariableAt(docInfo, word, offset);
-  if (variable) {
-    const kindLabel = variable.isConst
-      ? 'chastity'
-      : variable.isParam
-        ? tr('매개변수', 'Parameter')
-        : variable.isLoopVar
-          ? tr('caress 루프 변수', 'caress loop variable')
-          : 'touch';
-    const typeStr = variable.inferredType ? `: ${variable.inferredType}` : '';
-    return {
-      markdown: buildMarkdownDoc(
-        `${variable.isConst ? 'chastity' : 'touch'} ${variable.name}${typeStr}`,
-        kindLabel,
-        variable.initExpr
-          ? tr(`초기화: \`${variable.initExpr}\``, `Initialized to: \`${variable.initExpr}\``)
-          : ''
-      ),
-    };
+  // Local variable / local function inside enclosing method takes precedence over implicit role members
+  if (isNarrowerThanRole(variable)) {
+    return formatVariableHover(variable);
+  }
+  if (isNarrowerThanRole(fn)) {
+    const sig = `pose ${fn.name}(${fn.params.join(', ')})`;
+    return { markdown: buildMarkdownDoc(sig, tr('사용자 정의 함수', 'User-defined function'), '') };
   }
 
-  // Implicit role field / method / special method hover inside role
+  // Implicit role field / method / special method hover inside role (before outer top-level symbols)
   if (enclosingRoleHover) {
-    if (SPECIAL_METHODS[word]) {
-      const sm = SPECIAL_METHODS[word];
+    const sm = getOwn(SPECIAL_METHODS, word);
+    if (sm) {
       return { markdown: buildMarkdownDoc(sm.signature, sm.detail, sm.doc, sm.example) };
     }
-    const { fields, methods } = getRoleMembers(docInfo, enclosingRoleHover.name, 'self');
+    const encMethod = enclosingRoleHover.methods.find((mt) => offset >= mt.start && offset <= mt.end);
+    const implicitMode = encMethod && encMethod.isStatic ? 'static' : 'self';
+    const { fields, methods } = getRoleMembers(docInfo, enclosingRoleHover.name, implicitMode);
     const field = fields.find((f) => f.name === word);
     if (field) {
       const sig = `${field.isStatic ? 'freeuse ' : ''}${field.visibility} ${field.isConst ? 'chastity' : 'touch'} ${field.name}${field.inferredType ? `: ${field.inferredType}` : ''}`;
@@ -1132,6 +1144,15 @@ function computeHover(docInfo, offset, word, wordStartOffset, opts = {}) {
         ),
       };
     }
+  }
+
+  if (fn) {
+    const sig = `pose ${fn.name}(${fn.params.join(', ')})`;
+    return { markdown: buildMarkdownDoc(sig, tr('사용자 정의 함수', 'User-defined function'), '') };
+  }
+
+  if (variable) {
+    return formatVariableHover(variable);
   }
 
   return null;
@@ -1234,8 +1255,36 @@ function computeSignatureHelp(docInfo, offset, opts = {}) {
     if (b) {
       signatures.push(toSignatureDescriptor(b.signature, b.doc, b.params));
     } else {
+      const encSigRole = findEnclosingRole(docInfo, offset);
       const fn = resolveFunctionAt(docInfo, calleeName, offset);
-      if (fn) {
+      const isNarrowerFn =
+        fn &&
+        !fn.isTopLevel &&
+        (!encSigRole || (fn.scopeStart >= encSigRole.start && fn.scopeEnd <= encSigRole.end));
+      if (isNarrowerFn) {
+        signatures.push(
+          toSignatureDescriptor(
+            `pose ${fn.name}(${fn.params.join(', ')})`,
+            tr('사용자 정의 함수', 'User-defined function'),
+            fn.params
+          )
+        );
+      } else if (encSigRole) {
+        const encMethod = encSigRole.methods.find((mt) => offset >= mt.start && offset <= mt.end);
+        const implicitMode = encMethod && encMethod.isStatic ? 'static' : 'self';
+        const { methods } = getRoleMembers(docInfo, encSigRole.name, implicitMode);
+        const rm = methods.find((x) => x.name === calleeName);
+        if (rm) {
+          signatures.push(
+            toSignatureDescriptor(
+              `${rm.declaredIn}.${rm.name}(${rm.params.join(', ')})`,
+              `${rm.isStatic ? 'freeuse ' : ''}${rm.visibility} ${tr('메서드', 'method')}`,
+              rm.params
+            )
+          );
+        }
+      }
+      if (signatures.length === 0 && fn) {
         signatures.push(
           toSignatureDescriptor(
             `pose ${fn.name}(${fn.params.join(', ')})`,

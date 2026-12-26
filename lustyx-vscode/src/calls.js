@@ -494,9 +494,21 @@ function inferStrictAstType(node, ctx) {
     }
     return null;
   }
+  if (node.type === 'TernaryExpr') {
+    const tt = inferStrictAstType(node.trueExpr, ctx);
+    const ft = inferStrictAstType(node.falseExpr, ctx);
+    return tt && ft && tt === ft ? tt : null;
+  }
+  if (node.type === 'BinaryExpr' && (node.op === 'and' || node.op === 'or')) {
+    const lt = inferStrictAstType(node.left, ctx);
+    const rt = inferStrictAstType(node.right, ctx);
+    return lt && rt && lt === rt ? lt : null;
+  }
   if (node.type === 'CallExpr') {
     if (node.callee.type === 'VarExpr') {
       const name = node.callee.name;
+      const shadowed = ctx.resolveVar ? ctx.resolveVar(name, node.start) : null;
+      if (shadowed) return null;
       const builtin = getOwn(BUILTINS, name);
       if (builtin) return builtin.returnType || null;
       if (Object.prototype.hasOwnProperty.call(CAST_TYPES, name)) return name;

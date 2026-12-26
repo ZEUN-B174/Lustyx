@@ -107,27 +107,32 @@ class Environment:
         if scope_role is None:
             return _MISSING_ATTR, None
         if inst is not None:
-            own_locked = inst._resolve_own_locked_member(name, self.bound_class, allow_methods=allow_methods)
-            if own_locked is not _MISSING_ATTR:
-                return own_locked, None
-            kind, val = inst._resolve_mro_instance(name, self.bound_class, line, max_role=scope_role)
-            if kind == "field":
-                return (val.value if allow_methods else val), None
-            if kind == "method" and allow_methods:
+            kind, val = inst.resolve_member(name, self.bound_class, line, max_role=scope_role)
+        else:
+            kind, val = scope_role.resolve_static_member(name, self.bound_class, line)
+        if kind in ("field", "static_field"):
+            return (val.value if allow_methods else val), None
+        if kind == "method":
+            if allow_methods:
+                assert inst is not None
+                if val.visibility == "locked":
+                    return BoundMethod(inst, val), None
                 method = inst.lookup_method(name, self.bound_class, line, ignore_foreign_locked=True)
                 return BoundMethod(inst, method or val), None
-        else:
-            own_static_locked = scope_role._resolve_own_locked_static(name, self.bound_class, allow_methods=allow_methods)
-            if own_static_locked is not _MISSING_ATTR:
-                return own_static_locked, None
-        skind, sval = scope_role._resolve_mro_static(name, self.bound_class, line)
-        if skind == "field":
-            return (sval.value if allow_methods else sval), None
-        if skind == "method" and allow_methods:
-            return StaticMethodRef(scope_role, sval), None
+            raise LustRuntimeError(
+                msg(f"'{scope_role.name}'의 메서드 '{name}'에는 대입할 수 없습니다.", f"Cannot assign to method '{name}' on '{scope_role.name}'."),
+                line,
+            )
+        if kind == "static_method":
+            if allow_methods:
+                return StaticMethodRef(val.owner_class if val.visibility == "locked" else scope_role, val), None
+            raise LustRuntimeError(
+                msg(f"role '{scope_role.name}'의 freeuse(정적) 메서드 '{name}'에는 대입할 수 없습니다.", f"Cannot assign to freeuse (static) method '{name}' on role '{scope_role.name}'."),
+                line,
+            )
         if allow_methods and self.bound_class is not None and name == self.bound_class.name:
             return self.bound_class, None
-        owner = _find_locked_owner(inst, scope_role, name, include_methods=allow_methods)
+        owner = _find_locked_owner(inst, scope_role, name, include_methods=True)
         if owner is not None:
             return _MISSING_ATTR, BoundaryViolationError(msg(f"잠겨 있는(locked) 멤버 '{owner.name}.{name}'에 외부에서 무단 접근했습니다.", f"Unauthorized external access to locked member '{owner.name}.{name}'."), line)
         return _MISSING_ATTR, None

@@ -5,7 +5,7 @@
  * Matches lustyx/parser.py 1:1. Lexer lives in ./src/lexer.js.
  */
 
-const { CAST_TYPES, tr } = require('./languageData');
+const { CAST_TYPES, FITS_TYPES, ERROR_TYPES, tr } = require('./languageData');
 const { KEYWORD_SET, COMPOUND_OPS, addDiag, tokenize } = require('./src/lexer');
 
 class ParseBailout extends Error {}
@@ -866,8 +866,34 @@ class Parser {
         this.expect('AS', tr("예외 타입 지정 뒤에는 'as 변수명'이 필요합니다.", "Expected 'as <var>' after error type specification."));
         errNameTok = this.expect('IDENT', tr('예외 변수 이름이 필요합니다.', 'Expected an error variable name.'));
       } else {
-        errNameTok = firstTok;
-        hasCatchAll = true;
+        const errMeta = Object.prototype.hasOwnProperty.call(ERROR_TYPES, firstTok.value)
+          ? ERROR_TYPES[firstTok.value]
+          : null;
+        if (errMeta && errMeta.catchable) {
+          this.report(
+            firstTok,
+            tr(
+              `LustSyntaxError: 예외 타입 '${firstTok.value}' 뒤에는 'as 변수명'이 필요합니다. (예: punish (${firstTok.value} as err))`,
+              `LustSyntaxError: Expected 'as <var>' after error type '${firstTok.value}' (e.g., punish (${firstTok.value} as err)).`
+            )
+          );
+          errNameTok = firstTok;
+        } else if (
+          Object.prototype.hasOwnProperty.call(FITS_TYPES, firstTok.value) ||
+          errMeta
+        ) {
+          this.report(
+            firstTok,
+            tr(
+              `LustSyntaxError: 예약된 내장 타입 이름 '${firstTok.value}'은(는) 예외 변수명으로 사용할 수 없습니다.`,
+              `LustSyntaxError: Reserved built-in type name '${firstTok.value}' cannot be used as an error variable name.`
+            )
+          );
+          errNameTok = firstTok;
+        } else {
+          errNameTok = firstTok;
+          hasCatchAll = true;
+        }
       }
       this.expect('RPAREN', tr("')'가 필요합니다.", "Expected ')'."));
       const pBlock = this.parseBlock();
@@ -999,8 +1025,13 @@ class Parser {
   parseNot() {
     if (this.match('NOT')) {
       const tok = this.previous();
-      const operand = this.parseNot();
-      return { type: 'UnaryExpr', op: 'not', operand, start: tok.start, end: operand.end, line: tok.line };
+      this.enterNesting(tok);
+      try {
+        const operand = this.parseNot();
+        return { type: 'UnaryExpr', op: 'not', operand, start: tok.start, end: operand.end, line: tok.line };
+      } finally {
+        this.nestingDepth--;
+      }
     }
     return this.parseEquality();
   }
@@ -1106,14 +1137,24 @@ class Parser {
   parseUnary() {
     if (this.match('PLUS', 'MINUS', 'TILDE')) {
       const tok = this.previous();
-      const operand = this.parseUnary();
-      return { type: 'UnaryExpr', op: tok.value, operand, start: tok.start, end: operand.end, line: tok.line };
+      this.enterNesting(tok);
+      try {
+        const operand = this.parseUnary();
+        return { type: 'UnaryExpr', op: tok.value, operand, start: tok.start, end: operand.end, line: tok.line };
+      } finally {
+        this.nestingDepth--;
+      }
     }
     const expr = this.parsePostfix();
     if (this.match('POW')) {
       const tok = this.previous();
-      const right = this.parseUnary();
-      return { type: 'BinaryExpr', op: '**', left: expr, right, start: expr.start, end: right.end, line: tok.line };
+      this.enterNesting(tok);
+      try {
+        const right = this.parseUnary();
+        return { type: 'BinaryExpr', op: '**', left: expr, right, start: expr.start, end: right.end, line: tok.line };
+      } finally {
+        this.nestingDepth--;
+      }
     }
     return expr;
   }
@@ -1339,13 +1380,12 @@ function parseLustyx(source) {
         diagnostics,
         0,
         Math.min(1, source.length),
-        1,
         tr(
           'OverstimulatedError: 표현식 또는 블록 중첩 깊이가 최대 허용치를 초과했습니다.',
           'OverstimulatedError: Expression or block nesting depth exceeded the maximum limit.'
         ),
-        'error',
-        'syntax-error'
+        'syntax-error',
+        'error'
       );
       ast = { type: 'Program', body: [] };
     } else {

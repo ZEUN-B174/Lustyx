@@ -477,24 +477,28 @@ def main(argv: Optional[list[str]] = None) -> int:
         return run_repl(debug=not args.quiet, interp=interp_repl)
 
     if args.check:
-        if args.file == "-":
-            try:
-                source = _read_source_from_stdin()
-            except (OSError, UnicodeDecodeError) as err:
-                print(msg(f"표준 입력을 읽을 수 없습니다: {err}", f"Failed to read stdin: {err}"), file=sys.stderr)
-                return 1
-        else:
-            try:
-                source = Path(args.file).resolve().read_text(encoding="utf-8-sig")
-            except (OSError, UnicodeDecodeError) as err:
-                print(msg(f"파일을 읽을 수 없습니다: {err}", f"Failed to read file: {err}"), file=sys.stderr)
-                return 1
         try:
-            check_syntax(source)
-        except LustError as err:
-            print(err, file=sys.stderr)
-            return 1
-        return 0
+            if args.file == "-":
+                try:
+                    source = _read_source_from_stdin()
+                except (OSError, UnicodeDecodeError) as err:
+                    print(msg(f"표준 입력을 읽을 수 없습니다: {err}", f"Failed to read stdin: {err}"), file=sys.stderr)
+                    return 1
+            else:
+                try:
+                    source = Path(args.file).resolve().read_text(encoding="utf-8-sig")
+                except (OSError, UnicodeDecodeError) as err:
+                    print(msg(f"파일을 읽을 수 없습니다: {err}", f"Failed to read file: {err}"), file=sys.stderr)
+                    return 1
+            try:
+                check_syntax(source)
+            except LustError as err:
+                print(err, file=sys.stderr)
+                return 1
+            return 0
+        except KeyboardInterrupt:
+            print(msg("\n실행이 중단되었습니다 (KeyboardInterrupt).", "\nExecution interrupted (KeyboardInterrupt)."), file=sys.stderr)
+            return 130
 
     interp = Interpreter(
         debug=not args.quiet,
@@ -515,6 +519,8 @@ def main(argv: Optional[list[str]] = None) -> int:
             try:
                 interp.run_file(args.file)
             except (OSError, UnicodeDecodeError) as err:
+                if getattr(interp, "_script_loaded", False):
+                    raise
                 print(msg(f"파일을 읽을 수 없습니다: {err}", f"Failed to read file: {err}"), file=sys.stderr)
                 return 1
     except KeyboardInterrupt:

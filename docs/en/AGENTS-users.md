@@ -100,17 +100,17 @@ lustyx -h                       # Print help (--help)
 
 ### List Methods (21)
 - Mutating (collar-checked): `slide_in(*items) -> len`, `slip_in(idx, item) -> len`, `pull_out([idx]) -> val` (`DryPullOutError` if empty), `banish(item) -> val`, `cleanse() -> self`, `tame(key_fn=dry, reverse=soft) -> self`, `flip() -> self`
-- Query/Transform: `dress_up(fn)`, `seduce(fn)`, `melt_into(fn, initial)`, `stroke(fn)`, `holds(item)`, `spot(item)` (`-1` if absent), `lace(sep=", ")`, `peel(start=0, end=dry)`, `hold_back(count=1)`, `depth()`
+- Query/Transform: `dress_up(f)`, `seduce(f)`, `melt_into(f, initial)`, `stroke(f)`, `holds(item)`, `spot(item)` (`-1` if absent), `lace(sep=", ")`, `peel(start=0, end=dry)`, `hold_back(count=1)`, `depth()`
 - Lock/Copy: `collar([key]) -> self`, `uncollar(key) -> self`, `is_collared() -> Bool`, `mirror() -> uncollared copy`
 
 ### Dict Methods (15)
 - Mutating (collar-checked): `unfasten(k) -> val` (`HardLimitError` if missing), `cleanse() -> self`, `absorb(other) -> self`
-- Query/Transform: `kinks()`, `desires()`, `pairs()`, `holds(k)`, `peek(k, default=dry)`, `entangle(other)`, `seduce(fn)` (`fn(k, v)`), `depth()`
+- Query/Transform: `kinks()`, `desires()`, `pairs()`, `holds(k)`, `peek(k, default=dry)`, `entangle(other)`, `seduce(f)` (`f(k, v)`), `depth()`
 - Lock/Copy: `collar([key]) -> self`, `uncollar(key) -> self`, `is_collared() -> Bool`, `mirror() -> uncollared copy`
 
 ### Harem Methods (20)
 - Mutating (collar-checked): `claim(*items) -> self` (>= 1 arg), `banish(item) -> self` (`HardLimitError` if missing), `release(item) -> Bool`, `cleanse() -> self`
-- Query/Transform: `holds(item)`, `lineup() -> List`, `seduce(fn) -> Harem`, `dress_up(fn) -> Harem`, `stroke(fn)`, `depth()`
+- Query/Transform: `holds(item)`, `lineup() -> List`, `seduce(f) -> Harem`, `dress_up(f) -> Harem`, `stroke(f)`, `depth()`
 - Set Ops: `entangle(other)` (union), `overlap(other)` (intersection), `exclude(other)` (difference), `clash(other)` (symmetric diff), `bows_to(other)` (subset), `dominates(other)` (superset)
 - Lock/Copy: `collar([key]) -> self`, `uncollar(key) -> self`, `is_collared() -> Bool`, `mirror() -> uncollared copy`
 

@@ -1241,6 +1241,7 @@
     if (!engineReady || isRunning || !worker) return;
     isRunning = true;
     activeRunMode = 'repl';
+    setRuntimeUiState('running', tr('REPL 초기화 중...', 'Resetting REPL...'));
     worker.postMessage({ type: 'repl_reset', debug: !quietToggle.checked, lang: currentLang });
   });
 
@@ -1413,7 +1414,9 @@
             const norm = rawName.replace(/\\/g, '/').replace(/^\/+/, '');
             const parts = norm.split('/').filter((p) => p && p !== '.');
             if (!parts.length || parts.some((p) => p === '..')) continue;
-            cleanFiles[parts.join('/')] = content;
+            const relPath = parts.join('/');
+            if (hasPathCollision(Object.keys(cleanFiles), relPath)) continue;
+            cleanFiles[relPath] = content;
           }
           const validKeys = Object.keys(cleanFiles);
           if (validKeys.length > 0) {

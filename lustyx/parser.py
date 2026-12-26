@@ -12,7 +12,7 @@ from .ast_nodes import (
     SafewordStmt, SceneBranch, SpankStmt, TeaseStmt, TernaryExpr, ThrustStmt,
     UnaryExpr, VarDeclStmt, VarExpr,
 )
-from .errors import LustSyntaxError, OverstimulatedError, RUNTIME_ERROR_TYPES
+from .errors import LustSyntaxError, OverstimulatedError, RESERVED_GLOBAL_TYPE_NAMES, RUNTIME_ERROR_TYPES
 from .lexer import KEYWORDS, Lexer, Token
 from .values import ContractMethodSig, ParamSpec
 from .i18n import msg
@@ -535,6 +535,14 @@ class Parser:
                         msg(
                             f"예외 타입 '{first_tok.value}' 뒤에는 'as 변수명'이 필요합니다. (예: punish ({first_tok.value} as err))",
                             f"Expected 'as <var>' after error type '{first_tok.value}' (e.g., punish ({first_tok.value} as err)).",
+                        ),
+                        first_tok.line,
+                    )
+                if first_tok.value in RESERVED_GLOBAL_TYPE_NAMES:
+                    raise LustSyntaxError(
+                        msg(
+                            f"예약된 내장 타입 이름 '{first_tok.value}'은(는) 예외 변수명으로 사용할 수 없습니다.",
+                            f"Reserved built-in type name '{first_tok.value}' cannot be used as an error variable name.",
                         ),
                         first_tok.line,
                     )

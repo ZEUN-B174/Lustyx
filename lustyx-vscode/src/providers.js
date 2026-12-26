@@ -24,6 +24,7 @@ const {
   resolveExportedContract,
   getRoleMembers,
   findRoleInit,
+  findEnclosingRole,
   isInRanges,
   isOffsetInComment,
   isOffsetInString,
@@ -300,30 +301,25 @@ function createDefinitionProvider() {
       }
 
       // 3. Same-file definitions
-      const role = resolveRoleAt(docInfo, word, offset);
-      if (role) {
-        return new vscode.Location(document.uri, toVscodeRange(docInfo.lineIndex, role.nameStart, role.nameEnd));
-      }
-      const contract = resolveContractAt(docInfo, word, offset);
-      if (contract) {
-        return new vscode.Location(document.uri, toVscodeRange(docInfo.lineIndex, contract.nameStart, contract.nameEnd));
-      }
-      const fn = resolveFunctionAt(docInfo, word, offset);
-      if (fn) {
-        return new vscode.Location(document.uri, toVscodeRange(docInfo.lineIndex, fn.nameStart, fn.nameEnd));
-      }
-      const imp = docInfo.imports.find((im) => im.alias === word);
-      if (imp) {
-        return new vscode.Location(document.uri, toVscodeRange(docInfo.lineIndex, imp.aliasStart, imp.aliasEnd));
-      }
-      const variable = resolveVariableAt(docInfo, word, offset);
-      if (variable) {
-        return new vscode.Location(document.uri, toVscodeRange(docInfo.lineIndex, variable.start, variable.end));
-      }
-
       const enclosingRoleDef = findEnclosingRole(docInfo, offset);
+      const localFn = resolveFunctionAt(docInfo, word, offset);
+      const localVar = resolveVariableAt(docInfo, word, offset);
+      const isNarrowerThanRole = (sym) =>
+        sym &&
+        !sym.isTopLevel &&
+        !sym.isRootScope &&
+        (!enclosingRoleDef || (sym.scopeStart >= enclosingRoleDef.start && sym.scopeEnd <= enclosingRoleDef.end));
+
+      if (isNarrowerThanRole(localVar)) {
+        return new vscode.Location(document.uri, toVscodeRange(docInfo.lineIndex, localVar.start, localVar.end));
+      }
+      if (isNarrowerThanRole(localFn)) {
+        return new vscode.Location(document.uri, toVscodeRange(docInfo.lineIndex, localFn.nameStart, localFn.nameEnd));
+      }
       if (enclosingRoleDef) {
-        const { fields, methods } = getRoleMembers(docInfo, enclosingRoleDef.name, 'self');
+        const encMethod = enclosingRoleDef.methods.find((mt) => offset >= mt.start && offset <= mt.end);
+        const implicitMode = encMethod && encMethod.isStatic ? 'static' : 'self';
+        const { fields, methods } = getRoleMembers(docInfo, enclosingRoleDef.name, implicitMode);
         const field = fields.find((f) => f.name === word);
         if (field) {
           return new vscode.Location(document.uri, toVscodeRange(docInfo.lineIndex, field.start, field.end));
@@ -332,6 +328,25 @@ function createDefinitionProvider() {
         if (method) {
           return new vscode.Location(document.uri, toVscodeRange(docInfo.lineIndex, method.nameStart, method.nameEnd));
         }
+      }
+
+      const role = resolveRoleAt(docInfo, word, offset);
+      if (role) {
+        return new vscode.Location(document.uri, toVscodeRange(docInfo.lineIndex, role.nameStart, role.nameEnd));
+      }
+      const contract = resolveContractAt(docInfo, word, offset);
+      if (contract) {
+        return new vscode.Location(document.uri, toVscodeRange(docInfo.lineIndex, contract.nameStart, contract.nameEnd));
+      }
+      if (localFn) {
+        return new vscode.Location(document.uri, toVscodeRange(docInfo.lineIndex, localFn.nameStart, localFn.nameEnd));
+      }
+      const imp = docInfo.imports.find((im) => im.alias === word);
+      if (imp) {
+        return new vscode.Location(document.uri, toVscodeRange(docInfo.lineIndex, imp.aliasStart, imp.aliasEnd));
+      }
+      if (localVar) {
+        return new vscode.Location(document.uri, toVscodeRange(docInfo.lineIndex, localVar.start, localVar.end));
       }
 
       return undefined;

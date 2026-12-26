@@ -297,8 +297,32 @@ class WebRuntime:
             raise LustRuntimeError(msg(f"허용되지 않는 워크스페이스 파일 이름입니다: {rel_name}", f"Invalid workspace filename: {rel_name}"))
         return self.workspace_root.joinpath(*parts)
 
+    def _check_workspace_collisions(self, targets: list[tuple[str, Path, str]]) -> None:
+        seen_parts: dict[tuple[str, ...], str] = {}
+        for name, target, _content in targets:
+            rel_parts = target.relative_to(self.workspace_root).parts
+            for i in range(1, len(rel_parts)):
+                prefix = rel_parts[:i]
+                if prefix in seen_parts:
+                    raise LustRuntimeError(
+                        msg(
+                            f"파일과 디렉터리 경로가 충돌합니다: '{seen_parts[prefix]}' / '{name}'",
+                            f"File and directory path collision: '{seen_parts[prefix]}' / '{name}'",
+                        )
+                    )
+            for existing_parts, existing_name in seen_parts.items():
+                if len(existing_parts) > len(rel_parts) and existing_parts[: len(rel_parts)] == rel_parts:
+                    raise LustRuntimeError(
+                        msg(
+                            f"파일과 디렉터리 경로가 충돌합니다: '{name}' / '{existing_name}'",
+                            f"File and directory path collision: '{name}' / '{existing_name}'",
+                        )
+                    )
+            seen_parts[rel_parts] = name
+
     def _sync_workspace(self, files: dict[str, str], *, clean: bool = True) -> None:
         targets = [(name, self._safe_workspace_path(name), content) for name, content in files.items()]
+        self._check_workspace_collisions(targets)
         if clean:
             if self.workspace_root.exists():
                 shutil.rmtree(self.workspace_root)
@@ -324,6 +348,23 @@ class WebRuntime:
                     parent = parent.parent
         self.workspace_root.mkdir(parents=True, exist_ok=True)
         for name, target, content in targets:
+            rel_parts = target.relative_to(self.workspace_root).parts
+            for i in range(1, len(rel_parts)):
+                ancestor = self.workspace_root.joinpath(*rel_parts[:i])
+                if ancestor.exists() and not ancestor.is_dir():
+                    raise LustRuntimeError(
+                        msg(
+                            f"파일과 디렉터리 경로가 충돌합니다: '{'/'.join(rel_parts[:i])}' / '{name}'",
+                            f"File and directory path collision: '{'/'.join(rel_parts[:i])}' / '{name}'",
+                        )
+                    )
+            if target.exists() and target.is_dir():
+                raise LustRuntimeError(
+                    msg(
+                        f"파일과 디렉터리 경로가 충돌합니다: '{name}'",
+                        f"File and directory path collision: '{name}'",
+                    )
+                )
             if prev_files.get(name) != content or not target.exists():
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_text(content, encoding="utf-8")

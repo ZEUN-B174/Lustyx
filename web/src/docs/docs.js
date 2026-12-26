@@ -104,8 +104,8 @@
       try {
         const cs = new CompressionStream('deflate-raw');
         const writer = cs.writable.getWriter();
-        writer.write(rawBytes);
-        writer.close();
+        writer.write(rawBytes).catch(() => {});
+        writer.close().catch(() => {});
         const compressed = new Uint8Array(await new Response(cs.readable).arrayBuffer());
         return 'z:' + base64UrlEncode(compressed);
       } catch (_err) {
@@ -557,12 +557,8 @@
         `;
       })
       .join('');
-    if (searchInput) {
-      if (itemsToShow.length > 0) {
-        searchInput.setAttribute('aria-activedescendant', 'search-option-0');
-      } else {
-        searchInput.removeAttribute('aria-activedescendant');
-      }
+    if (searchInput && itemsToShow.length > 0) {
+      searchInput.setAttribute('aria-activedescendant', 'search-option-0');
     }
   }
 

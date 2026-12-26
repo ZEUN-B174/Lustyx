@@ -503,7 +503,9 @@ class Interpreter:
         resolved_str = str(resolved)
         if self._tls.module_depth == 0:
             self._host_files.add(resolved)
+        self._script_loaded = False
         source = resolved.read_text(encoding="utf-8-sig")
+        self._script_loaded = True
         tid = threading.get_ident()
         my_evt = threading.Event()
         registered = False
@@ -1011,7 +1013,20 @@ class Interpreter:
 
         for contract in role_obj.all_contracts():
             for sig in contract.methods:
-                found = role_obj.find_inheritable_method(sig.name)
+                found: Optional[RoleMethod] = None
+                shadowed_by_field = False
+                for cls in reversed(role_obj.lineage()):
+                    if sig.name in cls._own_inst_field_names:
+                        shadowed_by_field = True
+                        break
+                    m = cls.methods.get(sig.name)
+                    if m is not None and m.visibility != "locked":
+                        found = m
+                        break
+                if shadowed_by_field:
+                    raise ContractBreachError(
+                        msg(f"role '{stmt.name}'의 필드가 contract '{contract.name}'의 규약 메서드 '{sig.name}'를 가려 규약을 충족할 수 없습니다.", f"Field in role '{stmt.name}' shadows method '{sig.name}' required by contract '{contract.name}'."), stmt.line
+                    )
                 if found is None or found.visibility != "exposed":
                     if found is None and role_obj.find_method(sig.name) is None:
                         raise ContractBreachError(

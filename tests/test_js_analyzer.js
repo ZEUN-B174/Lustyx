@@ -1779,6 +1779,211 @@ if (fs.existsSync(bundlePath)) {
   // C12: keyword-named role field accepted as keyword arg in JS parser/analyzer
   const c12Diags = diagsOf('role Config { exposed touch pace = 10 }\nforeplay { touch c = Config(pace=20) } aftercare');
   assert.strictEqual(c12Diags.length, 0, `C12 keyword-named role field kwarg failed: ${JSON.stringify(c12Diags)}`);
+
+  // Residual audit regressions & structural JS guardrails
+  // V6: unary / not / pow deep recursion hits nesting guard & RangeError catch produces well-formed diagnostic
+  for (const deepSrc of [
+    'foreplay { ' + '-'.repeat(20000) + '1 } aftercare',
+    'foreplay { ' + 'not '.repeat(200) + 'hard } aftercare',
+    'foreplay { ' + '2 ** '.repeat(200) + '1 } aftercare',
+  ]) {
+    const deepRes = parser.parseLustyx(deepSrc);
+    assert.ok(deepRes.diagnostics.length > 0, 'V6 deep unary/not/pow must emit diagnostic');
+    const d0 = deepRes.diagnostics[0];
+    assert.strictEqual(typeof d0.message, 'string', `V6 diagnostic message must be string: ${JSON.stringify(d0)}`);
+    assert.strictEqual(d0.code, 'syntax-error', `V6 diagnostic code mismatch: ${JSON.stringify(d0)}`);
+    assert.strictEqual(d0.severity, 'error', `V6 diagnostic severity mismatch: ${JSON.stringify(d0)}`);
+  }
+
+  // C5: punish (LustTypeError) and punish (Number) emit syntax-error in JS parser
+  for (const badName of ['LustTypeError', 'Number', 'String']) {
+    const c5Res = parser.parseLustyx(`foreplay { beg { moan(1) } punish (${badName}) { moan(2) } } aftercare`);
+    assert.ok(
+      c5Res.diagnostics.some((d) => d.code === 'syntax-error'),
+      `C5 punish (${badName}) must emit syntax-error: ${JSON.stringify(c5Res.diagnostics)}`
+    );
+  }
+
+  // V3 & V7: shadowed CallExpr / inferExpressionType / inferStrictAstType ternary Dry
+  const v3CallDiags = diagsOf('role Foo { exposed touch x = 1 }\npose demo(Foo, harem) {\n  touch a = Foo()\n  moan(a.scream())\n  touch b = harem()\n  moan(b.scream())\n}\nforeplay { demo(() -> "hi", () -> "yo") } aftercare');
+  assert.strictEqual(v3CallDiags.length, 0, `V3 shadowed CallExpr false positive: ${JSON.stringify(v3CallDiags)}`);
+  const v3ShadowSrc = 'invite "std/pleasure" as p\nrole Foo { exposed touch x = 1 }\npose demo(p, Foo) {\n  p\n  Foo\n}\nforeplay { demo("hi", 1) } aftercare';
+  const v3ShadowInfo = analyzeDocument(v3ShadowSrc);
+  const pOff = v3ShadowSrc.indexOf('  p\n') + 2;
+  const fooOff = v3ShadowSrc.indexOf('  Foo\n') + 2;
+  assert.strictEqual(analyzer.inferExpressionType('p', v3ShadowInfo, pOff), null, 'V3 param p must shadow import p');
+  assert.strictEqual(analyzer.inferExpressionType('Foo', v3ShadowInfo, fooOff), null, 'V3 param Foo must shadow role Foo');
+  const v7UncSrc = 'foreplay {\n  touch v = "hi"\n  v = 123\n  moan(v)\n} aftercare';
+  const v7UncInfo = analyzeDocument(v7UncSrc);
+  assert.strictEqual(
+    analyzer.inferExpressionType('v', v7UncInfo, v7UncSrc.indexOf('moan(v)') + 5),
+    null,
+    'V7 inferExpressionType must respect typeUncertain'
+  );
+  const v7TernaryDiags = diagsOf('role Cache { exposed pose get(k) { climax k } }\nforeplay {\n  touch a = dry\n  touch b = dry\n  moan((hard ? a : b).get("k"))\n} aftercare');
+  assert.strictEqual(v7TernaryDiags.length, 0, `V7 ternary Dry false positive: ${JSON.stringify(v7TernaryDiags)}`);
+
+  // V5: Hover and SignatureHelp inside role method prefer enclosing role member over outer pose
+  const v5Src = 'pose greet(a, b) { climax a + b }\nrole Maid {\n  exposed pose greet(x) { climax x }\n  exposed pose run() { moan(greet("hi")) }\n}\nforeplay { touch m = Maid(); m.run() } aftercare';
+  const v5Info = analyzeDocument(v5Src);
+  const v5CallOff = v5Src.indexOf('greet("hi")');
+  const v5Hover = intellisense.computeHover(v5Info, v5CallOff, 'greet', v5CallOff, v5Src);
+  assert.ok(v5Hover && v5Hover.markdown.includes('pose greet(x)'), `V5 hover must prefer Maid.greet(x): ${JSON.stringify(v5Hover)}`);
+  const v5Sig = intellisense.computeSignatureHelp(v5Info, v5CallOff + 'greet('.length, {});
+  assert.ok(v5Sig && v5Sig.signatures[0].label.includes('Maid.greet(x)'), `V5 sigHelp must prefer Maid.greet(x): ${JSON.stringify(v5Sig)}`);
+
+  // V9: loop callback/lambda mutation marks outer variable typeUncertain
+  const v9LambdaDiags = diagsOf('foreplay {\n  touch val = 0\n  caress i in 1 till 2 {\n    probe i == 2 { moan(val.scream()) }\n    [1].stroke(x -> { val = "hello" })\n  }\n} aftercare');
+  assert.strictEqual(v9LambdaDiags.length, 0, `V9 loop lambda mutation false positive: ${JSON.stringify(v9LambdaDiags)}`);
+
+  // V10: hoisted pose above foreplay resolves foreplay root variable
+  const v10RootSrc = 'pose helper() { moan(x) }\nforeplay {\n  touch x = 123\n  helper()\n} aftercare';
+  const v10RootInfo = analyzeDocument(v10RootSrc);
+  const v10RootRes = analyzer.resolveVariableAt(v10RootInfo, 'x', v10RootSrc.indexOf('moan(x)') + 5);
+  assert.ok(v10RootRes && v10RootRes.name === 'x', 'V10 hoisted pose must resolve foreplay root var');
+
+  // R4 parity: findRoleInit skips inherited locked init
+  const r4Info = analyzeDocument('dom role GP { exposed touch x = 0; exposed pose init(v) { self.x = v } }\ndom role P sub GP { locked pose init() { self.x = 99 } }\nrole C sub P { exposed touch y = 1 }\nforeplay { touch c = C(42) } aftercare');
+  const r4Init = analyzer.findRoleInit(r4Info, 'C');
+  assert.ok(r4Init && r4Init.declaredIn === 'GP', `R4 findRoleInit must skip inherited locked init: ${JSON.stringify(r4Init)}`);
+
+  // Reverse contract bypass in analyzer.js
+  const revContractDiags = diagsOf('contract Greeter { pose greet() }\ndom role Base submits_to Greeter { exposed pose greet() { climax "hi" } }\nrole Child sub Base { exposed touch greet = "x" }\nforeplay { touch c = Child() } aftercare');
+  assert.ok(revContractDiags.some((d) => d.code === 'contract-breach'), 'Reverse contract field shadowing must emit contract-breach');
+
+  // V14 prototype-key fuzzing across analyzer + intellisense
+  for (const protoKey of ['toString', 'valueOf', 'constructor']) {
+    const pSrc = `invite "${protoKey}" as m\nrole R {\n  exposed pose ${protoKey}() { climax 1 }\n  exposed pose run() { ${protoKey}() }\n}\nforeplay {\n  touch r = R()\n  r.${protoKey}()\n  moan(${protoKey})\n} aftercare`;
+    const pInfo = analyzeDocument(pSrc);
+    const declOff = pSrc.indexOf(`pose ${protoKey}()`) + 5;
+    const declHover = intellisense.computeHover(pInfo, declOff, protoKey, declOff, pSrc);
+    assert.ok(declHover && !declHover.markdown.includes('undefined'), `V14 decl hover corrupted for ${protoKey}: ${JSON.stringify(declHover)}`);
+    const callOff = pSrc.indexOf(`r.${protoKey}()`) + 2;
+    const callHover = intellisense.computeHover(pInfo, callOff, protoKey, callOff, pSrc);
+    assert.ok(callHover && !callHover.markdown.includes('undefined'), `V14 member hover corrupted for ${protoKey}: ${JSON.stringify(callHover)}`);
+    const impOff = pSrc.indexOf(`moan(${protoKey})`) + 5;
+    const impHover = intellisense.computeHover(pInfo, impOff, protoKey, impOff, pSrc);
+    assert.ok(!impHover || !impHover.markdown.includes('undefined'), `V14 var/special hover corrupted for ${protoKey}: ${JSON.stringify(impHover)}`);
+    intellisense.computeCompletions(pInfo, callOff, pSrc.slice(0, callOff), pSrc.slice(callOff), {});
+    intellisense.computeSignatureHelp(pInfo, callOff + protoKey.length + 1, {});
+  }
+
+  // Mock vscode provider load & smoke test (catches missing imports like findEnclosingRole in providers.js)
+  {
+    const Module = require('module');
+    const origLoad = Module._load;
+    let defProvider = null;
+    const fakeVscode = {
+      Position: class Position { constructor(line, character) { this.line = line; this.character = character; } },
+      Range: class Range { constructor(a, b, c, d) { if (typeof a === 'number') { this.start = { line: a, character: b }; this.end = { line: c, character: d }; } else { this.start = a; this.end = b; } } },
+      Location: class Location { constructor(uri, range) { this.uri = uri; this.range = range; } },
+      Uri: { file: (f) => ({ scheme: 'file', fsPath: f, toString: () => f }) },
+      languages: {
+        registerDefinitionProvider: (_lang, provider) => { defProvider = provider; return { dispose() {} }; },
+        registerCompletionItemProvider: () => ({ dispose() {} }),
+        registerHoverProvider: () => ({ dispose() {} }),
+        registerSignatureHelpProvider: () => ({ dispose() {} }),
+        registerDocumentSymbolProvider: () => ({ dispose() {} }),
+        registerCodeActionsProvider: () => ({ dispose() {} }),
+        registerDocumentSemanticTokensProvider: () => ({ dispose() {} }),
+      },
+      workspace: {
+        getConfiguration: () => ({ get: () => undefined }),
+        workspaceFolders: [],
+      },
+      DiagnosticSeverity: { Error: 0, Warning: 1, Information: 2 },
+      DiagnosticTag: { Deprecated: 2 },
+      CompletionItemKind: {},
+      SymbolKind: {},
+      CodeActionKind: { QuickFix: 'quickfix' },
+      SemanticTokensLegend: class SemanticTokensLegend {},
+      SemanticTokensBuilder: class SemanticTokensBuilder {},
+      MarkdownString: class MarkdownString {},
+    };
+    const statePath = require.resolve(path.join(VSCODE_DIR, 'src', 'state.js'));
+    const provPath = require.resolve(path.join(VSCODE_DIR, 'src', 'providers.js'));
+    delete require.cache[statePath];
+    delete require.cache[provPath];
+    Module._load = function (request, parent, isMain) {
+      if (request === 'vscode') return fakeVscode;
+      return origLoad.apply(this, arguments);
+    };
+    try {
+      const stateMod = require(statePath);
+      const provMod = require(provPath);
+      const tmpModDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lustyx-vs-'));
+      try {
+        const tsFile = path.join(tmpModDir, 'toString.lx');
+        fs.writeFileSync(tsFile, 'foreplay {} aftercare\n', 'utf8');
+        const fakeMain = { uri: { scheme: 'file', fsPath: path.join(tmpModDir, 'main.lx') } };
+        assert.strictEqual(
+          stateMod.resolveLocalModuleFile(fakeMain, 'toString'),
+          tsFile,
+          'V14 state.resolveLocalModuleFile must not confuse "toString" with STDLIB'
+        );
+      } finally {
+        fs.rmSync(tmpModDir, { recursive: true, force: true });
+      }
+
+      provMod.createDefinitionProvider();
+      const defSrc = 'pose greet(a, b) { climax a + b }\nrole Maid {\n  exposed pose greet(x) { climax x }\n  exposed pose run() { greet("hi") }\n}\nforeplay {} aftercare';
+      const defInfo = analyzeDocument(defSrc);
+      const docStub = {
+        uri: fakeVscode.Uri.file('/tmp/def_test.lx'),
+        languageId: 'lustyx',
+        version: 1,
+        getText: (range) => {
+          if (!range) return defSrc;
+          return defSrc.slice(
+            defInfo.lineIndex.offsetAt(range.start.line, range.start.character),
+            defInfo.lineIndex.offsetAt(range.end.line, range.end.character)
+          );
+        },
+        getWordRangeAtPosition: (pos) => {
+          const off = defInfo.lineIndex.offsetAt(pos.line, pos.character);
+          let s = off;
+          let e = off;
+          while (s > 0 && /[\p{L}\p{N}_]/u.test(defSrc[s - 1])) s--;
+          while (e < defSrc.length && /[\p{L}\p{N}_]/u.test(defSrc[e])) e++;
+          return e > s ? new fakeVscode.Range(defInfo.lineIndex.positionAt(s).line, defInfo.lineIndex.positionAt(s).character, defInfo.lineIndex.positionAt(e).line, defInfo.lineIndex.positionAt(e).character) : undefined;
+        },
+      };
+      const callPos = defInfo.lineIndex.positionAt(defSrc.indexOf('greet("hi")'));
+      const loc = defProvider.provideDefinition(docStub, callPos);
+      assert.ok(loc && loc.range.start.line === 2, `V5 providers.provideDefinition must jump to Maid.greet (line 2): ${JSON.stringify(loc)}`);
+    } finally {
+      Module._load = origLoad;
+      delete require.cache[statePath];
+      delete require.cache[provPath];
+    }
+  }
+
+  // V8: POSIX Code Runner single-quoting + live interactive cmd.exe test on Windows
+  const crPosix = runner.buildCodeRunnerExecutorCommand(
+    { ok: true, mode: 'executable', executable: '/usr/local/bin/lustyx', source: 'path' },
+    { platform: 'linux', extraArgs: ['--tag=$foo', '`id`'] }
+  );
+  assert.ok(crPosix.includes("'--tag=$foo'"), `V8 POSIX Code Runner must single-quote $: ${crPosix}`);
+  assert.ok(crPosix.includes("'`id`'"), `V8 POSIX Code Runner must single-quote backticks: ${crPosix}`);
+  if (process.platform === 'win32') {
+    const { spawnSync } = require('child_process');
+    for (const pyPath of ['C:\\My Folder\\Lustyx', 'C:\\Work (dev)\\Lustyx', 'C:\\Work & dev\\Lustyx']) {
+      const cmdLine = runner.formatTerminalCommand(
+        ['python', '-c', "import os, sys; print('PY=' + repr(os.environ.get('PYTHONPATH'))); print('ARG=' + repr(sys.argv[1]))", 'prefix%OS%suffix'],
+        'cmd',
+        { pythonPath: pyPath }
+      );
+      for (const existing of [undefined, 'C:\\other', pyPath]) {
+        const env = { ...process.env };
+        if (existing) env.PYTHONPATH = existing; else delete env.PYTHONPATH;
+        const r = spawnSync('cmd.exe', ['/d', '/q'], { input: cmdLine + '\r\nexit\r\n', env, encoding: 'utf8' });
+        assert.strictEqual(r.stderr.trim(), '', `V8 cmd.exe stderr for ${pyPath} (existing=${existing}): ${r.stderr}`);
+        assert.ok(r.stdout.includes("ARG='prefix%OS%suffix'"), `V8 cmd.exe must not expand %OS%: ${r.stdout}`);
+        const expectedPy = !existing ? pyPath : (existing === pyPath ? pyPath : `${pyPath};${existing}`);
+        assert.ok(r.stdout.includes(`PY=${JSON.stringify(expectedPy).replace(/^"|"$/g, "'").replace(/\\\\/g, '\\\\')}`) || r.stdout.includes(expectedPy), `V8 cmd.exe PYTHONPATH mismatch for ${pyPath}: ${r.stdout}`);
+      }
+    }
+  }
 }
 
 console.log('test_js_analyzer.js: ALL v1.4.0 CHECKS PASSED');

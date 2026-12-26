@@ -60,10 +60,6 @@ function swallowBridge(prompt) {
     Atomics.store(ctrl, 1, 0);
     self.postMessage({ type: 'stdin_request', prompt: String(prompt || '') });
     Atomics.wait(ctrl, 0, 0);
-    const state = Atomics.load(ctrl, 0);
-    if (state === 2) {
-      return '';
-    }
     const byteLen = Atomics.load(ctrl, 1);
     const bytes = new Uint8Array(byteLen);
     bytes.set(dataBuf.subarray(0, byteLen));

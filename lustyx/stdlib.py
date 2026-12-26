@@ -404,11 +404,18 @@ def _build_smut_module(interp: Interpreter) -> LustModule:
         text = _read_bounded_utf8(p, "read_pages")
         if not text:
             return LustList([])
-        if text.endswith("\r\n"):
-            text = text[:-2]
-        elif text.endswith("\n"):
-            text = text[:-1]
-        return LustList([line[:-1] if line.endswith("\r") else line for line in text.split("\n")])
+        lines: list[str] = []
+        start = 0
+        n = len(text)
+        while start < n:
+            nl = text.find("\n", start)
+            if nl == -1:
+                lines.append(text[start:])
+                break
+            end = nl - 1 if nl > start and text[nl - 1] == "\r" else nl
+            lines.append(text[start:end])
+            start = nl + 1
+        return LustList(lines)
 
     def s_skim(path: Any, fn: Any, limit: Any = None) -> None:
         p = _resolve_path(path, "skim")

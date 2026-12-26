@@ -1142,6 +1142,18 @@ class TestWebRuntime(unittest.TestCase):
             "../../docs/vscode-extension.html",
         )
 
+    def test_workspace_path_collision_guard(self) -> None:
+        """W6: colliding file/directory prefixes must return structured LustRuntimeError (not FileExistsError)."""
+        with tempfile.TemporaryDirectory() as tmp:
+            rt = web_runner.WebRuntime(workspace_root=Path(tmp) / "ws")
+            colliding = json.dumps({"main.lx": "foreplay {} aftercare", "main.lx/sub.lx": "touch a = 1"})
+            r_run = json.loads(rt.run_workspace(colliding, entry_file="main.lx"))
+            self.assertFalse(r_run["ok"])
+            self.assertEqual(r_run["errorType"], "LustRuntimeError")
+            r_repl = json.loads(rt.repl_eval("1 + 1", files_json=colliding))
+            self.assertFalse(r_repl["ok"])
+            self.assertEqual(r_repl["errorType"], "LustRuntimeError")
+
 
 if __name__ == "__main__":
     unittest.main()

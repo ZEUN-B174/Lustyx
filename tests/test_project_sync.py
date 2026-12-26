@@ -1127,6 +1127,37 @@ class TestProjectSync(unittest.TestCase):
         self.assertIn("writer.write(bytes).catch(", share_js)
         self.assertIn("writer.close().catch(", share_js)
 
+    def test_residual_audit_parity_guardrails(self) -> None:
+        """Guardrails for D1 callback param parity, tmLanguage V10, and web W8."""
+        # D1: collection callback parameter must be 'f' (not 'fn') across guides and languageData.js
+        for rel in (
+            "AGENTS.md",
+            "docs/AGENTS-users.md",
+            "docs/en/AGENTS-users.md",
+            "lustyx-vscode/languageData.js",
+        ):
+            src = (REPO_ROOT / rel).read_text(encoding="utf-8")
+            for bad in (".dress_up(fn)", ".seduce(fn)", ".melt_into(fn", ".stroke(fn)", "`dress_up(fn)`", "`seduce(fn)`", "`melt_into(fn", "`stroke(fn)`"):
+                self.assertNotIn(bad, src, f"Stale callback param '{bad}' found in {rel}")
+
+        # V10: tmLanguage #declarations and #keywords rules must guard against attribute access after '.'
+        tm = json.loads((REPO_ROOT / "lustyx-vscode" / "syntaxes" / "lustyx.tmLanguage.json").read_text(encoding="utf-8"))
+        for section in ("declarations", "keywords"):
+            for pat in tm["repository"][section]["patterns"]:
+                rx = pat.get("match") or pat.get("begin") or ""
+                if r"\b" in rx:
+                    self.assertIn(r"(?<!\.)", rx, f"tmLanguage {section} rule missing (?<!\\.): {rx}")
+
+        # W8: resetReplBtn updates runtime UI state, worker.js has no dead state===2, docs.js catches writer promises
+        app_js = (REPO_ROOT / "web" / "src" / "playground" / "app.js").read_text(encoding="utf-8")
+        reset_idx = app_js.index("resetReplBtn.addEventListener(")
+        self.assertIn("setRuntimeUiState('running'", app_js[reset_idx : reset_idx + 300])
+        worker_js = (REPO_ROOT / "web" / "src" / "playground" / "worker.js").read_text(encoding="utf-8")
+        self.assertNotIn("state === 2", worker_js)
+        docs_js = (REPO_ROOT / "web" / "src" / "docs" / "docs.js").read_text(encoding="utf-8")
+        self.assertIn("writer.write(rawBytes).catch(", docs_js)
+        self.assertIn("writer.close().catch(", docs_js)
+
 
 if __name__ == "__main__":
     unittest.main()
