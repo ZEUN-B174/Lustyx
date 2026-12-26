@@ -1,6 +1,6 @@
 # 06. Modules (`invite`) & Standard Library
 
-Lustyx v1.3.1 provides file-based module loading (`invite` / `from ... invite`), top-level module privacy (`locked`), and 5 built-in standard library modules.
+Lustyx v1.4.0 provides file-based module loading (`invite` / `from ... invite`), top-level module privacy (`locked`), and 5 built-in standard library modules.
 
 ---
 
@@ -173,7 +173,7 @@ Provides 8 session control and read-only environment utilities.
 | `retreat(code=0)` | Exits immediately | Raises `LustExit` with code `0`-`255` (uncatchable by `punish`) |
 | `is_host()` | `Bool` | `hard` if the calling code is defined in the entry script, `soft` if in an imported module |
 | `args()` | `List` | Fresh copy of CLI arguments passed to the script |
-| `edition()` | `String` | Interpreter version (`"1.3.1"`) |
+| `edition()` | `String` | Interpreter version (`"1.4.0"`) |
 | `platform()` | `String` | Runtime platform (`"windows"`, `"linux"`, `"macos"`, or `"web"` on Pyodide) |
 | `env(name, default=dry)` | `String` or `default` | Read-only environment variable lookup |
 

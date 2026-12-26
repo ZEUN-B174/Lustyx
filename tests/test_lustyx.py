@@ -1,4 +1,4 @@
-"""Comprehensive regression test suite for Lustyx (.lx) v1.3.1."""
+"""Comprehensive regression test suite for Lustyx (.lx) v1.4.0."""
 
 from __future__ import annotations
 
@@ -68,7 +68,7 @@ def run_code(code: str, *, interactive: bool = True, **interp_kwargs) -> tuple[I
 
 class TestMetadataAndSyntax(unittest.TestCase):
     def test_package_constants(self) -> None:
-        self.assertEqual(__version__, "1.3.1")
+        self.assertEqual(__version__, "1.4.0")
         self.assertEqual(len(KEYWORDS), 52)
         self.assertEqual(len(BUILTIN_TYPE_NAMES), 17)
         self.assertEqual(len(RUNTIME_ERROR_TYPES), 25)
@@ -1334,7 +1334,7 @@ class TestModulesAndStdlib(unittest.TestCase):
         touch obj = pt.decipher(js)
         swear(obj["a"] == [hard, dry] and obj["b"] == 1)
 
-        swear(s.edition() == "1.3.1" and s.is_host() == hard)
+        swear(s.edition() == "1.4.0" and s.is_host() == hard)
         touch cli_args = s.args()
         swear(cli_args == ["arg1", "arg2"])
         cli_args.slide_in("mutated")

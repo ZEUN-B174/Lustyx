@@ -251,10 +251,10 @@
   let activeRunMode = 'console'; // 'console' | 'repl'
   let logCount = 0;
   let pendingAutorun = false;
-  let lastLustyxVersion = 'v1.3';
+  let lastLustyxVersion = 'v1.4';
   let lastPythonVersion = '';
   let lastInspector = null;
-  let readyStatusText = tr('Lustyx v1.3 준비 완료', 'Lustyx v1.3 ready');
+  let readyStatusText = tr('Lustyx v1.4 준비 완료', 'Lustyx v1.4 ready');
 
   const replHistory = [];
   let replHistoryIdx = -1;
@@ -743,10 +743,10 @@
 
     // Safewords / Runtime Limits
     if (!safewords) {
-      safewordsSummary.textContent = 'v1.3';
+      safewordsSummary.textContent = 'v1.4';
       safewordsBody.innerHTML = '<div class="inspector-empty">' + tr('아직 실행 기록이 없습니다.', 'No execution history yet.') + '</div>';
     } else {
-      safewordsSummary.textContent = `v${safewords.version || '1.3.1'} · ${safewords.platform || 'web'}`;
+      safewordsSummary.textContent = `v${safewords.version || '1.4.0'} · ${safewords.platform || 'web'}`;
       const rows = [
         ['max_thrust', safewords.max_thrust === 0 ? tr('무제한 (0)', 'Unlimited (0)') : String(safewords.max_thrust)],
         ['max_depth', String(safewords.max_depth)],
@@ -844,7 +844,7 @@
         setRuntimeUiState('', msg.message);
       } else if (msg.type === 'ready') {
         engineReady = true;
-        lastLustyxVersion = msg.lustyxVersion ? `v${msg.lustyxVersion}` : 'v1.3';
+        lastLustyxVersion = msg.lustyxVersion ? `v${msg.lustyxVersion}` : 'v1.4';
         lastPythonVersion = msg.pythonVersion || '';
         readyStatusText = tr(`Lustyx ${lastLustyxVersion} 준비 완료`, `Lustyx ${lastLustyxVersion} ready`);
         setRuntimeUiState('ready', `Python ${lastPythonVersion} · ${readyStatusText}`);

@@ -1,7 +1,7 @@
-# Lustyx (`.lx`) VS Code Extension (v1.3.1)
+# Lustyx (`.lx`) VS Code Extension (v1.4.0)
 **한국어** | [English Guide](https://zeun-b174.github.io/Lustyx/en/docs/vscode-extension.html)
 
-Lustyx **v1.3.1** 전용 VS Code 확장 패키지입니다. 외부 의존성(`node_modules`) 없이 순수 JavaScript로 동작합니다.
+Lustyx **v1.4.0** 전용 VS Code 확장 패키지입니다. 외부 의존성(`node_modules`) 없이 순수 JavaScript로 동작합니다.
 
 ## 제공 기능
 
@@ -17,7 +17,7 @@ Lustyx **v1.3.1** 전용 VS Code 확장 패키지입니다. 외부 의존성(`no
 - **호버 문서 (Hover)**: 키워드·함수·메서드·특수 메서드(`init`, `moan_as`)·표준 모듈·사용자 정의 심볼에 마우스를 올리면 시그니처, 한글 설명, 예제 표시
 - **함수 인자 힌트 (Signature Help)**: `(` 또는 `,` 입력 시 내장 함수·전용 메서드·표준 모듈·사용자 `pose` 및 `role` 생성자(`init` / 자동 생성자) 매개변수 팝업
 - **엄격한 실시간 파서 진단 & Quick Fix (전구 버튼)**:
-  - `lustyx/` v1.3.1 문법과 1:1 호환되는 내장 렉서/재귀 하강 파서(`parser.js`)로 닫히지 않은 문자열/주석/괄호, 잘못된 이스케이프·숫자(선행 `0` 10진 정수 포함)·데코레이터·`punish` 예외 타입·`as` 타입, 연쇄 비교/`in`/`fits`, `foreplay` 밖 최상위 실행문, 중첩·중복 `foreplay`, 함수/`foreplay` 밖 `climax`, 루프 밖 `safeword`/`deeper`, 예약어 식별자 오용, 매개변수 중복·순서 오류 등을 실시간 감지
+  - `lustyx/` v1.4.0 문법과 1:1 호환되는 내장 렉서/재귀 하강 파서(`parser.js`)로 닫히지 않은 문자열/주석/괄호, 잘못된 이스케이프·숫자(선행 `0` 10진 정수 포함)·데코레이터·`punish` 예외 타입·`as` 타입, 연쇄 비교/`in`/`fits`, `foreplay` 밖 최상위 실행문, 중첩·중복 `foreplay`, 함수/`foreplay` 밖 `climax`, 루프 밖 `safeword`/`deeper`, 예약어 식별자 오용, 매개변수 중복·순서 오류 등을 실시간 감지
   - 타 언어 습관(`if`/`elif`/`else`, `for`/`while`, `def`/`function`, `let`/`var`/`const`, `class`/`extends`/`implements`, `return`/`break`/`continue`, `try`/`catch`/`except`/`finally`, `throw`/`raise`, `true`/`false`/`None`/`null`, `this`/`super`, `&&`/`||`/`!`/`===`/`!==`/`++`/`--`/`#` 주석, `console.log()`)을 즉시 잡아내고 원클릭 Lustyx 치환 Quick Fix 제공
   - 선언되지 않은 변수 대입(`x = 1` → `touch x = 1`), 미선언 식별자, 동일 스코프 중복 선언(`duplicate-declaration`), `chastity`/내장 함수/전역 예약 타입(41종) 재선언, `.append()`/`.pop()`/`.sort()`/`.split()`/`len()` 등 차단된 파이썬/JS 메서드·함수 감지 및 원클릭 치환
   - `foreplay` 뒤 `aftercare` 누락 경고 및 원클릭 추가, `climax` 뒤 도달 불가 코드(`PrematureClimaxError`), `beg`/`soothe` 탈출문 오류, 일반 `role` 상속·`obey`·`contract` 위반, 표준 모듈 미존재 멤버 검사
@@ -61,10 +61,10 @@ curl -fsSL https://raw.githubusercontent.com/ZEUN-B174/Lustyx/main/lustyx-vscode
 
 ```bash
 python lustyx-vscode/build_vsix.py
-code --install-extension lustyx-vscode/lustyx-lang-1.3.1.vsix --force
+code --install-extension lustyx-vscode/lustyx-lang-1.4.0.vsix --force
 ```
 
-또는 VS Code 확장 패널(`Ctrl+Shift+X`) 우측 상단 `...` 메뉴 → **`Install from VSIX...`**에서 생성된 `lustyx-lang-1.3.1.vsix`를 선택하세요.
+또는 VS Code 확장 패널(`Ctrl+Shift+X`) 우측 상단 `...` 메뉴 → **`Install from VSIX...`**에서 생성된 `lustyx-lang-1.4.0.vsix`를 선택하세요.
 
 ### 3) 개발 중 폴더 직접 연결
 

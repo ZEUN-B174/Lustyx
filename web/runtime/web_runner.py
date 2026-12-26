@@ -1,5 +1,5 @@
 """
-Lustyx v1.3.1 Web Runtime Adapter (Pyodide / Browser Web Worker)
+Lustyx v1.4.0 Web Runtime Adapter (Pyodide / Browser Web Worker)
 ====================================================================
 lustyx 패키지 코어를 수정하지 않고 브라우저(Emscripten/Pyodide) 환경 및
 로컬 싱글스레드 테스트 환경에서 100% 호환 실행하기 위한 경량 어댑터 모듈입니다.
@@ -118,7 +118,7 @@ def _safe_preview(val: Any, max_len: int = 120) -> str:
 
 
 class WebInterpreter(lustyx.Interpreter):
-    """브라우저 Web Worker와 구조화 이벤트로 통신하는 Lustyx v1.3.1 인터프리터."""
+    """브라우저 Web Worker와 구조화 이벤트로 통신하는 Lustyx v1.4.0 인터프리터."""
 
     def __init__(
         self,

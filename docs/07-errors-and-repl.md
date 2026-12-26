@@ -1,6 +1,6 @@
 # 07. 예외(흉터) 사전 & CLI / REPL
 
-이 문서는 Lustyx v1.3.1의 27종 예외(흉터 `Scar`) 클래스 계층, 경고(`NoAftercareWarning`), 그리고 CLI 및 대화형 REPL 사용법을 정리합니다.
+이 문서는 Lustyx v1.4.0의 27종 예외(흉터 `Scar`) 클래스 계층, 경고(`NoAftercareWarning`), 그리고 CLI 및 대화형 REPL 사용법을 정리합니다.
 
 ---
 
@@ -92,7 +92,7 @@ BaseException
 | `--max-depth N` | 최대 호출 깊이 (`1~500`, 기본 `150`) |
 | `--max-range N` | 범위 리스트 최대 원소 수 (`0`은 무제한, 기본 `100,000`) |
 | `--no-limits` | `max_thrust=0`, `max_range=0`, `max_depth=500`으로 실행 상한 완화 |
-| `-V` / `--version` | 버전 문자열(`Lustyx 1.3.1`) 출력 후 종료 |
+| `-V` / `--version` | 버전 문자열(`Lustyx 1.4.0`) 출력 후 종료 |
 | `-h` / `--help` | 도움말 출력 후 종료 |
 
 ```bash
@@ -110,7 +110,7 @@ python -m lustyx -q --no-limits heavy.lx
 - **표현식 자동 출력**: CLI REPL과 웹 플레이그라운드 REPL 모두 단일 표현식을 입력했을 때 결과가 `dry`가 아니면 `=> 값 (타입)` 형식으로 자동 출력합니다 (`moan(...)` 등 `dry`를 반환하는 호출은 중복 출력하지 않습니다).
 - **자동 멀티라인 입력**: 괄호(`{}` `()` `[]`), 문자열(`"..."`, `r"..."`, `m"..."`), 블록 주석(`/* ... */`)이 닫히지 않은 상태에서 엔터를 누르면 자동으로 `... ` 프롬프트로 이어집니다. CLI에서 멀티라인 입력 중 `Ctrl+C`를 누르면 현재 입력 버퍼만 취소됩니다.
 - **내장 REPL 명령 (CLI · 웹 공통)**:
-  - `help` 또는 `.help`: v1.3.1 문법 요약 도움말 표시
+  - `help` 또는 `.help`: v1.4.0 문법 요약 도움말 표시
   - `reset` 또는 `.reset`: 현재 REPL 세션의 변수·함수 상태 초기화
   - `exit` 또는 `quit`: CLI에서는 REPL 종료(`Ctrl+C` / `Ctrl+D` 지원), 웹에서는 애프터케어 안내 후 세션 초기화 (`session.retreat(code)` / `foreplay { climax n }` 종료 시에도 웹은 세션을 초기화)
 - **REPL 재선언**: 대화형 REPL 최상위 스코프에서는 실험 편의를 위해 비-상수(`touch`, `pose` 등) 재선언이 허용되지만, 기존 `touch` 변수를 `chastity`로 승격 재선언하거나 내부 블록/함수에서 중복 선언하는 것은 금지됩니다.

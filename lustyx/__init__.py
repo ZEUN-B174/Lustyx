@@ -1,8 +1,8 @@
-"""Lustyx v1.3 package."""
+"""Lustyx v1.4 package."""
 
 from __future__ import annotations
 
-__version__ = "1.3.1"
+__version__ = "1.4.0"
 
 from .ast_nodes import (
     AssignStmt,

@@ -1,6 +1,6 @@
 # 07. Error Reference (`Scar`) & CLI / REPL
 
-This guide documents Lustyx v1.3.1's 27-class exception (`Scar`) hierarchy, warnings (`NoAftercareWarning`), CLI options, and interactive REPL usage.
+This guide documents Lustyx v1.4.0's 27-class exception (`Scar`) hierarchy, warnings (`NoAftercareWarning`), CLI options, and interactive REPL usage.
 
 ---
 
@@ -92,7 +92,7 @@ Run `lustyx` when installed globally, or `python -m lustyx` from a local reposit
 | `--max-depth N` | Max call stack depth (`1`-`500`, default `150`) |
 | `--max-range N` | Max elements in range expression List (`0` = unlimited, default `100,000`) |
 | `--no-limits` | Relaxes limits to `max_thrust=0`, `max_range=0`, `max_depth=500` |
-| `-V` / `--version` | Prints version string (`Lustyx 1.3.1`) and exits |
+| `-V` / `--version` | Prints version string (`Lustyx 1.4.0`) and exits |
 | `-h` / `--help` | Prints CLI help and exits |
 
 ```bash
@@ -110,7 +110,7 @@ Launching without a file path opens the interactive REPL (`lx> `). For convenien
 - **Automatic Expression Echo**: Both the CLI REPL and Web Playground REPL automatically display `=> value (Type)` when a single expression evaluates to a non-`dry` value (calls returning `dry`, such as `moan(...)`, are not echoed redundantly).
 - **Automatic Multi-line Input**: Pressing Enter while brackets (`{}`, `()`, `[]`), strings (`"..."`, `r"..."`, `m"..."`), or block comments (`/* ... */`) remain open switches to the `... ` continuation prompt automatically. Pressing `Ctrl+C` during multi-line input in the CLI cancels only the current buffer.
 - **Built-in Commands (CLI & Web)**:
-  - `help` or `.help`: Displays a concise v1.3.1 syntax cheat sheet.
+  - `help` or `.help`: Displays a concise v1.4.0 syntax cheat sheet.
   - `reset` or `.reset`: Resets the current REPL session (variables and functions).
   - `exit` or `quit`: Exits the CLI REPL (`Ctrl+C` / `Ctrl+D` also supported), or prints the aftercare notice and resets the Web REPL session (same reset behavior on `session.retreat(code)` / `foreplay { climax n }`).
 - **REPL Redeclarations**: The REPL root scope allows redeclaring non-constant bindings (`touch`, `pose`, etc.) for experimentation, while still forbidding `touch` → `chastity` promotion and duplicate declarations inside inner blocks/functions.

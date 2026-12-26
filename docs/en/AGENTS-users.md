@@ -1,6 +1,6 @@
 # AGENTS.md — AI Agent Guide for Lustyx (`.lx`) User Projects
 
-This document is the ruleset for AI agents writing, executing, and debugging `.lx` scripts using the globally installed **Lustyx (`.lx`) v1.3.1** CLI (`lustyx`).
+This document is the ruleset for AI agents writing, executing, and debugging `.lx` scripts using the globally installed **Lustyx (`.lx`) v1.4.0** CLI (`lustyx`).
 When writing or editing `.lx` code, **never mix in Python or JavaScript syntax — strictly follow the rules below.**
 
 ---

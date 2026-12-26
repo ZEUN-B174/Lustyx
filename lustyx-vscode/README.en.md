@@ -1,8 +1,8 @@
-# Lustyx (`.lx`) VS Code Extension (v1.3.1)
+# Lustyx (`.lx`) VS Code Extension (v1.4.0)
 
 [한국어](README.md) | **English**
 
-Official VS Code extension for **Lustyx v1.3.1**, written in pure JavaScript with zero external dependencies (`node_modules`).
+Official VS Code extension for **Lustyx v1.4.0**, written in pure JavaScript with zero external dependencies (`node_modules`).
 
 ## Features
 
@@ -20,7 +20,7 @@ Official VS Code extension for **Lustyx v1.3.1**, written in pure JavaScript wit
   - Hovering over keywords, functions, methods, special hooks (`init`, `moan_as`), stdlib modules, or user symbols displays signatures, localized descriptions, and examples.
 - **Signature Help**: Parameter hints on `(` and `,` for built-ins, type methods, stdlib modules, user `pose` functions, and `role` constructors (`init` / auto-constructors).
 - **Strict Real-Time Parser Diagnostics & Quick Fixes**:
-  - Built-in pure-JS lexer/recursive-descent parser (`parser.js`) aligned 1:1 with `lustyx/` v1.3.1 detects unclosed strings/comments/brackets, invalid escapes/numbers/decorators/`punish` types/`as` casts, chained comparisons, top-level executable statements outside `foreplay`, misplaced `climax`/`safeword`/`deeper`, and parameter errors in real time.
+  - Built-in pure-JS lexer/recursive-descent parser (`parser.js`) aligned 1:1 with `lustyx/` v1.4.0 detects unclosed strings/comments/brackets, invalid escapes/numbers/decorators/`punish` types/`as` casts, chained comparisons, top-level executable statements outside `foreplay`, misplaced `climax`/`safeword`/`deeper`, and parameter errors in real time.
   - Catches foreign language habits (`if`/`elif`/`else`, `for`/`while`, `def`/`function`, `let`/`var`/`const`, `class`/`extends`/`implements`, `return`/`break`/`continue`, `try`/`catch`/`except`/`finally`, `throw`/`raise`, `true`/`false`/`None`/`null`, `this`/`super`, `&&`/`||`/`!`/`===`/`!==`/`++`/`--`/`#` comments, `console.log()`, `.append()`, `.pop()`, `len()`, etc.) with one-click Quick Fixes.
   - Flags missing `aftercare` (with Quick Fix), unreachable code after `climax` (`PrematureClimaxError`), invalid jump statements inside `soothe` (`climax`/`safeword`/`deeper`), `chastity`/reserved-name violations, duplicate declarations, and OOP/`contract` breaches.
 - **Go to Definition (`Ctrl+Click` / `F12`) & Document Outline (`Ctrl+Shift+O`)** across local symbols and `.lx` files loaded via `invite`.
@@ -63,10 +63,10 @@ curl -fsSL https://raw.githubusercontent.com/ZEUN-B174/Lustyx/main/lustyx-vscode
 
 ```bash
 python lustyx-vscode/build_vsix.py
-code --install-extension lustyx-vscode/lustyx-lang-1.3.1.vsix --force
+code --install-extension lustyx-vscode/lustyx-lang-1.4.0.vsix --force
 ```
 
-Or open the Extensions view (`Ctrl+Shift+X`) → `...` menu → **`Install from VSIX...`** and select `lustyx-lang-1.3.1.vsix`.
+Or open the Extensions view (`Ctrl+Shift+X`) → `...` menu → **`Install from VSIX...`** and select `lustyx-lang-1.4.0.vsix`.
 
 ### 3) Link Folder During Development
 

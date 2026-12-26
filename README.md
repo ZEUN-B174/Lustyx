@@ -1,4 +1,4 @@
-# Lustyx (`.lx`) v1.3.1
+# Lustyx (`.lx`) v1.4.0
 
 **한국어** | [English](README.en.md)
 
@@ -69,7 +69,7 @@ python -m lustyx -i hello.lx               # 실행 후 상태 유지한 채 REP
 
 ---
 
-## 한눈에 보는 Lustyx v1.3.1 맛보기
+## 한눈에 보는 Lustyx v1.4.0 맛보기
 
 ```lustyx
 foreplay {

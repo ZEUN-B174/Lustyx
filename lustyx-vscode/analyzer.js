@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Lustyx (.lx) v1.3.1 Static Analyzer, Type Inferencer & Quick Fix Provider
+ * Lustyx (.lx) v1.4.0 Static Analyzer, Type Inferencer & Quick Fix Provider
  * Text utilities live in ./src/text.js; symbol/type helpers live in ./src/symbols.js.
  */
 

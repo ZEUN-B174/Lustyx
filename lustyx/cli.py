@@ -19,7 +19,7 @@ from .parser import check_syntax
 
 
 REPL_HELP_TEXT = """\
-Lustyx (.lx) v1.3 REPL 도움말
+Lustyx (.lx) v1.4 REPL 도움말
 ----------------------------------
 REPL 명령어:
   help, .help     이 도움말 표시
@@ -45,7 +45,7 @@ REPL 명령어:
 
 
 REPL_HELP_TEXT_EN = """\
-Lustyx (.lx) v1.3 REPL Help
+Lustyx (.lx) v1.4 REPL Help
 ----------------------------------
 REPL commands:
   help, .help     Show this help message

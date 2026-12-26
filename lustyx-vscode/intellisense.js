@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Lustyx (.lx) v1.3.1 Editor-Agnostic IntelliSense Core (Pure JS)
+ * Lustyx (.lx) v1.4.0 Editor-Agnostic IntelliSense Core (Pure JS)
  * Shared between VS Code (lustyx-vscode/) and Monaco (web playground).
  * Must NOT require Node-only or VS Code-only modules (fs, path, vscode).
  */

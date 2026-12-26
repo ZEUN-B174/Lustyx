@@ -1,6 +1,6 @@
 # 06. 모듈 (`invite`) & 표준 라이브러리
 
-Lustyx v1.3.1은 파일 기반 모듈 로딩(`invite` / `from ... invite`), 최상위 비공개(`locked`), 그리고 5종의 내장 표준 모듈을 제공합니다.
+Lustyx v1.4.0은 파일 기반 모듈 로딩(`invite` / `from ... invite`), 최상위 비공개(`locked`), 그리고 5종의 내장 표준 모듈을 제공합니다.
 
 ---
 
@@ -173,7 +173,7 @@ foreplay {
 | `retreat(code=0)` | 즉시 종료 | `0~255` 종료 코드로 `LustExit` 발생 (`punish`로 포착 불가) |
 | `is_host()` | `Bool` | 정의 파일이 진입 스크립트면 `hard`, `invite`된 모듈 파일이면 `soft` |
 | `args()` | `List` | 스크립트에 전달된 CLI 인자 리스트의 복사본 |
-| `edition()` | `String` | 인터프리터 버전 (`"1.3.1"`) |
+| `edition()` | `String` | 인터프리터 버전 (`"1.4.0"`) |
 | `platform()` | `String` | 실행 플랫폼 (`"windows"`, `"linux"`, `"macos"`, Pyodide에서는 `"web"`) |
 | `env(name, default=dry)` | `String` 또는 `default` | 환경 변수 `name` 읽기 전용 조회 |
 
