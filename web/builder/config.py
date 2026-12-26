@@ -117,7 +117,7 @@ DOC_SPECS: List[DocSpec] = [
         nav_num="06",
         nav_title="모듈 & 표준 라이브러리",
         page_title="06. 모듈 (invite) & 표준 라이브러리 — Lustyx",
-        description="Lustyx (.lx) 모듈 시스템(invite / from ... invite)과 4개 내장 표준 모듈(std/pleasure, afterglow, pillowtalk, chamber) 레퍼런스.",
+        description="Lustyx (.lx) 모듈 시스템(invite / from ... invite)과 5개 내장 표준 모듈(std/pleasure, afterglow, pillowtalk, smut, session) 레퍼런스.",
     ),
     DocSpec(
         slug="07-errors-and-repl",
@@ -237,7 +237,7 @@ DOC_SPECS_EN: List[DocSpec] = [
         nav_num="06",
         nav_title="Modules & Standard Library",
         page_title="06. Modules (invite) & Standard Library — Lustyx",
-        description="Lustyx (.lx) module system (invite / from ... invite) and 4 built-in standard modules (pleasure, afterglow, pillowtalk, chamber).",
+        description="Lustyx (.lx) module system (invite / from ... invite) and 5 built-in standard modules (pleasure, afterglow, pillowtalk, smut, session).",
         lang="en",
     ),
     DocSpec(

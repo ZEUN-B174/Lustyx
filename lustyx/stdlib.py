@@ -1,4 +1,4 @@
-"""Standard library modules for Lustyx (std/pleasure, std/afterglow, std/pillowtalk, std/chamber)."""
+"""Standard library modules for Lustyx (std/pleasure, std/afterglow, std/pillowtalk, std/smut, std/session)."""
 
 from __future__ import annotations
 
@@ -6,25 +6,29 @@ import datetime
 import json
 import math
 import os
+from pathlib import Path
 import platform
 import random
 import sys
 import time
-from typing import TYPE_CHECKING, Any, Callable
+from typing import TYPE_CHECKING, Any, Callable, Optional
 
 from . import __version__
 from .errors import (
     DryCollectionError,
+    IgnoredSafewordError,
     LustExit,
     LustRuntimeError,
     LustTypeError,
     PillowtalkError,
+    SmutError,
 )
 from .values import (
     LustBuiltin,
     LustDict,
     LustList,
     LustModule,
+    _is_callable,
     _is_int,
     _is_number,
     _safe_error_repr,
@@ -307,43 +311,215 @@ def _build_pillowtalk_module() -> LustModule:
     )
 
 
-def _build_chamber_module(interp: Interpreter) -> LustModule:
+def _build_smut_module(interp: Interpreter) -> LustModule:
+    def _resolve_path(raw: Any, fn_name: str, *, allow_empty_soft: bool = False) -> Optional[Path]:
+        if not isinstance(raw, str):
+            raise LustTypeError(msg(f"smut.{fn_name}()의 경로(path)는 문자열(String)이어야 합니다.", f"smut.{fn_name}() path must be a String."))
+        if not raw or "\x00" in raw:
+            if allow_empty_soft:
+                return None
+            raise SmutError(msg(f"smut.{fn_name}(): 유효하지 않은 빈 경로 또는 NUL 문자 포함 경로입니다.", f"smut.{fn_name}(): invalid empty path or path containing NUL byte."))
+        if interp.fs_root is not None:
+            raw_norm = raw.replace("\\", "/")
+            try:
+                root = interp.fs_root.resolve()
+                p_raw = Path(raw_norm)
+                cand = p_raw if (raw_norm.startswith("/") or p_raw.is_absolute() or p_raw.drive) else (root / raw_norm)
+                resolved = cand.resolve()
+            except (OSError, ValueError) as err:
+                raise SmutError(msg(f"smut.{fn_name}(): 유효하지 않은 경로 '{raw}' ({err}).", f"smut.{fn_name}(): invalid path '{raw}' ({err})."))
+            if not resolved.is_relative_to(root):
+                raise SmutError(msg(f"smut.{fn_name}(): 워크스페이스 루트 외부 경로에는 접근할 수 없습니다: '{raw}'.", f"smut.{fn_name}(): path escapes workspace root: '{raw}'."))
+            return resolved
+        return Path(raw)
+
+    def _read_bounded_utf8(p: Path, fn_name: str) -> str:
+        max_bytes = interp.MAX_SMUT_FILE_BYTES
+        if p.is_dir():
+            raise SmutError(msg(f"smut.{fn_name}(): 디렉터리는 파일로 읽을 수 없습니다: '{p}'.", f"smut.{fn_name}(): cannot read a directory as a file: '{p}'."))
+        try:
+            st = p.stat()
+        except OSError as err:
+            raise SmutError(msg(f"smut.{fn_name}(): 파일 정보를 읽을 수 없습니다 ({err}).", f"smut.{fn_name}(): failed to stat file ({err})."))
+        if st.st_size > max_bytes:
+            raise SmutError(msg(f"smut.{fn_name}(): 파일 크기가 허용 상한({max_bytes} bytes)을 초과했습니다.", f"smut.{fn_name}(): file size exceeds the allowed limit ({max_bytes} bytes)."))
+        try:
+            with open(p, "rb") as f:
+                data = f.read(max_bytes + 1)
+        except OSError as err:
+            raise SmutError(msg(f"smut.{fn_name}(): 파일 읽기 실패 ({err}).", f"smut.{fn_name}(): failed to read file ({err})."))
+        if len(data) > max_bytes:
+            raise SmutError(msg(f"smut.{fn_name}(): 파일 크기가 허용 상한({max_bytes} bytes)을 초과했습니다.", f"smut.{fn_name}(): file size exceeds the allowed limit ({max_bytes} bytes)."))
+        try:
+            return data.decode("utf-8")
+        except UnicodeDecodeError as err:
+            raise SmutError(msg(f"smut.{fn_name}(): UTF-8 디코딩 실패 ({err}).", f"smut.{fn_name}(): UTF-8 decode failed ({err})."))
+
+    def _write_utf8(p: Path, content: str, mode: str, fn_name: str) -> None:
+        if p.is_dir():
+            raise SmutError(msg(f"smut.{fn_name}(): 디렉터리에는 쓸 수 없습니다: '{p}'.", f"smut.{fn_name}(): cannot write to a directory: '{p}'."))
+        try:
+            with open(p, mode, encoding="utf-8", newline="\n") as f:
+                f.write(content)
+        except OSError as err:
+            raise SmutError(msg(f"smut.{fn_name}(): 파일 쓰기 실패 ({err}).", f"smut.{fn_name}(): failed to write file ({err})."))
+
+    def s_devour(path: Any) -> str:
+        p = _resolve_path(path, "devour")
+        assert p is not None
+        return _read_bounded_utf8(p, "devour")
+
+    def s_read_pages(path: Any) -> LustList:
+        p = _resolve_path(path, "read_pages")
+        assert p is not None
+        return LustList(_read_bounded_utf8(p, "read_pages").splitlines())
+
+    def s_skim(path: Any, fn: Any, limit: Any = None) -> None:
+        p = _resolve_path(path, "skim")
+        assert p is not None
+        if not _is_callable(fn):
+            raise LustTypeError(msg("smut.skim()의 두 번째 인자(fn)는 호출 가능한 함수여야 합니다.", "smut.skim() second argument (fn) must be callable."))
+        if limit is not None and not (_is_int(limit) and limit >= 1):
+            raise LustTypeError(msg("smut.skim()의 limit는 1 이상의 정수이거나 dry여야 합니다.", "smut.skim() limit must be a positive integer (>= 1) or dry."))
+        if p.is_dir():
+            raise SmutError(msg(f"smut.skim(): 디렉터리는 읽을 수 없습니다: '{p}'.", f"smut.skim(): cannot stream a directory: '{p}'."))
+        max_line = interp.MAX_SMUT_FILE_BYTES
+        call_line = interp._current_call_line()
+        count = 0
+        try:
+            f = open(p, "rb")
+        except OSError as err:
+            raise SmutError(msg(f"smut.skim(): 파일 열기 실패 ({err}).", f"smut.skim(): failed to open file ({err})."))
+        with f:
+            while True:
+                if limit is not None and count >= limit:
+                    break
+                try:
+                    raw_line = f.readline(max_line + 1)
+                except OSError as err:
+                    raise SmutError(msg(f"smut.skim(): 파일 읽기 실패 ({err}).", f"smut.skim(): failed to read file ({err})."))
+                if not raw_line:
+                    break
+                if len(raw_line) > max_line:
+                    raise SmutError(msg(f"smut.skim(): 단일 줄 크기가 허용 상한({max_line} bytes)을 초과했습니다.", f"smut.skim(): line length exceeds the allowed limit ({max_line} bytes)."))
+                count += 1
+                if interp.max_thrust > 0 and count > interp.max_thrust:
+                    raise IgnoredSafewordError(
+                        msg(f"smut.skim() 처리 줄 수가 max_thrust({_safe_error_repr(interp.max_thrust)})를 초과하여 중단되었습니다.", f"smut.skim() exceeded max_thrust ({_safe_error_repr(interp.max_thrust)}) lines and was stopped."),
+                        call_line,
+                    )
+                try:
+                    line = raw_line.decode("utf-8")
+                except UnicodeDecodeError as err:
+                    raise SmutError(msg(f"smut.skim(): UTF-8 디코딩 실패 ({err}).", f"smut.skim(): UTF-8 decode failed ({err})."))
+                if line.endswith("\r\n"):
+                    line = line[:-2]
+                elif line.endswith("\n"):
+                    line = line[:-1]
+                interp.call_function(fn, [line], call_line)
+        return None
+
+    def s_inscribe(path: Any, text: Any) -> None:
+        p = _resolve_path(path, "inscribe")
+        assert p is not None
+        if not isinstance(text, str):
+            raise LustTypeError(msg("smut.inscribe()의 텍스트(text)는 문자열(String)이어야 합니다.", "smut.inscribe() text must be a String."))
+        _write_utf8(p, text, "w", "inscribe")
+        return None
+
+    def s_scribble(path: Any, text: Any) -> None:
+        p = _resolve_path(path, "scribble")
+        assert p is not None
+        if not isinstance(text, str):
+            raise LustTypeError(msg("smut.scribble()의 텍스트(text)는 문자열(String)이어야 합니다.", "smut.scribble() text must be a String."))
+        _write_utf8(p, text, "a", "scribble")
+        return None
+
+    def s_write_pages(path: Any, lines: Any) -> None:
+        p = _resolve_path(path, "write_pages")
+        assert p is not None
+        if not isinstance(lines, list):
+            raise LustTypeError(msg("smut.write_pages()의 lines는 리스트(List)여야 합니다.", "smut.write_pages() lines must be a List."))
+        snap = list(lines)
+        for item in snap:
+            if not isinstance(item, str):
+                raise LustTypeError(msg("smut.write_pages()의 lines 요소는 모두 문자열(String)이어야 합니다.", "All elements of smut.write_pages() lines must be Strings."))
+        content = "" if not snap else ("\n".join(snap) + "\n")
+        _write_utf8(p, content, "w", "write_pages")
+        return None
+
+    def s_exists(path: Any) -> bool:
+        p = _resolve_path(path, "exists", allow_empty_soft=True)
+        if p is None:
+            return False
+        try:
+            return p.exists()
+        except OSError:
+            return False
+
+    def s_size(path: Any) -> int:
+        p = _resolve_path(path, "size")
+        assert p is not None
+        if p.is_dir() or not p.is_file():
+            raise SmutError(msg(f"smut.size(): 일반 파일이 아니거나 존재하지 않습니다: '{p}'.", f"smut.size(): not a regular file or does not exist: '{p}'."))
+        try:
+            return p.stat().st_size
+        except OSError as err:
+            raise SmutError(msg(f"smut.size(): 파일 크기 조회 실패 ({err}).", f"smut.size(): failed to stat file ({err})."))
+
+    def s_burn(path: Any) -> None:
+        p = _resolve_path(path, "burn")
+        assert p is not None
+        if p.is_dir():
+            raise SmutError(msg(f"smut.burn(): 디렉터리는 삭제할 수 없습니다: '{p}'.", f"smut.burn(): cannot delete a directory: '{p}'."))
+        try:
+            p.unlink()
+        except OSError as err:
+            raise SmutError(msg(f"smut.burn(): 파일 삭제 실패 ({err}).", f"smut.burn(): failed to delete file ({err})."))
+        return None
+
+    return LustModule(
+        "smut",
+        {
+            "devour": LustBuiltin("smut.devour", s_devour),
+            "read_pages": LustBuiltin("smut.read_pages", s_read_pages),
+            "skim": LustBuiltin("smut.skim", s_skim),
+            "inscribe": LustBuiltin("smut.inscribe", s_inscribe),
+            "scribble": LustBuiltin("smut.scribble", s_scribble),
+            "write_pages": LustBuiltin("smut.write_pages", s_write_pages),
+            "exists": LustBuiltin("smut.exists", s_exists),
+            "size": LustBuiltin("smut.size", s_size),
+            "burn": LustBuiltin("smut.burn", s_burn),
+        },
+        source="<std/smut>",
+    )
+
+
+def _build_session_module(interp: Interpreter) -> LustModule:
     def _require_env_name(name: Any, fn_name: str) -> str:
         if not isinstance(name, str) or not name:
-            raise LustTypeError(msg(f"chamber.{fn_name}()의 환경변수 이름은 비어 있지 않은 문자열이어야 합니다.", f"Environment variable name for chamber.{fn_name}() must be a non-empty String."))
+            raise LustTypeError(msg(f"session.{fn_name}()의 환경변수 이름은 비어 있지 않은 문자열이어야 합니다.", f"Environment variable name for session.{fn_name}() must be a non-empty String."))
         return name
 
-    def c_scent(name: Any, default: Any = None) -> Any:
-        return os.environ.get(_require_env_name(name, "scent"), default)
+    def s_env(name: Any, default: Any = None) -> Any:
+        return os.environ.get(_require_env_name(name, "env"), default)
 
-    def c_infuse(name: Any, value: Any) -> str:
-        key = _require_env_name(name, "infuse_scent")
-        if not isinstance(value, str): raise LustTypeError(msg("chamber.infuse_scent()의 값은 문자열이어야 합니다.", "chamber.infuse_scent() value must be a String."))
-        try:
-            os.environ[key] = value
-        except ValueError as err:
-            raise LustRuntimeError(msg(f"chamber.infuse_scent(): 유효하지 않은 환경변수 이름 또는 값입니다 ({err}).", f"chamber.infuse_scent(): invalid environment variable name or value ({err})."))
-        return value
-
-    def c_clear(name: Any) -> bool:
-        return os.environ.pop(_require_env_name(name, "clear_scent"), None) is not None
-
-    def c_bed() -> str:
+    def s_platform() -> str:
         if interp.single_thread or sys.platform == "emscripten": return "web"
         sys_name = platform.system().lower()
         return "macos" if sys_name == "darwin" else (sys_name or sys.platform)
 
-    def c_retreat(code: Any = 0) -> None:
+    def s_retreat(code: Any = 0) -> None:
         if not _is_int(code) or not (0 <= code <= 255):
-            raise LustTypeError(msg("chamber.retreat(code)에는 0~255 사이의 정수 종료 코드가 필요합니다.", "chamber.retreat(code) requires an integer exit code between 0 and 255."))
+            raise LustTypeError(msg("session.retreat(code)에는 0~255 사이의 정수 종료 코드가 필요합니다.", "session.retreat(code) requires an integer exit code between 0 and 255."))
         raise LustExit(code)
 
-    def c_safewords() -> LustDict:
+    def s_safewords() -> LustDict:
         return LustDict({"max_thrust": interp.max_thrust, "max_depth": interp.max_depth, "max_range": interp.max_range})
 
-    def c_set_safewords(cfg: Any) -> LustDict:
+    def s_set_safewords(cfg: Any) -> LustDict:
         if not isinstance(cfg, LustDict):
-            raise LustTypeError(msg("chamber.set_safewords()에는 딕셔너리({max_thrust, max_depth, max_range})가 필요합니다.", "chamber.set_safewords() requires a Dict ({max_thrust, max_depth, max_range})."))
+            raise LustTypeError(msg("session.set_safewords()에는 딕셔너리({max_thrust, max_depth, max_range})가 필요합니다.", "session.set_safewords() requires a Dict ({max_thrust, max_depth, max_range})."))
         nt = nr = nd = None
         for k, v in cfg.items():
             if k == "max_thrust":
@@ -364,25 +540,21 @@ def _build_chamber_module(interp: Interpreter) -> LustModule:
         if nd is not None:
             interp.max_depth = nd
             interp._apply_call_depth_limit(nd)
-        return c_safewords()
+        return s_safewords()
 
     return LustModule(
-        "chamber",
+        "session",
         {
-            "whispers": LustBuiltin("chamber.whispers", lambda: LustList(interp.script_args)),
-            "entry_letter": LustBuiltin("chamber.entry_letter", lambda: interp.main_script_path),
-            "scent": LustBuiltin("chamber.scent", c_scent),
-            "all_scents": LustBuiltin("chamber.all_scents", lambda: LustDict(os.environ.copy().items())),
-            "infuse_scent": LustBuiltin("chamber.infuse_scent", c_infuse),
-            "clear_scent": LustBuiltin("chamber.clear_scent", c_clear),
-            "bed": LustBuiltin("chamber.bed", c_bed),
-            "edition": LustBuiltin("chamber.edition", lambda: __version__),
-            "is_host": LustBuiltin("chamber.is_host", lambda: interp._is_host()),
-            "retreat": LustBuiltin("chamber.retreat", c_retreat),
-            "safewords": LustBuiltin("chamber.safewords", c_safewords),
-            "set_safewords": LustBuiltin("chamber.set_safewords", c_set_safewords),
+            "safewords": LustBuiltin("session.safewords", s_safewords),
+            "set_safewords": LustBuiltin("session.set_safewords", s_set_safewords),
+            "retreat": LustBuiltin("session.retreat", s_retreat),
+            "is_host": LustBuiltin("session.is_host", lambda: interp._is_host()),
+            "args": LustBuiltin("session.args", lambda: LustList(interp.script_args)),
+            "edition": LustBuiltin("session.edition", lambda: __version__),
+            "platform": LustBuiltin("session.platform", s_platform),
+            "env": LustBuiltin("session.env", s_env),
         },
-        source="<std/chamber>",
+        source="<std/session>",
     )
 
 
@@ -391,5 +563,6 @@ def build_std_modules(interp: Interpreter) -> dict[str, LustModule]:
         "std/pleasure": _build_pleasure_module(),
         "std/afterglow": _build_afterglow_module(),
         "std/pillowtalk": _build_pillowtalk_module(),
-        "std/chamber": _build_chamber_module(interp),
+        "std/smut": _build_smut_module(interp),
+        "std/session": _build_session_module(interp),
     }

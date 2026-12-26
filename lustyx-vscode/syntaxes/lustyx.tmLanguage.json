@@ -260,7 +260,7 @@
         },
         {
           "name": "entity.name.type.exception.lustyx",
-          "match": "\\b(LustError|LustSyntaxError|LustRuntimeError|LustNameError|LustTypeError|TabooKeyError|TooDeepError|OverstimulatedError|RangeLimitError|DryCollectionError|DryPullOutError|HardLimitError|ChastityViolationError|CollarViolationError|PrematureClimaxError|IgnoredSafewordError|TangledBondageError|SpankError|BoundaryViolationError|ContractBreachError|DisobedienceError|ModuleInviteError|CircularInviteError|BlindfoldedError|PillowtalkError|SwearError)\\b"
+          "match": "\\b(LustError|LustSyntaxError|LustRuntimeError|LustNameError|LustTypeError|TabooKeyError|TooDeepError|OverstimulatedError|RangeLimitError|DryCollectionError|DryPullOutError|HardLimitError|ChastityViolationError|CollarViolationError|PrematureClimaxError|IgnoredSafewordError|TangledBondageError|SpankError|BoundaryViolationError|ContractBreachError|DisobedienceError|ModuleInviteError|CircularInviteError|BlindfoldedError|PillowtalkError|SmutError|SwearError)\\b"
         }
       ]
     },

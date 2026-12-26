@@ -38,7 +38,7 @@ REPL 명령어:
   pose f(a, b = 1) { climax a + b }      함수(포지션) · 키워드 인자 · 람다(x -> x * 2)
   dom role / role / sub / contract       객체지향 (obey, freeuse, master, moan_as)
   cuffs() / partner(...) / orgy(2)       동시성 (웹 Pyodide 지연 실행 자동 폴백)
-  invite "std/pleasure" as p             표준 모듈 (pleasure, afterglow, pillowtalk, chamber)
+  invite "std/pleasure" as p             표준 모듈 (pleasure, afterglow, pillowtalk, smut, session)
 
 팁: 괄호({} () []), 문자열, moan-string, 블록 주석(/* ... */)이 열려 있으면
     자동으로 여러 줄 입력(... )으로 이어집니다."""
@@ -64,7 +64,7 @@ Quick syntax reference:
   pose f(a, b = 1) { climax a + b }      Function (pose), kwargs, lambda (x -> x * 2)
   dom role / role / sub / contract       OOP (obey, freeuse, master, moan_as)
   cuffs() / partner(...) / orgy(2)       Concurrency (auto-deferred fallback on Pyodide)
-  invite "std/pleasure" as p             Stdlib (pleasure, afterglow, pillowtalk, chamber)
+  invite "std/pleasure" as p             Stdlib (pleasure, afterglow, pillowtalk, smut, session)
 
 Tip: Unclosed brackets ({} () []), strings, moan-strings, or block comments (/* ... */)
      automatically continue on multi-line input (... )."""
@@ -224,7 +224,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
             "실행 예시:\n"
             "  %(prog)s                              대화형 REPL 시작 (기본 동작)\n"
             "  %(prog)s hello.lx                     .lx 스크립트 파일 실행\n"
-            "  %(prog)s script.lx arg1 arg2          스크립트에 CLI 인자(chamber.whispers()) 전달\n"
+            "  %(prog)s script.lx arg1 arg2          스크립트에 CLI 인자(session.args()) 전달\n"
             "  %(prog)s -                            표준 입력(stdin)에서 코드 실행\n"
             "  %(prog)s -i hello.lx                  파일 실행 후 상태를 유지한 채 REPL 진입\n"
             "  %(prog)s -q hello.lx                  whisper() 디버그 로그 비활성화\n"
@@ -235,7 +235,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
             "Examples:\n"
             "  %(prog)s                              Start interactive REPL (default)\n"
             "  %(prog)s hello.lx                     Run a .lx script file\n"
-            "  %(prog)s script.lx arg1 arg2          Pass CLI arguments (chamber.whispers())\n"
+            "  %(prog)s script.lx arg1 arg2          Pass CLI arguments (session.args())\n"
             "  %(prog)s -                            Execute code from stdin\n"
             "  %(prog)s -i hello.lx                  Enter REPL after executing file\n"
             "  %(prog)s -q hello.lx                  Disable whisper() debug logs\n"
@@ -257,8 +257,8 @@ def build_arg_parser() -> argparse.ArgumentParser:
         "script_args",
         nargs=argparse.REMAINDER,
         help=msg(
-            "스크립트에 전달할 CLI 인자 (chamber.whispers())",
-            "CLI arguments passed to the script (chamber.whispers())",
+            "스크립트에 전달할 CLI 인자 (session.args())",
+            "CLI arguments passed to the script (session.args())",
         ),
     )
     parser.add_argument(

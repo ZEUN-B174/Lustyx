@@ -147,7 +147,7 @@ role VelvetGuest {
     concurrency_inspector_code = """// 동시성 워커(partner · orgy · cuffs) & 인스펙터 체험 예제
 // 실행 후 우측 '인스펙터' 탭을 열어 워커 상태, safewords 상한, 전역 심볼을 확인해 보세요!
 
-invite "std/chamber" as ch
+invite "std/session" as s
 
 pose prepare_token(label) {
     refractory(20)
@@ -174,7 +174,7 @@ foreplay {
         }, n)
     }
     moan("풀 결과:", pool.finish(), "| 합계:", box[0])
-    moan("안전장치:", ch.safewords())
+    moan("안전장치:", s.safewords())
 } aftercare
 """
 
@@ -261,7 +261,7 @@ foreplay {
 invite "std/pleasure" as pleasure
 invite "std/afterglow" as glow
 invite "std/pillowtalk" as pillowtalk
-invite "std/chamber" as chamber
+invite "std/session" as session
 from "std/pleasure" invite (PI as CIRCLE_PI, smooth)
 
 chastity MANOR_NAME = "Velvet Manor"
@@ -452,7 +452,7 @@ foreplay {
     moan("afterglow:", glow.dress_time(glow.drift(dt, {"days": 1}), "%Y-%m-%d %H:%M"))
     touch js = pillowtalk.murmur({"manor": MANOR_NAME, "ok": hard})
     moan("pillowtalk:", pillowtalk.decipher(js)["manor"])
-    moan("chamber:", chamber.edition(), chamber.bed(), "is_host=", chamber.is_host())
+    moan("session:", session.edition(), session.platform(), "is_host=", session.is_host())
 } aftercare
 """
 
@@ -769,7 +769,7 @@ role VelvetGuest {
     concurrency_inspector_code_en = r"""// Concurrency workers (partner · orgy · cuffs) & Inspector demo
 // Run the code, then open the 'Inspector' tab to see workers, safewords, and globals!
 
-invite "std/chamber" as ch
+invite "std/session" as s
 
 pose prepare_token(label) {
     refractory(20)
@@ -796,7 +796,7 @@ foreplay {
         }, n)
     }
     moan("Pool results:", pool.finish(), "| Sum:", box[0])
-    moan("Safewords:", ch.safewords())
+    moan("Safewords:", s.safewords())
 } aftercare
 """
 

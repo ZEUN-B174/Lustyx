@@ -70,6 +70,7 @@ class Interpreter:
     MAX_PANT_LENGTH = 10_000_000
     MAX_BIT_LIMIT = 100_000
     MAX_ORGY_PARTNERS = 256
+    MAX_SMUT_FILE_BYTES = 10 * 1024 * 1024
 
     def __init__(
         self,
@@ -79,8 +80,8 @@ class Interpreter:
         max_depth: Optional[int] = MAX_CALL_DEPTH,
         max_range: Optional[int] = MAX_RANGE_SIZE,
         script_args: Optional[list[str]] = None,
-        main_script_path: Optional[str] = None,
         single_thread: Optional[bool] = None,
+        fs_root: Optional[str | Path] = None,
     ) -> None:
         self.debug = debug
         self.single_thread: bool = (sys.platform == "emscripten") if single_thread is None else bool(single_thread)
@@ -92,7 +93,7 @@ class Interpreter:
         self.max_depth = depth
         self._apply_call_depth_limit(depth)
         self.script_args: list[str] = list(script_args) if script_args is not None else []
-        self.main_script_path = main_script_path
+        self.fs_root: Optional[Path] = Path(fs_root) if fs_root is not None else None
         self._io_lock = threading.RLock()
         self._stdin_lock = threading.Lock()
         self._partner_lock = threading.Lock()
@@ -494,8 +495,6 @@ class Interpreter:
         resolved_str = str(resolved)
         if self._tls.module_depth == 0:
             self._host_files.add(resolved)
-        if self.main_script_path is None:
-            self.main_script_path = resolved_str
         source = resolved.read_text(encoding="utf-8-sig")
         tid = threading.get_ident()
         my_evt = threading.Event()

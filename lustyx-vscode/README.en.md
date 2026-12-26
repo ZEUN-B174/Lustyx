@@ -14,7 +14,7 @@ Official VS Code extension for **Lustyx v1.3.1**, written in pure JavaScript wit
   - Guided fallback prompts when no runtime is detected (pick executable/package, switch runtime, or open settings).
 - **Smart IntelliSense**:
   - Completes all 52 keywords, 11 built-ins, `@gag`/`@blindfold`, `as` / `fits` types, and `invite "..."` / `from "..." invite ...` standard & local module paths.
-  - Context-aware member completion after `.` powered by lightweight type inference (`List`/`Dict`/`Harem`/`String`/`Scar`/`Cuffs`/`Partner`/`Orgy`, 4 stdlib modules, `self`/`master`/`role` instance & `freeuse` static members, and external `.lx` module exports).
+  - Context-aware member completion after `.` powered by lightweight type inference (`List`/`Dict`/`Harem`/`String`/`Scar`/`Cuffs`/`Partner`/`Orgy`, 5 stdlib modules, `self`/`master`/`role` instance & `freeuse` static members, and external `.lx` module exports).
 - **Bilingual Hover Docs & Diagnostics (`ko` / `en`)**:
   - Follows VS Code's UI language automatically (`lustyx.language: "auto"`) or can be explicitly set to `"ko"` or `"en"`.
   - Hovering over keywords, functions, methods, special hooks (`init`, `moan_as`), stdlib modules, or user symbols displays signatures, localized descriptions, and examples.

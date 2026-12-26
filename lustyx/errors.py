@@ -6,7 +6,7 @@ from .i18n import msg
 
 
 # =============================================================================
-# 1. Stack Frames, Control-Flow Signals & Exception Hierarchy (26 Classes)
+# 1. Stack Frames, Control-Flow Signals & Exception Hierarchy (27 Classes)
 # =============================================================================
 
 
@@ -80,6 +80,7 @@ class DisobedienceError(LustRuntimeError): pass
 class ModuleInviteError(LustRuntimeError): pass
 class CircularInviteError(ModuleInviteError): pass
 class PillowtalkError(LustRuntimeError): pass
+class SmutError(LustRuntimeError): pass
 class SwearError(LustRuntimeError): pass
 
 
@@ -104,7 +105,7 @@ RUNTIME_ERROR_TYPES: dict[str, type[LustRuntimeError]] = {
         HardLimitError, ChastityViolationError, CollarViolationError, PrematureClimaxError,
         IgnoredSafewordError, TangledBondageError, SpankError, BoundaryViolationError,
         ContractBreachError, DisobedienceError, ModuleInviteError, CircularInviteError,
-        BlindfoldedError, PillowtalkError, SwearError,
+        BlindfoldedError, PillowtalkError, SmutError, SwearError,
     )
 }
 
@@ -133,7 +134,7 @@ class _DeeperSignal(Exception):
 
 
 class LustExit(BaseException):
-    """std/chamber.retreat(code) 또는 foreplay climax code 종료 신호 (punish로 포착되지 않음)."""
+    """std/session.retreat(code) 또는 foreplay climax code 종료 신호 (punish로 포착되지 않음)."""
 
     def __init__(self, code: int = 0) -> None:
         super().__init__(code)

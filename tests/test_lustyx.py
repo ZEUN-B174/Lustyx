@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import contextlib
 import io
+import os
 import subprocess
 import sys
 import tempfile
@@ -42,6 +43,7 @@ from lustyx import (  # noqa: E402
     PillowtalkError,
     PrematureClimaxError,
     RangeLimitError,
+    SmutError,
     SpankError,
     SwearError,
     TabooKeyError,
@@ -69,8 +71,8 @@ class TestMetadataAndSyntax(unittest.TestCase):
         self.assertEqual(__version__, "1.3.1")
         self.assertEqual(len(KEYWORDS), 52)
         self.assertEqual(len(BUILTIN_TYPE_NAMES), 17)
-        self.assertEqual(len(RUNTIME_ERROR_TYPES), 24)
-        self.assertEqual(len(RESERVED_GLOBAL_TYPE_NAMES), 41)
+        self.assertEqual(len(RUNTIME_ERROR_TYPES), 25)
+        self.assertEqual(len(RESERVED_GLOBAL_TYPE_NAMES), 42)
 
     def test_comments_semicolons_and_multiline_chaining(self) -> None:
         code = """
@@ -1213,8 +1215,8 @@ class TestConcurrencyAndEmscripten(unittest.TestCase):
 
     def test_emscripten_deferred_fallback(self) -> None:
         code = """
-        invite "std/chamber" as ch
-        swear(ch.bed() == "web")
+        invite "std/session" as s
+        swear(s.platform() == "web")
         touch ran = [soft]
         touch p = partner("web_p", one_night() -> { ran[0] = hard; climax 99 })
         swear(ran[0] == soft and p.is_active())
@@ -1239,9 +1241,9 @@ class TestModulesAndStdlib(unittest.TestCase):
             tmp_path = Path(tmp)
             (tmp_path / "helper.lx").write_text(
                 "\n".join([
-                    'invite "std/chamber" as ch',
+                    'invite "std/session" as s',
                     "locked touch secret = 42",
-                    "touch exposed_host = ch.is_host()",
+                    "touch exposed_host = s.is_host()",
                     "position add(a, b) { climax a + b }",
                     "dom role Base { exposed touch x = 1 }",
                     "foreplay {",
@@ -1255,11 +1257,11 @@ class TestModulesAndStdlib(unittest.TestCase):
                 """
                 invite "helper"
                 from "helper" invite (add, Base as HelperBase,)
-                invite "std/chamber" as ch
+                invite "std/session" as s
                 role Derived sub HelperBase { exposed touch y = 2 }
 
                 foreplay {
-                    swear(ch.is_host() == hard)
+                    swear(s.is_host() == hard)
                     swear(helper.exposed_host == soft)
                     swear(add(2, 3) == 5)
                     touch d = Derived(10, 20)
@@ -1298,12 +1300,12 @@ class TestModulesAndStdlib(unittest.TestCase):
             with self.assertRaises(ModuleInviteError):
                 Interpreter().run_file(missing)
 
-    def test_std_pleasure_afterglow_pillowtalk_chamber(self) -> None:
+    def test_std_pleasure_afterglow_pillowtalk_session(self) -> None:
         code = """
         invite "std/pleasure" as p
         invite "std/afterglow" as ag
         invite "std/pillowtalk" as pt
-        invite "std/chamber" as ch
+        invite "std/session" as s
 
         swear(p.bare(-7) == 7 and p.root(9) == 3.0 and p.escalate(2, 3) == 8.0)
         swear(p.floor_me(3.9) == 3 and p.ceiling(3.1) == 4 and p.smooth(3.14159, 2) == 3.14)
@@ -1332,19 +1334,25 @@ class TestModulesAndStdlib(unittest.TestCase):
         touch obj = pt.decipher(js)
         swear(obj["a"] == [hard, dry] and obj["b"] == 1)
 
-        swear(ch.edition() == "1.3.1" and ch.is_host() == hard)
-        swear(ch.whispers() == ["arg1", "arg2"])
-        swear(ch.bed() fits String)
-        ch.infuse_scent("LUSTYX_TEST_SCENT", "velvet")
-        swear(ch.scent("LUSTYX_TEST_SCENT") == "velvet")
-        swear(ch.all_scents()["LUSTYX_TEST_SCENT"] == "velvet")
-        swear(ch.clear_scent("LUSTYX_TEST_SCENT") == hard)
-        swear(ch.scent("LUSTYX_TEST_SCENT", "def") == "def")
-        touch sw = ch.set_safewords({"max_thrust": 5000, "max_depth": 100, "max_range": 5000})
-        swear(sw["max_thrust"] == 5000 and ch.safewords()["max_depth"] == 100)
+        swear(s.edition() == "1.3.1" and s.is_host() == hard)
+        touch cli_args = s.args()
+        swear(cli_args == ["arg1", "arg2"])
+        cli_args.slide_in("mutated")
+        swear(s.args() == ["arg1", "arg2"])
+        swear(s.platform() fits String)
+        swear(s.env("LUSTYX_TEST_ENV") == "velvet")
+        swear(s.env("LUSTYX_TEST_ENV_MISSING", "def") == "def")
+        swear(s.env("LUSTYX_TEST_ENV_MISSING") fits Dry)
+        touch sw = s.set_safewords({"max_thrust": 5000, "max_depth": 100, "max_range": 5000})
+        swear(sw["max_thrust"] == 5000 and s.safewords()["max_depth"] == 100)
         """
-        run_code(code, script_args=["arg1", "arg2"])
+        with mock.patch.dict(os.environ, {"LUSTYX_TEST_ENV": "velvet"}, clear=False):
+            run_code(code, script_args=["arg1", "arg2"])
 
+        with self.assertRaises(ModuleInviteError):
+            run_code('invite "std/chamber" as ch')
+        with self.assertRaises(ChastityViolationError):
+            run_code("touch SmutError = 1")
         with self.assertRaises(DryCollectionError):
             run_code('invite "std/pleasure" as p\np.pick([])')
         with self.assertRaises(PillowtalkError):
@@ -1352,7 +1360,7 @@ class TestModulesAndStdlib(unittest.TestCase):
         with self.assertRaises(PillowtalkError):
             run_code('invite "std/pillowtalk" as pt\npt.murmur({1: "non-str-key"})')
         with self.assertRaises(LustExit) as ctx:
-            run_code('invite "std/chamber" as ch\nbeg { ch.retreat(7) } punish (e) { moan("bad") }')
+            run_code('invite "std/session" as s\nbeg { s.retreat(7) } punish (e) { moan("bad") }')
         self.assertEqual(ctx.exception.code, 7)
 
         # smooth() large digits must not hang and invite alias must bind as chastity
@@ -1411,7 +1419,7 @@ class TestCLIReplAndExamples(unittest.TestCase):
 
         r_stdin = subprocess.run(
             [sys.executable, "-m", "lustyx", "-", "--", "x", "y"],
-            input='invite "std/chamber" as c\nforeplay { moan(21 * 2, c.whispers()) } aftercare\n',
+            input='invite "std/session" as s\nforeplay { moan(21 * 2, s.args()) } aftercare\n',
             cwd=REPO_ROOT, capture_output=True, text=True, encoding="utf-8",
         )
         self.assertEqual(r_stdin.returncode, 0, r_stdin.stderr)
@@ -1538,14 +1546,14 @@ class TestCLIReplAndExamples(unittest.TestCase):
         run_code(
             """
             invite "std/afterglow"
-            invite "std/chamber"
+            invite "std/session"
             touch huge = 1 << 20000
             touch caught = 0
             beg { touch _ = [1][huge] } punish (TooDeepError as e) { caught harder }
             beg { touch a = [1]; a[huge] = 2 } punish (TooDeepError as e) { caught harder }
             beg { [1].pull_out(huge) } punish (TooDeepError as e) { caught harder }
             beg { afterglow.drift("2025-01-01", {huge: 1}) } punish (LustTypeError as e) { caught harder }
-            beg { chamber.set_safewords({huge: 1}) } punish (LustTypeError as e) { caught harder }
+            beg { session.set_safewords({huge: 1}) } punish (LustTypeError as e) { caught harder }
             swear(caught == 5)
             """
         )
@@ -1566,8 +1574,8 @@ class TestCLIReplAndExamples(unittest.TestCase):
         with self.assertRaises(RangeLimitError):
             run_code(
                 """
-                invite "std/chamber" as ch
-                ch.set_safewords({"max_range": 1 << 20000})
+                invite "std/session" as s
+                s.set_safewords({"max_range": 1 << 20000})
                 touch x = 0 edging ((1 << 20000) + 5)
                 """
             )
@@ -1711,16 +1719,16 @@ class TestCLIReplAndExamples(unittest.TestCase):
         interp_repl.run_source("pose rf() { climax 2 }", filename="<repl>", interactive=True)
         self.assertEqual(interp_repl.global_env.get("rx"), 2)
 
-        # 3. File-based chamber.is_host() & 4. Top-level pose hoisting in scripts/modules
+        # 3. File-based session.is_host() & 4. Top-level pose hoisting in scripts/modules
         with tempfile.TemporaryDirectory() as tmp:
             tp = Path(tmp)
             (tp / "mod_host.lx").write_text(
                 "\n".join([
-                    'invite "std/chamber" as ch',
+                    'invite "std/session" as s',
                     "touch mod_result = mod_fn()",
                     "pose mod_fn() { climax secret_fn() }",
-                    "locked pose secret_fn() { climax ch.is_host() }",
-                    "pose call_cb(cb) { climax [ch.is_host(), cb()] }",
+                    "locked pose secret_fn() { climax s.is_host() }",
+                    "pose call_cb(cb) { climax [s.is_host(), cb()] }",
                 ]),
                 encoding="utf-8",
             )
@@ -1728,14 +1736,14 @@ class TestCLIReplAndExamples(unittest.TestCase):
             main_lx.write_text(
                 "\n".join([
                     'invite "mod_host" as mh',
-                    'invite "std/chamber" as ch',
+                    'invite "std/session" as s',
                     "touch hoisted = f()",
                     "pose f() { climax g() }",
                     "pose g() { climax 7 }",
-                    "pose main_cb() { climax ch.is_host() }",
+                    "pose main_cb() { climax s.is_host() }",
                     "foreplay {",
                     "    swear(hoisted == 7)",
-                    "    swear(ch.is_host() == hard)",
+                    "    swear(s.is_host() == hard)",
                     "    swear(mh.mod_result == soft)",
                     "    swear(mh.mod_fn() == soft)",
                     "    touch pair = mh.call_cb(main_cb)",
@@ -1912,6 +1920,145 @@ class TestCLIReplAndExamples(unittest.TestCase):
         self.assertEqual(get_lang(), "ko")
         with self.assertRaises(ValueError):
             set_lang("fr")
+
+    def test_std_smut(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tp = Path(tmp)
+            interp = Interpreter(fs_root=tp)
+            note = "note.txt"
+            pages = "pages.txt"
+            empty_p = "empty.txt"
+            log_p = "app.log"
+            bad_utf8 = tp / "bad.bin"
+            bad_utf8.write_bytes(b"\xff\xfe\xfd")
+            crlf_file = tp / "crlf.txt"
+            crlf_file.write_bytes(b"first\r\nsecond\r\n\r\n")
+            subdir = tp / "subdir"
+            subdir.mkdir()
+
+            code = f"""
+            invite "std/smut" as smut
+            foreplay {{
+                swear(not smut.exists("{note}"))
+                swear(not smut.exists(""))
+                swear(not smut.exists("a\\0b"))
+
+                swear(smut.inscribe("{note}", "안녕\\n") fits Dry)
+                swear(smut.exists("{note}"))
+                swear(smut.scribble("{note}", "세계") fits Dry)
+                swear(smut.devour("{note}") == "안녕\\n세계")
+                swear(smut.size("{note}") == 13)
+
+                swear(smut.write_pages("{empty_p}", []) fits Dry)
+                swear(smut.devour("{empty_p}") == "")
+                swear(smut.read_pages("{empty_p}") == [])
+
+                swear(smut.write_pages("{pages}", ["a", ""]) fits Dry)
+                swear(smut.devour("{pages}") == "a\\n\\n")
+                swear(smut.read_pages("{pages}") == ["a", ""])
+
+                touch single = "single.txt"
+                smut.inscribe(single, "a\\n")
+                swear(smut.read_pages(single) == ["a"])
+
+                swear(smut.read_pages("crlf.txt") == ["first", "second", ""])
+
+                // skim: normal, limit, falsy return ignored
+                touch seen = []
+                swear(smut.skim("crlf.txt", line -> {{
+                    seen.slide_in(line)
+                    climax soft
+                }}) fits Dry)
+                swear(seen == ["first", "second", ""])
+
+                touch limited = []
+                smut.skim("crlf.txt", line -> {{ limited.slide_in(line) }}, 2)
+                swear(limited == ["first", "second"])
+
+                // burn deletes file
+                swear(smut.burn(single) fits Dry)
+                swear(not smut.exists(single))
+
+                // SmutError catching & fits
+                touch caught = 0
+                beg {{ smut.devour("missing.txt") }} punish (SmutError as err) {{
+                    swear(err fits SmutError and err fits LustRuntimeError)
+                    caught harder
+                }}
+                beg {{ smut.read_pages("missing.txt") }} punish (SmutError as err) {{ caught harder }}
+                beg {{ smut.skim("missing.txt", x -> x) }} punish (SmutError as err) {{ caught harder }}
+                beg {{ smut.size("missing.txt") }} punish (SmutError as err) {{ caught harder }}
+                beg {{ smut.burn("missing.txt") }} punish (SmutError as err) {{ caught harder }}
+
+                // Missing parent directory on write
+                beg {{ smut.inscribe("no_dir/a.txt", "x") }} punish (SmutError as err) {{ caught harder }}
+                beg {{ smut.scribble("no_dir/a.txt", "x") }} punish (SmutError as err) {{ caught harder }}
+                beg {{ smut.write_pages("no_dir/a.txt", ["x"]) }} punish (SmutError as err) {{ caught harder }}
+
+                // Directory rejected for all file ops
+                beg {{ smut.devour("subdir") }} punish (SmutError as err) {{ caught harder }}
+                beg {{ smut.read_pages("subdir") }} punish (SmutError as err) {{ caught harder }}
+                beg {{ smut.skim("subdir", x -> x) }} punish (SmutError as err) {{ caught harder }}
+                beg {{ smut.inscribe("subdir", "x") }} punish (SmutError as err) {{ caught harder }}
+                beg {{ smut.scribble("subdir", "x") }} punish (SmutError as err) {{ caught harder }}
+                beg {{ smut.write_pages("subdir", ["x"]) }} punish (SmutError as err) {{ caught harder }}
+                beg {{ smut.size("subdir") }} punish (SmutError as err) {{ caught harder }}
+                beg {{ smut.burn("subdir") }} punish (SmutError as err) {{ caught harder }}
+
+                // Empty path & NUL byte rejected for all non-exists ops
+                beg {{ smut.devour("") }} punish (SmutError as err) {{ caught harder }}
+                beg {{ smut.devour("a\\0b") }} punish (SmutError as err) {{ caught harder }}
+                beg {{ smut.inscribe("", "x") }} punish (SmutError as err) {{ caught harder }}
+                beg {{ smut.burn("a\\0b") }} punish (SmutError as err) {{ caught harder }}
+                beg {{ smut.size("") }} punish (SmutError as err) {{ caught harder }}
+
+                // Invalid UTF-8
+                beg {{ smut.devour("bad.bin") }} punish (SmutError as err) {{ caught harder }}
+                beg {{ smut.skim("bad.bin", x -> x) }} punish (SmutError as err) {{ caught harder }}
+
+                swear(caught == 23)
+            }} aftercare
+            """
+            interp.run_source(code)
+
+            # LustTypeError cases
+            for bad_call in (
+                "smut.devour(123)",
+                'smut.inscribe("t.txt", 123)',
+                'smut.scribble("t.txt", 123)',
+                'smut.write_pages("t.txt", "not-list")',
+                'smut.write_pages("t.txt", [123])',
+                'smut.skim("crlf.txt", 123)',
+                'smut.skim("crlf.txt", x -> x, 0)',
+                'smut.skim("crlf.txt", x -> x, -1)',
+                'smut.skim("crlf.txt", x -> x, 1.5)',
+                'smut.skim("crlf.txt", x -> x, hard)',
+            ):
+                with self.assertRaises(LustTypeError, msg=bad_call):
+                    Interpreter(fs_root=tp).run_source(f'invite "std/smut" as smut\nforeplay {{ {bad_call} }} aftercare')
+
+            # skim closes file even when callback raises
+            with self.assertRaises(SpankError):
+                Interpreter(fs_root=tp).run_source(
+                    'invite "std/smut" as smut\nforeplay { smut.skim("crlf.txt", x -> { spank "boom" }) } aftercare'
+                )
+            # Confirm file is still accessible/deletable after callback exception
+            (tp / "crlf.txt").read_text(encoding="utf-8")
+
+            # skim max_thrust safeword -> IgnoredSafewordError
+            (tp / log_p).write_text("1\n2\n3\n4\n", encoding="utf-8")
+            with self.assertRaises(IgnoredSafewordError):
+                Interpreter(fs_root=tp, max_thrust=2).run_source(
+                    f'invite "std/smut" as smut\nforeplay {{ smut.skim("{log_p}", x -> x) }} aftercare'
+                )
+
+            # File size cap & single-line cap -> SmutError
+            (tp / "big.txt").write_text("0123456789", encoding="utf-8")
+            for expr in ('smut.devour("big.txt")', 'smut.read_pages("big.txt")', 'smut.skim("big.txt", x -> x)'):
+                big_interp = Interpreter(fs_root=tp)
+                big_interp.MAX_SMUT_FILE_BYTES = 8
+                with self.assertRaises(SmutError, msg=expr):
+                    big_interp.run_source(f'invite "std/smut" as smut\nforeplay {{ {expr} }} aftercare')
 
 
 if __name__ == "__main__":

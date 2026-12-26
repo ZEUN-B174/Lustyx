@@ -1,6 +1,6 @@
 # 06. 모듈 (`invite`) & 표준 라이브러리
 
-Lustyx v1.3.1은 파일 기반 모듈 로딩(`invite` / `from ... invite`), 최상위 비공개(`locked`), 그리고 4종의 내장 표준 모듈을 제공합니다.
+Lustyx v1.3.1은 파일 기반 모듈 로딩(`invite` / `from ... invite`), 최상위 비공개(`locked`), 그리고 5종의 내장 표준 모듈을 제공합니다.
 
 ---
 
@@ -24,15 +24,15 @@ Lustyx v1.3.1은 파일 기반 모듈 로딩(`invite` / `from ... invite`), 최�
 ### 최상위 비공개(`locked`), 모듈 `foreplay` 건너뛰기 & 호스트 가드
 - 모듈 파일의 `foreplay` 바깥 최상위 레벨에서 `touch`, `chastity`, `pose`, `@gag`/`@blindfold pose`, `dom`/`role`, `contract` 앞에 `locked`를 붙이면 외부에서 `mod.이름` 또는 `from ... invite 이름`으로 접근할 수 없습니다(**`BoundaryViolationError`**). (`foreplay` 내부에서 `locked`를 쓰면 `LustSyntaxError`가 발생합니다.)
 - 모듈 파일에는 `foreplay` 블록이 없어도 되며, 자가 테스트·데모용으로 `foreplay { ... } aftercare`가 들어 있더라도 `invite`로 불러올 때는 실행하지 않고(`NoAftercareWarning` 경고도 없이) 자동으로 건너뜁니다.
-- `chamber.is_host()`는 **정의 파일 기준**(Python `__name__ == "__main__"` 방식)으로, 진입 스크립트 파일에 정의된 코드가 실행 중이면 `hard`, `invite`된 모듈 파일에 정의된 코드가 실행 중이면(메인에서 호출되어도) `soft`를 반환합니다.
+- `session.is_host()`는 **정의 파일 기준**(Python `__name__ == "__main__"` 방식)으로, 진입 스크립트 파일에 정의된 코드가 실행 중이면 `hard`, `invite`된 모듈 파일에 정의된 코드가 실행 중이면(메인에서 호출되어도) `soft`를 반환합니다.
 - 모듈 최상위 `pose` 선언(및 `locked pose`)도 호이스팅되어 상호 재귀 및 앞선 최상위 초기화 식에서 호출할 수 있습니다.
 
 ```lustyx
 foreplay {
     from "std/pleasure" invite (PI, smooth)
-    invite "std/chamber" as ch
+    invite "std/session" as s
 
-    probe ch.is_host() {
+    probe s.is_host() {
         moan("직접 실행 중! PI =", smooth(PI, 3))
     }
 } aftercare
@@ -131,29 +131,56 @@ foreplay {
 
 ---
 
-## 5. 표준 모듈 4: `std/chamber` (CLI · 환경 · 런타임 제어)
+## 5. 표준 모듈 4: `std/smut` (경량 텍스트 파일 I/O)
 
-12개의 실행 환경 제어 함수를 제공합니다.
+순수 UTF-8 고정, 자동 열기·자동 닫기, 전용 파일 핸들 타입 없는 경량 텍스트 파일 I/O 모듈입니다. 파일/경로 오류 시 **`SmutError`**, `skim()` 반복 안전장치(`max_thrust`) 초과 시 **`IgnoredSafewordError`**가 발생합니다.
 
-| 함수 | 반환/동작 | 설명 |
+| 함수 | 반환 타입 | 설명 |
 | --- | --- | --- |
-| `whispers()` | `List` | 스크립트에 전달된 CLI 인자 리스트 |
-| `entry_letter()` | `String` 또는 `dry` | 실행 중인 메인 스크립트 파일의 절대 경로 (REPL/stdin에서는 `dry`) |
-| `scent(name, default=dry)` | `String` 또는 `default` | 환경 변수 `name` 조회 |
-| `all_scents()` | `Dict` | 현재 프로세스 환경 변수 전체 복사본 |
-| `infuse_scent(name, value)` | `String` | 환경 변수 설정 후 `value` 반환 |
-| `clear_scent(name)` | `Bool` | 환경 변수 삭제 후 존재했으면 `hard`, 없었으면 `soft` |
-| `bed()` | `String` | 실행 플랫폼 (`"windows"`, `"linux"`, `"macos"`, Pyodide에서는 `"web"`) |
-| `edition()` | `String` | 인터프리터 버전 (`"1.3.1"`) |
-| `is_host()` | `Bool` | 정의 파일이 진입 스크립트면 `hard`, `invite`된 모듈 파일이면 `soft` |
-| `retreat(code=0)` | 즉시 종료 | `0~255` 종료 코드로 `LustExit` 발생 (`punish`로 포착 불가) |
-| `safewords()` | `Dict` | 현재 실행 상한 `{"max_thrust", "max_depth", "max_range"}` 반환 |
-| `set_safewords(cfg)` | `Dict` | `{"max_thrust": N\|dry, "max_depth": 1..500, "max_range": N\|dry}` 갱신 후 새 상한 반환 |
+| `devour(path)` | `String` | 파일 전체 텍스트를 UTF-8로 읽습니다(기본 10MB 상한). |
+| `read_pages(path)` | `List` | `\r\n`/`\n`을 제거한 줄 리스트 `List[String]`을 반환합니다(기본 10MB 상한). |
+| `skim(path, fn, limit=dry)` | `Dry` | 한 줄씩 $O(1)$ 메모리로 스트리밍하며 `fn(line)`을 호출합니다(`fn` 반환값 무시, `limit`은 `1` 이상 정수/`dry`, 단일 줄 10MB 초과 시 `SmutError`, `max_thrust` 초과 시 `IgnoredSafewordError`). |
+| `inscribe(path, text)` | `Dry` | UTF-8 텍스트를 덮어씁니다(부모 폴더가 없으면 `SmutError`). |
+| `scribble(path, text)` | `Dry` | UTF-8 텍스트를 파일 끝에 이어씁니다(파일이 없으면 생성, 부모 폴더가 없으면 `SmutError`). |
+| `write_pages(path, lines)` | `Dry` | `List[String]`을 줄 단위로 덮어씁니다(빈 리스트면 `""`, 아니면 각 줄 끝 `\n` 포함). |
+| `exists(path)` | `Bool` | 파일/디렉터리가 존재하면 `hard`, 없거나 빈 경로/`\0`이면 `soft`(웹 `/workspace` 탈출은 `SmutError`). |
+| `size(path)` | `Number` | 일반 파일의 크기(바이트). 없거나 디렉터리면 `SmutError`. |
+| `burn(path)` | `Dry` | 일반 파일을 삭제합니다(디렉터리 삭제 거부 → `SmutError`). |
+
+- 빈 경로(`""`)·NUL 바이트(`\0`)는 `exists()`만 `soft`를 반환하고 나머지 8개 함수는 `SmutError`를 발생시킵니다.
+- 웹 플레이그라운드(Pyodide WASM)에서는 `/workspace` 워크스페이스 루트 외부 경로 접근이 차단됩니다(`SmutError`).
 
 ```lustyx
 foreplay {
-    invite "std/chamber" as ch
-    moan("버전:", ch.edition(), "| 플랫폼:", ch.bed(), "| 호스트:", ch.is_host())
-    moan("CLI 인자:", ch.whispers())
+    invite "std/smut" as smut
+    smut.write_pages("diary.txt", ["첫 줄", "둘째 줄"])
+    smut.scribble("diary.txt", "셋째 줄\n")
+    moan("크기:", smut.size("diary.txt"), "| 줄:", smut.read_pages("diary.txt"))
+    smut.burn("diary.txt")
+} aftercare
+```
+
+---
+
+## 6. 표준 모듈 5: `std/session` (실행 제어 · 환경)
+
+8개의 실행 세션 제어 및 읽기 전용 환경 조회 함수를 제공합니다.
+
+| 함수 | 반환/동작 | 설명 |
+| --- | --- | --- |
+| `safewords()` | `Dict` | 현재 실행 상한 `{"max_thrust", "max_depth", "max_range"}` 반환 |
+| `set_safewords(cfg)` | `Dict` | `{"max_thrust": N\|dry, "max_depth": 1..500, "max_range": N\|dry}` 갱신 후 새 상한 반환 |
+| `retreat(code=0)` | 즉시 종료 | `0~255` 종료 코드로 `LustExit` 발생 (`punish`로 포착 불가) |
+| `is_host()` | `Bool` | 정의 파일이 진입 스크립트면 `hard`, `invite`된 모듈 파일이면 `soft` |
+| `args()` | `List` | 스크립트에 전달된 CLI 인자 리스트의 복사본 |
+| `edition()` | `String` | 인터프리터 버전 (`"1.3.1"`) |
+| `platform()` | `String` | 실행 플랫폼 (`"windows"`, `"linux"`, `"macos"`, Pyodide에서는 `"web"`) |
+| `env(name, default=dry)` | `String` 또는 `default` | 환경 변수 `name` 읽기 전용 조회 |
+
+```lustyx
+foreplay {
+    invite "std/session" as s
+    moan("버전:", s.edition(), "| 플랫폼:", s.platform(), "| 호스트:", s.is_host())
+    moan("CLI 인자:", s.args())
 } aftercare
 ```

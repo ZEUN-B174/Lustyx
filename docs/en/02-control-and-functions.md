@@ -54,7 +54,7 @@ foreplay {
 ## 3. Loops (`thrust` / `caress`) and Range Expressions
 
 ### Conditional Loop (`thrust`, while)
-Repeats while the condition is truthy. To prevent runaway infinite loops, exceeding the default limit (`100,000` iterations) raises **`IgnoredSafewordError`** (adjustable via `--no-limits` or `chamber.set_safewords()`).
+Repeats while the condition is truthy. To prevent runaway infinite loops, exceeding the default limit (`100,000` iterations) raises **`IgnoredSafewordError`** (adjustable via `--no-limits` or `session.set_safewords()`).
 
 ```lustyx
 foreplay {
@@ -197,10 +197,10 @@ foreplay {
 
 ### `beg ... punish ... soothe` (try / catch / finally)
 - Every `beg { ... }` must be followed by at least one `punish` or `soothe` block (`LustSyntaxError`).
-- Typed catch: `punish (HardLimitError, TooDeepError as err) { ... }` (error type names are statically validated at parse time against the 24 `RUNTIME_ERROR_TYPES`; typos or non-runtime types raise `LustSyntaxError`).
+- Typed catch: `punish (HardLimitError, TooDeepError as err) { ... }` (error type names are statically validated at parse time against the 25 `RUNTIME_ERROR_TYPES`; typos or non-runtime types raise `LustSyntaxError`).
 - Catch-all: `punish (err) { ... }` (no additional `punish` clauses may follow a catch-all).
 - `soothe { ... }`: Always runs regardless of errors. Escaping an enclosing function or loop via `climax`, `safeword`, or `deeper` inside `soothe` is forbidden (`LustSyntaxError`; `safeword`/`deeper` belonging to a loop opened *inside* `soothe` are allowed).
-- Note: `LustExit` (from `chamber.retreat(code)` or `foreplay` `climax 1..255`) is a process exit signal and is not caught by `punish`.
+- Note: `LustExit` (from `session.retreat(code)` or `foreplay` `climax 1..255`) is a process exit signal and is not caught by `punish`.
 
 ### `Scar` (Caught Error Object) & `spank` (Raise / Re-raise)
 The variable bound by `punish` receives a **`Scar`** object:

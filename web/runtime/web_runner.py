@@ -127,13 +127,14 @@ class WebInterpreter(lustyx.Interpreter):
         swallow_fn: Optional[Callable[[str], str]] = None,
         sleep_fn: Optional[Callable[[float], None]] = None,
         single_thread: Optional[bool] = None,
+        fs_root: Optional[str | Path] = None,
     ) -> None:
         self._emit_fn = emit_fn or (lambda _evt: None)
         self._swallow_fn = swallow_fn
         self._sleep_fn = sleep_fn
         self._tracked_partners: deque[LustPartner] = deque(maxlen=25)
         self._tracked_orgies: deque[LustOrgy] = deque(maxlen=25)
-        super().__init__(debug=debug, single_thread=single_thread)
+        super().__init__(debug=debug, single_thread=single_thread, fs_root=fs_root)
 
     def _emit_event(self, event: dict[str, Any]) -> None:
         self._emit_fn(event)
@@ -475,6 +476,7 @@ class WebRuntime:
             swallow_fn=self.swallow_fn,
             sleep_fn=self.sleep_fn,
             single_thread=self.single_thread,
+            fs_root=self.workspace_root,
         )
 
         def _action(_result: dict[str, Any], _synced: Optional[dict[str, str]]) -> None:
@@ -531,6 +533,7 @@ class WebRuntime:
             swallow_fn=self.swallow_fn,
             sleep_fn=self.sleep_fn,
             single_thread=self.single_thread,
+            fs_root=self.workspace_root,
         )
         self._repl_buffer.clear()
 
@@ -587,6 +590,7 @@ class WebRuntime:
             if not code.strip():
                 return
 
+            self.workspace_root.mkdir(parents=True, exist_ok=True)
             entry_anchor = self.workspace_root / "__repl__.lx"
             evaluated = self._repl_interp.eval_repl(code, filename=entry_anchor)
             if evaluated is not None:

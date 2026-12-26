@@ -10,7 +10,7 @@ When writing or editing `.lx` code, **never mix in Python or JavaScript syntax �
 Once globally installed, `lustyx` is available from any directory:
 
 ```bash
-lustyx <script.lx> [args..]     # Run a .lx script and pass CLI args (chamber.whispers())
+lustyx <script.lx> [args..]     # Run a .lx script and pass CLI args (session.args())
 lustyx --lang en <script.lx>    # Show CLI/runtime errors in English (or set LUSTYX_LANG=en)
 lustyx --no-limits <script.lx>  # Relax thrust/range to unlimited (0) and max depth to 500
 lustyx --check <script.lx>      # Syntax-check only (lex & parse; exit 0 OK, 1 error)
@@ -43,12 +43,12 @@ lustyx -h                       # Print help (--help)
    - Standard `.lx` scripts and stdin (`-`) only allow top-level declarations (`invite`, `from ... invite`, `touch`, `chastity`, `pose`, `dom role`/`role`, `contract`, `locked ...`) and **at most one `foreplay { ... } aftercare`** block (executable statements outside `foreplay` or nested/duplicate `foreplay` raise `LustSyntaxError`). Direct execution requires `foreplay` (`LustRuntimeError` if missing); imported modules may omit it or include one (auto-skipped on `invite`). REPL is the only mode allowing top-level execution without `foreplay`.
    - Always close `foreplay { ... } aftercare` with `aftercare` (omitting it emits `NoAftercareWarning`). Inside `foreplay`, `climax` (code `0`) or `climax 0..255` exits immediately (`1..255` raises `LustExit`).
    - `beg { ... }` requires at least one `punish` or `soothe`. Inside `soothe { ... }`, escaping via `climax`/`safeword`/`deeper` is forbidden (`LustSyntaxError`).
-7. **Never Use Reserved Keywords (52) or Global Type/Error Names (41)**:
+7. **Never Use Reserved Keywords (52) or Global Type/Error Names (42)**:
    - **52 Keywords** (only allowed after `.`, as `role` field/method names, `contract` method names, or `from ... invite` original member names with `as alias`):
      > `foreplay`, `aftercare`, `touch`, `chastity`, `hard`, `soft`, `dry`, `or`, `and`, `not`, `in`, `fits`, `edging`, `till`, `all_the_way`, `pace`, `roleplay_as`, `probe`, `deny`, `tease`, `rough`, `fantasy`, `scene`, `thrust`, `caress`, `deeper`, `safeword`, `pose`, `position`, `one_night`, `climax`, `beg`, `punish`, `soothe`, `as`, `spank`, `harder`, `gentler`, `dom`, `role`, `sub`, `submits_to`, `contract`, `exposed`, `intimate`, `locked`, `obey`, `freeuse`, `self`, `master`, `invite`, `from`
    - **6 Deprecated Legacy Keywords** (avoid in new code): `all_the_way` → `till`, `roleplay_as` → `as`, `position` → `pose`, `one_night(...) -> ...` → `(...) -> ...` / `x -> ...`, `tease` → `probe`, `rough` → `deny` (`Position` remains the runtime type name).
-   - **41 Global Reserved Type & Error Names** (cannot be redeclared or shadowed in any scope — `ChastityViolationError`):
-     > `Dry`, `Bool`, `Number`, `String`, `List`, `Dict`, `Harem`, `Position`, `Role`, `Contract`, `Scar`, `Module`, `Cuffs`, `Partner`, `Orgy`, `Type`, `ErrorType`, `LustRuntimeError`, `LustNameError`, `LustTypeError`, `TabooKeyError`, `TooDeepError`, `OverstimulatedError`, `RangeLimitError`, `DryCollectionError`, `DryPullOutError`, `HardLimitError`, `ChastityViolationError`, `CollarViolationError`, `PrematureClimaxError`, `IgnoredSafewordError`, `TangledBondageError`, `SpankError`, `BoundaryViolationError`, `ContractBreachError`, `DisobedienceError`, `ModuleInviteError`, `CircularInviteError`, `BlindfoldedError`, `PillowtalkError`, `SwearError`
+   - **42 Global Reserved Type & Error Names** (cannot be redeclared or shadowed in any scope — `ChastityViolationError`):
+     > `Dry`, `Bool`, `Number`, `String`, `List`, `Dict`, `Harem`, `Position`, `Role`, `Contract`, `Scar`, `Module`, `Cuffs`, `Partner`, `Orgy`, `Type`, `ErrorType`, `LustRuntimeError`, `LustNameError`, `LustTypeError`, `TabooKeyError`, `TooDeepError`, `OverstimulatedError`, `RangeLimitError`, `DryCollectionError`, `DryPullOutError`, `HardLimitError`, `ChastityViolationError`, `CollarViolationError`, `PrematureClimaxError`, `IgnoredSafewordError`, `TangledBondageError`, `SpankError`, `BoundaryViolationError`, `ContractBreachError`, `DisobedienceError`, `ModuleInviteError`, `CircularInviteError`, `BlindfoldedError`, `PillowtalkError`, `SmutError`, `SwearError`
 8. **Dict Safety**: Indexing, compound-assigning, incrementing/decrementing (`harder`/`gentler`), or calling `unfasten(k)` on a missing key raises `HardLimitError` (use `d.peek(k, default)` or `d.holds(k)` for safe access). Only `String`, `Number` (no `NaN`), `Bool`, and `dry` are allowed as keys (`TabooKeyError` otherwise).
 9. **`collar` Locking Caution**: Calling `col.collar()` with no argument **permanently locks** the collection. Pass a key (`col.collar("key")` → `col.uncollar("key")`) whenever unlocking is needed (`hard` vs `1` are distinct keys; `NaN` raises `TabooKeyError`; lock/key violations raise `CollarViolationError`).
 10. **No Undeclared `role` Fields**: All instance and static fields must be declared in the `role` body with `touch`/`chastity`; assigning to an undeclared field raises `LustRuntimeError`.
@@ -83,7 +83,7 @@ lustyx -h                       # Print help (--help)
   - `x -> expr` / `(x = 0) -> expr` / `(a, b) -> { ... }` / `(x) -> {"k": x}` (lowest precedence — wrap `(x -> { ... })(v)` to call immediately; `() -> {}` is empty block returning `dry`, use `() -> ({})` for empty Dict; `one_night` deprecated)
   - Decorators (`pose` & `role` methods only): `@gag` (mutes `moan`, propagates to subcalls & workers; keeps `whimper`/`whisper`), `@blindfold` (wraps escaping `LustRuntimeError` in locationless `BlindfoldedError`)
 - **Exceptions**:
-  - `beg { ... } [punish (Err1, Err2 as err) { ... }...] [punish (err) { ... }] [soothe { ... }]`: error types statically validated against 24 `RUNTIME_ERROR_TYPES`. `err` is a `Scar` (`.kind`, `.message`, `.line`, `.file`, `.trace`, `.trace_text` + String `+`/`in`/methods).
+  - `beg { ... } [punish (Err1, Err2 as err) { ... }...] [punish (err) { ... }] [soothe { ... }]`: error types statically validated against 25 `RUNTIME_ERROR_TYPES`. `err` is a `Scar` (`.kind`, `.message`, `.line`, `.file`, `.trace`, `.trace_text` + String `+`/`in`/methods).
   - `spank expr` (re-raises `Scar`, else `SpankError`); bare `spank` inside `punish` preserves original error & trace.
 
 ---
@@ -134,21 +134,22 @@ lustyx -h                       # Print help (--help)
 - `partner([name,] fn, *args, **kwargs)`: `.name`, `.status` (`"active"`/`"satisfied"`/`"ruined"`), `.is_active()`, `.is_satisfied()`, `.is_ruined()`, `.finish(timeout=dry)` (`TangledBondageError` on timeout/self-wait; deferred on Pyodide).
 - `orgy(n_or_names=2)`: `.partners`, `.depth()`, `.dispatch(fn, *args, **kwargs) -> dry`, `.finish(timeout=dry) -> List` (sequential on Pyodide).
 
-### Modules (`invite` / `from ... invite`) & Standard Library (4)
+### Modules (`invite` / `from ... invite`) & Standard Library (5)
 - `invite "path" [as alias]`: Binds `Module` as `chastity` (defaults to stem).
 - `from "path" invite a, b as alias` (multi-line parentheses supported): Binds public members directly (`BoundaryViolationError` for `locked`, `ModuleInviteError` for missing, `as alias` required for keyword names).
-- Top-level `locked` outside `foreplay` marks symbols module-private (`BoundaryViolationError`; inside `foreplay` → `LustSyntaxError`). `chamber.is_host()` checks the defining file. Imported modules skip `foreplay` and hoist top-level `pose`.
-- **4 Standard Modules**:
+- Top-level `locked` outside `foreplay` marks symbols module-private (`BoundaryViolationError`; inside `foreplay` → `LustSyntaxError`). `session.is_host()` checks the defining file. Imported modules skip `foreplay` and hoist top-level `pose`.
+- **5 Standard Modules**:
   - `std/pleasure`: `PI`, `E`, `GOLDEN_RATIO`, `bare(x)`, `root(x)`, `escalate(x, y)`, `floor_me(x)`, `ceiling(x)`, `smooth(x[, digits])`, `bottom(*nums|list)`, `peak(*nums|list)`, `restrain(v, lo, hi)`, `wave(x)`, `rhythm(x)`, `whim()`, `roulette(a, b)`, `pick(list)`
   - `std/afterglow`: `pulse()`, `pulse_ms()`, `stamp()`, `is_after_hours()`, `lingered_ms(start_ms)`, `moment()`, `world_moment()`, `dress_time(t[, fmt])`, `read_time(s[, fmt])`, `drift(t, delta)`, `gap(a, b)`, `mark_date(y, m, d[, h, min, s])`
   - `std/pillowtalk`: JSON — `murmur(val, indent=dry, sort_keys=soft)`, `decipher(json_str)` (`PillowtalkError`)
-  - `std/chamber`: `whispers()`, `entry_letter()`, `scent(name, default=dry)`, `all_scents()`, `infuse_scent(name, val)`, `clear_scent(name)`, `bed()`, `edition()`, `is_host()`, `retreat(code=0)`, `safewords()`, `set_safewords({max_thrust, max_depth, max_range})`
+  - `std/smut`: Lightweight UTF-8 text file I/O (10MB limit, `SmutError`) — `devour(path)`, `read_pages(path)`, `skim(path, fn, limit=dry)`, `inscribe(path, text)`, `scribble(path, text)`, `write_pages(path, lines)`, `exists(path)`, `size(path)`, `burn(path)`
+  - `std/session`: `safewords()`, `set_safewords({max_thrust, max_depth, max_range})`, `retreat(code=0)`, `is_host()`, `args()`, `edition()`, `platform()`, `env(name, default=dry)`
 
 ---
 
-## 6. Exceptions (26 + `LustExit`) & Warning (1) Summary
+## 6. Exceptions (27 + `LustExit`) & Warning (1) Summary
 
-- **Hierarchy**: `LustError` → `LustSyntaxError` / `LustRuntimeError` (+ 23 subclasses = 24 `RUNTIME_ERROR_TYPES`)
-- **24 Catchable Runtime Errors**: `LustRuntimeError`, `LustNameError`, `LustTypeError`, `TabooKeyError`, `TooDeepError`, `OverstimulatedError`, `RangeLimitError`, `DryCollectionError`, `DryPullOutError`, `HardLimitError`, `ChastityViolationError`, `CollarViolationError`, `PrematureClimaxError`, `IgnoredSafewordError`, `TangledBondageError`, `SpankError`, `BoundaryViolationError`, `ContractBreachError`, `DisobedienceError`, `ModuleInviteError`, `CircularInviteError`, `BlindfoldedError`, `PillowtalkError`, `SwearError`
-- **`LustExit`** (`BaseException`): Exit signal from `chamber.retreat(code)` or `foreplay` `climax 1..255` — not caught by `punish`.
+- **Hierarchy**: `LustError` → `LustSyntaxError` / `LustRuntimeError` (+ 24 subclasses = 25 `RUNTIME_ERROR_TYPES`)
+- **25 Catchable Runtime Errors**: `LustRuntimeError`, `LustNameError`, `LustTypeError`, `TabooKeyError`, `TooDeepError`, `OverstimulatedError`, `RangeLimitError`, `DryCollectionError`, `DryPullOutError`, `HardLimitError`, `ChastityViolationError`, `CollarViolationError`, `PrematureClimaxError`, `IgnoredSafewordError`, `TangledBondageError`, `SpankError`, `BoundaryViolationError`, `ContractBreachError`, `DisobedienceError`, `ModuleInviteError`, `CircularInviteError`, `BlindfoldedError`, `PillowtalkError`, `SmutError`, `SwearError`
+- **`LustExit`** (`BaseException`): Exit signal from `session.retreat(code)` or `foreplay` `climax 1..255` — not caught by `punish`.
 - **Warning (`stderr` `[WARNING]`)**: `NoAftercareWarning` (omitted `aftercare` after `foreplay { ... }`).

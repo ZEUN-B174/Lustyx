@@ -114,17 +114,18 @@ Default safety limits protect the interpreter against infinite loops and excessi
 
 | Limit | Default | Error on Exceed | How to Adjust |
 | --- | --- | --- | --- |
-| `thrust` / `caress` iterations | `100,000` | `IgnoredSafewordError` | `--max-thrust N` (`0` = unlimited), `--no-limits`, `chamber.set_safewords()` |
-| Range expression List size | `100,000` | `RangeLimitError` | `--max-range N` (`0` = unlimited), `--no-limits`, `chamber.set_safewords()` (not applied when streaming directly in `caress`) |
-| Function / method call depth | `150` (max `500`) | `OverstimulatedError` | `--max-depth N` (`1`-`500`), `--no-limits` (`500`), `chamber.set_safewords()` |
+| `thrust` / `caress` iterations | `100,000` | `IgnoredSafewordError` | `--max-thrust N` (`0` = unlimited), `--no-limits`, `session.set_safewords()` |
+| Range expression List size | `100,000` | `RangeLimitError` | `--max-range N` (`0` = unlimited), `--no-limits`, `session.set_safewords()` (not applied when streaming directly in `caress`) |
+| Function / method call depth | `150` (max `500`) | `OverstimulatedError` | `--max-depth N` (`1`-`500`), `--no-limits` (`500`), `session.set_safewords()` |
 | Bit shift (`<<`) / integer `**` | `100,000` bits | `LustRuntimeError` | Fixed safety cap |
 | `String.pant(n)` output length | `10,000,000` chars | `LustRuntimeError` | Fixed safety cap |
+| `smut.devour` / `read_pages` / `skim` line size | `10MB` | `SmutError` | Fixed safety cap |
 
 ```lustyx
 foreplay {
-    invite "std/chamber" as ch
-    moan("Current limits:", ch.safewords())
-    ch.set_safewords({"max_thrust": 200000, "max_depth": 250})
-    moan("Updated limits:", ch.safewords())
+    invite "std/session" as s
+    moan("Current limits:", s.safewords())
+    s.set_safewords({"max_thrust": 200000, "max_depth": 250})
+    moan("Updated limits:", s.safewords())
 } aftercare
 ```

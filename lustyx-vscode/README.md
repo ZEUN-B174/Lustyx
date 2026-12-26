@@ -13,7 +13,7 @@ Lustyx **v1.3.1** 전용 VS Code 확장 패키지입니다. 외부 의존성(`no
   - 실행기 미탐지 시 파일/패키지 선택, 다른 런타임 전환, 설정 열기 안내 제공
 - **스마트 자동완성 (IntelliSense)**:
   - 52개 키워드, 11개 전역 함수, `@gag`/`@blindfold`, `as` / `fits` 타입, `invite "..."` 및 `from "..." invite ...` 표준·로컬 모듈 경로 자동완성
-  - 경량 타입 추론을 통한 `.` 뒤 컨텍스트별 메서드 추천 (`List`/`Dict`/`Harem`/`String`/`Scar`/`Cuffs`/`Partner`/`Orgy`, 4개 표준 모듈 `std/pleasure`·`std/afterglow`·`std/pillowtalk`·`std/chamber`, `self`/`master`/`role` 인스턴스 및 `freeuse` 정적 멤버, 외부 `.lx` 모듈 export)
+  - 경량 타입 추론을 통한 `.` 뒤 컨텍스트별 메서드 추천 (`List`/`Dict`/`Harem`/`String`/`Scar`/`Cuffs`/`Partner`/`Orgy`, 5개 표준 모듈 `std/pleasure`·`std/afterglow`·`std/pillowtalk`·`std/smut`·`std/session`, `self`/`master`/`role` 인스턴스 및 `freeuse` 정적 멤버, 외부 `.lx` 모듈 export)
 - **호버 문서 (Hover)**: 키워드·함수·메서드·특수 메서드(`init`, `moan_as`)·표준 모듈·사용자 정의 심볼에 마우스를 올리면 시그니처, 한글 설명, 예제 표시
 - **함수 인자 힌트 (Signature Help)**: `(` 또는 `,` 입력 시 내장 함수·전용 메서드·표준 모듈·사용자 `pose` 및 `role` 생성자(`init` / 자동 생성자) 매개변수 팝업
 - **엄격한 실시간 파서 진단 & Quick Fix (전구 버튼)**:

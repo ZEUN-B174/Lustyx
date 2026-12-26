@@ -170,12 +170,19 @@
     ],
     "description": "Import std/pillowtalk JSON standard module"
   },
-  "Invite std/chamber": {
-    "prefix": "invite-chamber",
+  "Invite std/smut": {
+    "prefix": "invite-smut",
     "body": [
-      "invite \"std/chamber\" as ${1:chamber}"
+      "invite \"std/smut\" as ${1:smut}"
     ],
-    "description": "Import std/chamber CLI, env & limits standard module"
+    "description": "Import std/smut lightweight UTF-8 text file I/O standard module"
+  },
+  "Invite std/session": {
+    "prefix": "invite-session",
+    "body": [
+      "invite \"std/session\" as ${1:session}"
+    ],
+    "description": "Import std/session runtime limits, CLI args & env standard module"
   },
   "Cuffs Mutex": {
     "prefix": "cuffs",

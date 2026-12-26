@@ -18,11 +18,11 @@ assert.strictEqual(Object.keys(lang.KEYWORDS).length, 52, 'Expected 52 keywords'
 assert.strictEqual(Object.keys(lang.BUILTINS).length, 11, 'Expected 11 global builtins');
 assert.strictEqual(Object.keys(lang.CAST_TYPES).length, 5, 'Expected 5 roleplay_as types');
 assert.strictEqual(Object.keys(lang.FITS_TYPES).length, 17, 'Expected 17 fits types');
-assert.strictEqual(Object.keys(lang.ERROR_TYPES).length, 26, 'Expected 26 error types');
+assert.strictEqual(Object.keys(lang.ERROR_TYPES).length, 27, 'Expected 27 error types');
 assert.strictEqual(
   Object.values(lang.ERROR_TYPES).filter((e) => e.catchable).length,
-  24,
-  'Expected 24 catchable LustRuntimeError types'
+  25,
+  'Expected 25 catchable LustRuntimeError types'
 );
 assert.strictEqual(lang.METHODS_BY_TYPE.List.length, 21, 'Expected 21 List methods');
 assert.strictEqual(lang.METHODS_BY_TYPE.Dict.length, 15, 'Expected 15 Dict methods');
@@ -32,11 +32,14 @@ assert.strictEqual(lang.METHODS_BY_TYPE.Scar.length, 18, 'Expected 6 Scar proper
 assert.strictEqual(lang.METHODS_BY_TYPE.Cuffs.length, 2, 'Expected 2 Cuffs methods');
 assert.strictEqual(lang.METHODS_BY_TYPE.Partner.length, 6, 'Expected 6 Partner members');
 assert.strictEqual(lang.METHODS_BY_TYPE.Orgy.length, 4, 'Expected 4 Orgy members');
-assert.strictEqual(Object.keys(lang.STDLIB).length, 4, 'Expected 4 standard modules');
+assert.strictEqual(Object.keys(lang.STDLIB).length, 5, 'Expected 5 standard modules');
 assert.strictEqual(lang.STDLIB['std/pleasure'].members.length, 17, 'Expected 17 std/pleasure members');
 assert.strictEqual(lang.STDLIB['std/afterglow'].members.length, 12, 'Expected 12 std/afterglow members');
 assert.strictEqual(lang.STDLIB['std/pillowtalk'].members.length, 2, 'Expected 2 std/pillowtalk members');
-assert.strictEqual(lang.STDLIB['std/chamber'].members.length, 12, 'Expected 12 std/chamber members');
+assert.strictEqual(lang.STDLIB['std/smut'].members.length, 9, 'Expected 9 std/smut members');
+assert.strictEqual(lang.STDLIB['std/session'].members.length, 8, 'Expected 8 std/session members');
+assert.strictEqual(lang.STDLIB['std/chamber'], undefined, 'std/chamber must be removed');
+assert.ok(lang.ERROR_TYPES.SmutError && lang.ERROR_TYPES.SmutError.catchable, 'SmutError must be catchable');
 assert.strictEqual(lang.FORBIDDEN_METHODS.join.byType.Partner, 'finish');
 assert.strictEqual(lang.FORBIDDEN_METHODS.join.byType.Orgy, 'finish');
 assert.strictEqual(lang.FORBIDDEN_METHODS.join.byType.List, 'lace');
@@ -762,13 +765,17 @@ if (fs.existsSync(bundlePath)) {
   assert.strictEqual(i4c.diagnostics.length, 0, `(a)[0] = 2 must pass, got: ${JSON.stringify(i4c.diagnostics)}`);
 
   // V1: importsByAlias & functionsByName exposed on analyzeDocument() result
-  const v1Src = 'invite "std/afterglow" as g\ninvite "std/chamber" as ch\nforeplay {\n  g.moment().\n}\n';
+  const v1Src = 'invite "std/afterglow" as g\ninvite "std/session" as s\ninvite "std/smut" as smut\nforeplay {\n  g.moment().\n}\n';
   const v1Info = analyzer.analyzeDocument(v1Src);
   assert.ok(v1Info.importsByAlias instanceof Map, 'importsByAlias must be exposed');
   assert.ok(v1Info.functionsByName instanceof Map, 'functionsByName must be exposed');
   const v1Dot = v1Src.indexOf('g.moment().') + 'g.moment()'.length;
   assert.strictEqual(analyzer.inferExpressionType('g.moment()', v1Info, v1Dot), 'Dict');
-  assert.strictEqual(analyzer.inferExpressionType('ch.whispers()', v1Info, v1Dot), 'List');
+  assert.strictEqual(analyzer.inferExpressionType('s.args()', v1Info, v1Dot), 'List');
+  assert.strictEqual(analyzer.inferExpressionType('smut.devour("a.txt")', v1Info, v1Dot), 'String');
+  assert.strictEqual(analyzer.inferExpressionType('smut.read_pages("a.txt")', v1Info, v1Dot), 'List');
+  assert.strictEqual(analyzer.inferExpressionType('smut.exists("a.txt")', v1Info, v1Dot), 'Bool');
+  assert.strictEqual(analyzer.inferExpressionType('smut.size("a.txt")', v1Info, v1Dot), 'Number');
   assert.strictEqual(analyzer.inferExpressionType('g.stamp()', v1Info, v1Dot), 'String');
 
   // V2: isTopLevel tracked on functions, roles, and contracts
@@ -1030,10 +1037,10 @@ if (fs.existsSync(bundlePath)) {
   assert.ok(extSrc.includes('codeRunnerSyncChain'), 'syncCodeRunnerIntegration must be serialized');
   assert.ok(extSrc.includes('clearTimeout(timer)'), 'deactivate must clear pending debounceTimers');
 
-  // V10: Scar has 18 members, entry_letter doc omits stale -c, tmLanguage guards keywords with (?<!\\.)
+  // V10: Scar has 18 members, std/smut & std/session docs present, tmLanguage guards keywords with (?<!\\.)
   assert.strictEqual(lang.METHODS_BY_TYPE.Scar.length, 18);
-  const entryLetterDoc = lang.STDLIB['std/chamber'].members.find((m) => m.label === 'entry_letter').doc;
-  assert.ok(!entryLetterDoc.includes('`-c`'), `entry_letter doc must not mention -c: ${entryLetterDoc}`);
+  assert.ok(lang.STDLIB['std/session'].members.find((m) => m.label === 'args'), 'std/session.args must exist');
+  assert.ok(lang.STDLIB['std/smut'].members.find((m) => m.label === 'skim'), 'std/smut.skim must exist');
   const tmRaw = JSON.parse(fs.readFileSync(path.join(VSCODE_DIR, 'syntaxes', 'lustyx.tmLanguage.json'), 'utf8'));
   for (const pat of tmRaw.repository.keywords.patterns) {
     assert.ok(pat.match.startsWith('(?<!\\.)'), `tmLanguage keyword rule missing (?<!\\.): ${pat.match}`);
@@ -1418,7 +1425,9 @@ if (fs.existsSync(bundlePath)) {
   assert.ok(hasCode('invite "std/pleasure" as pl\nforeplay { pl.typo(1) } aftercare', 'unknown-module-member'));
   assert.ok(hasCode('invite "std/afterglow" as ag\nforeplay { ag.mark_date(2026, 12) } aftercare', 'missing-argument'));
   assert.ok(hasCode('invite "std/pillowtalk" as pt\nforeplay { pt.murmur() } aftercare', 'missing-argument'));
-  assert.ok(hasCode('invite "std/chamber" as ch\nforeplay { ch.infuse_scent("A") } aftercare', 'missing-argument'));
+  assert.ok(hasCode('invite "std/session" as s\nforeplay { s.env() } aftercare', 'missing-argument'));
+  assert.ok(hasCode('invite "std/smut" as smut\nforeplay { smut.inscribe("a.txt") } aftercare', 'missing-argument'));
+  assert.ok(hasCode('invite "std/smut" as smut\nforeplay { smut.skim("a.txt") } aftercare', 'missing-argument'));
   assert.ok(hasCode('from "std/pleasure" invite PI, restrain\nforeplay { PI(); restrain(1) } aftercare', 'not-callable'));
   assert.ok(hasCode('from "std/pleasure" invite PI, restrain\nforeplay { PI(); restrain(1) } aftercare', 'missing-argument'));
   assert.strictEqual(

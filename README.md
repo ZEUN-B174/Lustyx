@@ -9,8 +9,8 @@
 > **안내:** Lustyx는 성인 유머·패러디 콘셉트의 키워드와 용어를 차용한 순수 교육·실험용 프로그래밍 언어 프로젝트이며, 실제 성인 미디어(NSFW 콘텐츠)나 비동의적 행위와는 무관합니다. 여러분은 **이런걸로 컨셉질 하지 마세요** 아니 할거면 **이렇게 방대하게 만들지만 마셈** 토큰이랑 정신력만 녹음
 
 - **무의존성 패키지 아키텍처**: Python 표준 라이브러리만 사용하며 외부 패키지 설치가 필요 없습니다(`lustyx/` 패키지).
-- **완전한 몰입(Full-Immersion)**: 파이썬 내장 메서드의 누수를 차단하고 리스트·딕셔너리·하렘(`Harem`)·문자열 전용 메서드 68개와 커스텀 예외 계층 26종(`LustRuntimeError` 계열 24종)을 제공합니다.
-- **실용적인 실행 환경**: `.lx` 스크립트 실행(CLI 인자·종료 코드·실행 상한 조절), 호출 스택 트레이스, 중괄호 자동 균형을 지원하는 대화형 REPL, 4개 내장 표준 모듈(`std/pleasure`, `std/afterglow`, `std/pillowtalk`, `std/chamber`), 웹(Pyodide) 지연 동시성 폴백을 제공합니다.
+- **완전한 몰입(Full-Immersion)**: 파이썬 내장 메서드의 누수를 차단하고 리스트·딕셔너리·하렘(`Harem`)·문자열 전용 메서드 68개와 커스텀 예외 계층 27종(`LustRuntimeError` 계열 25종)을 제공합니다.
+- **실용적인 실행 환경**: `.lx` 스크립트 실행(CLI 인자·종료 코드·실행 상한 조절), 호출 스택 트레이스, 중괄호 자동 균형을 지원하는 대화형 REPL, 5개 내장 표준 모듈(`std/pleasure`, `std/afterglow`, `std/pillowtalk`, `std/smut`, `std/session`), 웹(Pyodide) 지연 동시성 폴백을 제공합니다.
 
 ---
 
@@ -36,7 +36,7 @@ curl -fsSL https://raw.githubusercontent.com/ZEUN-B174/Lustyx/main/install.sh | 
 # 전역 설치 후 실행 예시
 lustyx                      # 대화형 REPL 실행 (또는 lustyx --repl)
 lustyx hello.lx             # .lx 스크립트 실행
-lustyx app.lx arg1 arg2     # 스크립트에 CLI 인자(chamber.whispers()) 전달
+lustyx app.lx arg1 arg2     # 스크립트에 CLI 인자(session.args()) 전달
 lustyx --no-limits heavy.lx # thrust/range 무제한(0), 호출 깊이 500으로 완화
 lustyx -                    # 표준 입력(stdin)에서 .lx 프로그램 실행
 lustyx -q hello_world.lx    # whisper() 디버그 로그 끄기 (--quiet)
@@ -124,7 +124,7 @@ foreplay {
 | 예외 처리 | `beg { ... } punish (HardLimitError as err) { ... } soothe { ... }` | 발생 `spank "메시지"`, 재발생 단독 `spank` |
 | OOP | `dom role`, `role ... sub ... submits_to ...`, `contract` | `exposed`, `intimate`, `locked`, `obey`, `freeuse`, `master` |
 | 동시성 | `cuffs()`, `partner(...)`, `orgy(...)` | 웹(Pyodide)에서는 `finish()` 시 지연 실행 |
-| 모듈 | `invite "std/pleasure" as p`, `from "std/chamber" invite whispers` | 비공개 최상위 선언 `locked` |
+| 모듈 | `invite "std/pleasure" as p`, `from "std/session" invite args` | 비공개 최상위 선언 `locked` |
 
 ---
 
@@ -136,9 +136,9 @@ foreplay {
 | [02. 제어문 · 함수 · 예외](docs/02-control-and-functions.md) | `probe`, `fantasy`, `thrust`, `caress`, 범위(`edging`/`till`), 포지션(`pose`), 원나잇(`->`), 재갈·안대(`@gag`/`@blindfold`), `beg`/`punish`/`soothe`/`spank` |
 | [03. 자료구조 & 문자열](docs/03-data-structures-and-strings.md) | `List`·`Dict`·하렘(`Harem`)·`String` 기본 조작(인덱싱/대입/순회), 전용 메서드 68종, 칼라(`collar`) 잠금 |
 | [04. 객체지향 (Role · Contract)](docs/04-oop.md) | 주인·하인 역할(`dom role`/`role`/`sub`), 자동 생성자 vs `init`, `moan_as`, 접근 제어, `freeuse`, `obey`, `master`, `contract` |
-| [05. 동시성 & 안전장치](docs/05-concurrency-and-safety.md) | 수갑(`cuffs`), 파트너(`partner`), 오지(`orgy`), Pyodide 지연 실행 폴백, 실행 상한 및 `chamber.safewords()` |
-| [06. 모듈 & 표준 라이브러리](docs/06-modules-and-stdlib.md) | `invite`, `from ... invite`, `locked` 비공개, `std/pleasure`, `std/afterglow`, `std/pillowtalk`, `std/chamber` |
-| [07. 예외 사전 & CLI / REPL](docs/07-errors-and-repl.md) | 26종 예외(흉터 `Scar`) 계층, `LustExit`, `NoAftercareWarning`, CLI 옵션 및 REPL 가이드 |
+| [05. 동시성 & 안전장치](docs/05-concurrency-and-safety.md) | 수갑(`cuffs`), 파트너(`partner`), 오지(`orgy`), Pyodide 지연 실행 폴백, 실행 상한 및 `session.safewords()` |
+| [06. 모듈 & 표준 라이브러리](docs/06-modules-and-stdlib.md) | `invite`, `from ... invite`, `locked` 비공개, `std/pleasure`, `std/afterglow`, `std/pillowtalk`, `std/smut`, `std/session` |
+| [07. 예외 사전 & CLI / REPL](docs/07-errors-and-repl.md) | 27종 예외(흉터 `Scar`) 계층, `LustExit`, `NoAftercareWarning`, CLI 옵션 및 REPL 가이드 |
 | [AI 에이전트 가이드 (사용자용)](docs/AGENTS-users.md) | 전역 CLI(`lustyx`) 기반 `.lx` 스크립트 작성용 AI 규칙서 |
 | [AI 에이전트 가이드 (저장소용)](AGENTS.md) | 인터프리터 개발 및 저장소 유지보수용 AI 규칙서 |
 | [공식 마스코트 (에르헤 알릴리)](docs/mascot.md) | Lustyx 공식 마스코트 에르헤 알릴리(Erxe Alili) 프로필, 외형 특징 및 2차 창작 가이드라인 |

@@ -10,7 +10,7 @@
 전역 CLI가 설치되어 있으면 어느 디렉터리에서나 `lustyx` 명령으로 실행할 수 있습니다.
 
 ```bash
-lustyx <script.lx> [args..]     # .lx 파일 실행 및 CLI 인자 전달 (chamber.whispers())
+lustyx <script.lx> [args..]     # .lx 파일 실행 및 CLI 인자 전달 (session.args())
 lustyx --no-limits <script.lx>  # thrust/range 무제한(0), 호출 깊이 500으로 완화 (--max-thrust/--max-depth/--max-range)
 lustyx --check <script.lx>      # 실행 없이 문법(렉싱·파싱)만 검사 (정상 0, 오류 1)
 lustyx -                        # 표준 입력(stdin)에서 코드 실행
@@ -42,12 +42,12 @@ lustyx -h                       # 도움말 출력 (--help)
    - 일반 `.lx` 파일/표준 입력(`-`)은 C의 `main()`처럼 최상위에 선언문(`invite`, `from ... invite`, `touch`, `chastity`, `pose`, `dom role`/`role`, `contract`, `locked ...`)과 **최대 1개의 `foreplay { ... } aftercare`**만 허용합니다(일반 실행문을 `foreplay` 밖에 쓰거나 중첩·중복 `foreplay`를 쓰면 `LustSyntaxError`). 직접 실행 시 `foreplay`가 없으면 `LustRuntimeError`가 발생하며, 모듈(`invite`)로 불러올 때는 `foreplay`가 없어도 되고 있어도 실행·경고 없이 자동 건너뜁니다(REPL만 예외적으로 `foreplay` 없이 최상위 실행 허용).
    - `foreplay { ... } aftercare` 끝의 `aftercare`를 생략하지 마세요(`NoAftercareWarning`). `foreplay` 내부에서 `climax`(종료 코드 `0`) 또는 `climax 0..255`로 종료할 수 있습니다(`1..255`는 `LustExit`).
    - 예외 정리용 `beg { ... } [punish (...) { ... }...] [soothe { ... }]`에서는 `punish`와 `soothe` 중 하나 이상이 필수이며, `soothe { ... }` 내부에서 바깥으로 탈출하는 `climax`/`safeword`/`deeper`는 금지됩니다(`LustSyntaxError`).
-7. **키워드(52개) 및 전역 예약 타입/예외명(41개) 사용 금지**:
+7. **키워드(52개) 및 전역 예약 타입/예외명(42개) 사용 금지**:
    - **키워드 52개** (`.attr`, `role` 필드/메서드명, `contract` 메서드명, `from ... invite` 원본 멤버명 제외):
      > `foreplay`, `aftercare`, `touch`, `chastity`, `hard`, `soft`, `dry`, `or`, `and`, `not`, `in`, `fits`, `edging`, `till`, `all_the_way`, `pace`, `roleplay_as`, `probe`, `deny`, `tease`, `rough`, `fantasy`, `scene`, `thrust`, `caress`, `deeper`, `safeword`, `pose`, `position`, `one_night`, `climax`, `beg`, `punish`, `soothe`, `as`, `spank`, `harder`, `gentler`, `dom`, `role`, `sub`, `submits_to`, `contract`, `exposed`, `intimate`, `locked`, `obey`, `freeuse`, `self`, `master`, `invite`, `from`
    - **Deprecated 구 문법 키워드 6종** (향후 메이저 버전에서 제거될 수 있으므로 신규 코드에서는 새 문법 사용): `all_the_way` → `till`, `roleplay_as` → `as`, `position` → `pose`, `one_night(...) -> ...` → `(...) -> ...` / `x -> ...`, `tease` → `probe`, `rough` → `deny` (`Position` 타입명 및 용어는 유지)
-   - **전역 예약 타입/예외명 41개** (어떤 스코프에서도 변수·함수·`role` 이름으로 재선언/가리기 금지 — `ChastityViolationError`):
-     > `Dry`, `Bool`, `Number`, `String`, `List`, `Dict`, `Harem`, `Position`, `Role`, `Contract`, `Scar`, `Module`, `Cuffs`, `Partner`, `Orgy`, `Type`, `ErrorType`, `LustRuntimeError`, `LustNameError`, `LustTypeError`, `TabooKeyError`, `TooDeepError`, `OverstimulatedError`, `RangeLimitError`, `DryCollectionError`, `DryPullOutError`, `HardLimitError`, `ChastityViolationError`, `CollarViolationError`, `PrematureClimaxError`, `IgnoredSafewordError`, `TangledBondageError`, `SpankError`, `BoundaryViolationError`, `ContractBreachError`, `DisobedienceError`, `ModuleInviteError`, `CircularInviteError`, `BlindfoldedError`, `PillowtalkError`, `SwearError`
+   - **전역 예약 타입/예외명 42개** (어떤 스코프에서도 변수·함수·`role` 이름으로 재선언/가리기 금지 — `ChastityViolationError`):
+     > `Dry`, `Bool`, `Number`, `String`, `List`, `Dict`, `Harem`, `Position`, `Role`, `Contract`, `Scar`, `Module`, `Cuffs`, `Partner`, `Orgy`, `Type`, `ErrorType`, `LustRuntimeError`, `LustNameError`, `LustTypeError`, `TabooKeyError`, `TooDeepError`, `OverstimulatedError`, `RangeLimitError`, `DryCollectionError`, `DryPullOutError`, `HardLimitError`, `ChastityViolationError`, `CollarViolationError`, `PrematureClimaxError`, `IgnoredSafewordError`, `TangledBondageError`, `SpankError`, `BoundaryViolationError`, `ContractBreachError`, `DisobedienceError`, `ModuleInviteError`, `CircularInviteError`, `BlindfoldedError`, `PillowtalkError`, `SmutError`, `SwearError`
 8. **딕셔너리 안전 규칙**: 없는 키에 `d[k]` 접근/복합 대입/증감/`unfasten(k)` 시 `HardLimitError`가 발생합니다(안전 조회는 `d.peek(k, default)` 또는 `d.holds(k)`). 키는 `String`/`Number`(NaN 제외)/`Bool`/`dry`만 허용됩니다(그 외 `TabooKeyError`).
 9. **`collar` 잠금 주의**: `col.collar()`(인자 없음)는 **영구 잠금**이라 절대 풀 수 없습니다. 다시 풀려면 반드시 열쇠를 넘겨 `col.collar("key")` → `col.uncollar("key")`를 쓰세요(`hard`와 `1`은 다른 열쇠로 구분, `NaN`은 열쇠 불가 → `TabooKeyError`, 잠금/열쇠 위반 시 `CollarViolationError`).
 10. **`role` 미선언 필드 대입 금지**: 인스턴스·정적 필드는 반드시 `role` 본문에서 미리 선언(`touch`/`chastity`)해야 합니다. 선언되지 않은 필드에 대입하면 `LustRuntimeError`가 발생합니다.
@@ -74,7 +74,7 @@ lustyx -h                       # 도움말 출력 (--help)
 - **제어문**:
   - `probe cond { ... } deny probe cond2 { ... } deny { ... }` (`tease`/`rough`는 deprecated 별칭)
   - `fantasy expr { scene v1, v2 { ... } ... [deny { ... }] }` (자동 탈출, 값 동등 비교 분기; `rough`는 deprecated 별칭)
-  - `thrust cond { ... }` / `caress x in iter { ... }` / `caress a, b in iter { ... }` (모두 기본 최대 100,000회 초과 시 `IgnoredSafewordError`; `--no-limits`/`chamber.set_safewords()`로 조절 가능; `List`/`Harem`/`String`/`RangeExpr`: `(idx, val)`, `Dict`: `(key, val)`; `RangeExpr` 직결 시 $O(1)$ 지연 순회)
+  - `thrust cond { ... }` / `caress x in iter { ... }` / `caress a, b in iter { ... }` (모두 기본 최대 100,000회 초과 시 `IgnoredSafewordError`; `--no-limits`/`session.set_safewords()`로 조절 가능; `List`/`Harem`/`String`/`RangeExpr`: `(idx, val)`, `Dict`: `(key, val)`; `RangeExpr` 직결 시 $O(1)$ 지연 순회)
   - 정수 범위 표현식(`LustList` 생성, 기본 최대 100,000개 초과 시 `RangeLimitError`, `caress` 직결 시 지연 순회): `[start] edging end` (`[start, end)`), `[start] till end` (`[start, end]`, 시작값 생략 시 `0`; 구 별칭 `all_the_way`는 향후 메이저 버전에서 제거될 수 있는 deprecated 문법이므로 신규 코드에서는 `till` 사용), 선택 보폭 `... pace step` (정수 전용, `step == 0` 불가)
   - `deeper` (`continue`), `safeword` (`break`) — 반복문 외부 및 내부 함수 경계 너머 사용 시 `LustSyntaxError`
 - **함수(포지션) / 화살표 람다(원나잇) / 데코레이터**:
@@ -82,7 +82,7 @@ lustyx -h                       # 도움말 출력 (--help)
   - `x -> expr` / `(x = 0) -> expr` / `(a, b) -> { ... }` / `(x) -> {"k": x}` (표현식 최하위 우선순위 — 즉시 호출 시 `(x -> { ... })(v)` 괄호 필수; `() -> {}`는 빈 블록(`dry`), 빈 Dict는 `() -> ({})`; `one_night(...) -> ...`는 deprecated 별칭)
   - **데코레이터**: `@gag` (`moan` 음소거, 하위 호출·`partner`·`orgy`에 전파; `whimper`/`whisper` 유지), `@blindfold` (탈출 `LustRuntimeError`를 위치·원인·스택 없는 `BlindfoldedError`로 은폐) — `pose` 및 `role` 메서드 전용
 - **예외 처리 · 스택 트레이스**:
-  - `beg { ... } [punish (ErrType1, ErrType2 as err) { ... }...] [punish (err) { ... }] [soothe { ... }]`: `punish` 예외 타입명은 파싱 시 정적 검증(24종 `RUNTIME_ERROR_TYPES` 외 `LustSyntaxError`). `err`는 `Scar` 객체(`.kind`, `.message`, `.line`, `.file`, `.trace`, `.trace_text` + 문자열 `+`/`in`/메서드 호환). 미포착 예외는 스택 트레이스 자동 출력.
+  - `beg { ... } [punish (ErrType1, ErrType2 as err) { ... }...] [punish (err) { ... }] [soothe { ... }]`: `punish` 예외 타입명은 파싱 시 정적 검증(25종 `RUNTIME_ERROR_TYPES` 외 `LustSyntaxError`). `err`는 `Scar` 객체(`.kind`, `.message`, `.line`, `.file`, `.trace`, `.trace_text` + 문자열 `+`/`in`/메서드 호환). 미포착 예외는 스택 트레이스 자동 출력.
   - `spank expr` (`Scar`면 원본 예외 재발생, 그 외 `SpankError`), `punish` 블록 내 단독 `spank` (원본 예외·스택 보존 재발생).
 
 ---
@@ -133,21 +133,22 @@ lustyx -h                       # 도움말 출력 (--help)
 - `partner([name,] fn, *args, **kwargs)`: 단일 데몬 스레드 즉시 실행(`Partner`: `.name`, `.status`는 `"active"`/`"satisfied"`/`"ruined"`, `.is_active()`, `.is_satisfied()`, `.is_ruined()`, `.finish(timeout=dry)` — 타임아웃·자기대기 시 `TangledBondageError`; Pyodide/Emscripten에서는 `finish()` 시 지연 순차 실행).
 - `orgy(n_or_names=2)`: 여러 `partner` 스레드가 큐 작업을 분담하는 스레드 풀(`orgy(n)` 또는 `orgy(["Luna", "Aria"])`, `.partners`, `.depth()`, `.dispatch(fn, *args, **kwargs) -> dry`, `.finish(timeout=dry) -> List`; Pyodide/Emscripten에서는 `finish()` 시 순차 실행).
 
-### 모듈 시스템 (`invite` / `from ... invite`) & 표준 모듈 (4개)
+### 모듈 시스템 (`invite` / `from ... invite`) & 표준 모듈 (5개)
 - `invite "path" [as alias]`: `as` 생략 시 파일 스템으로 `chastity` 바인딩.
 - `from "path" invite a, b as alias` (괄호 멀티라인 `from "path" invite (a, b,)` 지원): 지정 멤버만 직접 바인딩(비공개 심볼은 `BoundaryViolationError`, 미존재 멤버 시 `ModuleInviteError`, 예약어 원본 멤버는 `as 별칭` 필수).
-- **모듈 비공개(`locked`) & 호스트 가드**: `foreplay` 바깥 모듈 최상위 선언(`touch`/`chastity`/`pose`/`role`/`contract`) 앞에 `locked`를 붙이면 외부에서 접근/임포트 불가(`BoundaryViolationError`; `foreplay` 내부 `locked`는 `LustSyntaxError`). `chamber.is_host()`는 정의 파일 기준(진입 스크립트 파일이면 `hard`, `invite`된 모듈 파일이면 `soft`)입니다. 또한 `invite`로 불러온 모듈에 `foreplay`가 있어도 실행하지 않고 건너뛰며, 최상위 `pose`는 호이스팅됩니다.
-- **표준 모듈 (4개)**:
+- **모듈 비공개(`locked`) & 호스트 가드**: `foreplay` 바깥 모듈 최상위 선언(`touch`/`chastity`/`pose`/`role`/`contract`) 앞에 `locked`를 붙이면 외부에서 접근/임포트 불가(`BoundaryViolationError`; `foreplay` 내부 `locked`는 `LustSyntaxError`). `session.is_host()`는 정의 파일 기준(진입 스크립트 파일이면 `hard`, `invite`된 모듈 파일이면 `soft`)입니다. 또한 `invite`로 불러온 모듈에 `foreplay`가 있어도 실행하지 않고 건너뛰며, 최상위 `pose`는 호이스팅됩니다.
+- **표준 모듈 (5개)**:
   - `std/pleasure`: `PI`, `E`, `GOLDEN_RATIO`, `bare(x)`, `root(x)`, `escalate(x, y)`, `floor_me(x)`, `ceiling(x)`, `smooth(x[, digits])`, `bottom(*nums|list)`, `peak(*nums|list)`, `restrain(v, lo, hi)`, `wave(x)`, `rhythm(x)`, `whim()`, `roulette(a, b)`, `pick(list)`
   - `std/afterglow`: `pulse()`, `pulse_ms()`, `stamp()`, `is_after_hours()`, `lingered_ms(start_ms)`, `moment()`, `world_moment()`, `dress_time(t[, fmt])`, `read_time(s[, fmt])`, `drift(t, delta)`, `gap(a, b)`, `mark_date(y, m, d[, h, min, s])`
   - `std/pillowtalk`: JSON 전용 — `murmur(val, indent=dry, sort_keys=soft)`, `decipher(json_str)` (`PillowtalkError`)
-  - `std/chamber`: `whispers()`, `entry_letter()`, `scent(name, default=dry)`, `all_scents()`, `infuse_scent(name, val)`, `clear_scent(name)`, `bed()`, `edition()`, `is_host()`, `retreat(code=0)`, `safewords()`, `set_safewords({max_thrust, max_depth, max_range})`
+  - `std/smut`: 경량 UTF-8 텍스트 파일 I/O(기본 10MB 상한, `SmutError`) — `devour(path)`, `read_pages(path)`, `skim(path, fn, limit=dry)`, `inscribe(path, text)`, `scribble(path, text)`, `write_pages(path, lines)`, `exists(path)`, `size(path)`, `burn(path)`
+  - `std/session`: `safewords()`, `set_safewords({max_thrust, max_depth, max_range})`, `retreat(code=0)`, `is_host()`, `args()`, `edition()`, `platform()`, `env(name, default=dry)`
 
 ---
 
-## 6. 예외(26종 + `LustExit`) 및 경고(1종) 요약
+## 6. 예외(27종 + `LustExit`) 및 경고(1종) 요약
 
-- **계층**: `LustError` → `LustSyntaxError` / `LustRuntimeError` (+ 23종 하위 = 총 24종 `RUNTIME_ERROR_TYPES`)
-- **24종 런타임 예외**: `LustRuntimeError`, `LustNameError`, `LustTypeError`, `TabooKeyError`, `TooDeepError`, `OverstimulatedError`, `RangeLimitError`, `DryCollectionError`, `DryPullOutError`, `HardLimitError`, `ChastityViolationError`, `CollarViolationError`, `PrematureClimaxError`, `IgnoredSafewordError`, `TangledBondageError`, `SpankError`, `BoundaryViolationError`, `ContractBreachError`, `DisobedienceError`, `ModuleInviteError`, `CircularInviteError`, `BlindfoldedError`, `PillowtalkError`, `SwearError`
-- **`LustExit`** (`BaseException`): `chamber.retreat(code)` 또는 `foreplay` 내 `climax 1..255` 종료 신호 — `punish`로 포착되지 않음.
+- **계층**: `LustError` → `LustSyntaxError` / `LustRuntimeError` (+ 24종 하위 = 총 25종 `RUNTIME_ERROR_TYPES`)
+- **25종 런타임 예외**: `LustRuntimeError`, `LustNameError`, `LustTypeError`, `TabooKeyError`, `TooDeepError`, `OverstimulatedError`, `RangeLimitError`, `DryCollectionError`, `DryPullOutError`, `HardLimitError`, `ChastityViolationError`, `CollarViolationError`, `PrematureClimaxError`, `IgnoredSafewordError`, `TangledBondageError`, `SpankError`, `BoundaryViolationError`, `ContractBreachError`, `DisobedienceError`, `ModuleInviteError`, `CircularInviteError`, `BlindfoldedError`, `PillowtalkError`, `SmutError`, `SwearError`
+- **`LustExit`** (`BaseException`): `session.retreat(code)` 또는 `foreplay` 내 `climax 1..255` 종료 신호 — `punish`로 포착되지 않음.
 - **경고 (stderr `[WARNING]`)**: `NoAftercareWarning` (`foreplay { ... }` 끝 `aftercare` 누락).

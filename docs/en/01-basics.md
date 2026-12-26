@@ -120,13 +120,13 @@ The following 52 keywords cannot be used as regular variable, function, `role`, 
 - **Exceptions**: Keywords are permitted after `.` (attribute names), as `role` field/method names, `contract` method names, and original member names in `from "..." invite` (where an `as <alias>` clause is mandatory).
 - `master` may only be used as `master.method(...)` inside `role` methods.
 
-### Reserved Global Type & Error Names (41)
-These 41 global names are reserved for built-in `Type` and `ErrorType` constants and **cannot be redeclared or shadowed in any scope** (including inside functions or as `role` names; raises `ChastityViolationError`):
+### Reserved Global Type & Error Names (42)
+These 42 global names are reserved for built-in `Type` and `ErrorType` constants and **cannot be redeclared or shadowed in any scope** (including inside functions or as `role` names; raises `ChastityViolationError`):
 
 - **Built-in Types (`BUILTIN_TYPE_NAMES`, 17)**:
   `Dry`, `Bool`, `Number`, `String`, `List`, `Dict`, `Harem`, `Position`, `Role`, `Contract`, `Scar`, `Module`, `Cuffs`, `Partner`, `Orgy`, `Type`, `ErrorType`
-- **Catchable Runtime Error Types (`RUNTIME_ERROR_TYPES`, 24)**:
-  `LustRuntimeError`, `LustNameError`, `LustTypeError`, `TabooKeyError`, `TooDeepError`, `OverstimulatedError`, `RangeLimitError`, `DryCollectionError`, `DryPullOutError`, `HardLimitError`, `ChastityViolationError`, `CollarViolationError`, `PrematureClimaxError`, `IgnoredSafewordError`, `TangledBondageError`, `SpankError`, `BoundaryViolationError`, `ContractBreachError`, `DisobedienceError`, `ModuleInviteError`, `CircularInviteError`, `BlindfoldedError`, `PillowtalkError`, `SwearError`
+- **Catchable Runtime Error Types (`RUNTIME_ERROR_TYPES`, 25)**:
+  `LustRuntimeError`, `LustNameError`, `LustTypeError`, `TabooKeyError`, `TooDeepError`, `OverstimulatedError`, `RangeLimitError`, `DryCollectionError`, `DryPullOutError`, `HardLimitError`, `ChastityViolationError`, `CollarViolationError`, `PrematureClimaxError`, `IgnoredSafewordError`, `TangledBondageError`, `SpankError`, `BoundaryViolationError`, `ContractBreachError`, `DisobedienceError`, `ModuleInviteError`, `CircularInviteError`, `BlindfoldedError`, `PillowtalkError`, `SmutError`, `SwearError`
 
 ---
 

@@ -121,13 +121,13 @@ foreplay {
 - 예외: `.` 뒤 속성명, `role` 내부의 필드/메서드명, `contract` 내부 메서드명, `from "..." invite`의 원본 멤버명 자리에는 키워드를 쓸 수 있습니다. 단, `from "..." invite`로 예약어 멤버를 가져올 때는 `as 별칭`을 반드시 지정해야 합니다.
 - `master`는 `role` 메서드 내부에서 `master.메서드(...)` 형태로만 사용할 수 있습니다.
 
-### 전역 예약 타입 및 예외 이름 (41개)
-아래 41개 전역 이름은 `Type`과 `ErrorType` 상수로 예약되어 있어 **어떤 스코프(함수 내부, `role` 이름 포함)에서도 재선언하거나 가릴 수 없습니다(`ChastityViolationError`)**.
+### 전역 예약 타입 및 예외 이름 (42개)
+아래 42개 전역 이름은 `Type`과 `ErrorType` 상수로 예약되어 있어 **어떤 스코프(함수 내부, `role` 이름 포함)에서도 재선언하거나 가릴 수 없습니다(`ChastityViolationError`)**.
 
 - **내장 타입 (`BUILTIN_TYPE_NAMES`, 17개)**:
   `Dry`, `Bool`, `Number`, `String`, `List`, `Dict`, `Harem`, `Position`, `Role`, `Contract`, `Scar`, `Module`, `Cuffs`, `Partner`, `Orgy`, `Type`, `ErrorType`
-- **런타임 예외 타입 (`RUNTIME_ERROR_TYPES`, 24개)**:
-  `LustRuntimeError`, `LustNameError`, `LustTypeError`, `TabooKeyError`, `TooDeepError`, `OverstimulatedError`, `RangeLimitError`, `DryCollectionError`, `DryPullOutError`, `HardLimitError`, `ChastityViolationError`, `CollarViolationError`, `PrematureClimaxError`, `IgnoredSafewordError`, `TangledBondageError`, `SpankError`, `BoundaryViolationError`, `ContractBreachError`, `DisobedienceError`, `ModuleInviteError`, `CircularInviteError`, `BlindfoldedError`, `PillowtalkError`, `SwearError`
+- **런타임 예외 타입 (`RUNTIME_ERROR_TYPES`, 25개)**:
+  `LustRuntimeError`, `LustNameError`, `LustTypeError`, `TabooKeyError`, `TooDeepError`, `OverstimulatedError`, `RangeLimitError`, `DryCollectionError`, `DryPullOutError`, `HardLimitError`, `ChastityViolationError`, `CollarViolationError`, `PrematureClimaxError`, `IgnoredSafewordError`, `TangledBondageError`, `SpankError`, `BoundaryViolationError`, `ContractBreachError`, `DisobedienceError`, `ModuleInviteError`, `CircularInviteError`, `BlindfoldedError`, `PillowtalkError`, `SmutError`, `SwearError`
 
 ---
 

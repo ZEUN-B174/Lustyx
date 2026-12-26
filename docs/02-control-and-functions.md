@@ -54,7 +54,7 @@ foreplay {
 ## 3. 반복문 (스러스트 · 애무)과 정수 범위 표현식
 
 ### 스러스트 조건 반복 (`thrust`, while)
-조건이 Truthy인 동안 블록을 반복합니다. 무한 루프 폭주를 막기 위해 기본 반복 상한(`100,000`회)을 초과하면 **`IgnoredSafewordError`**가 발생합니다. (상한 조정은 `--no-limits` 또는 `chamber.set_safewords()` 참고)
+조건이 Truthy인 동안 블록을 반복합니다. 무한 루프 폭주를 막기 위해 기본 반복 상한(`100,000`회)을 초과하면 **`IgnoredSafewordError`**가 발생합니다. (상한 조정은 `--no-limits` 또는 `session.set_safewords()` 참고)
 
 ```lustyx
 foreplay {
@@ -197,10 +197,10 @@ foreplay {
 
 ### `beg ... punish ... soothe` 구조 (try / catch / finally)
 - `beg { ... }` 뒤에는 최소 하나 이상의 `punish` 또는 `soothe` 블록이 필수입니다(`LustSyntaxError`).
-- 특정 예외 타입 지정: `punish (HardLimitError, TooDeepError as err) { ... }` (지정된 예외 이름은 **파싱 시점**에 24종 `RUNTIME_ERROR_TYPES` 포함 여부를 정적 검증하며, 오타·비런타임 예외·일반 타입은 즉시 `LustSyntaxError`)
+- 특정 예외 타입 지정: `punish (HardLimitError, TooDeepError as err) { ... }` (지정된 예외 이름은 **파싱 시점**에 25종 `RUNTIME_ERROR_TYPES` 포함 여부를 정적 검증하며, 오타·비런타임 예외·일반 타입은 즉시 `LustSyntaxError`)
 - 모든 런타임 예외 포착: `punish (err) { ... }` (뒤에 추가 `punish` 절을 둘 수 없음)
 - `soothe { ... }`: 예외 발생 여부와 무관하게 항상 실행되는 정리 블록입니다. `soothe` 블록 내부에서는 바깥 함수/반복문을 탈출하는 `climax`, `safeword`, `deeper`를 사용할 수 없습니다(`LustSyntaxError`). (`soothe` 내부에서 직접 연 반복문의 `safeword`/`deeper`는 허용됩니다.)
-- 참고: `chamber.retreat(code)`가 발생시키는 `LustExit`는 프로세스 종료 신호이므로 `punish`로 포착되지 않습니다.
+- 참고: `session.retreat(code)`가 발생시키는 `LustExit`는 프로세스 종료 신호이므로 `punish`로 포착되지 않습니다.
 
 ### 흉터 (`Scar`, 예외 객체)와 스팽크 (`spank`, 예외 발생/재발생)
 `punish` 절의 변수(`err`)에는 **흉터(`Scar`, 예외 객체)**가 바인딩됩니다.

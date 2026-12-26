@@ -1,6 +1,6 @@
 # 06. Modules (`invite`) & Standard Library
 
-Lustyx v1.3.1 provides file-based module loading (`invite` / `from ... invite`), top-level module privacy (`locked`), and 4 built-in standard library modules.
+Lustyx v1.3.1 provides file-based module loading (`invite` / `from ... invite`), top-level module privacy (`locked`), and 5 built-in standard library modules.
 
 ---
 
@@ -24,15 +24,15 @@ Lustyx v1.3.1 provides file-based module loading (`invite` / `from ... invite`),
 ### Module-Private `locked`, Skipped `foreplay`, and Host Guard
 - Prefixing a top-level declaration outside `foreplay` (`touch`, `chastity`, `pose`, `@gag`/`@blindfold pose`, `dom`/`role`, `contract`) with `locked` hides it from external `mod.name` and `from ... invite name` access (**`BoundaryViolationError`**). Using `locked` inside `foreplay` raises `LustSyntaxError`.
 - Modules do not need a `foreplay` block; if one is present for standalone testing, `invite` skips it automatically without running it or emitting `NoAftercareWarning`.
-- `chamber.is_host()` checks the **defining file** (like Python's `__name__ == "__main__"`): returns `hard` for code defined in the main entry script and `soft` for code defined in an imported module (even when called from main).
+- `session.is_host()` checks the **defining file** (like Python's `__name__ == "__main__"`): returns `hard` for code defined in the main entry script and `soft` for code defined in an imported module (even when called from main).
 - Top-level `pose` (and `locked pose`) declarations inside modules are hoisted just like in entry scripts.
 
 ```lustyx
 foreplay {
     from "std/pleasure" invite (PI, smooth)
-    invite "std/chamber" as ch
+    invite "std/session" as s
 
-    probe ch.is_host() {
+    probe s.is_host() {
         moan("Running as host! PI =", smooth(PI, 3))
     }
 } aftercare
@@ -131,29 +131,56 @@ foreplay {
 
 ---
 
-## 5. Standard Module 4: `std/chamber` (CLI, Environment & Runtime Control)
+## 5. Standard Module 4: `std/smut` (Lightweight Text File I/O)
 
-Provides 12 runtime control utilities.
+A handle-free, pure UTF-8 text file I/O module with automatic open/close. File and path errors raise **`SmutError`**, and exceeding `max_thrust` in `skim()` raises **`IgnoredSafewordError`**.
 
-| Function | Returns / Behavior | Description |
+| Function | Return Type | Description |
 | --- | --- | --- |
-| `whispers()` | `List` | CLI arguments passed to the script |
-| `entry_letter()` | `String` or `dry` | Absolute path of the main script (`dry` in REPL/stdin) |
-| `scent(name, default=dry)` | `String` or `default` | Reads environment variable `name` |
-| `all_scents()` | `Dict` | Copy of all current process environment variables |
-| `infuse_scent(name, value)` | `String` | Sets environment variable `name` and returns `value` |
-| `clear_scent(name)` | `Bool` | Deletes environment variable `name`; returns `hard` if it existed |
-| `bed()` | `String` | Runtime platform (`"windows"`, `"linux"`, `"macos"`, or `"web"` on Pyodide) |
-| `edition()` | `String` | Interpreter version (`"1.3.1"`) |
-| `is_host()` | `Bool` | `hard` if the calling code is defined in the entry script, `soft` if in an imported module |
-| `retreat(code=0)` | Exits immediately | Raises `LustExit` with code `0`-`255` (uncatchable by `punish`) |
-| `safewords()` | `Dict` | Current limits `{"max_thrust", "max_depth", "max_range"}` |
-| `set_safewords(cfg)` | `Dict` | Updates `{"max_thrust": N\|dry, "max_depth": 1..500, "max_range": N\|dry}` and returns the updated Dict |
+| `devour(path)` | `String` | Reads the entire UTF-8 file as a String (10MB limit). |
+| `read_pages(path)` | `List` | Returns all lines with `\r\n`/`\n` stripped as `List[String]` (10MB limit). |
+| `skim(path, fn, limit=dry)` | `Dry` | Streams line-by-line in $O(1)$ memory calling `fn(line)` (return value ignored; `limit` must be an integer `>= 1` or `dry`; 10MB line limit raises `SmutError`; `max_thrust` raises `IgnoredSafewordError`). |
+| `inscribe(path, text)` | `Dry` | Overwrites the file with UTF-8 text (raises `SmutError` if parent directory is missing). |
+| `scribble(path, text)` | `Dry` | Appends UTF-8 text to the file (creates if missing; raises `SmutError` if parent directory is missing). |
+| `write_pages(path, lines)` | `Dry` | Overwrites the file with `List[String]` (`""` if empty, otherwise trailing `\n` on each line). |
+| `exists(path)` | `Bool` | Returns `hard` if a file or directory exists, `soft` if missing or empty/`\0` (web `/workspace` escape raises `SmutError`). |
+| `size(path)` | `Number` | Returns the size of a regular file in bytes (missing or directory raises `SmutError`). |
+| `burn(path)` | `Dry` | Deletes a regular file (refuses directories and raises `SmutError`). |
+
+- Empty (`""`) or NUL-containing (`\0`) paths return `soft` from `exists()` and raise `SmutError` in the other 8 functions.
+- In the web playground (Pyodide WASM), paths outside `/workspace` are rejected with `SmutError`.
 
 ```lustyx
 foreplay {
-    invite "std/chamber" as ch
-    moan("Version:", ch.edition(), "| Platform:", ch.bed(), "| Host:", ch.is_host())
-    moan("CLI args:", ch.whispers())
+    invite "std/smut" as smut
+    smut.write_pages("diary.txt", ["first line", "second line"])
+    smut.scribble("diary.txt", "third line\n")
+    moan("Size:", smut.size("diary.txt"), "| Lines:", smut.read_pages("diary.txt"))
+    smut.burn("diary.txt")
+} aftercare
+```
+
+---
+
+## 6. Standard Module 5: `std/session` (Runtime Control & Environment)
+
+Provides 8 session control and read-only environment utilities.
+
+| Function | Returns / Behavior | Description |
+| --- | --- | --- |
+| `safewords()` | `Dict` | Current limits `{"max_thrust", "max_depth", "max_range"}` |
+| `set_safewords(cfg)` | `Dict` | Updates `{"max_thrust": N\|dry, "max_depth": 1..500, "max_range": N\|dry}` and returns the updated Dict |
+| `retreat(code=0)` | Exits immediately | Raises `LustExit` with code `0`-`255` (uncatchable by `punish`) |
+| `is_host()` | `Bool` | `hard` if the calling code is defined in the entry script, `soft` if in an imported module |
+| `args()` | `List` | Fresh copy of CLI arguments passed to the script |
+| `edition()` | `String` | Interpreter version (`"1.3.1"`) |
+| `platform()` | `String` | Runtime platform (`"windows"`, `"linux"`, `"macos"`, or `"web"` on Pyodide) |
+| `env(name, default=dry)` | `String` or `default` | Read-only environment variable lookup |
+
+```lustyx
+foreplay {
+    invite "std/session" as s
+    moan("Version:", s.edition(), "| Platform:", s.platform(), "| Host:", s.is_host())
+    moan("CLI args:", s.args())
 } aftercare
 ```

@@ -1,6 +1,6 @@
 # Proposal: `std/chamber` 숙청 및 5모듈 표준 라이브러리 개편
 
-- **상태**: Draft / Planned (미구현)
+- **상태**: Implemented (구현 완료 — `Interpreter.main_script_path` 제거, `std/chamber` 즉시 삭제, 버전 범프는 별도 릴리스 시 진행)
 - **관련 이슈**: [#41 chamber 모듈 숙청하기](https://github.com/ZEUN-B174/Lustyx/issues/41)
 - **연계 제안서**: [std-smut.md](./std-smut.md) ([#31 파일 읽는 기능 넣기](https://github.com/ZEUN-B174/Lustyx/issues/31))
 - **결정 방향**: **`v1.4.0`에서 `std/chamber`를 즉시 삭제**(Breaking Change)하고, 남은 **런타임 · OS 환경 핵심 8개 함수만 `std/session`**(권장 별칭 `invite "std/session" as session` 또는 `s`)으로 정리. 경량 텍스트 파일 I/O(`std/smut`, 9개)와 함께 전체 표준 라이브러리를 **5모듈** 체계로 단순화

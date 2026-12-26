@@ -85,7 +85,7 @@ class TestWebRuntime(unittest.TestCase):
             "main.lx": (
                 "invite './helper.lx' as h\n"
                 "from './helper.lx' invite greet\n"
-                "invite 'std/chamber' as ch\n"
+                "invite 'std/session' as s\n"
                 "foreplay {\n"
                 "  touch lock = cuffs()\n"
                 "  touch p = partner('solo', one_night(x) -> greet(x), 'Aria')\n"
@@ -98,7 +98,7 @@ class TestWebRuntime(unittest.TestCase):
                 "      climax v * 10\n"
                 "    }, i)\n"
                 "  }\n"
-                "  moan(ch.bed(), p.finish(), pool.finish(), box[0], h.TAG)\n"
+                "  moan(s.platform(), p.finish(), pool.finish(), box[0], h.TAG)\n"
                 "} aftercare\n"
             ),
         }
@@ -164,7 +164,7 @@ class TestWebRuntime(unittest.TestCase):
         self.assertEqual(res_e["errorType"], "LustTypeError")
         self.assertEqual(res_e["line"], 3)
 
-        res_exit, _ = self._run_code({"main.lx": "invite 'std/chamber' as ch\nforeplay { ch.retreat(5) } aftercare\n"})
+        res_exit, _ = self._run_code({"main.lx": "invite 'std/session' as s\nforeplay { s.retreat(5) } aftercare\n"})
         self.assertTrue(res_exit["ok"])
         self.assertEqual(res_exit["exitCode"], 5)
 
@@ -259,7 +259,7 @@ class TestWebRuntime(unittest.TestCase):
             self.assertTrue(r_reset["reset"])
             self.assertEqual(r_reset["inspector"]["globals"], [])
 
-            # exit / quit and chamber.retreat(code) reset the Web REPL session cleanly
+            # exit / quit and session.retreat(code) reset the Web REPL session cleanly
             self.assertTrue(json.loads(rt.repl_eval("touch stay = 99"))["ok"])
             r_exit = json.loads(rt.repl_eval("exit"))
             self.assertTrue(r_exit["ok"])
@@ -267,8 +267,8 @@ class TestWebRuntime(unittest.TestCase):
             self.assertEqual(r_exit["exitCode"], 0)
             self.assertEqual(r_exit["inspector"]["globals"], [])
 
-            self.assertTrue(json.loads(rt.repl_eval('invite "std/chamber" as ch\ntouch tmpv = 1'))["ok"])
-            r_retreat0 = json.loads(rt.repl_eval("ch.retreat(0)"))
+            self.assertTrue(json.loads(rt.repl_eval('invite "std/session" as s\ntouch tmpv = 1'))["ok"])
+            r_retreat0 = json.loads(rt.repl_eval("s.retreat(0)"))
             self.assertTrue(r_retreat0["ok"])
             self.assertTrue(r_retreat0["exited"])
             self.assertEqual(r_retreat0["exitCode"], 0)
@@ -589,11 +589,11 @@ class TestWebRuntime(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             rt = web_runner.WebRuntime(workspace_root=tmp, emit_fn=events.append, single_thread=True)
             code = (
-                'invite "std/chamber" as ch\n'
+                'invite "std/session" as s\n'
                 'role Evil {\n'
                 '  exposed pose moan_as() {\n'
                 '    moan("SIDE_EFFECT")\n'
-                '    ch.retreat(7)\n'
+                '    s.retreat(7)\n'
                 '  }\n'
                 '}\n'
                 'foreplay { touch e = Evil(); moan("done") } aftercare\n'
@@ -653,10 +653,10 @@ class TestWebRuntime(unittest.TestCase):
             self.assertTrue(json.loads(rt.repl_eval("touch rx = 2"))["ok"])
             self.assertFalse(json.loads(rt.repl_eval("chastity rx = 3"))["ok"])
             self.assertFalse(json.loads(rt.repl_eval("probe hard { touch bx = 1; touch bx = 2 }"))["ok"])
-            ws_files = json.dumps({'mod.lx': 'invite "std/chamber" as ch\npose mod_host() { climax ch.is_host() }\n'})
-            r_imp = json.loads(rt.repl_eval('invite "mod" as m\ninvite "std/chamber" as ch', files_json=ws_files))
+            ws_files = json.dumps({'mod.lx': 'invite "std/session" as s\npose mod_host() { climax s.is_host() }\n'})
+            r_imp = json.loads(rt.repl_eval('invite "mod" as m\ninvite "std/session" as s', files_json=ws_files))
             self.assertTrue(r_imp["ok"], r_imp.get("fullError"))
-            self.assertEqual(json.loads(rt.repl_eval("ch.is_host()")).get("value"), "hard")
+            self.assertEqual(json.loads(rt.repl_eval("s.is_host()")).get("value"), "hard")
             self.assertEqual(json.loads(rt.repl_eval("m.mod_host()")).get("value"), "soft")
 
     def test_inline_details_spoiler_rendering(self) -> None:
@@ -966,19 +966,19 @@ class TestWebRuntime(unittest.TestCase):
                 "1 + 1",
             ),
             "exit7": (
-                'invite "std/chamber" as ch\nforeplay { ch.retreat(7) } aftercare',
-                'invite "std/chamber" as ch\nch.retreat(7)',
+                'invite "std/session" as s\nforeplay { s.retreat(7) } aftercare',
+                'invite "std/session" as s\ns.retreat(7)',
             ),
             "type_err": (
                 'foreplay { moan(1 + "a") } aftercare',
                 '1 + "a"',
             ),
             "moan_as": (
-                'invite "std/chamber" as ch\n'
-                'role Evil { exposed pose moan_as() { moan("SIDE_EFFECT"); ch.retreat(9) } }\n'
+                'invite "std/session" as s\n'
+                'role Evil { exposed pose moan_as() { moan("SIDE_EFFECT"); s.retreat(9) } }\n'
                 'foreplay { touch e = Evil(); moan("ok") } aftercare',
-                'invite "std/chamber" as ch\n'
-                'role Evil { exposed pose moan_as() { moan("SIDE_EFFECT"); ch.retreat(9) } }\n'
+                'invite "std/session" as s\n'
+                'role Evil { exposed pose moan_as() { moan("SIDE_EFFECT"); s.retreat(9) } }\n'
                 'touch e = Evil()\nmoan("ok")',
             ),
         }
@@ -1034,6 +1034,60 @@ class TestWebRuntime(unittest.TestCase):
             w0 = res_0["inspector"]["workers"][0]
             self.assertEqual(w0["pendingTasks"], 0)
             self.assertEqual(w0["detail"], "0 pending tasks")
+
+    def test_std_smut_web_workspace_sandbox(self) -> None:
+        with tempfile.TemporaryDirectory() as outer_tmp:
+            outer = Path(outer_tmp)
+            ws = outer / "workspace"
+            sibling = outer / "workspace2"
+            sibling.mkdir()
+            (sibling / "secret.txt").write_text("TOP_SECRET", encoding="utf-8")
+            outside = outer / "outside.txt"
+            outside.write_text("NOPE", encoding="utf-8")
+
+            events: list[dict] = []
+            rt = web_runner.WebRuntime(workspace_root=str(ws), emit_fn=events.append, single_thread=True)
+            files = {
+                "data.txt": "hello\nworld\n",
+                "main.lx": (
+                    'invite "std/smut" as smut\n'
+                    "foreplay {\n"
+                    '  swear(smut.exists("data.txt"))\n'
+                    '  swear(smut.read_pages("data.txt") == ["hello", "world"])\n'
+                    '  smut.inscribe("gen.txt", "ok")\n'
+                    '  smut.scribble("gen.txt", "!")\n'
+                    '  swear(smut.devour("gen.txt") == "ok!")\n'
+                    '  swear(smut.size("gen.txt") == 3)\n'
+                    '  smut.burn("gen.txt")\n'
+                    '  swear(not smut.exists("gen.txt"))\n'
+                    '  moan("smut-web-ok")\n'
+                    "} aftercare\n"
+                ),
+            }
+            res = json.loads(rt.run_workspace(json.dumps(files), "main.lx"))
+            self.assertTrue(res["ok"], res.get("fullError"))
+            self.assertEqual([e["text"] for e in events if e["kind"] == "moan"], ["smut-web-ok"])
+
+            # Sandbox escapes must raise SmutError (including exists())
+            outside_posix = str(outside).replace("\\", "/")
+            for bad_path in ("../outside.txt", "../workspace2/secret.txt", "/etc/passwd", outside_posix):
+                code_read = f'invite "std/smut" as smut\nforeplay {{ smut.devour({json.dumps(bad_path)}) }} aftercare\n'
+                r_bad = json.loads(rt.run_workspace(json.dumps({"main.lx": code_read}), "main.lx"))
+                self.assertFalse(r_bad["ok"], bad_path)
+                self.assertEqual(r_bad["errorType"], "SmutError", (bad_path, r_bad))
+
+                code_exists = f'invite "std/smut" as smut\nforeplay {{ smut.exists({json.dumps(bad_path)}) }} aftercare\n'
+                r_ex = json.loads(rt.run_workspace(json.dumps({"main.lx": code_exists}), "main.lx"))
+                self.assertFalse(r_ex["ok"], bad_path)
+                self.assertEqual(r_ex["errorType"], "SmutError", (bad_path, r_ex))
+
+            # Web REPL works with std/smut even without files_json
+            rt.repl_reset()
+            r_w = json.loads(rt.repl_eval('invite "std/smut" as smut\nsmut.inscribe("repl.txt", "hi")'))
+            self.assertTrue(r_w["ok"], r_w.get("fullError"))
+            r_r = json.loads(rt.repl_eval('smut.devour("repl.txt")'))
+            self.assertTrue(r_r["ok"], r_r.get("fullError"))
+            self.assertEqual(r_r.get("value"), "hi")
 
 
 if __name__ == "__main__":

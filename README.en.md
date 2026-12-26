@@ -9,8 +9,8 @@ A pure-Python recursive-descent interpreter implementing core computer science c
 > **Note:** Lustyx is a purely educational/experimental programming language project borrowing adult-humor and parody terminology; it has nothing to do with actual NSFW media or non-consensual behavior. Seriously, **do not commit to a gimmick like this** — or if you must, **at least don't make it this ridiculously massive**; it will melt both your tokens and your sanity.
 
 - **Zero-Dependency Package Architecture**: Runs strictly on the Python standard library with no external packages required (`lustyx/` package).
-- **Full-Immersion Design**: Prevents Python built-in methods from leaking through and provides 68 dedicated methods across `List`, `Dict`, `Harem`, and `String`, plus a 26-class custom exception hierarchy (24 catchable `LustRuntimeError` subclasses).
-- **Practical Runtime Environment**: Supports `.lx` script execution (CLI arguments, exit codes, configurable execution limits, `--lang ko|en`), full call stack traces, an interactive REPL with auto-balancing brackets, 4 built-in standard modules (`std/pleasure`, `std/afterglow`, `std/pillowtalk`, `std/chamber`), and single-threaded deferred concurrency fallback in the browser (Pyodide WASM).
+- **Full-Immersion Design**: Prevents Python built-in methods from leaking through and provides 68 dedicated methods across `List`, `Dict`, `Harem`, and `String`, plus a 27-class custom exception hierarchy (25 catchable `LustRuntimeError` subclasses).
+- **Practical Runtime Environment**: Supports `.lx` script execution (CLI arguments, exit codes, configurable execution limits, `--lang ko|en`), full call stack traces, an interactive REPL with auto-balancing brackets, 5 built-in standard modules (`std/pleasure`, `std/afterglow`, `std/pillowtalk`, `std/smut`, `std/session`), and single-threaded deferred concurrency fallback in the browser (Pyodide WASM).
 
 ---
 
@@ -36,7 +36,7 @@ curl -fsSL https://raw.githubusercontent.com/ZEUN-B174/Lustyx/main/install.sh | 
 # Running Lustyx after global install
 lustyx --lang en                  # Start interactive REPL in English (or set LUSTYX_LANG=en)
 lustyx --lang en hello.lx         # Run a .lx script file
-lustyx app.lx arg1 arg2           # Pass CLI arguments (chamber.whispers())
+lustyx app.lx arg1 arg2           # Pass CLI arguments (session.args())
 lustyx --no-limits heavy.lx       # Relax thrust/range to unlimited (0) and max depth to 500
 lustyx -                          # Execute a .lx program from stdin
 lustyx -q hello_world.lx          # Suppress whisper() debug logs (--quiet)
@@ -124,7 +124,7 @@ foreplay {
 | Exceptions | `beg { ... } punish (HardLimitError as err) { ... } soothe { ... }` | Raise via `spank "message"`, re-raise via bare `spank` |
 | OOP | `dom role`, `role ... sub ... submits_to ...`, `contract` | `exposed`, `intimate`, `locked`, `obey`, `freeuse`, `master` |
 | Concurrency | `cuffs()`, `partner(...)`, `orgy(...)` | Auto single-threaded deferred execution on `finish()` in Pyodide (web) |
-| Modules | `invite "std/pleasure" as p`, `from "std/chamber" invite whispers` | Module-private top-level declarations via `locked` |
+| Modules | `invite "std/pleasure" as p`, `from "std/session" invite args` | Module-private top-level declarations via `locked` |
 
 ---
 
@@ -136,9 +136,9 @@ foreplay {
 | [02. Control Flow, Functions & Exceptions](docs/en/02-control-and-functions.md) | `probe`, `fantasy`, `thrust`, `caress`, ranges (`edging`/`till`), `pose`, lambdas (`->`), `@gag`/`@blindfold`, `beg`/`punish`/`soothe`/`spank` |
 | [03. Data Structures & Strings](docs/en/03-data-structures-and-strings.md) | `List`, `Dict`, `Harem`, `String` fundamentals, 68 dedicated methods, and `collar` locking |
 | [04. Object-Oriented Programming (Role & Contract)](docs/en/04-oop.md) | `dom role`/`role`/`sub`, auto-constructors vs `init`, `moan_as`, access control, `freeuse`, `obey`, `master`, `contract` |
-| [05. Concurrency & Safety Limits](docs/en/05-concurrency-and-safety.md) | `cuffs`, `partner`, `orgy`, Pyodide deferred fallback, runtime limits & `chamber.safewords()` |
-| [06. Modules & Standard Library](docs/en/06-modules-and-stdlib.md) | `invite`, `from ... invite`, `locked` exports, `std/pleasure`, `std/afterglow`, `std/pillowtalk`, `std/chamber` |
-| [07. Error Reference & CLI / REPL](docs/en/07-errors-and-repl.md) | 26-class `Scar` exception hierarchy, `LustExit`, `NoAftercareWarning`, CLI flags (`--lang`), and REPL guide |
+| [05. Concurrency & Safety Limits](docs/en/05-concurrency-and-safety.md) | `cuffs`, `partner`, `orgy`, Pyodide deferred fallback, runtime limits & `session.safewords()` |
+| [06. Modules & Standard Library](docs/en/06-modules-and-stdlib.md) | `invite`, `from ... invite`, `locked` exports, `std/pleasure`, `std/afterglow`, `std/pillowtalk`, `std/smut`, `std/session` |
+| [07. Error Reference & CLI / REPL](docs/en/07-errors-and-repl.md) | 27-class `Scar` exception hierarchy, `LustExit`, `NoAftercareWarning`, CLI flags (`--lang`), and REPL guide |
 | [AI Agent Guide (Users)](docs/en/AGENTS-users.md) | Ruleset for writing and verifying `.lx` scripts using the global `lustyx` CLI |
 | [AI Agent Guide (Repository, Korean)](AGENTS.md) | Internal guide for interpreter development and repository maintenance |
 | [Official Mascot (Erxe Alili)](docs/en/mascot.md) | Profile, visual design, lore, and fan-work guidelines for official mascot Erxe Alili |

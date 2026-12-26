@@ -1,6 +1,6 @@
 # 07. 예외(흉터) 사전 & CLI / REPL
 
-이 문서는 Lustyx v1.3.1의 26종 예외(흉터 `Scar`) 클래스 계층, 경고(`NoAftercareWarning`), 그리고 CLI 및 대화형 REPL 사용법을 정리합니다.
+이 문서는 Lustyx v1.3.1의 27종 예외(흉터 `Scar`) 클래스 계층, 경고(`NoAftercareWarning`), 그리고 CLI 및 대화형 REPL 사용법을 정리합니다.
 
 ---
 
@@ -10,7 +10,7 @@
 Exception
 └── LustError
     ├── LustSyntaxError
-    └── LustRuntimeError              <-- 이하 24종은 RUNTIME_ERROR_TYPES (punish 포착 가능)
+    └── LustRuntimeError              <-- 이하 25종은 RUNTIME_ERROR_TYPES (punish 포착 가능)
         ├── LustNameError
         ├── LustTypeError
         │   └── TabooKeyError
@@ -33,10 +33,11 @@ Exception
         │   └── CircularInviteError
         ├── BlindfoldedError
         ├── PillowtalkError
+        ├── SmutError
         └── SwearError
 
 BaseException
-└── LustExit                          <-- chamber.retreat(code) 및 foreplay climax 1..255 전용 (punish로 포착 불가)
+└── LustExit                          <-- session.retreat(code) 및 foreplay climax 1..255 전용 (punish로 포착 불가)
 ```
 
 ### 예외별 발생 조건 전체 사전
@@ -54,7 +55,7 @@ BaseException
 | `DryCollectionError` | `LustRuntimeError` | 빈 리스트에 `pleasure.bottom()`, `pleasure.peak()`, `pleasure.pick()` 호출 |
 | `DryPullOutError` | `DryCollectionError` | 빈 리스트에 `list.pull_out()` 호출 |
 | `HardLimitError` | `LustRuntimeError` | `Dict`에 없는 키를 `d[k]`/`d.unfasten(k)`로 접근하거나 `Harem`에 없는 요소를 `banish()`하려 함 |
-| `ChastityViolationError` | `LustRuntimeError` | `chastity` 상수 재선언/재대입, 전역 예약 타입·예외명(41종) 재선언/가리기 시도 |
+| `ChastityViolationError` | `LustRuntimeError` | `chastity` 상수 재선언/재대입, 전역 예약 타입·예외명(42종) 재선언/가리기 시도 |
 | `CollarViolationError` | `ChastityViolationError` | `collar()`로 잠긴 컬렉션 변이, 영구 잠금 해제 시도, 틀린 열쇠로 `uncollar()`, 이미 잠긴 대상 재잠금 |
 | `PrematureClimaxError` | `LustRuntimeError` | 같은 블록 내 `climax` 뒤쪽에 도달 불가능한 후속 문장이 존재할 때 실행 시 발생 |
 | `IgnoredSafewordError` | `LustRuntimeError` | `thrust` / `caress` 반복 횟수가 `max_thrust`(기본 100,000) 초과 |
@@ -67,6 +68,7 @@ BaseException
 | `CircularInviteError` | `ModuleInviteError` | 모듈 간 순환 `invite` 감지 |
 | `BlindfoldedError` | `LustRuntimeError` | `@blindfold` 함수/메서드에서 탈출한 런타임 예외의 위치·원인·스택을 은폐한 래퍼 |
 | `PillowtalkError` | `LustRuntimeError` | `std/pillowtalk`의 `murmur()` / `decipher()` JSON 직렬화·파싱 실패 |
+| `SmutError` | `LustRuntimeError` | `std/smut`의 파일 읽기/쓰기/삭제 실패, 빈 경로·NUL 바이트, 10MB 크기 상한 초과, UTF-8 디코딩 오류, 웹 `/workspace` 탈출 |
 | `SwearError` | `LustRuntimeError` | `swear(cond, msg)` 단언 조건이 Falsy일 때 발생 |
 
 ### 경고 (Warning)
@@ -81,7 +83,7 @@ BaseException
 | 옵션 | 설명 |
 | --- | --- |
 | `(인자 없음)` / `--repl` | 대화형 REPL 시작 |
-| `<file> [args...]` | `.lx` 파일 실행 (`file`이 `-`면 표준 입력 실행). 뒤따르는 인자는 `chamber.whispers()`로 전달 |
+| `<file> [args...]` | `.lx` 파일 실행 (`file`이 `-`면 표준 입력 실행). 뒤따르는 인자는 `session.args()`로 전달 |
 | `-i` / `--inspect` | 파일 실행 후 전역 상태를 유지한 채 REPL로 진입 |
 | `--check` | 실행하지 않고 렉싱·파싱만 수행해 문법 오류 검증 (정상 종료 코드 `0`, 오류 `1`) |
 | `-q` / `--quiet` | `whisper()` 디버그 출력 비활성화 |
@@ -109,6 +111,6 @@ python -m lustyx -q --no-limits heavy.lx
 - **내장 REPL 명령 (CLI · 웹 공통)**:
   - `help` 또는 `.help`: v1.3.1 문법 요약 도움말 표시
   - `reset` 또는 `.reset`: 현재 REPL 세션의 변수·함수 상태 초기화
-  - `exit` 또는 `quit`: CLI에서는 REPL 종료(`Ctrl+C` / `Ctrl+D` 지원), 웹에서는 애프터케어 안내 후 세션 초기화 (`chamber.retreat(code)` / `foreplay { climax n }` 종료 시에도 웹은 세션을 초기화)
+  - `exit` 또는 `quit`: CLI에서는 REPL 종료(`Ctrl+C` / `Ctrl+D` 지원), 웹에서는 애프터케어 안내 후 세션 초기화 (`session.retreat(code)` / `foreplay { climax n }` 종료 시에도 웹은 세션을 초기화)
 - **REPL 재선언**: 대화형 REPL 최상위 스코프에서는 실험 편의를 위해 비-상수(`touch`, `pose` 등) 재선언이 허용되지만, 기존 `touch` 변수를 `chastity`로 승격 재선언하거나 내부 블록/함수에서 중복 선언하는 것은 금지됩니다.
 - **인스펙트 모드 (`-i`)**: 스크립트에서 발생한 `LustError`나 종료 후 변수·함수 상태를 그대로 유지한 채 `lx>` 프롬프트로 진입해 디버깅할 수 있습니다.

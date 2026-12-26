@@ -230,7 +230,7 @@
         'CollarViolationError', 'PrematureClimaxError', 'IgnoredSafewordError',
         'TangledBondageError', 'SpankError', 'BoundaryViolationError',
         'ContractBreachError', 'DisobedienceError', 'ModuleInviteError',
-        'CircularInviteError', 'BlindfoldedError', 'PillowtalkError', 'SwearError',
+        'CircularInviteError', 'BlindfoldedError', 'PillowtalkError', 'SmutError', 'SwearError',
       ],
       magicMethods: ['init', 'moan_as'],
       knownMethods: [

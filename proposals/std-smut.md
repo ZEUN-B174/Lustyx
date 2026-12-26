@@ -1,6 +1,6 @@
 # Proposal: `std/smut` — 경량 텍스트 파일 I/O 표준 모듈
 
-- **상태**: Draft / Planned (미구현)
+- **상태**: Implemented (구현 완료 — 웹 플레이그라운드는 A안: `fs_root` 샌드박스 연동, 에디터 탭 미동기화)
 - **관련 이슈**: [#31 파일 읽는 기능 넣기](https://github.com/ZEUN-B174/Lustyx/issues/31)
 - **연계 제안서**: [chamber-purge.md](./chamber-purge.md) ([#41 chamber 모듈 숙청하기](https://github.com/ZEUN-B174/Lustyx/issues/41))
 - **대상 범위**: `std/smut` — UTF-8 텍스트 파일 읽기·쓰기 + 기본 파일 보조 유틸(9개) 전담 (디렉터리 · 경로 유틸 제외)

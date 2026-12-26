@@ -1,6 +1,6 @@
 # 07. Error Reference (`Scar`) & CLI / REPL
 
-This guide documents Lustyx v1.3.1's 26-class exception (`Scar`) hierarchy, warnings (`NoAftercareWarning`), CLI options, and interactive REPL usage.
+This guide documents Lustyx v1.3.1's 27-class exception (`Scar`) hierarchy, warnings (`NoAftercareWarning`), CLI options, and interactive REPL usage.
 
 ---
 
@@ -10,7 +10,7 @@ This guide documents Lustyx v1.3.1's 26-class exception (`Scar`) hierarchy, warn
 Exception
 └── LustError
     ├── LustSyntaxError
-    └── LustRuntimeError              <-- 24 classes below are RUNTIME_ERROR_TYPES (catchable via punish)
+    └── LustRuntimeError              <-- 25 classes below are RUNTIME_ERROR_TYPES (catchable via punish)
         ├── LustNameError
         ├── LustTypeError
         │   └── TabooKeyError
@@ -33,10 +33,11 @@ Exception
         │   └── CircularInviteError
         ├── BlindfoldedError
         ├── PillowtalkError
+        ├── SmutError
         └── SwearError
 
 BaseException
-└── LustExit                          <-- chamber.retreat(code) and foreplay climax 1..255 only (uncatchable)
+└── LustExit                          <-- session.retreat(code) and foreplay climax 1..255 only (uncatchable)
 ```
 
 ### Complete Error Reference
@@ -54,7 +55,7 @@ BaseException
 | `DryCollectionError` | `LustRuntimeError` | Calling `pleasure.bottom()`, `pleasure.peak()`, or `pleasure.pick()` on an empty List |
 | `DryPullOutError` | `DryCollectionError` | Calling `list.pull_out()` on an empty List |
 | `HardLimitError` | `LustRuntimeError` | Accessing a missing `Dict` key (`d[k]`/`d.unfasten(k)`) or calling `banish()` on a missing `Harem` element |
-| `ChastityViolationError` | `LustRuntimeError` | Redeclaring/reassigning a `chastity` constant or shadowing any of the 41 reserved type/error names |
+| `ChastityViolationError` | `LustRuntimeError` | Redeclaring/reassigning a `chastity` constant or shadowing any of the 42 reserved type/error names |
 | `CollarViolationError` | `ChastityViolationError` | Mutating a collared collection, unlocking a permanent collar, wrong key in `uncollar()`, or re-collaring an already locked collection |
 | `PrematureClimaxError` | `LustRuntimeError` | Executing `climax` while unreachable trailing statements remain in the same block |
 | `IgnoredSafewordError` | `LustRuntimeError` | `thrust` or `caress` loop exceeding `max_thrust` (default 100,000) |
@@ -67,6 +68,7 @@ BaseException
 | `CircularInviteError` | `ModuleInviteError` | Circular `invite` dependency detected between modules |
 | `BlindfoldedError` | `LustRuntimeError` | Wrapper stripping location, cause, and trace from runtime errors escaping a `@blindfold` function/method |
 | `PillowtalkError` | `LustRuntimeError` | JSON serialization/deserialization failure in `std/pillowtalk` `murmur()` / `decipher()` |
+| `SmutError` | `LustRuntimeError` | File I/O, missing/directory path, empty/NUL path, 10MB limit, UTF-8 decode, or web `/workspace` sandbox escape failure in `std/smut` |
 | `SwearError` | `LustRuntimeError` | Falsy condition passed to `swear(cond, msg)` |
 
 ### Warning
@@ -81,7 +83,7 @@ Run `lustyx` when installed globally, or `python -m lustyx` from a local reposit
 | Option | Description |
 | --- | --- |
 | `(no args)` / `--repl` | Starts interactive REPL |
-| `<file> [args...]` | Executes `.lx` script (`-` reads from stdin); trailing args are passed to `chamber.whispers()` |
+| `<file> [args...]` | Executes `.lx` script (`-` reads from stdin); trailing args are passed to `session.args()` |
 | `-i` / `--inspect` | Drops into REPL after script execution while preserving global state |
 | `--check` | Syntax-checks (lexes & parses) without executing (exit `0` on OK, `1` on error) |
 | `-q` / `--quiet` | Suppresses `whisper()` debug output |
@@ -110,6 +112,6 @@ Launching without a file path opens the interactive REPL (`lx> `). For convenien
 - **Built-in Commands (CLI & Web)**:
   - `help` or `.help`: Displays a concise v1.3.1 syntax cheat sheet.
   - `reset` or `.reset`: Resets the current REPL session (variables and functions).
-  - `exit` or `quit`: Exits the CLI REPL (`Ctrl+C` / `Ctrl+D` also supported), or prints the aftercare notice and resets the Web REPL session (same reset behavior on `chamber.retreat(code)` / `foreplay { climax n }`).
+  - `exit` or `quit`: Exits the CLI REPL (`Ctrl+C` / `Ctrl+D` also supported), or prints the aftercare notice and resets the Web REPL session (same reset behavior on `session.retreat(code)` / `foreplay { climax n }`).
 - **REPL Redeclarations**: The REPL root scope allows redeclaring non-constant bindings (`touch`, `pose`, etc.) for experimentation, while still forbidding `touch` → `chastity` promotion and duplicate declarations inside inner blocks/functions.
 - **Inspect Mode (`-i`)**: Preserves variables and functions after a script finishes (or raises a `LustError`) and drops into `lx>` for live debugging.

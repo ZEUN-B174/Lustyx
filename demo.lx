@@ -6,7 +6,7 @@
 invite "std/pleasure" as pleasure
 invite "std/afterglow" as glow
 invite "std/pillowtalk" as pillowtalk
-invite "std/chamber" as chamber
+invite "std/session" as session
 from "std/pleasure" invite (PI as CIRCLE_PI, smooth)
 
 chastity MANOR_NAME = "Velvet Manor"
@@ -197,5 +197,5 @@ foreplay {
     moan("afterglow:", glow.dress_time(glow.drift(dt, {"days": 1}), "%Y-%m-%d %H:%M"))
     touch js = pillowtalk.murmur({"manor": MANOR_NAME, "ok": hard})
     moan("pillowtalk:", pillowtalk.decipher(js)["manor"])
-    moan("chamber:", chamber.edition(), chamber.bed(), "is_host=", chamber.is_host())
+    moan("session:", session.edition(), session.platform(), "is_host=", session.is_host())
 } aftercare
