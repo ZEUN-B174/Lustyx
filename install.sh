@@ -130,7 +130,7 @@ configure_persistent_lang() {
     # If LUSTYX_LANG came only from the environment and the user already manages it manually, keep theirs.
     if [ "$explicit" -eq 0 ] && [ -f "$PROFILE_FILE" ]; then
         if ! grep -Fq -- "$LANG_MARKER" "$PROFILE_FILE" && \
-           grep -Eq '(^|[[:space:]])(export[[:space:]]+LUSTYX_LANG=|LUSTYX_LANG=|set[[:space:]]+-gx[[:space:]]+LUSTYX_LANG[[:space:]])' "$PROFILE_FILE"; then
+           grep -Eq '^[[:space:]]*(export[[:space:]]+LUSTYX_LANG=|LUSTYX_LANG=|set[[:space:]]+-gx[[:space:]]+LUSTYX_LANG[[:space:]])' "$PROFILE_FILE"; then
             return 1
         fi
     fi
@@ -224,8 +224,12 @@ if [ "$UNINSTALL" = "1" ] || [ "$UNINSTALL" = "true" ] || [ "$UNINSTALL" = "yes"
 fi
 
 NORMALIZED_LANG=""
-if [ -n "$LANG_CHOICE" ]; then
-    NORMALIZED_LANG="$(normalize_lang "$LANG_CHOICE")"
+TRIMMED_LANG="$(printf '%s' "$LANG_CHOICE" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
+if [ -n "$TRIMMED_LANG" ]; then
+    NORMALIZED_LANG="$(normalize_lang "$TRIMMED_LANG")"
+elif [ "$LANG_EXPLICIT" -eq 1 ]; then
+    echo "[Lustyx] Unsupported language: '$LANG_CHOICE' (expected 'ko' or 'en')." >&2
+    exit 1
 fi
 
 detect_asset() {
@@ -235,6 +239,9 @@ detect_asset() {
     case "$os_name" in
         Linux)
             os_part="linux"
+            if command -v ldd >/dev/null 2>&1 && ldd --version 2>&1 | grep -qi musl; then
+                echo "[Lustyx] Note: musl libc detected (e.g., Alpine Linux). Prebuilt Linux binaries target glibc 2.35+; if execution fails, run 'python3 -m lustyx'." >&2
+            fi
             ;;
         Darwin)
             os_part="macos"
@@ -289,7 +296,11 @@ compute_sha256() {
 }
 
 TMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/lustyx-install.XXXXXX")"
+TMP_DEST=""
 cleanup() {
+    if [ -n "${TMP_DEST:-}" ] && [ -e "$TMP_DEST" ]; then
+        rm -f "$TMP_DEST"
+    fi
     rm -rf "$TMP_DIR"
 }
 trap cleanup EXIT INT TERM
@@ -335,8 +346,11 @@ fi
 mkdir -p "$INSTALL_DIR"
 DEST_BIN="$INSTALL_DIR/lustyx"
 
-chmod 755 "$STAGED_BIN"
-mv -f "$STAGED_BIN" "$DEST_BIN"
+TMP_DEST="$(mktemp "$INSTALL_DIR/.lustyx.tmp.XXXXXX")"
+cp "$STAGED_BIN" "$TMP_DEST"
+chmod 755 "$TMP_DEST"
+mv -f "$TMP_DEST" "$DEST_BIN"
+TMP_DEST=""
 
 if [ "$(uname -s)" = "Darwin" ]; then
     CACHE_PARENT="$HOME/Library/Caches/Lustyx"

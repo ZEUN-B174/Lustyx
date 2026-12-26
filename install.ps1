@@ -38,7 +38,11 @@ param(
     [switch]$Uninstall
 )
 
+$__prevErrorActionPreference = $ErrorActionPreference
+$__prevProgressPreference = $ProgressPreference
+try {
 $ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
 
 $LangExplicit = $PSBoundParameters.ContainsKey('Lang')
 
@@ -53,8 +57,16 @@ $StateRegSubKey = 'Software\Lustyx'
 $ManagedLangValueName = 'ScriptManagedLang'
 
 function Resolve-LustyxLang {
-    param([string]$Raw)
-    if ([string]::IsNullOrWhiteSpace($Raw)) { return '' }
+    param(
+        [string]$Raw,
+        [switch]$Explicit
+    )
+    if ([string]::IsNullOrWhiteSpace($Raw)) {
+        if ($Explicit) {
+            throw "Unsupported language: '$Raw' (expected 'ko' or 'en')."
+        }
+        return ''
+    }
     $cleaned = $Raw.Trim().ToLowerInvariant().Replace('_', '-')
     $base = ($cleaned -split '-', 2)[0]
     if ($base -in @('ko', 'en')) {
@@ -326,7 +338,7 @@ if ($Uninstall) {
     return
 }
 
-$NormalizedLang = Resolve-LustyxLang -Raw $Lang
+$NormalizedLang = Resolve-LustyxLang -Raw $Lang -Explicit:$LangExplicit
 
 $assetName = 'lustyx-windows-x64.exe'
 $tempRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("lustyx-install-" + [System.Guid]::NewGuid().ToString('N'))
@@ -387,12 +399,27 @@ try {
     New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
 
     $destExe = Join-Path $InstallDir 'lustyx.exe'
-
-    if (Test-Path -LiteralPath $destExe) {
-        Remove-Item -LiteralPath $destExe -Force
+    $tempDest = Join-Path $InstallDir (".lustyx.exe.tmp." + [System.Guid]::NewGuid().ToString('N'))
+    $backupExe = $null
+    Copy-Item -LiteralPath $stagedExe -Destination $tempDest -Force
+    try {
+        if (Test-Path -LiteralPath $destExe) {
+            $backupExe = Join-Path $InstallDir (".lustyx.exe.old." + [System.Guid]::NewGuid().ToString('N'))
+            Move-Item -LiteralPath $destExe -Destination $backupExe -Force
+        }
+        Move-Item -LiteralPath $tempDest -Destination $destExe -Force
+    } catch {
+        if ($backupExe -and (Test-Path -LiteralPath $backupExe) -and -not (Test-Path -LiteralPath $destExe)) {
+            Move-Item -LiteralPath $backupExe -Destination $destExe -Force -ErrorAction SilentlyContinue
+        }
+        if (Test-Path -LiteralPath $tempDest) {
+            Remove-Item -LiteralPath $tempDest -Force -ErrorAction SilentlyContinue
+        }
+        throw
     }
-
-    Move-Item -LiteralPath $stagedExe -Destination $destExe -Force
+    if ($backupExe -and (Test-Path -LiteralPath $backupExe)) {
+        Remove-Item -LiteralPath $backupExe -Force -ErrorAction SilentlyContinue
+    }
 
     if ($env:LOCALAPPDATA) {
         $cacheDir = Join-Path $env:LOCALAPPDATA 'Lustyx\cache'
@@ -431,4 +458,8 @@ try {
     if (Test-Path -LiteralPath $tempRoot) {
         Remove-Item -LiteralPath $tempRoot -Recurse -Force -ErrorAction SilentlyContinue
     }
+}
+} finally {
+    $ErrorActionPreference = $__prevErrorActionPreference
+    $ProgressPreference = $__prevProgressPreference
 }

@@ -31,7 +31,11 @@ param(
     [switch]$Uninstall
 )
 
+$__prevErrorActionPreference = $ErrorActionPreference
+$__prevProgressPreference = $ProgressPreference
+try {
 $ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
 
 if (-not $FromRelease -and $env:LUSTYX_VSIX_FROM_RELEASE -match '^(1|true|yes)$') {
     $FromRelease = $true
@@ -52,7 +56,10 @@ function Resolve-EditorCli {
     }
 
     $cmd = Get-Command $Name -ErrorAction SilentlyContinue
-    if ($cmd) {
+    if ($cmd -and $cmd.CommandType -eq 'Alias' -and $cmd.ResolvedCommand) {
+        $cmd = $cmd.ResolvedCommand
+    }
+    if ($cmd -and -not [string]::IsNullOrWhiteSpace($cmd.Source)) {
         return $cmd.Source
     }
 
@@ -82,30 +89,44 @@ function Resolve-PythonCommand {
         @{ Exe = 'python3'; Prefix = @() }
     )
     $stubFallback = $null
-    foreach ($cand in $candidates) {
-        $all = @(Get-Command $cand.Exe -All -ErrorAction SilentlyContinue)
-        foreach ($found in $all) {
-            if (-not $found.Source) { continue }
-            $isStub = $found.Source -match '[/\\]Microsoft[/\\]WindowsApps[/\\]'
-            if ($isStub) {
-                if (-not $stubFallback) {
-                    $stubFallback = @{ Exe = $found.Source; Prefix = $cand.Prefix }
+    $prevPyProbePref = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        foreach ($cand in $candidates) {
+            $all = @(Get-Command $cand.Exe -All -ErrorAction SilentlyContinue)
+            foreach ($found in $all) {
+                if (-not $found.Source) { continue }
+                $isStub = $found.Source -match '[/\\]Microsoft[/\\]WindowsApps[/\\]'
+                if ($isStub) {
+                    if (-not $stubFallback) {
+                        $stubFallback = @{ Exe = $found.Source; Prefix = $cand.Prefix }
+                    }
+                    continue
                 }
-                continue
+                try {
+                    & $found.Source @($cand.Prefix) -c "import sys; raise SystemExit(0 if sys.version_info[0] >= 3 else 1)" 2>$null | Out-Null
+                } catch {
+                    $global:LASTEXITCODE = 1
+                }
+                if ($LASTEXITCODE -eq 0) {
+                    return @{ Exe = $found.Source; Prefix = $cand.Prefix }
+                }
             }
-            & $found.Source @($cand.Prefix) -c "import sys" 2>$null | Out-Null
+        }
+        if ($stubFallback) {
+            try {
+                & $stubFallback.Exe @($stubFallback.Prefix) -c "import sys; raise SystemExit(0 if sys.version_info[0] >= 3 else 1)" 2>$null | Out-Null
+            } catch {
+                $global:LASTEXITCODE = 1
+            }
             if ($LASTEXITCODE -eq 0) {
-                return @{ Exe = $found.Source; Prefix = $cand.Prefix }
+                return $stubFallback
             }
         }
+        return $null
+    } finally {
+        $ErrorActionPreference = $prevPyProbePref
     }
-    if ($stubFallback) {
-        & $stubFallback.Exe @($stubFallback.Prefix) -c "import sys" 2>$null | Out-Null
-        if ($LASTEXITCODE -eq 0) {
-            return $stubFallback
-        }
-    }
-    return $null
 }
 
 function Remove-LegacyUnpackedFolder {
@@ -145,18 +166,24 @@ if ($Uninstall) {
     Write-Host "[Lustyx VS Code] Uninstalling $ExtensionId via $editorCli..."
     $prevPref = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
-    & $editorCli --uninstall-extension $ExtensionId
-    $exitCode = $LASTEXITCODE
-    $ErrorActionPreference = $prevPref
+    try {
+        & $editorCli --uninstall-extension $ExtensionId
+        $exitCode = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $prevPref
+    }
     if ($exitCode -ne 0) {
         Write-Host "[Lustyx VS Code] Extension '$ExtensionId' was not installed (or already removed)."
     }
     $prevPref = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
-    foreach ($legacyId in $LegacyExtensionIds) {
-        & $editorCli --uninstall-extension $legacyId 2>$null | Out-Null
+    try {
+        foreach ($legacyId in $LegacyExtensionIds) {
+            & $editorCli --uninstall-extension $legacyId 2>$null | Out-Null
+        }
+    } finally {
+        $ErrorActionPreference = $prevPref
     }
-    $ErrorActionPreference = $prevPref
     Remove-LegacyUnpackedFolder -ResolvedEditorCli $editorCli
     Write-Host '[Lustyx VS Code] Uninstall complete.'
     return
@@ -283,10 +310,13 @@ try {
 
     $prevPref = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
-    foreach ($legacyId in $LegacyExtensionIds) {
-        & $editorCli --uninstall-extension $legacyId 2>$null | Out-Null
+    try {
+        foreach ($legacyId in $LegacyExtensionIds) {
+            & $editorCli --uninstall-extension $legacyId 2>$null | Out-Null
+        }
+    } finally {
+        $ErrorActionPreference = $prevPref
     }
-    $ErrorActionPreference = $prevPref
 
     Remove-LegacyUnpackedFolder -ResolvedEditorCli $editorCli
 
@@ -298,4 +328,8 @@ try {
     if (Test-Path -LiteralPath $tempRoot) {
         Remove-Item -LiteralPath $tempRoot -Recurse -Force -ErrorAction SilentlyContinue
     }
+}
+} finally {
+    $ErrorActionPreference = $__prevErrorActionPreference
+    $ProgressPreference = $__prevProgressPreference
 }

@@ -144,6 +144,13 @@ def _render_vsix_manifest(pkg: dict, rel_paths: list[str]) -> str:
     categories = ",".join(str(x) for x in pkg.get("categories", []) if str(x))
     ext_deps = ",".join(str(x) for x in pkg.get("extensionDependencies", []) if str(x))
     ext_pack = ",".join(str(x) for x in pkg.get("extensionPack", []) if str(x))
+    raw_kind = pkg.get("extensionKind")
+    if isinstance(raw_kind, list):
+        ext_kind = ",".join(str(x).strip() for x in raw_kind if str(x).strip()) or "ui,workspace"
+    elif isinstance(raw_kind, str) and raw_kind.strip():
+        ext_kind = raw_kind.strip()
+    else:
+        ext_kind = "ui,workspace"
 
     rel_set = set(rel_paths)
     license_rel = next(
@@ -173,7 +180,7 @@ def _render_vsix_manifest(pkg: dict, rel_paths: list[str]) -> str:
             f'      <Property Id="Microsoft.VisualStudio.Code.Engine" Value="{_xml_escape(engine)}"/>',
             f'      <Property Id="Microsoft.VisualStudio.Code.ExtensionDependencies" Value="{_xml_escape(ext_deps)}"/>',
             f'      <Property Id="Microsoft.VisualStudio.Code.ExtensionPack" Value="{_xml_escape(ext_pack)}"/>',
-            '      <Property Id="Microsoft.VisualStudio.Code.ExtensionKind" Value="ui,workspace"/>',
+            f'      <Property Id="Microsoft.VisualStudio.Code.ExtensionKind" Value="{_xml_escape(ext_kind)}"/>',
             "    </Properties>",
         ]
     )

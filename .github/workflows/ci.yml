@@ -76,6 +76,7 @@ jobs:
           node --check lustyx-vscode/src/lexer.js
           node --check lustyx-vscode/src/text.js
           node --check lustyx-vscode/src/symbols.js
+          node --check lustyx-vscode/src/calls.js
           node --check lustyx-vscode/src/state.js
           node --check lustyx-vscode/src/providers.js
           node --check lustyx-vscode/src/commands.js

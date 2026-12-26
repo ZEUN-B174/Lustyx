@@ -1,0 +1,17 @@
+root = true
+
+[*]
+charset = utf-8
+indent_style = space
+
+[*.{sh,yml,yaml}]
+end_of_line = lf
+charset = utf-8
+
+[*.iss]
+end_of_line = crlf
+charset = utf-8-bom
+
+[*.cmd]
+end_of_line = crlf
+charset = utf-8

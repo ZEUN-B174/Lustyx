@@ -488,6 +488,20 @@ class TestProjectSync(unittest.TestCase):
         self.assertTrue(sh_path.is_file())
         self.assertNotIn(b"\r\n", sh_path.read_bytes())
 
+        vsc_ps1 = ps1_path.read_text(encoding="utf-8-sig")
+        self.assertIn("$__prevErrorActionPreference", vsc_ps1)
+        self.assertIn("$__prevProgressPreference", vsc_ps1)
+        self.assertIn("$ProgressPreference = 'SilentlyContinue'", vsc_ps1)
+        self.assertIn("sys.version_info[0] >= 3", vsc_ps1)
+        self.assertIn("-not [string]::IsNullOrWhiteSpace($cmd.Source)", vsc_ps1)
+        self.assertIn("$prevPyProbePref = $ErrorActionPreference", vsc_ps1)
+
+        # Verify dynamic extensionKind in build_vsix.py
+        manifest_default = mod._render_vsix_manifest(pkg, ["package.json", "LICENSE", "README.md"])
+        self.assertIn('Id="Microsoft.VisualStudio.Code.ExtensionKind" Value="ui,workspace"', manifest_default)
+        manifest_custom = mod._render_vsix_manifest({**pkg, "extensionKind": ["workspace"]}, ["package.json"])
+        self.assertIn('Id="Microsoft.VisualStudio.Code.ExtensionKind" Value="workspace"', manifest_custom)
+
     def test_windows_installer_and_release_caching_config(self) -> None:
         iss_dir = REPO_ROOT / "installer" / "windows"
         iss_path = iss_dir / "lustyx.iss"
@@ -545,9 +559,32 @@ class TestProjectSync(unittest.TestCase):
         self.assertIn(r"Programs\Lustyx\bin\lustyx.exe", ps1_text)
         self.assertIn("--lang en", ps1_text)
         self.assertIn("LUSTYX_LANG=en", ps1_text)
-        sh_text = (REPO_ROOT / "install.sh").read_text(encoding="utf-8")
+        self.assertIn("$__prevErrorActionPreference", ps1_text)
+        self.assertIn("$__prevProgressPreference", ps1_text)
+        self.assertIn("$ProgressPreference = 'SilentlyContinue'", ps1_text)
+        self.assertIn(".lustyx.exe.tmp.", ps1_text)
+        self.assertIn("Resolve-LustyxLang -Raw $Lang -Explicit:$LangExplicit", ps1_text)
+
+        sh_raw = (REPO_ROOT / "install.sh").read_bytes()
+        self.assertNotIn(b"\r\n", sh_raw, "install.sh must use LF line endings")
+        sh_text = sh_raw.decode("utf-8")
         self.assertIn("--lang en", sh_text)
         self.assertIn("LUSTYX_LANG=en", sh_text)
+        self.assertIn("^[[:space:]]*(export[[:space:]]+LUSTYX_LANG=", sh_text)
+        self.assertIn('TMP_DEST="$(mktemp "$INSTALL_DIR/.lustyx.tmp.XXXXXX")"', sh_text)
+        self.assertIn("glibc 2.35+", sh_text)
+
+        # Inno Setup ownership/uninstall isolation & .lx cleanup checks
+        self.assertIn("uninsdeletevalue uninsdeletekeyifempty", iss_text)
+        self.assertIn('Type: dirifempty; Name: "{localappdata}\\Lustyx"', iss_text)
+        self.assertIn("procedure CleanupWizardInstallLanguage;", iss_text)
+        self.assertIn("procedure CleanupLegacyScriptLang;", iss_text)
+        self.assertIn("procedure RemoveLxFileAssociation;", iss_text)
+        self.assertIn("HasExisting and (not IsAdminInstallMode) and RegQueryStringValue", iss_text)
+        uninst_idx = iss_text.index("procedure CurUninstallStepChanged")
+        uninst_body = iss_text[uninst_idx:]
+        self.assertIn("CleanupWizardInstallLanguage;", uninst_body)
+        self.assertNotIn("CleanupLegacyScriptLang", uninst_body)
 
         release_raw = (REPO_ROOT / ".github" / "workflows" / "release.yml").read_bytes()
         self.assertNotIn(b"\r\n", release_raw, "release.yml must use LF line endings")
@@ -564,9 +601,21 @@ class TestProjectSync(unittest.TestCase):
             "### 한국어",
             "https://zeun-b174.github.io/Lustyx/en/",
             "--lang en --help",
+            "Verify release version parity",
+            "ubuntu-22.04",
+            "ubuntu-22.04-arm",
+            "glibc 2.35+",
+            "#### 포함 파일",
+            "| VS Code Extension | All platforms | `lustyx-vscode.vsix` |",
+            "| Checksums | SHA-256 for all assets | `SHA256SUMS.txt` |",
         ):
             self.assertIn(needle, release_text, needle)
         self.assertNotIn("brew install ccache", release_text)
+        self.assertNotIn("ubuntu-24.04-arm", release_text)
+
+        ci_raw = (REPO_ROOT / ".github" / "workflows" / "ci.yml").read_bytes()
+        self.assertNotIn(b"\r\n", ci_raw, "ci.yml must use LF line endings")
+        self.assertIn("node --check lustyx-vscode/src/calls.js", ci_raw.decode("utf-8"))
 
     def test_executable_and_mascot_icon_assets(self) -> None:
         import struct

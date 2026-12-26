@@ -91,9 +91,9 @@ Source: "..\..\assets\lustyx-file.ico"; DestDir: "{app}\assets"; Flags: ignoreve
 Source: "..\..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 
 [Registry]
-Root: HKA; Subkey: "Software\Classes\.lx"; ValueType: string; ValueName: ""; ValueData: "Lustyx.Script"; Flags: uninsdeletevalue; Tasks: associatelx
-Root: HKA; Subkey: "Software\Classes\.lx"; ValueType: string; ValueName: "Content Type"; ValueData: "text/plain"; Flags: uninsdeletevalue; Tasks: associatelx
-Root: HKA; Subkey: "Software\Classes\.lx"; ValueType: string; ValueName: "PerceivedType"; ValueData: "text"; Flags: uninsdeletevalue; Tasks: associatelx
+Root: HKA; Subkey: "Software\Classes\.lx"; ValueType: string; ValueName: ""; ValueData: "Lustyx.Script"; Flags: uninsdeletevalue uninsdeletekeyifempty; Tasks: associatelx
+Root: HKA; Subkey: "Software\Classes\.lx"; ValueType: string; ValueName: "Content Type"; ValueData: "text/plain"; Flags: uninsdeletevalue uninsdeletekeyifempty; Tasks: associatelx
+Root: HKA; Subkey: "Software\Classes\.lx"; ValueType: string; ValueName: "PerceivedType"; ValueData: "text"; Flags: uninsdeletevalue uninsdeletekeyifempty; Tasks: associatelx
 Root: HKA; Subkey: "Software\Classes\Lustyx.Script"; ValueType: string; ValueName: ""; ValueData: "{cm:LxFileTypeDesc}"; Flags: uninsdeletekey; Tasks: associatelx
 Root: HKA; Subkey: "Software\Classes\Lustyx.Script\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: """{app}\assets\lustyx-file.ico"",0"; Tasks: associatelx
 Root: HKA; Subkey: "Software\Classes\Lustyx.Script\shell\open"; ValueType: string; ValueName: ""; ValueData: "{cm:CtxRunLustyx}"; Tasks: associatelx
@@ -119,6 +119,7 @@ Type: files; Name: "{group}\Uninstall Lustyx.lnk"; Languages: korean
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{localappdata}\Lustyx\cache"
+Type: dirifempty; Name: "{localappdata}\Lustyx"
 
 [Code]
 const
@@ -127,6 +128,7 @@ const
 var
   InstalledVersion: string;
   VersionCompareResult: Integer;
+  LegacyScriptCleaned: Boolean;
 
 function NormalizePathEntry(S: string): string;
 begin
@@ -339,6 +341,7 @@ procedure CleanupLegacyScriptInstall;
 var
   LegacyBinDir, TargetBinDir, LegacyExe: string;
 begin
+  LegacyScriptCleaned := False;
   LegacyBinDir := ExpandConstant('{localappdata}\Lustyx\bin');
   TargetBinDir := ExpandConstant('{app}\bin');
   if CompareText(NormalizePathEntry(LegacyBinDir), NormalizePathEntry(TargetBinDir)) = 0 then
@@ -346,10 +349,32 @@ begin
   LegacyExe := LegacyBinDir + '\lustyx.exe';
   if FileExists(LegacyExe) then
   begin
+    LegacyScriptCleaned := True;
     DeleteFile(LegacyExe);
     RemoveDir(LegacyBinDir);
     RemoveDirFromSpecificPath(HKCU, 'Environment', LegacyBinDir);
   end;
+end;
+
+procedure RemoveLxFileAssociation;
+var
+  AssocRootKey: Integer;
+  CurProgId: string;
+begin
+  if IsAdminInstallMode then
+    AssocRootKey := HKLM
+  else
+    AssocRootKey := HKCU;
+
+  if RegQueryStringValue(AssocRootKey, 'Software\Classes\.lx', '', CurProgId) and
+     (CompareText(Trim(CurProgId), 'Lustyx.Script') = 0) then
+  begin
+    RegDeleteValue(AssocRootKey, 'Software\Classes\.lx', '');
+    RegDeleteValue(AssocRootKey, 'Software\Classes\.lx', 'Content Type');
+    RegDeleteValue(AssocRootKey, 'Software\Classes\.lx', 'PerceivedType');
+    RegDeleteKeyIfEmpty(AssocRootKey, 'Software\Classes\.lx');
+  end;
+  RegDeleteKeyIncludingSubkeys(AssocRootKey, 'Software\Classes\Lustyx.Script');
 end;
 
 procedure GetStateRootAndKey(var RootKey: Integer; var SubKey: string);
@@ -361,10 +386,10 @@ begin
   SubKey := 'Software\Lustyx';
 end;
 
-procedure CleanupInstallLanguage;
+procedure CleanupWizardInstallLanguage;
 var
   EnvRootKey, StateRootKey: Integer;
-  EnvSubKey, StateSubKey, ExistingLang, ScriptManagedLang: string;
+  EnvSubKey, StateSubKey, ExistingLang: string;
   ManagedFlag: Cardinal;
 begin
   GetPathRootAndKey(EnvRootKey, EnvSubKey);
@@ -377,7 +402,12 @@ begin
     RegDeleteValue(StateRootKey, StateSubKey, 'ManagedLang');
     RegDeleteKeyIfEmpty(StateRootKey, StateSubKey);
   end;
+end;
 
+procedure CleanupLegacyScriptLang;
+var
+  ExistingLang, ScriptManagedLang: string;
+begin
   if RegQueryStringValue(HKCU, 'Software\Lustyx', 'ScriptManagedLang', ScriptManagedLang) then
   begin
     if RegQueryStringValue(HKCU, 'Environment', 'LUSTYX_LANG', ExistingLang) and (CompareText(Trim(ExistingLang), Trim(ScriptManagedLang)) = 0) then
@@ -399,7 +429,7 @@ begin
     GetStateRootAndKey(StateRootKey, StateSubKey);
     HasExisting := RegQueryStringValue(EnvRootKey, EnvSubKey, 'LUSTYX_LANG', ExistingLang) and (Trim(ExistingLang) <> '');
     OwnedByScript := False;
-    if HasExisting and RegQueryStringValue(HKCU, 'Software\Lustyx', 'ScriptManagedLang', ScriptManagedLang) then
+    if HasExisting and (not IsAdminInstallMode) and RegQueryStringValue(HKCU, 'Software\Lustyx', 'ScriptManagedLang', ScriptManagedLang) then
       OwnedByScript := CompareText(Trim(ExistingLang), Trim(ScriptManagedLang)) = 0;
     if (not HasExisting) or OwnedByScript then
     begin
@@ -407,7 +437,10 @@ begin
       begin
         RegWriteDWordValue(StateRootKey, StateSubKey, 'ManagedLang', 1);
         if OwnedByScript then
+        begin
           RegDeleteValue(HKCU, 'Software\Lustyx', 'ScriptManagedLang');
+          RegDeleteKeyIfEmpty(HKCU, 'Software\Lustyx');
+        end;
       end;
     end;
     if IsAdminInstallMode and RegQueryStringValue(HKCU, 'Software\Lustyx', 'ScriptManagedLang', ScriptManagedLang) then
@@ -419,7 +452,11 @@ begin
     end;
   end
   else
-    CleanupInstallLanguage;
+  begin
+    CleanupWizardInstallLanguage;
+    if LegacyScriptCleaned then
+      CleanupLegacyScriptLang;
+  end;
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
@@ -431,6 +468,8 @@ begin
       AddDirToPath(ExpandConstant('{app}\bin'))
     else
       RemoveDirFromPath(ExpandConstant('{app}\bin'));
+    if not WizardIsTaskSelected('associatelx') then
+      RemoveLxFileAssociation;
     ConfigureInstallLanguage;
   end;
 end;
@@ -440,6 +479,6 @@ begin
   if CurUninstallStep = usPostUninstall then
   begin
     RemoveDirFromPath(ExpandConstant('{app}\bin'));
-    CleanupInstallLanguage;
+    CleanupWizardInstallLanguage;
   end;
 end;

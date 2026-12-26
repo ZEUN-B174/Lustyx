@@ -59,6 +59,7 @@ python -m unittest discover -s tests -v    # 전체 회귀 테스트 스위트 �
 
 ### 필수 검증 규칙
 - `.lx` 파일을 생성·수정했다면 반드시 `python -m lustyx --check <파일.lx>`와 `python -m lustyx <파일.lx>`로 직접 실행해 **종료 코드 0** 및 의도치 않은 `[WARNING]`(`NoAftercareWarning`) 미발생을 확인하세요.
+- `installer/windows/lustyx.iss`를 수정했다면 반드시 **UTF-8 BOM + CRLF**를 유지해야 하며(`.sh` 및 `.github/workflows/*.yml`은 **LF 전용, BOM 없음**), 편집 도구·에디터 저장 후 BOM/EOL이 벗겨지지 않도록 `python -m unittest tests.test_project_sync -v`로 확인하세요.
 - `lustyx/`를 수정했다면:
   1. 외부 의존성 0개 원칙과 파이썬 내장 메서드 누수 차단 원칙을 유지하세요.
   2. `python -m unittest discover -s tests -v` 및 주요 `.lx` 예제를 모두 실행해 회귀가 없는지 확인하세요.

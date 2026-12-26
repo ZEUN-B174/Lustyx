@@ -131,7 +131,7 @@ def render_download_content(lang: str = "ko") -> Tuple[str, List[Dict[str, objec
 
     ps_cmd = "irm https://raw.githubusercontent.com/ZEUN-B174/Lustyx/main/install.ps1 | iex"
     sh_cmd = "curl -fsSL https://raw.githubusercontent.com/ZEUN-B174/Lustyx/main/install.sh | sh"
-    vsix_cmd = "code --install-extension lustyx-vscode.vsix"
+    vsix_cmd = "code --install-extension lustyx-vscode.vsix --force"
 
     headings: List[Dict[str, object]] = [
         {"level": 1, "id": "download-title", "title": "Lustyx (.lx) 다운로드"},
@@ -202,12 +202,12 @@ def render_download_content(lang: str = "ko") -> Tuple[str, List[Dict[str, objec
       </tr>
       <tr>
         <td>Linux</td>
-        <td>x64 (<code>x86_64</code>)</td>
+        <td>x64 (<code>x86_64</code>, glibc 2.35+)</td>
         <td><a href="{dl_base}/lustyx-linux-x64"><code>lustyx-linux-x64</code></a></td>
       </tr>
       <tr>
         <td>Linux</td>
-        <td>ARM64 (<code>aarch64</code>)</td>
+        <td>ARM64 (<code>aarch64</code>, glibc 2.35+)</td>
         <td><a href="{dl_base}/lustyx-linux-arm64"><code>lustyx-linux-arm64</code></a></td>
       </tr>
       <tr>
@@ -276,9 +276,9 @@ def _render_download_content_en() -> Tuple[str, List[Dict[str, object]]]:
     svg_external = ICONS["external"]
     svg_arrow_right = ICONS["arrow_right"]
 
-    ps_cmd = "irm https://raw.githubusercontent.com/ZEUN-B174/Lustyx/main/install.ps1 | iex"
-    sh_cmd = "curl -fsSL https://raw.githubusercontent.com/ZEUN-B174/Lustyx/main/install.sh | sh"
-    vsix_cmd = "code --install-extension lustyx-vscode.vsix"
+    ps_cmd = '$env:LUSTYX_LANG = "en"; irm https://raw.githubusercontent.com/ZEUN-B174/Lustyx/main/install.ps1 | iex'
+    sh_cmd = "curl -fsSL https://raw.githubusercontent.com/ZEUN-B174/Lustyx/main/install.sh | LUSTYX_LANG=en sh"
+    vsix_cmd = "code --install-extension lustyx-vscode.vsix --force"
 
     headings: List[Dict[str, object]] = [
         {"level": 1, "id": "download-title", "title": "Download Lustyx (.lx)"},
@@ -349,12 +349,12 @@ def _render_download_content_en() -> Tuple[str, List[Dict[str, object]]]:
       </tr>
       <tr>
         <td>Linux</td>
-        <td>x64 (<code>x86_64</code>)</td>
+        <td>x64 (<code>x86_64</code>, glibc 2.35+)</td>
         <td><a href="{dl_base}/lustyx-linux-x64"><code>lustyx-linux-x64</code></a></td>
       </tr>
       <tr>
         <td>Linux</td>
-        <td>ARM64 (<code>aarch64</code>)</td>
+        <td>ARM64 (<code>aarch64</code>, glibc 2.35+)</td>
         <td><a href="{dl_base}/lustyx-linux-arm64"><code>lustyx-linux-arm64</code></a></td>
       </tr>
       <tr>
