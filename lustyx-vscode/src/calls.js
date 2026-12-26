@@ -425,10 +425,37 @@ function inferStrictAstType(node, ctx) {
   if (!node) return null;
   if (node.type === 'VarExpr') {
     if (node.name === 'self' || node.name === 'master') return inferAstType(node, ctx);
+    if (typeof ctx.lookupVarExprSymbol === 'function') {
+      const res = ctx.lookupVarExprSymbol(node.name);
+      if (!res) return null;
+      if (res.source === 'role-field') {
+        if (!res.field.isConst) return null;
+        return res.field.inferredType || null;
+      }
+      if (res.source === 'role-method') return 'Position';
+      const sym = res.sym;
+      if (!sym) return null;
+      if (sym.modulePath !== undefined) return `module:${sym.modulePath}`;
+      if (sym.kind === 'role') return `role-static:${sym.name}`;
+      if (sym.kind === 'function') return 'Position';
+      if (sym.kind === 'variable') {
+        if (sym.typeUncertain) return null;
+        if (!sym.isConst && sym.inferredType === 'Dry') return null;
+        if (sym.externalRoleRef) return `ext-role:${sym.externalRoleRef.roleName}`;
+        return sym.inferredType || null;
+      }
+      return null;
+    }
+    const v = ctx.resolveVar ? ctx.resolveVar(node.name, node.start) : null;
+    if (v && !v.isRootScope && !v.isTopLevel) {
+      if (v.typeUncertain) return null;
+      if (!v.isConst && v.inferredType === 'Dry') return null;
+      if (v.externalRoleRef) return `ext-role:${v.externalRoleRef.roleName}`;
+      return v.inferredType || null;
+    }
     if (ctx.importsByAlias && ctx.importsByAlias.has(node.name)) return `module:${ctx.importsByAlias.get(node.name).modulePath}`;
     if (ctx.rolesByName && ctx.rolesByName.has(node.name)) return `role-static:${node.name}`;
     if (ctx.functionsByName && ctx.functionsByName.has(node.name)) return 'Position';
-    const v = ctx.resolveVar ? ctx.resolveVar(node.name, node.start) : null;
     if (!v) return null;
     if (v.typeUncertain) return null;
     if (!v.isConst && v.inferredType === 'Dry') return null;
@@ -531,6 +558,28 @@ function resolveExprCallableSpec(expr, ctx, lookupSymbol, getImplicitRoleMembers
         );
       }
       return null;
+    }
+
+    if (ctx && typeof ctx.lookupVarExprSymbol === 'function') {
+      const scoped = ctx.lookupVarExprSymbol(name);
+      if (scoped) {
+        if (scoped.source === 'role-method') {
+          const m = scoped.method;
+          return buildUserCallSpec(`${m.declaredIn}.${m.name}`, m.paramSpecs || (m.params || []).map((n) => p(n, false)));
+        }
+        if (scoped.source === 'role-field') {
+          const f = scoped.field;
+          if (f.callableSig) return f.callableSig;
+          if (f.isConst && isDefinitelyNonCallableType(f.inferredType, true)) {
+            return nonCallableSpec(
+              f.name,
+              `LustTypeError: '${f.name}' (${f.inferredType})은(는) 호출할 수 없습니다.`,
+              `LustTypeError: '${f.name}' (${f.inferredType}) is not callable.`
+            );
+          }
+          return null;
+        }
+      }
     }
 
     const sym = typeof lookupSymbol === 'function' ? lookupSymbol(name) : null;

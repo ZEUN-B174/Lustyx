@@ -110,29 +110,21 @@ class Environment:
             own_locked = inst._resolve_own_locked_member(name, self.bound_class, allow_methods=allow_methods)
             if own_locked is not _MISSING_ATTR:
                 return own_locked, None
-            cell = inst.resolve_field_cell(name, self.bound_class, line, max_role=scope_role)
-            if cell is not None:
-                return (cell.value if allow_methods else cell), None
-            if allow_methods:
-                if self.bound_class is scope_role:
-                    own_locked = scope_role.methods.get(name)
-                    if own_locked is not None and own_locked.visibility == "locked":
-                        return BoundMethod(inst, own_locked), None
-                if scope_role.find_inheritable_method(name) is not None:
-                    method = inst.lookup_method(name, self.bound_class, line, ignore_foreign_locked=True)
-                    if method is not None:
-                        return BoundMethod(inst, method), None
+            kind, val = inst._resolve_mro_instance(name, self.bound_class, line, max_role=scope_role)
+            if kind == "field":
+                return (val.value if allow_methods else val), None
+            if kind == "method" and allow_methods:
+                method = inst.lookup_method(name, self.bound_class, line, ignore_foreign_locked=True)
+                return BoundMethod(inst, method or val), None
         else:
             own_static_locked = scope_role._resolve_own_locked_static(name, self.bound_class, allow_methods=allow_methods)
             if own_static_locked is not _MISSING_ATTR:
                 return own_static_locked, None
-        scell = scope_role.resolve_static_field_cell(name, self.bound_class, line, ignore_foreign_locked=True)
-        if scell is not None:
-            return (scell.value if allow_methods else scell), None
-        if allow_methods:
-            smethod = scope_role.lookup_static_method(name, self.bound_class, line)
-            if smethod is not None:
-                return StaticMethodRef(scope_role, smethod), None
+        skind, sval = scope_role._resolve_mro_static(name, self.bound_class, line)
+        if skind == "field":
+            return (sval.value if allow_methods else sval), None
+        if skind == "method" and allow_methods:
+            return StaticMethodRef(scope_role, sval), None
         if allow_methods and self.bound_class is not None and name == self.bound_class.name:
             return self.bound_class, None
         owner = _find_locked_owner(inst, scope_role, name, include_methods=allow_methods)

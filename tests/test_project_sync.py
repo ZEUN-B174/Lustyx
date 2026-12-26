@@ -1057,6 +1057,27 @@ class TestProjectSync(unittest.TestCase):
         iss_src = (REPO_ROOT / "installer" / "windows" / "lustyx.iss").read_text(encoding="utf-8")
         self.assertIn("IsAdminInstallMode and RegQueryStringValue(HKCU, 'Software\\Lustyx', 'ScriptManagedLang'", iss_src)
 
+        # W7: stale chamber.safewords removed, 27 exceptions synced, --lang documented in KO CLI tables
+        pg_html = (REPO_ROOT / "web" / "src" / "playground" / "index.html").read_text(encoding="utf-8")
+        self.assertNotIn("chamber.safewords", pg_html)
+        self.assertNotIn("index.html 133번 줄", pg_html)
+        cfg_py = (REPO_ROOT / "web" / "builder" / "config.py").read_text(encoding="utf-8")
+        tmpl_py = (REPO_ROOT / "web" / "builder" / "templates.py").read_text(encoding="utf-8")
+        self.assertIn("27종 커스텀 예외", cfg_py)
+        self.assertIn("27-class custom exception", cfg_py)
+        self.assertIn("27 Custom Exceptions", tmpl_py)
+        self.assertIn("27 커스텀 예외", tmpl_py)
+        self.assertIn("--lang", (REPO_ROOT / "docs" / "07-errors-and-repl.md").read_text(encoding="utf-8"))
+        self.assertIn("--lang", (REPO_ROOT / "AGENTS.md").read_text(encoding="utf-8"))
+
+        # W8: docs copy-button original label preserved & share-zip handles writer rejections
+        docs_js = (REPO_ROOT / "web" / "src" / "docs" / "docs.js").read_text(encoding="utf-8")
+        self.assertIn("dataset.origLabel", docs_js)
+        self.assertIn("_copyTimer", docs_js)
+        share_js = (REPO_ROOT / "web" / "src" / "playground" / "share-zip.js").read_text(encoding="utf-8")
+        self.assertIn("writer.write(bytes).catch(", share_js)
+        self.assertIn("writer.close().catch(", share_js)
+
 
 if __name__ == "__main__":
     unittest.main()

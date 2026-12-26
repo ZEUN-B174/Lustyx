@@ -25,8 +25,8 @@
       try {
         const cs = new CompressionStream('deflate-raw');
         const writer = cs.writable.getWriter();
-        writer.write(raw);
-        writer.close();
+        writer.write(raw).catch(() => {});
+        writer.close().catch(() => {});
         const compressed = new Uint8Array(await new Response(cs.readable).arrayBuffer());
         return 'z:' + base64UrlEncode(compressed);
       } catch (_err) {}
@@ -40,8 +40,8 @@
       const bytes = base64UrlDecode(encoded.slice(2));
       const ds = new DecompressionStream('deflate-raw');
       const writer = ds.writable.getWriter();
-      writer.write(bytes);
-      writer.close();
+      writer.write(bytes).catch(() => {});
+      writer.close().catch(() => {});
       const plain = new Uint8Array(await new Response(ds.readable).arrayBuffer());
       return new TextDecoder().decode(plain);
     }

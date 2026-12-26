@@ -68,12 +68,28 @@ function inferAstType(node, ctx) {
         const curRole = ctx.rolesByName.get(ctx.currentRole);
         return curRole && curRole.parentName ? `master:${curRole.parentName}` : null;
       }
+      if (typeof ctx.lookupVarExprSymbol === 'function') {
+        const res = ctx.lookupVarExprSymbol(node.name);
+        if (!res) return null;
+        if (res.source === 'role-field') return res.field.inferredType || null;
+        if (res.source === 'role-method') return 'Position';
+        const sym = res.sym;
+        if (!sym) return null;
+        if (sym.modulePath !== undefined) return `module:${sym.modulePath}`;
+        if (sym.kind === 'role') return `role-static:${sym.name}`;
+        if (sym.kind === 'function') return 'Position';
+        if (sym.kind === 'variable') return sym.typeUncertain ? null : (sym.inferredType || null);
+        return null;
+      }
+      const v = ctx.resolveVar ? ctx.resolveVar(node.name, node.start) : null;
+      if (v && !v.isRootScope && !v.isTopLevel) {
+        return v.typeUncertain ? null : (v.inferredType || null);
+      }
       const imp = ctx.importsByAlias.get(node.name);
       if (imp) return `module:${imp.modulePath}`;
       if (ctx.rolesByName.has(node.name)) return `role-static:${node.name}`;
       if (ctx.functionsByName.has(node.name)) return 'Position';
-      const v = ctx.resolveVar(node.name, node.start);
-      return v ? v.inferredType : null;
+      return v ? (v.typeUncertain ? null : (v.inferredType || null)) : null;
     }
     case 'MemberExpr': {
       const rt = inferAstType(node.obj, ctx);
@@ -210,13 +226,22 @@ function isVarActiveAt(v, offset) {
 }
 
 function resolveVariableAt(docInfo, name, offset) {
+  let best = null;
+  let bestSpan = Infinity;
   for (let i = docInfo.variables.length - 1; i >= 0; i--) {
     const v = docInfo.variables[i];
     if (v.name === name && isVarActiveAt(v, offset)) {
-      return v;
+      const span =
+        typeof v.scopeEnd === 'number' && typeof v.scopeStart === 'number'
+          ? v.scopeEnd - v.scopeStart
+          : Infinity;
+      if (span < bestSpan) {
+        best = v;
+        bestSpan = span;
+      }
     }
   }
-  return null;
+  return best;
 }
 
 function isSymbolVisibleAt(sym, offset) {

@@ -424,11 +424,11 @@ function buildRunCommandParts(resolved, filePath, runOptions = {}) {
  * Detects the shell family for safe quoting in VS Code's integrated terminal.
  */
 function detectShellKind(shellPath, platform = process.platform) {
-  const s = (shellPath || '').toLowerCase();
-  if (s.includes('powershell') || s.includes('pwsh')) return 'powershell';
-  if (s.includes('cmd.exe') || s === 'cmd') return 'cmd';
-  if (s.includes('fish')) return 'fish';
-  if (s.includes('bash') || s.includes('zsh') || s.includes('sh') || s.includes('wsl')) {
+  const base = (shellPath || '').split(/[\\/]/).pop().toLowerCase();
+  if (base.includes('powershell') || base.includes('pwsh')) return 'powershell';
+  if (base.includes('cmd.exe') || base === 'cmd') return 'cmd';
+  if (base.includes('fish')) return 'fish';
+  if (base.includes('bash') || base.includes('zsh') || base === 'sh' || base === 'sh.exe' || base.includes('wsl')) {
     return 'posix';
   }
   return platform === 'win32' ? 'powershell' : 'posix';

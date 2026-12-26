@@ -412,6 +412,7 @@ class Interpreter:
             foreplay_stmt = next((s for s in stmts if isinstance(s, ForeplayStmt)), None)
             if foreplay_stmt is None:
                 raise LustRuntimeError(msg("실행할 메인 블록(foreplay { ... } aftercare)이 없습니다.", "No main block (foreplay { ... } aftercare) to execute."))
+            self._check_hoisted_pose_collisions(stmts)
             for stmt in stmts:
                 if self._is_hoisted_pose(stmt):
                     cur_line = getattr(stmt, "line", None)
@@ -682,6 +683,9 @@ class Interpreter:
 
     def _exec_from_invite(self, stmt: FromInviteStmt, env: Environment) -> None:
         mod = self._load_module(stmt.module_path, stmt.line)
+        allow_redeclare = self._can_redeclare(env)
+        seen_binds: set[str] = set()
+        pending: list[tuple[str, Any]] = []
         for orig, bind in stmt.items:
             if mod.is_private(orig):
                 raise BoundaryViolationError(
@@ -689,7 +693,35 @@ class Interpreter:
                 )
             if not mod.has_attr(orig):
                 raise ModuleInviteError(msg(f"모듈 '{mod.name}'에 '{orig}' 멤버가 없어 invite할 수 없습니다.", f"Cannot invite '{orig}': module '{mod.name}' has no such member."), stmt.line)
-            env.define(bind, mod.get_attr(orig, stmt.line), line=stmt.line, allow_redeclare=self._can_redeclare(env))
+            if bind in seen_binds:
+                raise LustRuntimeError(
+                    msg(f"같은 from invite 문에 '{bind}'이(가) 중복 선언되어 있습니다.", f"Duplicate binding '{bind}' in the same from invite statement."), stmt.line
+                )
+            env.check_definable(bind, stmt.line, allow_redeclare=allow_redeclare)
+            seen_binds.add(bind)
+            pending.append((bind, mod.get_attr(orig, stmt.line)))
+        for bind, val in pending:
+            env.define(bind, val, line=stmt.line, allow_redeclare=allow_redeclare)
+
+    def _check_hoisted_pose_collisions(self, stmts: list[Any]) -> None:
+        prior_consts: set[str] = set()
+        for stmt in stmts:
+            inner = stmt.decl if isinstance(stmt, LockedDeclStmt) else stmt
+            if self._is_hoisted_pose(stmt):
+                pose_decl = inner
+                if pose_decl.name in prior_consts:
+                    raise ChastityViolationError(
+                        msg(
+                            f"chastity 상수 '{pose_decl.name}'을(를) 같은 스코프의 pose '{pose_decl.name}'로 덮어쓸 수 없습니다.",
+                            f"Cannot overwrite chastity constant '{pose_decl.name}' with pose '{pose_decl.name}' in the same scope.",
+                        ),
+                        pose_decl.line,
+                    )
+                continue
+            if isinstance(inner, VarDeclStmt) and inner.is_const:
+                prior_consts.add(inner.name)
+            elif isinstance(inner, InviteStmt):
+                prior_consts.add(inner.alias if inner.alias is not None else Path(inner.module_path).stem)
 
     @staticmethod
     def _stmt_bound_names(stmt: Any) -> list[str]:
@@ -704,6 +736,7 @@ class Interpreter:
         return []
 
     def _exec_module_stmts(self, stmts: list[Any], mod_env: Environment, private_names: set[str]) -> None:
+        self._check_hoisted_pose_collisions(stmts)
         ordered = [s for s in stmts if self._is_hoisted_pose(s)] + [
             s for s in stmts if not isinstance(s, ForeplayStmt) and not self._is_hoisted_pose(s)
         ]

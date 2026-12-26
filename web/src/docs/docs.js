@@ -141,7 +141,9 @@
     if (copyLlmsBtn) {
       const url = copyLlmsBtn.getAttribute('data-llms-url') || `${langRoot}llms.txt`;
       const labelEl = copyLlmsBtn.querySelector('span') || copyLlmsBtn;
-      const original = labelEl.textContent;
+      const original = labelEl.dataset.origLabel || labelEl.textContent;
+      labelEl.dataset.origLabel = original;
+      if (labelEl._copyTimer) clearTimeout(labelEl._copyTimer);
       try {
         const resp = await fetch(url);
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
@@ -149,13 +151,13 @@
         await navigator.clipboard.writeText(text);
         labelEl.textContent = t('복사됨 ✓', 'Copied ✓');
         announce(t('AGENTS.md 마크다운 원문이 클립보드에 복사되었습니다.', 'AGENTS.md Markdown source copied to clipboard.'));
-        setTimeout(() => {
+        labelEl._copyTimer = setTimeout(() => {
           labelEl.textContent = original;
         }, 1600);
       } catch (_err) {
         labelEl.textContent = t('복사 실패', 'Copy failed');
         announce(t('마크다운 복사에 실패했습니다.', 'Failed to copy Markdown source.'));
-        setTimeout(() => {
+        labelEl._copyTimer = setTimeout(() => {
           labelEl.textContent = original;
         }, 1600);
       }
@@ -167,17 +169,22 @@
       const block = copyBtn.closest('.code-block');
       const codeEl = block && block.querySelector('pre code');
       if (!codeEl) return;
+      const original = copyBtn.dataset.origLabel || copyBtn.textContent;
+      copyBtn.dataset.origLabel = original;
+      if (copyBtn._copyTimer) clearTimeout(copyBtn._copyTimer);
       try {
         await navigator.clipboard.writeText(codeEl.textContent || '');
-        const original = copyBtn.textContent;
         copyBtn.textContent = t('복사됨 ✓', 'Copied ✓');
         announce(t('코드가 클립보드에 복사되었습니다.', 'Code copied to clipboard.'));
-        setTimeout(() => {
+        copyBtn._copyTimer = setTimeout(() => {
           copyBtn.textContent = original;
         }, 1400);
       } catch (_err) {
         copyBtn.textContent = t('복사 실패', 'Copy failed');
         announce(t('코드 복사에 실패했습니다.', 'Failed to copy code.'));
+        copyBtn._copyTimer = setTimeout(() => {
+          copyBtn.textContent = original;
+        }, 1400);
       }
       return;
     }

@@ -126,7 +126,7 @@ DOC_SPECS: List[DocSpec] = [
         nav_num="07",
         nav_title="예외 사전 & CLI / REPL",
         page_title="07. 예외(흉터) 사전 & CLI / REPL — Lustyx",
-        description="Lustyx (.lx) 26종 커스텀 예외 계층, NoAftercareWarning 경고, CLI 옵션 및 대화형 REPL 사용 가이드.",
+        description="Lustyx (.lx) 27종 커스텀 예외 계층, NoAftercareWarning 경고, CLI 옵션 및 대화형 REPL 사용 가이드.",
     ),
     DocSpec(
         slug="mascot",
@@ -247,7 +247,7 @@ DOC_SPECS_EN: List[DocSpec] = [
         nav_num="07",
         nav_title="Error Reference & CLI / REPL",
         page_title="07. Error Reference (Scar) & CLI / REPL — Lustyx",
-        description="Lustyx (.lx) 26-class custom exception hierarchy, NoAftercareWarning, CLI flags (--lang), and interactive REPL guide.",
+        description="Lustyx (.lx) 27-class custom exception hierarchy, NoAftercareWarning, CLI flags (--lang), and interactive REPL guide.",
         lang="en",
     ),
     DocSpec(

@@ -1713,6 +1713,72 @@ if (fs.existsSync(bundlePath)) {
     providersSrc.includes("result.replaceMode === 'modulePath'") && providersSrc.includes('item.range = modulePathRange'),
     'V8 providers.js must set item.range when replaceMode is modulePath'
   );
+
+  // --- Round 2 Phase 2A & Phase 3 Regressions (V3, V5, V7, V9, V10, V12, V13, C12) ---
+  // V3: local param/var shadows flat file-wide import/role/pose maps
+  for (const v3Src of [
+    'invite "std/pleasure" as p\npose demo(p) { moan(p.scream()) }\nforeplay { demo("hi") } aftercare',
+    'pose helper(a) { climax a }\npose demo() { touch helper = "hello"\n moan(helper.scream()) }\nforeplay { demo() } aftercare',
+    'role User { exposed touch name = "" }\npose greet(User) { moan(User.scream()) }\nforeplay { greet("alice") } aftercare',
+  ]) {
+    const ds = diagsOf(v3Src);
+    assert.strictEqual(ds.length, 0, `V3 shadowed local false positive: ${v3Src} -> ${JSON.stringify(ds)}`);
+  }
+
+  // V5: role members shadow outer global pose/chastity inside role methods
+  const v5Method = diagsOf('pose greet(a, b) { climax a + b }\nrole Maid {\n  exposed pose greet(x) { climax x }\n  exposed pose run() { moan(greet("hi")) }\n}\nforeplay { touch m = Maid()\n m.run() } aftercare');
+  assert.strictEqual(v5Method.length, 0, `V5 role method shadowed by global pose false positive: ${JSON.stringify(v5Method)}`);
+  const v5Field = diagsOf('chastity x = 1\nrole Box {\n  exposed touch x = 10\n  exposed pose bump() { x = 20\n climax x }\n}\nforeplay { touch b = Box()\n moan(b.bump()) } aftercare');
+  assert.strictEqual(v5Field.length, 0, `V5 role field shadowed by global chastity false positive: ${JSON.stringify(v5Field)}`);
+
+  // V7: mutable Dry and typeUncertain variables do not cause forbidden-method or stale '+' type errors
+  const v7Dry = diagsOf('role Cache {\n  exposed pose get(k) { climax k }\n  exposed pose clear() { climax dry }\n}\nforeplay {\n  touch c\n  c = Cache()\n  moan(c.get("a"))\n  c.clear()\n} aftercare');
+  assert.strictEqual(v7Dry.length, 0, `V7 mutable Dry false positive: ${JSON.stringify(v7Dry)}`);
+  const v7Plus = diagsOf('foreplay {\n  touch x = "hi"\n  x = [1]\n  touch y = x + [2]\n  moan(y.slide_in(3))\n} aftercare');
+  assert.strictEqual(v7Plus.length, 0, `V7 reassigned '+' stale type false positive: ${JSON.stringify(v7Plus)}`);
+
+  // V9: hoisted pose mutation & loop back-edge reassignment invalidate stale inferred types
+  const v9Hoist = diagsOf('touch val = 0\npose switch_str() { val = "hello" }\nforeplay {\n  switch_str()\n  moan(val.scream())\n} aftercare');
+  assert.strictEqual(v9Hoist.length, 0, `V9 hoisted pose mutation false positive: ${JSON.stringify(v9Hoist)}`);
+  const v9Loop = diagsOf('foreplay {\n  touch cur = "hello"\n  caress i in edging 2 {\n    probe cur fits List { cur.slide_in(i) }\n    cur = [1, 2]\n  }\n} aftercare');
+  assert.strictEqual(v9Loop.length, 0, `V9 loop back-edge mutation false positive: ${JSON.stringify(v9Loop)}`);
+
+  // V10: narrowest enclosing scope wins over later root-scope variable in resolveVariableAt
+  const v10Src = 'foreplay {\n  pose f(x) { moan(x) }\n  touch x = 123\n  f("hi")\n} aftercare';
+  const v10Info = analyzeDocument(v10Src);
+  const v10Use = v10Src.indexOf('moan(x)') + 5;
+  const v10Resolved = analyzer.resolveVariableAt(v10Info, 'x', v10Use);
+  assert.ok(v10Resolved && v10Resolved.isParam, `V10 expected param 'x', got: ${JSON.stringify(v10Resolved)}`);
+
+  // V12: languageData.js parameter names match Python runtime (f / seq)
+  for (const [owner, mName, expectedParam] of [
+    ['List', 'dress_up', 'f'],
+    ['List', 'seduce', 'f'],
+    ['List', 'melt_into', 'f'],
+    ['List', 'stroke', 'f'],
+    ['Dict', 'seduce', 'f'],
+    ['Harem', 'seduce', 'f'],
+    ['Harem', 'dress_up', 'f'],
+    ['Harem', 'stroke', 'f'],
+  ]) {
+    const entry = lang.METHODS_BY_TYPE[owner].find((m) => m.label === mName);
+    const firstParam = entry && entry.params[0] && (typeof entry.params[0] === 'string' ? entry.params[0] : entry.params[0].label);
+    assert.strictEqual(firstParam, expectedParam, `V12 ${owner}.${mName} param mismatch: ${JSON.stringify(entry && entry.params)}`);
+  }
+  const pickEntry = lang.STDLIB['std/pleasure'].members.find((m) => m.label === 'pick');
+  const pickParam = pickEntry && pickEntry.params[0] && (typeof pickEntry.params[0] === 'string' ? pickEntry.params[0] : pickEntry.params[0].label);
+  assert.strictEqual(pickParam, 'seq', `V12 pleasure.pick param mismatch: ${JSON.stringify(pickEntry && pickEntry.params)}`);
+
+  // V13: detectShellKind matches basename only
+  assert.strictEqual(
+    runner.detectShellKind('C:\\Users\\ash\\AppData\\Local\\Programs\\nu\\nu.exe', 'win32'),
+    'powershell',
+    'V13 must not match "sh" inside directory names'
+  );
+
+  // C12: keyword-named role field accepted as keyword arg in JS parser/analyzer
+  const c12Diags = diagsOf('role Config { exposed touch pace = 10 }\nforeplay { touch c = Config(pace=20) } aftercare');
+  assert.strictEqual(c12Diags.length, 0, `C12 keyword-named role field kwarg failed: ${JSON.stringify(c12Diags)}`);
 }
 
 console.log('test_js_analyzer.js: ALL v1.3.1 CHECKS PASSED');

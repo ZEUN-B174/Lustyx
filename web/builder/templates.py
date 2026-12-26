@@ -500,7 +500,7 @@ def render_doc_page(
           <div class="hero-meta">
             <span>52 Keywords</span>
             <span class="hero-meta-sep">·</span>
-            <span>26 Custom Exceptions</span>
+            <span>27 Custom Exceptions</span>
             <span class="hero-meta-sep">·</span>
             <span>OOP · Concurrency · Modules</span>
             <span class="hero-meta-sep">·</span>
@@ -525,7 +525,7 @@ def render_doc_page(
           <div class="hero-meta">
             <span>52 키워드</span>
             <span class="hero-meta-sep">·</span>
-            <span>26 커스텀 예외</span>
+            <span>27 커스텀 예외</span>
             <span class="hero-meta-sep">·</span>
             <span>OOP · 동시성 · 모듈</span>
             <span class="hero-meta-sep">·</span>

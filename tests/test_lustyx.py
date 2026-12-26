@@ -2298,6 +2298,94 @@ class TestCLIReplAndExamples(unittest.TestCase):
                     )
                 self.assertEqual(out.getvalue().strip(), "ok", label)
 
+    def test_audit_round2_phase2_and_phase3_regressions(self) -> None:
+        # R3: child method takes precedence over inherited parent field (instance, static, and contract)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            Interpreter().run_source(
+                'contract Greeter { pose greet() }\n'
+                'dom role Base {\n'
+                '  exposed touch greet = "not a function"\n'
+                '  exposed freeuse touch foo = "static field"\n'
+                '}\n'
+                'role Child sub Base submits_to Greeter {\n'
+                '  exposed pose greet() { climax "hello!" }\n'
+                '  exposed freeuse pose foo() { climax "static method!" }\n'
+                '  exposed pose run() { climax greet() }\n'
+                '}\n'
+                'foreplay {\n'
+                '  touch c = Child()\n'
+                '  swear(c fits Greeter)\n'
+                '  moan(c.greet(), "|", c.run(), "|", Child.foo())\n'
+                '} aftercare\n'
+            )
+        self.assertEqual(out.getvalue().strip(), "hello! | hello! | static method!")
+
+        # R5: assigning to an instance or static method must fail instead of mutating a shadowed static field
+        with self.assertRaises(LustRuntimeError):
+            Interpreter().run_source(
+                'role Weird {\n'
+                '  exposed freeuse touch x = 10\n'
+                '  exposed pose x() { climax "method!" }\n'
+                '}\n'
+                'foreplay {\n'
+                '  touch w = Weird()\n'
+                '  w.x = 999\n'
+                '} aftercare\n'
+            )
+        with self.assertRaises(LustRuntimeError):
+            Interpreter().run_source(
+                'dom role Parent { exposed freeuse touch foo = 10 }\n'
+                'role Child sub Parent { exposed freeuse pose foo() { climax "m" } }\n'
+                'foreplay {\n'
+                '  Child.foo = 999\n'
+                '} aftercare\n'
+            )
+
+        # C10: _exec_from_invite is atomic on failure (no partial bindings left in REPL env)
+        repl = Interpreter()
+        with self.assertRaises(ModuleInviteError):
+            repl.eval_repl('from "std/pleasure" invite PI, nonexistent')
+        with self.assertRaises(LustNameError):
+            repl.eval_repl("PI")
+
+        # C11: hoisted pose colliding with earlier top-level chastity raises ChastityViolationError on pose line
+        with self.assertRaises(ChastityViolationError) as ctx:
+            Interpreter().run_source(
+                'chastity foo = 1\n'
+                'pose foo() { climax 2 }\n'
+                'foreplay { moan(foo) } aftercare\n'
+            )
+        self.assertEqual(ctx.exception.line, 2)
+
+        # C12: keyword-named role fields can be passed as keyword arguments in auto-constructor calls
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            Interpreter().run_source(
+                'role Config { exposed touch pace = 10 }\n'
+                'foreplay { touch c = Config(pace=20); moan(c.pace) } aftercare\n'
+            )
+        self.assertEqual(out.getvalue().strip(), "20")
+
+        # R7: smut.burn() under fs_root unlinks symlink itself without deleting target file
+        with tempfile.TemporaryDirectory() as tmp:
+            tp = Path(tmp)
+            real = tp / "real.txt"
+            link = tp / "link.txt"
+            real.write_text("keep me", encoding="utf-8")
+            try:
+                os.symlink(real, link)
+            except OSError:
+                # Windows shell without Developer Mode / symlink privilege
+                return
+            Interpreter(fs_root=tp).run_source(
+                'invite "std/smut" as smut\n'
+                'foreplay { smut.burn("link.txt") } aftercare\n'
+            )
+            self.assertFalse(link.exists() or link.is_symlink())
+            self.assertTrue(real.exists())
+            self.assertEqual(real.read_text(encoding="utf-8"), "keep me")
+
 
 if __name__ == "__main__":
     unittest.main()

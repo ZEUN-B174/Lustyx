@@ -711,7 +711,7 @@ class Parser:
         self._paren_depth += 1
         try:
             while not self._check("RPAREN"):
-                if self._check("IDENT") and self._peek(1).kind == "ASSIGN":
+                if (self._check("IDENT") or self._current().kind in _KEYWORD_TOKEN_KINDS) and self._peek(1).kind == "ASSIGN":
                     name_tok = self._advance_token()
                     self._advance_token()
                     seen_kw = True

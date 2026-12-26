@@ -1154,7 +1154,14 @@ class Parser {
     let rp;
     try {
       while (!this.check('RPAREN')) {
-        if (this.check('IDENT') && this.peek(1).kind === 'ASSIGN') {
+        if (
+          (this.check('IDENT') ||
+            (this.current().kind !== 'STRING' &&
+              this.current().kind !== 'MOAN_STRING' &&
+              typeof this.current().value === 'string' &&
+              KEYWORD_SET.has(this.current().value))) &&
+          this.peek(1).kind === 'ASSIGN'
+        ) {
           const nameTok = this.advanceToken();
           this.advanceToken();
           seenKw = true;

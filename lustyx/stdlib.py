@@ -312,7 +312,9 @@ def _build_pillowtalk_module() -> LustModule:
 
 
 def _build_smut_module(interp: Interpreter) -> LustModule:
-    def _resolve_path(raw: Any, fn_name: str, *, allow_empty_soft: bool = False) -> Optional[Path]:
+    def _resolve_path(
+        raw: Any, fn_name: str, *, allow_empty_soft: bool = False, follow_symlinks: bool = True
+    ) -> Optional[Path]:
         if not isinstance(raw, str):
             raise LustTypeError(msg(f"smut.{fn_name}()의 경로(path)는 문자열(String)이어야 합니다.", f"smut.{fn_name}() path must be a String."))
         if not raw or "\x00" in raw:
@@ -325,6 +327,16 @@ def _build_smut_module(interp: Interpreter) -> LustModule:
                 root = interp.fs_root.resolve()
                 p_raw = Path(raw_norm)
                 cand = p_raw if (raw_norm.startswith("/") or p_raw.is_absolute() or p_raw.drive) else (root / raw_norm)
+                if not follow_symlinks and cand.name and cand.name not in (".", ".."):
+                    parent_resolved = cand.parent.resolve()
+                    link_path = parent_resolved / cand.name
+                    if not link_path.is_relative_to(root):
+                        raise SmutError(msg(f"smut.{fn_name}(): 워크스페이스 루트 외부 경로에는 접근할 수 없습니다: '{raw}'.", f"smut.{fn_name}(): path escapes workspace root: '{raw}'."))
+                    if not link_path.is_symlink():
+                        resolved_target = cand.resolve()
+                        if not resolved_target.is_relative_to(root):
+                            raise SmutError(msg(f"smut.{fn_name}(): 워크스페이스 루트 외부 경로에는 접근할 수 없습니다: '{raw}'.", f"smut.{fn_name}(): path escapes workspace root: '{raw}'."))
+                    return link_path
                 resolved = cand.resolve()
             except (OSError, ValueError) as err:
                 raise SmutError(msg(f"smut.{fn_name}(): 유효하지 않은 경로 '{raw}' ({err}).", f"smut.{fn_name}(): invalid path '{raw}' ({err})."))
@@ -492,9 +504,13 @@ def _build_smut_module(interp: Interpreter) -> LustModule:
             raise SmutError(msg(f"smut.size(): 파일 크기 조회 실패 ({err}).", f"smut.size(): failed to stat file ({err})."))
 
     def s_burn(path: Any) -> None:
-        p = _resolve_path(path, "burn")
+        p = _resolve_path(path, "burn", follow_symlinks=False)
         assert p is not None
-        if _is_dir_safe(p, "burn"):
+        try:
+            is_sym = p.is_symlink()
+        except OSError as err:
+            raise SmutError(msg(f"smut.burn(): 경로 상태를 확인할 수 없습니다 ({err}).", f"smut.burn(): failed to inspect path ({err})."))
+        if not is_sym and _is_dir_safe(p, "burn"):
             raise SmutError(msg(f"smut.burn(): 디렉터리는 삭제할 수 없습니다: '{p}'.", f"smut.burn(): cannot delete a directory: '{p}'."))
         try:
             p.unlink()

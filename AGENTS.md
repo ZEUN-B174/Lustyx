@@ -45,6 +45,7 @@ python -m lustyx -                     # 표준 입력(stdin)에서 코드 실�
 python -m lustyx -i <script.lx>        # 실행 후 상태 유지한 채 REPL 진입 (--inspect)
 python -m lustyx --check <script.lx>   # 실행 없이 문법(렉싱·파싱)만 검사
 python -m lustyx -q <file.lx>          # whisper() 디버그 로그 비활성화 (--quiet)
+python -m lustyx --lang ko|en <file>   # 메시지 언어 지정 (LUSTYX_LANG 환경변수보다 우선)
 python -m lustyx --repl                # 대화형 REPL 명시 실행
 python -m lustyx -V                    # 버전 정보 출력 (--version)
 python -m lustyx -h                    # 도움말 출력 (--help)

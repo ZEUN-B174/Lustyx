@@ -51,6 +51,7 @@ const {
 const {
   STDLIB_CALL_SPECS,
   buildUserCallSpec,
+  inferStrictAstType,
   resolveExprCallableSpec,
   validateCallExpr,
 } = require('./src/calls');
@@ -133,6 +134,165 @@ function analyzeDocument(text, options = {}) {
   const currentScope = () => scopeStack[scopeStack.length - 1];
   const declaredNameOffsets = new Set();
   let inForeplay = false;
+  let roleMethodFrameIdx = -1;
+
+  function literalExprType(node) {
+    if (!node) return null;
+    if (node.type === 'LiteralExpr') {
+      if (node.kind === 'NUMBER') return 'Number';
+      if (node.kind === 'STRING') return 'String';
+      if (node.kind === 'HARD' || node.kind === 'SOFT') return 'Bool';
+      if (node.kind === 'DRY') return 'Dry';
+    }
+    if (node.type === 'MoanStringExpr') return 'String';
+    if (node.type === 'ListExpr' || node.type === 'RangeExpr') return 'List';
+    if (node.type === 'DictExpr') return 'Dict';
+    return null;
+  }
+
+  function collectAssignedRhsFromExpr(expr, targetMap, intoFunctions) {
+    if (!expr || typeof expr !== 'object') return;
+    switch (expr.type) {
+      case 'OneNightExpr':
+        if (!intoFunctions) return;
+        if (expr.isBlock) collectAssignedRhs(expr.body, targetMap, true);
+        else collectAssignedRhsFromExpr(expr.body, targetMap, true);
+        return;
+      case 'CallExpr':
+        collectAssignedRhsFromExpr(expr.callee, targetMap, intoFunctions);
+        for (const a of expr.args || []) {
+          collectAssignedRhsFromExpr(a.type === 'KeywordArg' ? a.value : a, targetMap, intoFunctions);
+        }
+        return;
+      case 'MemberExpr':
+        collectAssignedRhsFromExpr(expr.obj, targetMap, intoFunctions);
+        return;
+      case 'IndexExpr':
+        collectAssignedRhsFromExpr(expr.obj, targetMap, intoFunctions);
+        collectAssignedRhsFromExpr(expr.index, targetMap, intoFunctions);
+        return;
+      case 'BinaryExpr':
+        collectAssignedRhsFromExpr(expr.left, targetMap, intoFunctions);
+        collectAssignedRhsFromExpr(expr.right, targetMap, intoFunctions);
+        return;
+      case 'UnaryExpr':
+      case 'CastExpr':
+      case 'FitsExpr':
+        collectAssignedRhsFromExpr(expr.operand || expr.expr, targetMap, intoFunctions);
+        return;
+      case 'TernaryExpr':
+        collectAssignedRhsFromExpr(expr.condition, targetMap, intoFunctions);
+        collectAssignedRhsFromExpr(expr.trueExpr, targetMap, intoFunctions);
+        collectAssignedRhsFromExpr(expr.falseExpr, targetMap, intoFunctions);
+        return;
+      case 'ListExpr':
+        for (const el of expr.elements || []) collectAssignedRhsFromExpr(el, targetMap, intoFunctions);
+        return;
+      case 'DictExpr':
+        for (const [k, v] of expr.entries || []) {
+          collectAssignedRhsFromExpr(k, targetMap, intoFunctions);
+          collectAssignedRhsFromExpr(v, targetMap, intoFunctions);
+        }
+        return;
+      case 'MoanStringExpr':
+        for (const sub of expr.exprAsts || []) collectAssignedRhsFromExpr(sub, targetMap, intoFunctions);
+        return;
+      case 'RangeExpr':
+        collectAssignedRhsFromExpr(expr.startExpr, targetMap, intoFunctions);
+        collectAssignedRhsFromExpr(expr.endExpr, targetMap, intoFunctions);
+        if (expr.stepExpr) collectAssignedRhsFromExpr(expr.stepExpr, targetMap, intoFunctions);
+        return;
+      default:
+        return;
+    }
+  }
+
+  function collectAssignedRhs(stmts, targetMap, intoFunctions) {
+    if (!Array.isArray(stmts)) return;
+    for (const s of stmts) {
+      if (!s) continue;
+      switch (s.type) {
+        case 'LockedDeclStmt':
+          collectAssignedRhs([s.decl], targetMap, intoFunctions);
+          break;
+        case 'AssignStmt':
+          if (s.target && s.target.type === 'VarExpr') {
+            if (!targetMap.has(s.target.name)) targetMap.set(s.target.name, []);
+            targetMap.get(s.target.name).push(s.value);
+          }
+          collectAssignedRhsFromExpr(s.value, targetMap, intoFunctions);
+          break;
+        case 'CompoundAssignStmt':
+        case 'PostfixMutateStmt':
+          if (s.value) collectAssignedRhsFromExpr(s.value, targetMap, intoFunctions);
+          break;
+        case 'VarDeclStmt':
+          if (s.value) collectAssignedRhsFromExpr(s.value, targetMap, intoFunctions);
+          break;
+        case 'ExprStmt':
+        case 'ClimaxStmt':
+        case 'SpankStmt':
+          if (s.expr) collectAssignedRhsFromExpr(s.expr, targetMap, intoFunctions);
+          if (s.value) collectAssignedRhsFromExpr(s.value, targetMap, intoFunctions);
+          break;
+        case 'ForeplayStmt':
+        case 'ThrustStmt':
+        case 'CaressStmt':
+          if (s.condition) collectAssignedRhsFromExpr(s.condition, targetMap, intoFunctions);
+          if (s.iterable) collectAssignedRhsFromExpr(s.iterable, targetMap, intoFunctions);
+          collectAssignedRhs(s.body, targetMap, intoFunctions);
+          break;
+        case 'TeaseStmt':
+          collectAssignedRhsFromExpr(s.condition, targetMap, intoFunctions);
+          collectAssignedRhs(s.thenBody, targetMap, intoFunctions);
+          for (const eb of s.elifBranches || []) {
+            collectAssignedRhsFromExpr(eb.condition, targetMap, intoFunctions);
+            collectAssignedRhs(eb.body, targetMap, intoFunctions);
+          }
+          if (s.elseBody) collectAssignedRhs(s.elseBody, targetMap, intoFunctions);
+          break;
+        case 'FantasyStmt':
+          collectAssignedRhsFromExpr(s.expr, targetMap, intoFunctions);
+          for (const sc of s.scenes || []) collectAssignedRhs(sc.body, targetMap, intoFunctions);
+          if (s.defaultBody) collectAssignedRhs(s.defaultBody, targetMap, intoFunctions);
+          break;
+        case 'BegPunishStmt':
+          collectAssignedRhs(s.tryBody, targetMap, intoFunctions);
+          for (const pc of s.punishClauses || []) collectAssignedRhs(pc.body, targetMap, intoFunctions);
+          if (s.sootheBody) collectAssignedRhs(s.sootheBody, targetMap, intoFunctions);
+          break;
+        case 'PositionDecl':
+          if (intoFunctions) collectAssignedRhs(s.body, targetMap, true);
+          break;
+        case 'RoleDecl':
+          if (intoFunctions) {
+            for (const m of s.methods || []) collectAssignedRhs(m.body, targetMap, true);
+          }
+          break;
+        default:
+          break;
+      }
+    }
+  }
+
+  function hasDifferentTypeMutation(vEntry, rhsList) {
+    if (!vEntry || vEntry.isConst || !Array.isArray(rhsList) || rhsList.length === 0) return false;
+    for (const rhs of rhsList) {
+      const rt = literalExprType(rhs);
+      if (!rt || rt !== vEntry.inferredType) return true;
+    }
+    return false;
+  }
+
+  const fnAssignedRhs = new Map();
+  for (const s of ast.body || []) {
+    if (!s) continue;
+    const inner = s.type === 'LockedDeclStmt' ? s.decl : s;
+    if (inner && inner.type === 'PositionDecl') collectAssignedRhs(inner.body, fnAssignedRhs, true);
+    else if (inner && inner.type === 'RoleDecl') {
+      for (const m of inner.methods || []) collectAssignedRhs(m.body, fnAssignedRhs, true);
+    }
+  }
 
   const lookupSymbol = (name) => {
     for (let i = scopeStack.length - 1; i >= 0; i--) {
@@ -202,6 +362,27 @@ function analyzeDocument(text, options = {}) {
     return null;
   };
 
+  function lookupSymbolWithRole(name) {
+    if (roleMethodFrameIdx >= 0 && ctx.currentRole) {
+      for (let i = scopeStack.length - 1; i >= roleMethodFrameIdx; i--) {
+        if (scopeStack[i].has(name)) return { source: 'symbol', sym: scopeStack[i].get(name) };
+      }
+      const members = getImplicitRoleMembers();
+      if (members) {
+        const m = members.methods.find((x) => x.name === name);
+        if (m) return { source: 'role-method', method: m };
+        const f = members.fields.find((x) => x.name === name);
+        if (f) return { source: 'role-field', field: f };
+      }
+      for (let i = roleMethodFrameIdx - 1; i >= 0; i--) {
+        if (scopeStack[i].has(name)) return { source: 'symbol', sym: scopeStack[i].get(name) };
+      }
+      return null;
+    }
+    const sym = lookupSymbol(name);
+    return sym ? { source: 'symbol', sym } : null;
+  }
+
   const ctx = {
     currentRole: null,
     roleContext: null,
@@ -209,6 +390,7 @@ function analyzeDocument(text, options = {}) {
     rolesByName,
     functionsByName,
     resolveVar,
+    lookupVarExprSymbol: lookupSymbolWithRole,
     getExternalModule: typeof options.getExternalModule === 'function' ? options.getExternalModule : null,
   };
 
@@ -351,7 +533,7 @@ function analyzeDocument(text, options = {}) {
         let flaggedForbiddenMethod = false;
         if (Object.prototype.hasOwnProperty.call(FORBIDDEN_METHODS, expr.attr)) {
           const fm = FORBIDDEN_METHODS[expr.attr];
-          const recvType = inferAstType(expr.obj, ctx);
+          const recvType = inferStrictAstType(expr.obj, ctx);
           const isKnownBuiltinType =
             recvType &&
             (Object.prototype.hasOwnProperty.call(METHODS_BY_TYPE, recvType) ||
@@ -902,6 +1084,10 @@ function analyzeDocument(text, options = {}) {
           externalRoleRef,
         };
         variables.push(vEntry);
+        if (!vEntry.isConst && fnAssignedRhs.has(stmt.name) && hasDifferentTypeMutation(vEntry, fnAssignedRhs.get(stmt.name))) {
+          vEntry.typeUncertain = true;
+          vEntry.callableSig = null;
+        }
         defineSymbol(stmt.name, vEntry);
         return;
       }
@@ -934,14 +1120,16 @@ function analyzeDocument(text, options = {}) {
             if (stmt.value) checkExpr(stmt.value);
             return;
           }
-          const existing = lookupSymbol(tName);
-          const roleMembers = !existing ? getImplicitRoleMembers() : null;
-          const roleField = roleMembers ? roleMembers.fields.find((f) => f.name === tName) : null;
+          const scopedRes = lookupSymbolWithRole(tName);
+          const existing = scopedRes && scopedRes.source === 'symbol' ? scopedRes.sym : null;
+          const roleField = scopedRes && scopedRes.source === 'role-field' ? scopedRes.field : null;
+          const isRoleMethodAssign = Boolean(scopedRes && scopedRes.source === 'role-method');
           if (
             (existing && existing.isConst) ||
             (roleField && roleField.isConst) ||
             (!existing &&
               !roleField &&
+              !isRoleMethodAssign &&
               (RESERVED_GLOBAL_NAMES.has(tName) || Object.prototype.hasOwnProperty.call(BUILTINS, tName)))
           ) {
             addLocalDiag(
@@ -951,7 +1139,7 @@ function analyzeDocument(text, options = {}) {
               'chastity-violation',
               'error'
             );
-          } else if (checkUndefined && !existing && !roleField && !knownGlobals.has(tName)) {
+          } else if (checkUndefined && !existing && !roleField && !isRoleMethodAssign && !knownGlobals.has(tName)) {
             if (stmt.type === 'AssignStmt') {
               addLocalDiag(
                 stmt.target.start,
@@ -1064,14 +1252,33 @@ function analyzeDocument(text, options = {}) {
           scopeStack.pop();
         }
         return;
-      case 'ThrustStmt':
+      case 'ThrustStmt': {
         checkExpr(stmt.condition);
+        const loopAssigned = new Map();
+        collectAssignedRhs(stmt.body, loopAssigned, false);
+        for (const [name, rhsList] of loopAssigned.entries()) {
+          const res = lookupSymbolWithRole(name);
+          if (res && res.source === 'symbol' && res.sym.kind === 'variable' && hasDifferentTypeMutation(res.sym, rhsList)) {
+            res.sym.typeUncertain = true;
+            res.sym.callableSig = null;
+          }
+        }
         scopeStack.push(new Map());
         checkBlock(stmt.body, stmt.bodyStart ?? stmt.start, stmt.bodyEnd ?? stmt.end);
         scopeStack.pop();
         return;
+      }
       case 'CaressStmt': {
         checkExpr(stmt.iterable);
+        const loopAssigned = new Map();
+        collectAssignedRhs(stmt.body, loopAssigned, false);
+        for (const [name, rhsList] of loopAssigned.entries()) {
+          const res = lookupSymbolWithRole(name);
+          if (res && res.source === 'symbol' && res.sym.kind === 'variable' && hasDifferentTypeMutation(res.sym, rhsList)) {
+            res.sym.typeUncertain = true;
+            res.sym.callableSig = null;
+          }
+        }
         scopeStack.push(new Map());
         const addLoopVar = (tok) => {
           checkDefinableName(tok.value, tok.start, tok.end, tr('반복 변수', 'loop variable'));
@@ -1515,30 +1722,36 @@ function analyzeDocument(text, options = {}) {
     }
     for (const m of stmt.methods) {
       ctx.roleContext = m.isStatic ? 'static' : 'instance';
+      const prevRoleFrameIdx = roleMethodFrameIdx;
+      roleMethodFrameIdx = scopeStack.length;
       scopeStack.push(new Map());
-      for (const p of m.params) {
-        if (p.defaultExpr) checkExpr(p.defaultExpr);
-        checkDefinableName(p.name, p.tok.start, p.tok.end, tr('매개변수', 'parameter'));
-        const vEntry = makeVarEntry({
-          name: p.name,
-          isConst: false,
-          isTopLevel: false,
-          isParam: true,
-          isLoopVar: false,
-          scopeStart: m.start,
-          scopeEnd: m.end,
-          start: p.tok.start,
-          end: p.tok.end,
-          declStart: p.tok.start,
-          declEnd: p.tok.end,
-          initExpr: null,
-          inferredType: null,
-        });
-        variables.push(vEntry);
-        defineSymbol(p.name, vEntry);
+      try {
+        for (const p of m.params) {
+          if (p.defaultExpr) checkExpr(p.defaultExpr);
+          checkDefinableName(p.name, p.tok.start, p.tok.end, tr('매개변수', 'parameter'));
+          const vEntry = makeVarEntry({
+            name: p.name,
+            isConst: false,
+            isTopLevel: false,
+            isParam: true,
+            isLoopVar: false,
+            scopeStart: m.start,
+            scopeEnd: m.end,
+            start: p.tok.start,
+            end: p.tok.end,
+            declStart: p.tok.start,
+            declEnd: p.tok.end,
+            initExpr: null,
+            inferredType: null,
+          });
+          variables.push(vEntry);
+          defineSymbol(p.name, vEntry);
+        }
+        checkBlock(m.body, m.start, m.end);
+      } finally {
+        scopeStack.pop();
+        roleMethodFrameIdx = prevRoleFrameIdx;
       }
-      checkBlock(m.body, m.start, m.end);
-      scopeStack.pop();
     }
     ctx.currentRole = prevRole;
     ctx.roleContext = prevRoleContext;
