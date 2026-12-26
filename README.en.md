@@ -4,7 +4,7 @@
 
 Official Website: https://zeun-b174.github.io/Lustyx/en/
 
-A pure-Python recursive-descent interpreter implementing core computer science concepts (lexical scoping, closures, decorators, OOP with inheritance/contracts/access control, concurrency mutexes/workers/thread pools, structured exceptions with stack traces, and math/date/JSON/runtime standard modules) wrapped entirely in **Lustyx** vocabulary and lore. If you're wondering why on earth I made this — honestly it started as a joke out of boredom, then I had way too much fun talking with an LLM and somehow ended up here.
+A pure-Python recursive-descent interpreter implementing core computer science concepts (lexical scoping, closures, decorators, OOP with inheritance/contracts/access control, concurrency mutexes/workers/thread pools, structured exceptions with stack traces, and math/date/JSON/file I/O/runtime standard modules) wrapped entirely in **Lustyx** vocabulary and lore. If you're wondering why on earth I made this — honestly it started as a joke out of boredom, then I had way too much fun talking with an LLM and somehow ended up here.
 
 > **Note:** Lustyx is a purely educational/experimental programming language project borrowing adult-humor and parody terminology; it has nothing to do with actual NSFW media or non-consensual behavior. Seriously, **do not commit to a gimmick like this** — or if you must, **at least don't make it this ridiculously massive**; it will melt both your tokens and your sanity.
 

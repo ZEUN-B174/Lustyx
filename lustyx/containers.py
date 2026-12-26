@@ -391,7 +391,7 @@ class LustType:
 
 @dataclass(frozen=True)
 class LustErrorType:
-    """전역 상수로 바인딩되는 24종 런타임 예외 타입 객체 (직접 호출 불가)."""
+    """전역 상수로 바인딩되는 25종 런타임 예외 타입 객체 (직접 호출 불가)."""
 
     _lust_type_name = "ErrorType"
 

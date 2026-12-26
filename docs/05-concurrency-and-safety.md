@@ -84,7 +84,7 @@ foreplay {
 
 `orgy(n_or_names=2)`는 여러 `partner` 스레드가 작업 큐를 공유해 처리하는 고정 크기 스레드 풀(`Orgy`)을 생성합니다.
 
-- 인자로 `1` 이상의 정수(예: `orgy(4)`) 또는 비어 있지 않은 파트너 이름 리스트(예: `orgy(["Luna", "Aria"])`)를 전달할 수 있습니다.
+- 인자로 `1` 이상의 정수(예: `orgy(4)`, 최대 `256`명 — 초과 시 `LustRuntimeError`) 또는 비어 있지 않은 파트너 이름 리스트(예: `orgy(["Luna", "Aria"])`, 최대 `256`명)를 전달할 수 있습니다.
 
 ### `Orgy` 속성 및 메서드
 
@@ -114,11 +114,12 @@ foreplay {
 
 | 보호 대상 | 기본 상한 | 초과 시 예외 | 조정 방법 |
 | --- | --- | --- | --- |
-| `thrust` / `caress` 반복 횟수 | `100,000`회 | `IgnoredSafewordError` | `--max-thrust N` (`0` 무제한), `--no-limits`, `session.set_safewords()` |
+| `thrust` / `caress` 반복 및 `smut.skim()` 줄 수 | `100,000`회 | `IgnoredSafewordError` | `--max-thrust N` (`0` 무제한), `--no-limits`, `session.set_safewords()` |
 | 범위 표현식 리스트 크기 | `100,000`개 | `RangeLimitError` | `--max-range N` (`0` 무제한), `--no-limits`, `session.set_safewords()` (`caress` 직결 시 상한 미적용) |
 | 함수·메서드 호출 깊이 | `150` (최대 `500`) | `OverstimulatedError` | `--max-depth N` (`1~500`), `--no-limits` (`500`), `session.set_safewords()` |
 | 비트 시프트(`<<`) / 정수 `**` | `100,000`비트 | `LustRuntimeError` | 고정 안전 상한 |
 | `String.pant(n)` 결과 길이 | `10,000,000`자 | `LustRuntimeError` | 고정 안전 상한 |
+| `orgy` 파트너 수 (`MAX_ORGY_PARTNERS`) | `256`명 | `LustRuntimeError` | 고정 안전 상한 |
 | `smut.devour` / `read_pages` / `skim` 줄 크기 | `10MB` | `SmutError` | 고정 안전 상한 |
 
 ```lustyx

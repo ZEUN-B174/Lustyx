@@ -65,7 +65,7 @@ foreplay {
 | `rhythm(x)` | $\cos(x)$ (라디안) | |
 | `whim()` | `[0.0, 1.0)` 균일 난수 실수 | |
 | `roulette(a, b)` | `a <= n <= b` 정수 난수 | `a > b` 시 `LustRuntimeError` |
-| `pick(list)` | 리스트에서 무작위 요소 1개 선택 | 빈 리스트 시 `DryCollectionError` |
+| `pick(seq)` | 리스트에서 무작위 요소 1개 선택 | 빈 리스트 시 `DryCollectionError` |
 
 ```lustyx
 foreplay {

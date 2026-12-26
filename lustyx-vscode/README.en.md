@@ -24,7 +24,7 @@ Official VS Code extension for **Lustyx v1.4.0**, written in pure JavaScript wit
   - Catches foreign language habits (`if`/`elif`/`else`, `for`/`while`, `def`/`function`, `let`/`var`/`const`, `class`/`extends`/`implements`, `return`/`break`/`continue`, `try`/`catch`/`except`/`finally`, `throw`/`raise`, `true`/`false`/`None`/`null`, `this`/`super`, `&&`/`||`/`!`/`===`/`!==`/`++`/`--`/`#` comments, `console.log()`, `.append()`, `.pop()`, `len()`, etc.) with one-click Quick Fixes.
   - Flags missing `aftercare` (with Quick Fix), unreachable code after `climax` (`PrematureClimaxError`), invalid jump statements inside `soothe` (`climax`/`safeword`/`deeper`), `chastity`/reserved-name violations, duplicate declarations, and OOP/`contract` breaches.
 - **Go to Definition (`Ctrl+Click` / `F12`) & Document Outline (`Ctrl+Shift+O`)** across local symbols and `.lx` files loaded via `invite`.
-- **21 Code Snippets, Erxe Alili Extension Icon, Purple-Heart `.lx` File Icon, and Alili Dark Theme**.
+- **22 Code Snippets, Erxe Alili Extension Icon, Purple-Heart `.lx` File Icon, and Alili Dark Theme**.
 
 ## Installation / Update
 

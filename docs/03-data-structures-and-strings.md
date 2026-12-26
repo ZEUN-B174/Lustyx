@@ -49,16 +49,16 @@ foreplay {
 | 분류 | 메서드 | 반환값 | 설명 |
 | --- | --- | --- | --- |
 | 변이 | `slide_in(*items)` | 새 길이 (`Number`) | 리스트 끝에 하나 이상의 요소를 추가 |
-| 변이 | `slip_in(idx, item)` | 새 길이 (`Number`) | 지정 인덱스에 요소 삽입 (음수/범위 밖은 양 끝에 클램프) |
+| 변이 | `slip_in(idx, item)` | 새 길이 (`Number`) | 지정 인덱스에 요소 삽입 (음수 `[-n, -1]`은 끝 기준, `< -n` / `> n`만 양 끝으로 클램프) |
 | 변이 | `pull_out([idx])` | 꺼낸 값 | 끝 요소(또는 `idx` 위치 요소)를 제거 후 반환. 빈 리스트면 **`DryPullOutError`**, 범위 밖이면 **`TooDeepError`** |
 | 변이 | `banish(item)` | 제거된 값 | 첫 번째 일치 요소(`==`)를 제거 후 반환. 없으면 `LustRuntimeError` |
 | 변이 | `flip()` | `self` | 리스트 순서를 제자리에서 뒤집기 |
-| 변이 | `tame(key_fn=dry, reverse=soft)` | `self` | 제자리 정렬. `key_fn`은 `Position` 또는 `dry`, `reverse`는 `Bool`이어야 하며 키는 모두 숫자(NaN 제외) 또는 모두 문자열이어야 함. 정렬 콜백/동시성으로 원본 리스트가 수정되면 `LustRuntimeError` |
+| 변이 | `tame(key_fn=dry, reverse=soft)` | `self` | 제자리 정렬. `key_fn`은 호출 가능한 객체(`Position`, `Type`, `Role` 등) 또는 `dry`, `reverse`는 `Bool`이어야 하며 키는 모두 숫자(NaN 제외) 또는 모두 문자열이어야 함. 정렬 콜백/동시성으로 원본 리스트가 수정되면 `LustRuntimeError` |
 | 변이 | `cleanse()` | `self` | 모든 요소 제거 |
-| 조회/변환 | `dress_up(fn)` | 새 `List` | 각 요소에 `fn(x)`를 적용한 새 리스트 반환 (map) |
-| 조회/변환 | `seduce(fn)` | 새 `List` | `fn(x)`가 Truthy인 요소만 모은 새 리스트 반환 (filter) |
-| 조회/변환 | `melt_into(fn, initial)` | 누적값 | `acc = fn(acc, x)` 순서로 축약 (reduce) |
-| 조회/변환 | `stroke(fn)` | `dry` | 각 요소마다 `fn(x)` 실행 (forEach) |
+| 조회/변환 | `dress_up(f)` | 새 `List` | 각 요소에 `f(x)`를 적용한 새 리스트 반환 (map) |
+| 조회/변환 | `seduce(f)` | 새 `List` | `f(x)`가 Truthy인 요소만 모은 새 리스트 반환 (filter) |
+| 조회/변환 | `melt_into(f, initial)` | 누적값 | `acc = f(acc, x)` 순서로 축약 (reduce) |
+| 조회/변환 | `stroke(f)` | `dry` | 각 요소마다 `f(x)` 실행 (forEach) |
 | 조회/변환 | `holds(item)` | `Bool` | 요소 포함 여부 (`item in list`와 동일) |
 | 조회/변환 | `spot(item)` | `Number` | 첫 번째 일치 인덱스 반환, 없으면 `-1` |
 | 조회/변환 | `lace(sep=", ")` | `String` | 요소를 문자열로 변환해 `sep`로 연결 (join) |
@@ -121,7 +121,7 @@ foreplay {
 | 조회/변환 | `holds(k)` | `Bool` | 키 존재 여부 (`k in d`와 동일) |
 | 조회/변환 | `peek(k, default=dry)` | 값 또는 `default` | 예외 없이 안전 조회 |
 | 조회/변환 | `entangle(other)` | 새 `Dict` | 비파괴 병합 (`other` 키가 우선) |
-| 조회/변환 | `seduce(fn)` | 새 `Dict` | `fn(k, v)`가 Truthy인 항목만 모은 새 딕셔너리 |
+| 조회/변환 | `seduce(f)` | 새 `Dict` | `f(k, v)`가 Truthy인 항목만 모은 새 딕셔너리 |
 | 조회/변환 | `depth()` | `Number` | 항목 개수 |
 | 잠금/복제 | `collar([key])` | `self` | 쓰기 잠금 |
 | 잠금/복제 | `uncollar(key)` | `self` | 열쇠로 잠금 해제 |
@@ -156,9 +156,9 @@ foreplay {
 | 변이 | `cleanse()` | `self` | 모든 요소 제거 |
 | 조회/변환 | `holds(item)` | `Bool` | 포함 여부 |
 | 조회/변환 | `lineup()` | 새 `List` | 삽입 순서대로 리스트 변환 |
-| 조회/변환 | `seduce(fn)` | 새 `Harem` | `fn(x)`가 Truthy인 요소만 필터링 |
-| 조회/변환 | `dress_up(fn)` | 새 `Harem` | 각 요소에 `fn(x)`를 매핑한 새 하렘 |
-| 조회/변환 | `stroke(fn)` | `dry` | 각 요소마다 `fn(x)` 실행 |
+| 조회/변환 | `seduce(f)` | 새 `Harem` | `f(x)`가 Truthy인 요소만 필터링 |
+| 조회/변환 | `dress_up(f)` | 새 `Harem` | 각 요소에 `f(x)`를 매핑한 새 하렘 |
+| 조회/변환 | `stroke(f)` | `dry` | 각 요소마다 `f(x)` 실행 |
 | 조회/변환 | `depth()` | `Number` | 원소 개수 |
 | 집합 연산 | `entangle(other)` | 새 `Harem` | 합집합 ($A \cup B$) |
 | 집합 연산 | `overlap(other)` | 새 `Harem` | 교집합 ($A \cap B$) |
@@ -189,7 +189,7 @@ foreplay {
 - **불변성**: 문자열은 불변(immutable)이므로 인덱스로 특정 문자를 덮어쓸 수 없으며(`s[0] = "A"`는 `LustTypeError`), 모든 메서드는 새 문자열을 반환합니다.
 - **인덱싱 (`s[idx]`)**: `0`부터 시작하며 음수 인덱스(`s[-1]`은 마지막 문자)를 지원합니다. 범위 초과 시 **`TooDeepError`**가 발생하며, 부분 문자열 추출은 `s.peel(start, end)`를 사용합니다.
 - **연결 · 보간 · 포함 · 순회**:
-  - `"hi " + "velvet"`: 문자열끼리만 `+` 결합 가능 (`"점수: " + 10`은 `LustTypeError` → `m"점수: {10}"` 또는 `"점수: " + 10 as String` 사용).
+  - `"hi " + "velvet"`: 문자열끼리(또는 `Scar`)만 `+` 결합 가능 (`"점수: " + 10`은 `LustTypeError` → `m"점수: {10}"` 또는 `"점수: " + 10 as String` 사용).
   - `sub in s` / `sub not in s`: 부분 문자열 포함 여부 (`s.holds(sub)`와 동일, 왼쪽도 `String` 필수).
   - `caress ch in s { ... }` / `caress idx, ch in s { ... }`: 문자 단위로 순회.
 

@@ -58,7 +58,7 @@ BaseException
 | `ChastityViolationError` | `LustRuntimeError` | Redeclaring/reassigning a `chastity` constant or shadowing any of the 42 reserved type/error names |
 | `CollarViolationError` | `ChastityViolationError` | Mutating a collared collection, unlocking a permanent collar, wrong key in `uncollar()`, or re-collaring an already locked collection |
 | `PrematureClimaxError` | `LustRuntimeError` | Executing `climax` while unreachable trailing statements remain in the same block |
-| `IgnoredSafewordError` | `LustRuntimeError` | `thrust` or `caress` loop exceeding `max_thrust` (default 100,000) |
+| `IgnoredSafewordError` | `LustRuntimeError` | `thrust` / `caress` loop iterations or `smut.skim()` lines exceeding `max_thrust` (default 100,000) |
 | `TangledBondageError` | `LustRuntimeError` | `cuffs` self-deadlock, timeout, or unauthorized `untie()`; `partner`/`orgy.finish()` timeout or self-wait |
 | `SpankError` | `LustRuntimeError` | Explicit user error raised via `spank expr` |
 | `BoundaryViolationError` | `LustRuntimeError` | Unauthorized access to `intimate`/`locked` `role` members or module `locked` symbols |

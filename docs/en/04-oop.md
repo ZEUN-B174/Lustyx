@@ -29,7 +29,7 @@ Only **fields (`touch`/`chastity`)** and **methods (`pose`)** may be declared in
 
 - **No Undeclared Fields**: All instance and static fields must be declared in the `role` body. Assigning to an undeclared field such as `self.x = 1` raises **`LustRuntimeError`**.
 - **Explicit Constructor (`init`)**: Defining `pose init(...) { ... }` runs automatically on `RoleName(...)` (supports positional, keyword, and default arguments). Returning any non-`dry` value via `climax expr` raises **`LustTypeError`** (bare `climax` is permitted).
-- **Auto-Constructor**: If `init` is omitted, Lustyx generates an auto-constructor accepting arguments in declaration order for all **`exposed` mutable (`touch`) instance fields** from the top `dom role` down.
+- **Auto-Constructor**: Only when neither the `role` nor any ancestor `dom role` defines an inheritable (non-`locked`) `init`, Lustyx generates an auto-constructor accepting arguments in declaration order for all **`exposed` mutable (`touch`) instance fields** from the top `dom role` down. (Otherwise the ancestor's non-`locked` `init` is inherited; `locked pose init` is skipped.)
   - `intimate`, `locked`, `chastity`, and `freeuse` fields are excluded from auto-constructor parameters.
   - Omitted fields retain their declared defaults (or `dry`), and keyword arguments (`Servant(devotion=80, name="Aria")`) are supported.
 

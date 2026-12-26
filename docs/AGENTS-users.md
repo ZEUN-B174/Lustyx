@@ -11,6 +11,7 @@
 
 ```bash
 lustyx <script.lx> [args..]     # .lx 파일 실행 및 CLI 인자 전달 (session.args())
+lustyx --lang ko|en <file.lx>   # 메시지 언어 지정 (LUSTYX_LANG 환경변수보다 우선)
 lustyx --no-limits <script.lx>  # thrust/range 무제한(0), 호출 깊이 500으로 완화 (--max-thrust/--max-depth/--max-range)
 lustyx --check <script.lx>      # 실행 없이 문법(렉싱·파싱)만 검사 (정상 0, 오류 1)
 lustyx -                        # 표준 입력(stdin)에서 코드 실행
@@ -43,7 +44,7 @@ lustyx -h                       # 도움말 출력 (--help)
    - `foreplay { ... } aftercare` 끝의 `aftercare`를 생략하지 마세요(`NoAftercareWarning`). `foreplay` 내부에서 `climax`(종료 코드 `0`) 또는 `climax 0..255`로 종료할 수 있습니다(`1..255`는 `LustExit`).
    - 예외 정리용 `beg { ... } [punish (...) { ... }...] [soothe { ... }]`에서는 `punish`와 `soothe` 중 하나 이상이 필수이며, `soothe { ... }` 내부에서 바깥으로 탈출하는 `climax`/`safeword`/`deeper`는 금지됩니다(`LustSyntaxError`).
 7. **키워드(52개) 및 전역 예약 타입/예외명(42개) 사용 금지**:
-   - **키워드 52개** (`.attr`, `role` 필드/메서드명, `contract` 메서드명, `from ... invite` 원본 멤버명 제외):
+   - **키워드 52개** (`.attr`, 호출 키워드 인자명, `role` 필드/메서드명, `contract` 메서드명, `from ... invite` 원본 멤버명 제외):
      > `foreplay`, `aftercare`, `touch`, `chastity`, `hard`, `soft`, `dry`, `or`, `and`, `not`, `in`, `fits`, `edging`, `till`, `all_the_way`, `pace`, `roleplay_as`, `probe`, `deny`, `tease`, `rough`, `fantasy`, `scene`, `thrust`, `caress`, `deeper`, `safeword`, `pose`, `position`, `one_night`, `climax`, `beg`, `punish`, `soothe`, `as`, `spank`, `harder`, `gentler`, `dom`, `role`, `sub`, `submits_to`, `contract`, `exposed`, `intimate`, `locked`, `obey`, `freeuse`, `self`, `master`, `invite`, `from`
    - **Deprecated 구 문법 키워드 6종** (향후 메이저 버전에서 제거될 수 있으므로 신규 코드에서는 새 문법 사용): `all_the_way` → `till`, `roleplay_as` → `as`, `position` → `pose`, `one_night(...) -> ...` → `(...) -> ...` / `x -> ...`, `tease` → `probe`, `rough` → `deny` (`Position` 타입명 및 용어는 유지)
    - **전역 예약 타입/예외명 42개** (어떤 스코프에서도 변수·함수·`role` 이름으로 재선언/가리기 금지 — `ChastityViolationError`):
@@ -122,7 +123,7 @@ lustyx -h                       # 도움말 출력 (--help)
 
 ### OOP (`dom role`, `role`, `contract`, `freeuse`, `moan_as`)
 - 선언: `dom role DomRole { ... }` (dominant role, 주인 클래스), `role SubRole sub DomRole submits_to C1, C2 { ... }` (`sub` = submissive, 하인 클래스; `sub`·`submits_to`에 `mod.Name` 점 표기 허용; 일반 `role` 상속 시 `LustTypeError`)
-- 생성자/자동 생성자/문자열화: `pose init(...) { ... }` 정의 시 인스턴스 생성 시 호출(비-`dry` 반환 금지 → `LustTypeError`, 단독 `climax` 허용). **`init`을 생략하면 가장 위 주인 `dom role`부터 선언된 `exposed` 가변(`touch`) 인스턴스 필드 순서대로 값을 채우는 자동 생성자**가 동작합니다(`intimate`/`locked`/`chastity`/`freeuse` 필드 제외, 키워드 인자 지원). `exposed pose moan_as() { climax "..." }` 정의 시 `moan`/`m"..."`/`as String`에서 자동 호출됩니다(문자열 반환 필수).
+- 생성자/자동 생성자/문자열화: `pose init(...) { ... }` 정의 시 인스턴스 생성 시 호출(비-`dry` 반환 금지 → `LustTypeError`, 단독 `climax` 허용). **본인·상위 `dom role` 체인에 상속 가능한(비-`locked`) `init`이 없을 때만** 가장 위 주인 `dom role`부터 선언된 `exposed` 가변(`touch`) 인스턴스 필드 순서대로 값을 채우는 자동 생성자가 동작합니다(상위 비-`locked` `init`은 상속, `locked pose init`은 건너뜀; `intimate`/`locked`/`chastity`/`freeuse` 필드 제외, 키워드 인자 지원). `exposed pose moan_as() { climax "..." }` 정의 시 `moan`/`m"..."`/`as String`에서 자동 호출됩니다(문자열 반환 필수).
 - 정적 멤버(`freeuse`): `freeuse touch/chastity`, `freeuse pose`으로 클래스 레벨 필드·메서드 선언(`Role.attr` 및 인스턴스 폴백 접근 가능, `obey`·`init`·`moan_as`와 병용 불가, 인스턴스 메서드와 동명 혼용 불가).
 - 접근 제어(기본 `exposed`, 멤버당 최대 1개): `exposed`(공개), `intimate`(상속 내부), `locked`(본 클래스 전용, 인스턴스·`freeuse` 멤버 모두 **주인·하인 클래스 간 완전 격리**). 위반 시 `BoundaryViolationError`.
 - `obey`: 주인 `dom role`에 오버라이드 가능한(비-`locked`) 메서드가 없으면 `DisobedienceError`. 주인 메서드 호출은 `master.method(...)`.
@@ -138,9 +139,9 @@ lustyx -h                       # 도움말 출력 (--help)
 - `from "path" invite a, b as alias` (괄호 멀티라인 `from "path" invite (a, b,)` 지원): 지정 멤버만 직접 바인딩(비공개 심볼은 `BoundaryViolationError`, 미존재 멤버 시 `ModuleInviteError`, 예약어 원본 멤버는 `as 별칭` 필수).
 - **모듈 비공개(`locked`) & 호스트 가드**: `foreplay` 바깥 모듈 최상위 선언(`touch`/`chastity`/`pose`/`role`/`contract`) 앞에 `locked`를 붙이면 외부에서 접근/임포트 불가(`BoundaryViolationError`; `foreplay` 내부 `locked`는 `LustSyntaxError`). `session.is_host()`는 정의 파일 기준(진입 스크립트 파일이면 `hard`, `invite`된 모듈 파일이면 `soft`)입니다. 또한 `invite`로 불러온 모듈에 `foreplay`가 있어도 실행하지 않고 건너뛰며, 최상위 `pose`는 호이스팅됩니다.
 - **표준 모듈 (5개)**:
-  - `std/pleasure`: `PI`, `E`, `GOLDEN_RATIO`, `bare(x)`, `root(x)`, `escalate(x, y)`, `floor_me(x)`, `ceiling(x)`, `smooth(x[, digits])`, `bottom(*nums|list)`, `peak(*nums|list)`, `restrain(v, lo, hi)`, `wave(x)`, `rhythm(x)`, `whim()`, `roulette(a, b)`, `pick(list)`
-  - `std/afterglow`: `pulse()`, `pulse_ms()`, `stamp()`, `is_after_hours()`, `lingered_ms(start_ms)`, `moment()`, `world_moment()`, `dress_time(t[, fmt])`, `read_time(s[, fmt])`, `drift(t, delta)`, `gap(a, b)`, `mark_date(y, m, d[, h, min, s])`
-  - `std/pillowtalk`: JSON 전용 — `murmur(val, indent=dry, sort_keys=soft)`, `decipher(json_str)` (`PillowtalkError`)
+  - `std/pleasure`: `PI`, `E`, `GOLDEN_RATIO`, `bare(x)`, `root(x)`, `escalate(x, y)`, `floor_me(x)`, `ceiling(x)`, `smooth(x[, digits])`, `bottom(*nums|list)`, `peak(*nums|list)`, `restrain(v, lo, hi)`, `wave(x)`, `rhythm(x)`, `whim()`, `roulette(a, b)`, `pick(seq)`
+  - `std/afterglow`: `pulse()`, `pulse_ms()`, `stamp()`, `is_after_hours()`, `lingered_ms(start_ms)`, `moment()`, `world_moment()`, `dress_time(val[, fmt])`, `read_time(text[, fmt])`, `drift(val, delta)`, `gap(a, b)`, `mark_date(year, month, day[, hour, minute, second])`
+  - `std/pillowtalk`: JSON 전용 — `murmur(value, indent=dry, sort_keys=soft)`, `decipher(text)` (`PillowtalkError`)
   - `std/smut`: 경량 UTF-8 텍스트 파일 I/O(기본 10MB 상한, `SmutError`) — `devour(path)`, `read_pages(path)`, `skim(path, fn, limit=dry)`, `inscribe(path, text)`, `scribble(path, text)`, `write_pages(path, lines)`, `exists(path)`, `size(path)`, `burn(path)`
   - `std/session`: `safewords()`, `set_safewords({max_thrust, max_depth, max_range})`, `retreat(code=0)`, `is_host()`, `args()`, `edition()`, `platform()`, `env(name, default=dry)`
 

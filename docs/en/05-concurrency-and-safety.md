@@ -84,7 +84,7 @@ foreplay {
 
 `orgy(n_or_names=2)` creates a fixed-size worker pool (`Orgy`) where multiple `partner` threads pull tasks from a shared queue.
 
-- Accepts an integer `>= 1` (e.g., `orgy(4)`) or a non-empty List of partner names (e.g., `orgy(["Luna", "Aria"])`).
+- Accepts an integer `>= 1` (e.g., `orgy(4)`, max `256` — exceeding raises `LustRuntimeError`) or a non-empty List of partner names (e.g., `orgy(["Luna", "Aria"])`, max `256`).
 
 ### `Orgy` Properties & Methods
 
@@ -114,11 +114,12 @@ Default safety limits protect the interpreter against infinite loops and excessi
 
 | Limit | Default | Error on Exceed | How to Adjust |
 | --- | --- | --- | --- |
-| `thrust` / `caress` iterations | `100,000` | `IgnoredSafewordError` | `--max-thrust N` (`0` = unlimited), `--no-limits`, `session.set_safewords()` |
+| `thrust` / `caress` iterations & `smut.skim()` lines | `100,000` | `IgnoredSafewordError` | `--max-thrust N` (`0` = unlimited), `--no-limits`, `session.set_safewords()` |
 | Range expression List size | `100,000` | `RangeLimitError` | `--max-range N` (`0` = unlimited), `--no-limits`, `session.set_safewords()` (not applied when streaming directly in `caress`) |
 | Function / method call depth | `150` (max `500`) | `OverstimulatedError` | `--max-depth N` (`1`-`500`), `--no-limits` (`500`), `session.set_safewords()` |
 | Bit shift (`<<`) / integer `**` | `100,000` bits | `LustRuntimeError` | Fixed safety cap |
 | `String.pant(n)` output length | `10,000,000` chars | `LustRuntimeError` | Fixed safety cap |
+| `orgy` partner count (`MAX_ORGY_PARTNERS`) | `256` | `LustRuntimeError` | Fixed safety cap |
 | `smut.devour` / `read_pages` / `skim` line size | `10MB` | `SmutError` | Fixed safety cap |
 
 ```lustyx

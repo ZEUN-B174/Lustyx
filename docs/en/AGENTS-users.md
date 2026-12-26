@@ -12,7 +12,7 @@ Once globally installed, `lustyx` is available from any directory:
 ```bash
 lustyx <script.lx> [args..]     # Run a .lx script and pass CLI args (session.args())
 lustyx --lang en <script.lx>    # Show CLI/runtime errors in English (or set LUSTYX_LANG=en)
-lustyx --no-limits <script.lx>  # Relax thrust/range to unlimited (0) and max depth to 500
+lustyx --no-limits <script.lx>  # Relax thrust/range to unlimited (0) and max depth to 500 (--max-thrust/--max-depth/--max-range)
 lustyx --check <script.lx>      # Syntax-check only (lex & parse; exit 0 OK, 1 error)
 lustyx -                        # Execute code from stdin
 lustyx -i <script.lx>           # Run script and drop into REPL keeping state (--inspect)
@@ -44,7 +44,7 @@ lustyx -h                       # Print help (--help)
    - Always close `foreplay { ... } aftercare` with `aftercare` (omitting it emits `NoAftercareWarning`). Inside `foreplay`, `climax` (code `0`) or `climax 0..255` exits immediately (`1..255` raises `LustExit`).
    - `beg { ... }` requires at least one `punish` or `soothe`. Inside `soothe { ... }`, escaping via `climax`/`safeword`/`deeper` is forbidden (`LustSyntaxError`).
 7. **Never Use Reserved Keywords (52) or Global Type/Error Names (42)**:
-   - **52 Keywords** (only allowed after `.`, as `role` field/method names, `contract` method names, or `from ... invite` original member names with `as alias`):
+   - **52 Keywords** (only allowed after `.`, as call keyword-argument names, as `role` field/method names, `contract` method names, or `from ... invite` original member names with `as alias`):
      > `foreplay`, `aftercare`, `touch`, `chastity`, `hard`, `soft`, `dry`, `or`, `and`, `not`, `in`, `fits`, `edging`, `till`, `all_the_way`, `pace`, `roleplay_as`, `probe`, `deny`, `tease`, `rough`, `fantasy`, `scene`, `thrust`, `caress`, `deeper`, `safeword`, `pose`, `position`, `one_night`, `climax`, `beg`, `punish`, `soothe`, `as`, `spank`, `harder`, `gentler`, `dom`, `role`, `sub`, `submits_to`, `contract`, `exposed`, `intimate`, `locked`, `obey`, `freeuse`, `self`, `master`, `invite`, `from`
    - **6 Deprecated Legacy Keywords** (avoid in new code): `all_the_way` → `till`, `roleplay_as` → `as`, `position` → `pose`, `one_night(...) -> ...` → `(...) -> ...` / `x -> ...`, `tease` → `probe`, `rough` → `deny` (`Position` remains the runtime type name).
    - **42 Global Reserved Type & Error Names** (cannot be redeclared or shadowed in any scope — `ChastityViolationError`):
@@ -123,7 +123,7 @@ lustyx -h                       # Print help (--help)
 
 ### OOP (`dom role`, `role`, `contract`, `freeuse`, `moan_as`)
 - Syntax: `dom role DomRole { ... }`, `role SubRole sub DomRole submits_to C1, C2 { ... }` (dotted `mod.Name` allowed; inheriting plain `role` raises `LustTypeError`).
-- Constructors & `moan_as`: `pose init(...)` runs on instantiation (returning non-`dry` raises `LustTypeError`; bare `climax` OK). Omitting `init` generates an **auto-constructor** filling `exposed` mutable (`touch`) instance fields from root `dom role` down (supports keyword args). `exposed pose moan_as() { climax "..." }` customizes `moan`/`m"..."`/`as String` (must return `String`).
+- Constructors & `moan_as`: `pose init(...)` runs on instantiation (returning non-`dry` raises `LustTypeError`; bare `climax` OK). Only when neither the `role` nor any ancestor `dom role` defines an inheritable (non-`locked`) `init` does Lustyx generate an **auto-constructor** filling `exposed` mutable (`touch`) instance fields from root `dom role` down (otherwise ancestor `init` is inherited; `locked pose init` is skipped; supports keyword args). `exposed pose moan_as() { climax "..." }` customizes `moan`/`m"..."`/`as String` (must return `String`).
 - Static members (`freeuse`): `freeuse touch/chastity`, `freeuse pose` (accessible via `Role.attr` or instance fallback; incompatible with `obey`/`init`/`moan_as`; cannot collide with instance methods).
 - Visibility (default `exposed`, max 1 per member): `exposed`, `intimate` (subclasses), `locked` (declaring class only — **strictly isolated between parent and child**). Violations raise `BoundaryViolationError`.
 - `obey`: Must override a non-`locked` parent method (`DisobedienceError` otherwise). Call parent via `master.method(...)`.
@@ -139,9 +139,9 @@ lustyx -h                       # Print help (--help)
 - `from "path" invite a, b as alias` (multi-line parentheses supported): Binds public members directly (`BoundaryViolationError` for `locked`, `ModuleInviteError` for missing, `as alias` required for keyword names).
 - Top-level `locked` outside `foreplay` marks symbols module-private (`BoundaryViolationError`; inside `foreplay` → `LustSyntaxError`). `session.is_host()` checks the defining file. Imported modules skip `foreplay` and hoist top-level `pose`.
 - **5 Standard Modules**:
-  - `std/pleasure`: `PI`, `E`, `GOLDEN_RATIO`, `bare(x)`, `root(x)`, `escalate(x, y)`, `floor_me(x)`, `ceiling(x)`, `smooth(x[, digits])`, `bottom(*nums|list)`, `peak(*nums|list)`, `restrain(v, lo, hi)`, `wave(x)`, `rhythm(x)`, `whim()`, `roulette(a, b)`, `pick(list)`
-  - `std/afterglow`: `pulse()`, `pulse_ms()`, `stamp()`, `is_after_hours()`, `lingered_ms(start_ms)`, `moment()`, `world_moment()`, `dress_time(t[, fmt])`, `read_time(s[, fmt])`, `drift(t, delta)`, `gap(a, b)`, `mark_date(y, m, d[, h, min, s])`
-  - `std/pillowtalk`: JSON — `murmur(val, indent=dry, sort_keys=soft)`, `decipher(json_str)` (`PillowtalkError`)
+  - `std/pleasure`: `PI`, `E`, `GOLDEN_RATIO`, `bare(x)`, `root(x)`, `escalate(x, y)`, `floor_me(x)`, `ceiling(x)`, `smooth(x[, digits])`, `bottom(*nums|list)`, `peak(*nums|list)`, `restrain(v, lo, hi)`, `wave(x)`, `rhythm(x)`, `whim()`, `roulette(a, b)`, `pick(seq)`
+  - `std/afterglow`: `pulse()`, `pulse_ms()`, `stamp()`, `is_after_hours()`, `lingered_ms(start_ms)`, `moment()`, `world_moment()`, `dress_time(val[, fmt])`, `read_time(text[, fmt])`, `drift(val, delta)`, `gap(a, b)`, `mark_date(year, month, day[, hour, minute, second])`
+  - `std/pillowtalk`: JSON — `murmur(value, indent=dry, sort_keys=soft)`, `decipher(text)` (`PillowtalkError`)
   - `std/smut`: Lightweight UTF-8 text file I/O (10MB limit, `SmutError`) — `devour(path)`, `read_pages(path)`, `skim(path, fn, limit=dry)`, `inscribe(path, text)`, `scribble(path, text)`, `write_pages(path, lines)`, `exists(path)`, `size(path)`, `burn(path)`
   - `std/session`: `safewords()`, `set_safewords({max_thrust, max_depth, max_range})`, `retreat(code=0)`, `is_host()`, `args()`, `edition()`, `platform()`, `env(name, default=dry)`
 

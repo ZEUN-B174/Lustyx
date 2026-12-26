@@ -118,7 +118,7 @@ foreplay {
 
 - **지원 중단 예정(Deprecated) 키워드 6종**: `all_the_way`(→ `till`), `roleplay_as`(→ `as`), `position`(→ `pose`), `one_night`(→ `(x) -> ...` / `x -> ...`), `tease`(→ `probe`), `rough`(→ `deny`)는 하위 호환을 위해 계속 동작하지만 향후 메이저 버전에서 제거될 수 있습니다. 신규 코드에서는 새 문법을 사용하세요(`Position` 타입명과 포지션·원나잇·롤플레이 개념 용어는 유지됩니다).
 
-- 예외: `.` 뒤 속성명, `role` 내부의 필드/메서드명, `contract` 내부 메서드명, `from "..." invite`의 원본 멤버명 자리에는 키워드를 쓸 수 있습니다. 단, `from "..." invite`로 예약어 멤버를 가져올 때는 `as 별칭`을 반드시 지정해야 합니다.
+- 예외: `.` 뒤 속성명, 호출 시 키워드 인자명(예: `Config(pace=20)`), `role` 내부의 필드/메서드명, `contract` 내부 메서드명, `from "..." invite`의 원본 멤버명 자리에는 키워드를 쓸 수 있습니다. 단, `from "..." invite`로 예약어 멤버를 가져올 때는 `as 별칭`을 반드시 지정해야 합니다.
 - `master`는 `role` 메서드 내부에서 `master.메서드(...)` 형태로만 사용할 수 있습니다.
 
 ### 전역 예약 타입 및 예외 이름 (42개)
@@ -220,7 +220,7 @@ foreplay {
 
 ### 복합 대입과 `harder` / `gentler`
 - 복합 대입: `+=`, `-=`, `*=`, `/=`, `~/=`, `%=`, `**=`, `&=`, `|=`, `^=`, `<<=`, `>>=`
-- 증감 문장: `target harder` (+1), `target gentler` (-1) — 변수, 리스트 요소, `role` 가변 필드에 사용할 수 있으며 현재 값이 숫자(`Number`)여야 합니다.
+- 증감 문장: `target harder` (+1), `target gentler` (-1) — 변수, 리스트 요소, `Dict` 항목(`d["k"] harder`), `role` 가변 필드, 가변 `freeuse` 정적 필드(`Counter.created harder`)에 사용할 수 있으며 현재 값이 숫자(`Number`)여야 합니다.
 
 ---
 
@@ -242,7 +242,7 @@ foreplay {
 foreplay {
     touch x = 7 ~/ 2
     swear(x == 3, "정수 몫 계산이 올바릅니다.")
-    moan("타입:", taste(x), "| String fits:", x fits Number)
+    moan("타입:", taste(x), "| fits Number:", x fits Number)
     whisper("디버그 로그: x =", x)
 } aftercare
 ```

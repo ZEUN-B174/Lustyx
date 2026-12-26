@@ -117,7 +117,7 @@ The following 52 keywords cannot be used as regular variable, function, `role`, 
 > `foreplay`, `aftercare`, `touch`, `chastity`, `hard`, `soft`, `dry`, `or`, `and`, `not`, `in`, `fits`, `edging`, `till`, `all_the_way`, `pace`, `roleplay_as`, `probe`, `deny`, `tease`, `rough`, `fantasy`, `scene`, `thrust`, `caress`, `deeper`, `safeword`, `pose`, `position`, `one_night`, `climax`, `beg`, `punish`, `soothe`, `as`, `spank`, `harder`, `gentler`, `dom`, `role`, `sub`, `submits_to`, `contract`, `exposed`, `intimate`, `locked`, `obey`, `freeuse`, `self`, `master`, `invite`, `from`
 
 - **6 Deprecated Keywords**: `all_the_way` (→ `till`), `roleplay_as` (→ `as`), `position` (→ `pose`), `one_night` (→ `(x) -> ...` / `x -> ...`), `tease` (→ `probe`), and `rough` (→ `deny`) still work for backward compatibility but may be removed in a future major release. Prefer the modern keywords in new code (`Position` remains the runtime type name).
-- **Exceptions**: Keywords are permitted after `.` (attribute names), as `role` field/method names, `contract` method names, and original member names in `from "..." invite` (where an `as <alias>` clause is mandatory).
+- **Exceptions**: Keywords are permitted after `.` (attribute names), as call keyword-argument names (e.g. `Config(pace=20)`), as `role` field/method names, `contract` method names, and original member names in `from "..." invite` (where an `as <alias>` clause is mandatory).
 - `master` may only be used as `master.method(...)` inside `role` methods.
 
 ### Reserved Global Type & Error Names (42)
@@ -219,7 +219,7 @@ In conditional contexts (`probe`, `thrust`, `and`, `or`, `not`, `? :`, `swear`),
 
 ### Compound Assignment and `harder` / `gentler`
 - Compound assignments: `+=`, `-=`, `*=`, `/=`, `~/=`, `%=`, `**=`, `&=`, `|=`, `^=`, `<<=`, `>>=`
-- Postfix mutation statements: `target harder` (+1) and `target gentler` (-1) — valid on numeric variables, List elements, and mutable `role` fields.
+- Postfix mutation statements: `target harder` (+1) and `target gentler` (-1) — valid on numeric variables, List elements, `Dict` entries (`d["k"] harder`), mutable `role` fields, and mutable `freeuse` static fields (`Counter.created harder`).
 
 ---
 

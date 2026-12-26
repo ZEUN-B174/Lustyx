@@ -29,7 +29,7 @@ Lustyx의 객체지향은 주종(Dom/Sub) 관계에 빗댄 용어를 사용합�
 
 - **미선언 필드 대입 금지**: 모든 인스턴스·정적 필드는 반드시 `role` 본문에서 미리 선언해야 합니다. `init` 내부나 외부에서 선언되지 않은 필드에 `self.x = 1` 형태로 대입하면 **`LustRuntimeError`**가 발생합니다.
 - **명시적 생성자 (`init`)**: `pose init(...) { ... }`를 정의하면 `RoleName(...)` 호출 시 실행됩니다(위치·키워드 인자·기본값 모두 지원). `init()`은 값을 반환할 수 없으며, `dry` 이외의 값을 `climax expr`로 반환하면 **`LustTypeError`**가 발생합니다(단독 `climax`는 허용).
-- **자동 생성자**: `init`을 생략하면 가장 위 주인 `dom role`부터 선언된 **`exposed` 가변(`touch`) 인스턴스 필드** 순서대로 인자를 받아 자동 초기화합니다.
+- **자동 생성자**: 본인 `role`과 상위 `dom role` 체인 어디에도 상속 가능한(비-`locked`) `init`이 없을 때만 가장 위 주인 `dom role`부터 선언된 **`exposed` 가변(`touch`) 인스턴스 필드** 순서대로 인자를 받아 자동 초기화합니다. (상위에 비-`locked` `init`이 있으면 그 `init`을 상속하며, `locked pose init`은 상속되지 않고 건너뜁니다.)
   - `intimate`, `locked`, `chastity`, `freeuse` 필드는 자동 생성자 매개변수에서 제외됩니다.
   - 생략한 필드는 선언 시 지정한 기본값(미지정 시 `dry`)을 유지하며, 키워드 인자(`Servant(devotion=80, name="Aria")`)도 지원합니다.
 

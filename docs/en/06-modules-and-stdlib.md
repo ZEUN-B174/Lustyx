@@ -65,7 +65,7 @@ Provides 3 mathematical constants and 14 functions.
 | `rhythm(x)` | $\cos(x)$ (radians) | |
 | `whim()` | Uniform random float in `[0.0, 1.0)` | |
 | `roulette(a, b)` | Random integer `a <= n <= b` | `a > b` raises `LustRuntimeError` |
-| `pick(list)` | Picks 1 random element from a List | Empty list raises `DryCollectionError` |
+| `pick(seq)` | Picks 1 random element from a List | Empty list raises `DryCollectionError` |
 
 ```lustyx
 foreplay {

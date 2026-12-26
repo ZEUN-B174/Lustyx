@@ -58,7 +58,7 @@ BaseException
 | `ChastityViolationError` | `LustRuntimeError` | `chastity` 상수 재선언/재대입, 전역 예약 타입·예외명(42종) 재선언/가리기 시도 |
 | `CollarViolationError` | `ChastityViolationError` | `collar()`로 잠긴 컬렉션 변이, 영구 잠금 해제 시도, 틀린 열쇠로 `uncollar()`, 이미 잠긴 대상 재잠금 |
 | `PrematureClimaxError` | `LustRuntimeError` | 같은 블록 내 `climax` 뒤쪽에 도달 불가능한 후속 문장이 존재할 때 실행 시 발생 |
-| `IgnoredSafewordError` | `LustRuntimeError` | `thrust` / `caress` 반복 횟수가 `max_thrust`(기본 100,000) 초과 |
+| `IgnoredSafewordError` | `LustRuntimeError` | `thrust` / `caress` 반복 횟수 또는 `smut.skim()` 줄 수가 `max_thrust`(기본 100,000) 초과 |
 | `TangledBondageError` | `LustRuntimeError` | `cuffs` 셀프 데드락·타임아웃·비소유자 해제, `partner`/`orgy`의 `finish()` 타임아웃 또는 자기 대기 |
 | `SpankError` | `LustRuntimeError` | `spank expr`로 명시적 사용자 예외 발생 |
 | `BoundaryViolationError` | `LustRuntimeError` | `intimate`/`locked` `role` 멤버 또는 모듈 `locked` 멤버 무단 접근 |

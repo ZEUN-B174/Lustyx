@@ -261,6 +261,7 @@ foreplay {
 invite "std/pleasure" as pleasure
 invite "std/afterglow" as glow
 invite "std/pillowtalk" as pillowtalk
+invite "std/smut" as smut
 invite "std/session" as session
 from "std/pleasure" invite (PI as CIRCLE_PI, smooth)
 
@@ -446,12 +447,23 @@ foreplay {
     touch pool_res = pool.finish(5.0)
     moan("orgy results:", pool_res, "| sum:", counter[0])
 
-    moan("\n=== [8] Standard Library Modules ===")
+    moan("\n=== [8] Standard Library Modules (5) ===")
     moan("pleasure:", smooth(CIRCLE_PI, 4), pleasure.restrain(120, 0, 100))
     touch dt = glow.mark_date(2026, 12, 25, 20, 0, 0)
     moan("afterglow:", glow.dress_time(glow.drift(dt, {"days": 1}), "%Y-%m-%d %H:%M"))
     touch js = pillowtalk.murmur({"manor": MANOR_NAME, "ok": hard})
     moan("pillowtalk:", pillowtalk.decipher(js)["manor"])
+    touch note_file = "_lustyx_demo_note.txt"
+    beg {
+        smut.inscribe(note_file, m"manor={MANOR_NAME}\n")
+        smut.scribble(note_file, "status=aftercare_ok\n")
+        touch pages = smut.read_pages(note_file)
+        moan("smut:", pages, "| bytes:", smut.size(note_file))
+    } soothe {
+        probe smut.exists(note_file) {
+            smut.burn(note_file)
+        }
+    }
     moan("session:", session.edition(), session.platform(), "is_host=", session.is_host())
 } aftercare
 """

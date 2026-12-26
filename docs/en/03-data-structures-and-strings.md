@@ -49,16 +49,16 @@ foreplay {
 | Category | Method | Returns | Description |
 | --- | --- | --- | --- |
 | Mutating | `slide_in(*items)` | New length (`Number`) | Appends one or more items to the end |
-| Mutating | `slip_in(idx, item)` | New length (`Number`) | Inserts `item` at `idx` (negative/out-of-range indices clamp to ends) |
+| Mutating | `slip_in(idx, item)` | New length (`Number`) | Inserts `item` at `idx` (negative `[-n, -1]` counts from end; only `< -n` / `> n` clamp to ends) |
 | Mutating | `pull_out([idx])` | Removed value | Pops last item or item at `idx`. Empty list raises **`DryPullOutError`**; bad index raises **`TooDeepError`** |
 | Mutating | `banish(item)` | Removed value | Removes and returns first matching item (`==`); raises `LustRuntimeError` if missing |
 | Mutating | `flip()` | `self` | Reverses the list in place |
-| Mutating | `tame(key_fn=dry, reverse=soft)` | `self` | Sorts in place. `key_fn` must be `Position` or `dry`, `reverse` must be `Bool`, and keys must be all numbers (no `NaN`) or all strings. Raises `LustRuntimeError` if mutated during sorting |
+| Mutating | `tame(key_fn=dry, reverse=soft)` | `self` | Sorts in place. `key_fn` must be callable (`Position`, `Type`, `Role`, etc.) or `dry`, `reverse` must be `Bool`, and keys must be all numbers (no `NaN`) or all strings. Raises `LustRuntimeError` if mutated during sorting |
 | Mutating | `cleanse()` | `self` | Removes all elements |
-| Query / Transform | `dress_up(fn)` | New `List` | Maps `fn(x)` over each element |
-| Query / Transform | `seduce(fn)` | New `List` | Filters elements where `fn(x)` is truthy |
-| Query / Transform | `melt_into(fn, initial)` | Accumulated value | Reduces sequentially via `acc = fn(acc, x)` |
-| Query / Transform | `stroke(fn)` | `dry` | Invokes `fn(x)` for each element (forEach) |
+| Query / Transform | `dress_up(f)` | New `List` | Maps `f(x)` over each element |
+| Query / Transform | `seduce(f)` | New `List` | Filters elements where `f(x)` is truthy |
+| Query / Transform | `melt_into(f, initial)` | Accumulated value | Reduces sequentially via `acc = f(acc, x)` |
+| Query / Transform | `stroke(f)` | `dry` | Invokes `f(x)` for each element (forEach) |
 | Query / Transform | `holds(item)` | `Bool` | Membership test (`item in list`) |
 | Query / Transform | `spot(item)` | `Number` | First matching index, or `-1` if not found |
 | Query / Transform | `lace(sep=", ")` | `String` | Converts items to Strings and joins with `sep` |
@@ -121,7 +121,7 @@ Only `String`, `Number` (no `NaN`), `Bool`, and `dry` are valid keys (otherwise 
 | Query / Transform | `holds(k)` | `Bool` | Key existence (`k in d`) |
 | Query / Transform | `peek(k, default=dry)` | Value or `default` | Safe lookup without raising |
 | Query / Transform | `entangle(other)` | New `Dict` | Non-destructive merge (`other` keys take precedence) |
-| Query / Transform | `seduce(fn)` | New `Dict` | Returns entries where `fn(k, v)` is truthy |
+| Query / Transform | `seduce(f)` | New `Dict` | Returns entries where `f(k, v)` is truthy |
 | Query / Transform | `depth()` | `Number` | Number of entries |
 | Lock / Copy | `collar([key])` | `self` | Write-locks the dict |
 | Lock / Copy | `uncollar(key)` | `self` | Unlocks with matching key |
@@ -156,9 +156,9 @@ foreplay {
 | Mutating | `cleanse()` | `self` | Removes all elements |
 | Query / Transform | `holds(item)` | `Bool` | Membership test |
 | Query / Transform | `lineup()` | New `List` | Converts to `List` in insertion order |
-| Query / Transform | `seduce(fn)` | New `Harem` | Filters elements where `fn(x)` is truthy |
-| Query / Transform | `dress_up(fn)` | New `Harem` | Maps `fn(x)` into a new `Harem` |
-| Query / Transform | `stroke(fn)` | `dry` | Invokes `fn(x)` for each element |
+| Query / Transform | `seduce(f)` | New `Harem` | Filters elements where `f(x)` is truthy |
+| Query / Transform | `dress_up(f)` | New `Harem` | Maps `f(x)` into a new `Harem` |
+| Query / Transform | `stroke(f)` | `dry` | Invokes `f(x)` for each element |
 | Query / Transform | `depth()` | `Number` | Element count |
 | Set Operations | `entangle(other)` | New `Harem` | Union ($A \cup B$) |
 | Set Operations | `overlap(other)` | New `Harem` | Intersection ($A \cap B$) |
