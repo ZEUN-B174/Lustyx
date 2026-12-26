@@ -140,12 +140,13 @@ class Interpreter:
         self,
         *,
         gag_depth: int = 0,
+        call_depth: int = 0,
         file_stack: Optional[list[Any]] = None,
         module_depth: int = 0,
         class_stack: Optional[list[Any]] = None,
     ) -> None:
         self._tls.gag_depth = gag_depth
-        self._tls.call_depth = 0
+        self._tls.call_depth = call_depth
         self._tls.frame_stack = []
         self._tls.active_errors = []
         self._tls.file_stack = list(file_stack) if file_stack else []
@@ -185,6 +186,7 @@ class Interpreter:
         saved_tls = self._snapshot_tls() if restore_tls else None
         self._reset_tls(
             gag_depth=parent_gag,
+            call_depth=saved_tls[1] if saved_tls is not None else 0,
             file_stack=parent_files,
             module_depth=parent_module_depth,
             class_stack=[parent_class] if parent_class is not None else None,
@@ -710,25 +712,69 @@ class Interpreter:
                 private_names.difference_update(bound)
 
     def _load_module(self, raw_path: str, line: int) -> LustModule:
-        if not raw_path or not raw_path.strip():
-            raise ModuleInviteError(msg("모듈 경로가 비어 있습니다.", "Module path is empty."), line)
+        if not raw_path or not raw_path.strip() or "\x00" in raw_path:
+            raise ModuleInviteError(msg("모듈 경로가 비어 있거나 유효하지 않습니다.", "Module path is empty or invalid."), line)
         with self._module_lock:
             if raw_path in self._module_cache:
                 return self._module_cache[raw_path]
 
         fstack = self._tls.file_stack
-        base_dir = fstack[-1].parent if (fstack and isinstance(fstack[-1], Path)) else Path.cwd()
-        cand = Path(raw_path)
-        if not cand.is_absolute():
-            cand = base_dir / cand
-        if not cand.is_file() and cand.suffix != ".lx" and cand.name:
-            with_ext = cand.parent / (cand.name + ".lx")
-            if with_ext.is_file():
-                cand = with_ext
-        if not cand.exists() or not cand.is_file():
-            raise ModuleInviteError(msg(f"모듈을 찾을 수 없습니다: '{raw_path}' (탐색 경로: {cand})", f"Module not found: '{raw_path}' (searched: {cand})."), line)
+        if self.fs_root is not None:
+            try:
+                root = self.fs_root.resolve()
+            except (OSError, ValueError) as err:
+                raise ModuleInviteError(msg(f"유효하지 않은 워크스페이스 루트입니다 ({err}).", f"Invalid workspace root ({err})."), line)
+            base_dir = fstack[-1].parent if (fstack and isinstance(fstack[-1], Path)) else root
+            raw_norm = raw_path.replace("\\", "/")
+            p_raw = Path(raw_norm)
+            cand = p_raw if (raw_norm.startswith("/") or p_raw.is_absolute() or p_raw.drive) else (base_dir / raw_norm)
 
-        resolved_path = cand.resolve()
+            def _resolve_in_root(p: Path) -> Path:
+                try:
+                    rp = p.resolve()
+                except (OSError, ValueError) as err:
+                    raise ModuleInviteError(msg(f"유효하지 않은 모듈 경로입니다: '{raw_path}' ({err})", f"Invalid module path: '{raw_path}' ({err})."), line)
+                if not rp.is_relative_to(root):
+                    raise ModuleInviteError(msg(f"워크스페이스 루트 외부 모듈에는 접근할 수 없습니다: '{raw_path}'", f"Cannot invite module outside workspace root: '{raw_path}'."), line)
+                return rp
+
+            resolved_path = _resolve_in_root(cand)
+            try:
+                is_file = resolved_path.is_file()
+            except OSError as err:
+                raise ModuleInviteError(msg(f"모듈 경로를 확인할 수 없습니다: '{raw_path}' ({err})", f"Failed to inspect module path '{raw_path}' ({err})."), line)
+            if not is_file and cand.suffix != ".lx" and cand.name:
+                with_ext = cand.parent / (cand.name + ".lx")
+                resolved_ext = _resolve_in_root(with_ext)
+                try:
+                    ext_is_file = resolved_ext.is_file()
+                except OSError as err:
+                    raise ModuleInviteError(msg(f"모듈 경로를 확인할 수 없습니다: '{raw_path}' ({err})", f"Failed to inspect module path '{raw_path}' ({err})."), line)
+                if ext_is_file:
+                    cand = with_ext
+                    resolved_path = resolved_ext
+                    is_file = True
+            try:
+                exists = resolved_path.exists()
+            except OSError as err:
+                raise ModuleInviteError(msg(f"모듈 경로를 확인할 수 없습니다: '{raw_path}' ({err})", f"Failed to inspect module path '{raw_path}' ({err})."), line)
+            if not exists or not is_file:
+                raise ModuleInviteError(msg(f"모듈을 찾을 수 없습니다: '{raw_path}' (탐색 경로: {cand})", f"Module not found: '{raw_path}' (searched: {cand})."), line)
+        else:
+            base_dir = fstack[-1].parent if (fstack and isinstance(fstack[-1], Path)) else Path.cwd()
+            cand = Path(raw_path)
+            if not cand.is_absolute():
+                cand = base_dir / cand
+            try:
+                if not cand.is_file() and cand.suffix != ".lx" and cand.name:
+                    with_ext = cand.parent / (cand.name + ".lx")
+                    if with_ext.is_file():
+                        cand = with_ext
+                if not cand.exists() or not cand.is_file():
+                    raise ModuleInviteError(msg(f"모듈을 찾을 수 없습니다: '{raw_path}' (탐색 경로: {cand})", f"Module not found: '{raw_path}' (searched: {cand})."), line)
+                resolved_path = cand.resolve()
+            except (OSError, ValueError) as err:
+                raise ModuleInviteError(msg(f"유효하지 않은 모듈 경로입니다: '{raw_path}' ({err})", f"Invalid module path: '{raw_path}' ({err})."), line)
         resolved = str(resolved_path)
         tid = threading.get_ident()
         while True:
@@ -766,7 +812,11 @@ class Interpreter:
         fstack.append(resolved_path)
         caller_frame, prev_caller_line = self._push_frame(f"<module {cand.stem}>", cand.name, None, line)
         prev_depth = self._tls.module_depth
+        prev_classes = self._tls.class_stack
+        prev_errors = self._tls.active_errors
         self._tls.module_depth = prev_depth + 1
+        self._tls.class_stack = []
+        self._tls.active_errors = []
         try:
             source = resolved_path.read_text(encoding="utf-8-sig")
             stmts = check_syntax(source)
@@ -788,6 +838,8 @@ class Interpreter:
         except (OSError, UnicodeDecodeError) as err:
             raise ModuleInviteError(msg(f"모듈 읽기 실패 ('{raw_path}'): {err}", f"Failed to read module '{raw_path}': {err}"), line)
         finally:
+            self._tls.class_stack = prev_classes
+            self._tls.active_errors = prev_errors
             self._tls.module_depth = prev_depth
             self._pop_frame(caller_frame, prev_caller_line)
             fstack.pop()

@@ -297,15 +297,37 @@ class WebRuntime:
             raise LustRuntimeError(msg(f"허용되지 않는 워크스페이스 파일 이름입니다: {rel_name}", f"Invalid workspace filename: {rel_name}"))
         return self.workspace_root.joinpath(*parts)
 
-    def _sync_workspace(self, files: dict[str, str]) -> None:
-        self._workspace_files = dict(files)
-        if self.workspace_root.exists():
-            shutil.rmtree(self.workspace_root)
+    def _sync_workspace(self, files: dict[str, str], *, clean: bool = True) -> None:
+        targets = [(name, self._safe_workspace_path(name), content) for name, content in files.items()]
+        if clean:
+            if self.workspace_root.exists():
+                shutil.rmtree(self.workspace_root)
+            self.workspace_root.mkdir(parents=True, exist_ok=True)
+            for _name, target, content in targets:
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(content, encoding="utf-8")
+            self._workspace_files = dict(files)
+            return
+
+        prev_files = dict(self._workspace_files)
+        root_resolved = self.workspace_root.resolve()
+        for old_name in set(prev_files) - set(files):
+            old_target = self._safe_workspace_path(old_name)
+            if old_target.is_file():
+                old_target.unlink()
+                parent = old_target.parent
+                while parent != self.workspace_root and parent.resolve() != root_resolved:
+                    try:
+                        parent.rmdir()
+                    except OSError:
+                        break
+                    parent = parent.parent
         self.workspace_root.mkdir(parents=True, exist_ok=True)
-        for name, content in files.items():
-            target = self._safe_workspace_path(name)
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(content, encoding="utf-8")
+        for name, target, content in targets:
+            if prev_files.get(name) != content or not target.exists():
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(content, encoding="utf-8")
+        self._workspace_files = dict(files)
 
     def _resolve_error_file(
         self, err: LustError, workspace_files: Optional[dict[str, str]] = None
@@ -394,7 +416,7 @@ class WebRuntime:
         )
         return payload
 
-    def _sync_workspace_json(self, files_json: str) -> dict[str, str]:
+    def _sync_workspace_json(self, files_json: str, *, clean: bool = True) -> dict[str, str]:
         parsed = json.loads(files_json)
         if not isinstance(parsed, dict) or not all(
             isinstance(k, str) and isinstance(v, str) for k, v in parsed.items()
@@ -405,7 +427,7 @@ class WebRuntime:
                     "Invalid workspace files payload.",
                 )
             )
-        self._sync_workspace(parsed)
+        self._sync_workspace(parsed, clean=clean)
         return parsed
 
     def _run_guarded(
@@ -415,6 +437,7 @@ class WebRuntime:
         *,
         lang: Optional[str] = None,
         files_json: Optional[str] = None,
+        clean_workspace: bool = True,
         needs_more: Optional[bool] = None,
         measure_time: bool = False,
         on_exit: Optional[Callable[[LustExit, dict[str, Any]], None]] = None,
@@ -427,7 +450,7 @@ class WebRuntime:
             synced_files: Optional[dict[str, str]] = self._workspace_files or None
             try:
                 if files_json is not None:
-                    synced_files = self._sync_workspace_json(files_json)
+                    synced_files = self._sync_workspace_json(files_json, clean=clean_workspace)
                 override = action(result, synced_files)
                 if override is not None:
                     result = override
@@ -601,6 +624,7 @@ class WebRuntime:
             _action,
             lang=lang,
             files_json=files_json,
+            clean_workspace=False,
             needs_more=False,
             on_exit=_on_exit,
         )

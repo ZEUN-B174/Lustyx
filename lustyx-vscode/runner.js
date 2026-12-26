@@ -471,7 +471,7 @@ function formatTerminalCommand(commandParts, shellKind, options = {}) {
     if (options.pythonPath) {
       const cleanPy = String(options.pythonPath).replace(/[\r\n"]/g, '');
       segments.push(
-        `if defined PYTHONPATH (echo ";%PYTHONPATH%;" | findstr /i /c:";${cleanPy};" >nul || set "PYTHONPATH=${cleanPy};%PYTHONPATH%") else (set "PYTHONPATH=${cleanPy}")`
+        `(if defined PYTHONPATH (echo ";%PYTHONPATH%;" | findstr /i /c:";${cleanPy};" >nul || set "PYTHONPATH=${cleanPy};%PYTHONPATH%") else (set "PYTHONPATH=${cleanPy}"))`
       );
     }
     segments.push(commandParts.map(quoteCmd).join(' '));

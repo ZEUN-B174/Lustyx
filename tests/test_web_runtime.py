@@ -1089,6 +1089,46 @@ class TestWebRuntime(unittest.TestCase):
             self.assertTrue(r_r["ok"], r_r.get("fullError"))
             self.assertEqual(r_r.get("value"), "hi")
 
+            # W1: Web REPL with files_json on every call preserves std/smut-created files
+            # while still incrementally updating/removing editor-owned files.
+            rt.repl_reset()
+            editor_files = {"main.lx": 'foreplay { moan("v1") } aftercare\n', "notes/a.lx": "chastity A = 1\n"}
+            r1 = json.loads(
+                rt.repl_eval(
+                    'invite "std/smut" as smut\nsmut.inscribe("memo.txt", "hello")',
+                    files_json=json.dumps(editor_files),
+                )
+            )
+            self.assertTrue(r1["ok"], r1.get("fullError"))
+            r2 = json.loads(
+                rt.repl_eval(
+                    'smut.devour("memo.txt")',
+                    files_json=json.dumps(editor_files),
+                )
+            )
+            self.assertTrue(r2["ok"], r2.get("fullError"))
+            self.assertEqual(r2.get("value"), "hello")
+
+            # Removing an editor-owned file removes it and its empty parent dir, without deleting memo.txt
+            updated_files = {"main.lx": 'foreplay { moan("v2") } aftercare\n'}
+            r3 = json.loads(
+                rt.repl_eval(
+                    'smut.exists("notes/a.lx")',
+                    files_json=json.dumps(updated_files),
+                )
+            )
+            self.assertTrue(r3["ok"], r3.get("fullError"))
+            self.assertEqual(r3.get("value"), "soft")
+            r4 = json.loads(
+                rt.repl_eval(
+                    'smut.devour("memo.txt")',
+                    files_json=json.dumps(updated_files),
+                )
+            )
+            self.assertTrue(r4["ok"], r4.get("fullError"))
+            self.assertEqual(r4.get("value"), "hello")
+            self.assertFalse((ws / "notes").exists())
+
 
 if __name__ == "__main__":
     unittest.main()

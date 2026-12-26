@@ -2060,6 +2060,136 @@ class TestCLIReplAndExamples(unittest.TestCase):
                 with self.assertRaises(SmutError, msg=expr):
                     big_interp.run_source(f'invite "std/smut" as smut\nforeplay {{ {expr} }} aftercare')
 
+    def test_audit_round2_batch1_regressions(self) -> None:
+        from lustyx.cli import _fresh_repl_interpreter
+
+        # R1: std/smut write functions reject lone UTF-16 surrogates as SmutError without truncating existing files
+        with tempfile.TemporaryDirectory() as tmp:
+            tp = Path(tmp)
+            target = tp / "keep.txt"
+            target.write_text("intact", encoding="utf-8")
+            for call in (
+                'smut.inscribe("keep.txt", "\\uD800")',
+                'smut.scribble("keep.txt", "\\uD800")',
+                'smut.write_pages("keep.txt", ["ok", "\\uD800"])',
+            ):
+                out = io.StringIO()
+                with contextlib.redirect_stdout(out):
+                    Interpreter(fs_root=tp).run_source(
+                        f'invite "std/smut" as smut\n'
+                        f'foreplay {{\n'
+                        f'  beg {{ {call} }} punish (SmutError as err) {{ moan("caught:", err.kind) }}\n'
+                        f'}} aftercare\n'
+                    )
+                self.assertEqual(out.getvalue().strip(), "caught: SmutError", call)
+                self.assertEqual(target.read_text(encoding="utf-8"), "intact", call)
+
+        # R2: std/smut wraps OSError from Path.is_dir() / Path.is_file() into SmutError
+        with tempfile.TemporaryDirectory() as tmp:
+            tp = Path(tmp)
+            for call in (
+                'smut.devour("x.txt")',
+                'smut.inscribe("x.txt", "hi")',
+                'smut.skim("x.txt", line -> line)',
+                'smut.size("x.txt")',
+                'smut.burn("x.txt")',
+            ):
+                with mock.patch.object(Path, "is_dir", side_effect=PermissionError("denied")):
+                    with self.assertRaises(SmutError, msg=call):
+                        Interpreter(fs_root=tp).run_source(
+                            f'invite "std/smut" as smut\nforeplay {{ {call} }} aftercare\n'
+                        )
+            with mock.patch.object(Path, "is_dir", return_value=False), mock.patch.object(
+                Path, "is_file", side_effect=PermissionError("denied")
+            ):
+                with self.assertRaises(SmutError):
+                    Interpreter(fs_root=tp).run_source(
+                        'invite "std/smut" as smut\nforeplay { smut.size("x.txt") } aftercare\n'
+                    )
+
+        # C1: invite respects Interpreter.fs_root sandbox and resolves relative paths against fs_root
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "ws"
+            outside = Path(tmp) / "outside.lx"
+            root.mkdir()
+            outside.write_text('chastity SECRET = 99\n', encoding="utf-8")
+            (root / "helper.lx").write_text('pose greet() { climax "hi" }\n', encoding="utf-8")
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                Interpreter(fs_root=root).run_source('invite "helper" as h\nforeplay { moan(h.greet()) } aftercare\n')
+            self.assertEqual(out.getvalue().strip(), "hi")
+            outside_posix = str(outside).replace("\\", "/")
+            for bad_mod in ("../outside.lx", outside_posix, "a\\0b"):
+                with self.assertRaises(ModuleInviteError, msg=bad_mod):
+                    Interpreter(fs_root=root).run_source(f'invite "{bad_mod}" as bad\nforeplay {{}} aftercare\n')
+
+        # C2: dynamic invite inside a role method must not leak class_stack/active_errors into the module
+        with tempfile.TemporaryDirectory() as tmp:
+            tp = Path(tmp)
+            (tp / "leak_mod.lx").write_text('pose steal(obj) { climax obj.secret }\n', encoding="utf-8")
+            with self.assertRaises(BoundaryViolationError):
+                Interpreter(fs_root=tp).run_source(
+                    'dom role Vault {\n'
+                    '  locked touch secret = "TOP_SECRET"\n'
+                    '  pose init() { invite "leak_mod.lx" as m }\n'
+                    '}\n'
+                    'foreplay {\n'
+                    '  touch v = Vault()\n'
+                    '  invite "leak_mod.lx" as m\n'
+                    '  moan(m.steal(v))\n'
+                    '} aftercare\n'
+                )
+
+            (tp / "spank_mod.lx").write_text('foreplay {} aftercare\n', encoding="utf-8")
+            # A module with top-level spank (via a hoisted pose called during module load) inside punish must not see importer's active_errors
+            (tp / "spank_top.lx").write_text('pose trigger() { spank }\nchastity X = trigger()\n', encoding="utf-8")
+            with self.assertRaises(LustRuntimeError) as ctx:
+                Interpreter(fs_root=tp).run_source(
+                    'foreplay {\n'
+                    '  beg { spank "outer" } punish (err) {\n'
+                    '    invite "spank_top.lx" as sm\n'
+                    '  }\n'
+                    '} aftercare\n'
+                )
+            self.assertNotIsInstance(ctx.exception, SpankError)
+
+        # C3: single_thread=True (Pyodide) preserves call_depth across deferred partner/orgy execution
+        with self.assertRaises(OverstimulatedError):
+            Interpreter(single_thread=True, max_depth=5).run_source(
+                'pose bomb(n) {\n'
+                '  probe n <= 0 { climax 0 }\n'
+                '  climax partner(bomb, n - 1).finish()\n'
+                '}\n'
+                'foreplay { moan(bomb(20)) } aftercare\n'
+            )
+
+        # C9: _fresh_repl_interpreter preserves fs_root on REPL reset
+        with tempfile.TemporaryDirectory() as tmp:
+            tp = Path(tmp)
+            orig = Interpreter(fs_root=tp, max_depth=42)
+            fresh = _fresh_repl_interpreter(orig)
+            self.assertEqual(fresh.fs_root, tp)
+            self.assertEqual(fresh.max_depth, 42)
+
+        # R4: LustRole.lookup_init_method skips ancestor locked pose init()
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            Interpreter().run_source(
+                'dom role GrandParent {\n'
+                '  exposed touch x = 0\n'
+                '  exposed pose init(v) { self.x = v }\n'
+                '}\n'
+                'dom role Parent sub GrandParent {\n'
+                '  locked pose init() { self.x = 99 }\n'
+                '}\n'
+                'role Child sub Parent { exposed touch y = 1 }\n'
+                'foreplay {\n'
+                '  touch c = Child(42)\n'
+                '  moan(c.x, c.y)\n'
+                '} aftercare\n'
+            )
+        self.assertEqual(out.getvalue().strip(), "42 1")
+
 
 if __name__ == "__main__":
     unittest.main()

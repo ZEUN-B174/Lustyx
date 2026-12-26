@@ -55,6 +55,12 @@ const {
   validateCallExpr,
 } = require('./src/calls');
 
+const getOwn = (obj, key) => (obj && Object.prototype.hasOwnProperty.call(obj, key) ? obj[key] : undefined);
+
+function makeVarEntry(fields) {
+  return { kind: 'variable', ...fields };
+}
+
 const RESERVED_GLOBAL_NAMES = new Set([
   ...Object.keys(FITS_TYPES),
   ...Object.keys(ERROR_TYPES).filter((k) => ERROR_TYPES[k].catchable),
@@ -369,7 +375,7 @@ function analyzeDocument(text, options = {}) {
           const recvType = inferAstType(expr.obj, ctx);
           if (recvType && recvType.startsWith('module:')) {
             const modPath = recvType.slice('module:'.length);
-            const stdMod = STDLIB[modPath];
+            const stdMod = getOwn(STDLIB, modPath);
             if (stdMod && !stdMod.members.some((m) => m.label === expr.attr)) {
               const candidates = stdMod.members.map((m) => m.label);
               const suggestion = suggestClosest(expr.attr, candidates);
@@ -449,7 +455,7 @@ function analyzeDocument(text, options = {}) {
         for (const p of expr.params) {
           if (p.defaultExpr) checkExpr(p.defaultExpr);
           checkDefinableName(p.name, p.tok.start, p.tok.end, tr('매개변수', 'parameter'));
-          const vEntry = {
+          const vEntry = makeVarEntry({
             name: p.name,
             isConst: false,
             isTopLevel: false,
@@ -463,7 +469,7 @@ function analyzeDocument(text, options = {}) {
             declEnd: p.tok.end,
             initExpr: null,
             inferredType: null,
-          };
+          });
           variables.push(vEntry);
           defineSymbol(p.name, vEntry);
         }
@@ -769,7 +775,7 @@ function analyzeDocument(text, options = {}) {
           start: stmt.start,
           end: stmt.end,
         });
-        const stdMod = STDLIB[stmt.modulePath];
+        const stdMod = getOwn(STDLIB, stmt.modulePath);
         const extInfo = !stdMod && ctx.getExternalModule ? ctx.getExternalModule(stmt.modulePath) : null;
         for (const item of stmt.items) {
           let inferred = null;
@@ -787,7 +793,7 @@ function analyzeDocument(text, options = {}) {
               );
             } else {
               inferred = mem.isProperty ? mem.returnType : 'Position';
-              const specMap = STDLIB_CALL_SPECS[stmt.modulePath];
+              const specMap = getOwn(STDLIB_CALL_SPECS, stmt.modulePath);
               if (specMap && Object.prototype.hasOwnProperty.call(specMap, item.orig)) {
                 callableSig = specMap[item.orig];
               }
@@ -862,7 +868,7 @@ function analyzeDocument(text, options = {}) {
           const callee = stmt.value.callee;
           if (callee.type === 'MemberExpr' && callee.obj.type === 'VarExpr') {
             const imp = importsByAlias.get(callee.obj.name);
-            if (imp && !STDLIB[imp.modulePath]) {
+            if (imp && !getOwn(STDLIB, imp.modulePath)) {
               const extInfo = ctx.getExternalModule(imp.modulePath);
               const extRole = resolveExportedRole(extInfo, callee.attr);
               if (extRole) externalRoleRef = { extInfo, roleName: extRole.name };
@@ -1069,7 +1075,7 @@ function analyzeDocument(text, options = {}) {
         scopeStack.push(new Map());
         const addLoopVar = (tok) => {
           checkDefinableName(tok.value, tok.start, tok.end, tr('반복 변수', 'loop variable'));
-          const vEntry = {
+          const vEntry = makeVarEntry({
             name: tok.value,
             isConst: false,
             isTopLevel: false,
@@ -1083,7 +1089,7 @@ function analyzeDocument(text, options = {}) {
             declEnd: stmt.bodyStart,
             initExpr: null,
             inferredType: null,
-          };
+          });
           variables.push(vEntry);
           defineSymbol(tok.value, vEntry);
         };
@@ -1313,7 +1319,7 @@ function analyzeDocument(text, options = {}) {
         for (const pc of stmt.punishClauses) {
           if (pc.errTypes) {
             for (const et of pc.errTypes) {
-              const meta = ERROR_TYPES[et.value];
+              const meta = getOwn(ERROR_TYPES, et.value);
               if (!meta || !meta.catchable) {
                 addLocalDiag(et.start, et.end, tr(`punish 절에서 포착할 수 없는 예외 타입 '${et.value}'입니다.`, `Error type '${et.value}' cannot be caught in a punish clause.`), 'invalid-punish-type', 'error');
               }
@@ -1321,7 +1327,7 @@ function analyzeDocument(text, options = {}) {
           }
           scopeStack.push(new Map());
           checkDefinableName(pc.errName, pc.errNameTok.start, pc.errNameTok.end, tr('예외 변수', 'error variable'));
-          const vEntry = {
+          const vEntry = makeVarEntry({
             name: pc.errName,
             isConst: false,
             isTopLevel: false,
@@ -1335,7 +1341,7 @@ function analyzeDocument(text, options = {}) {
             declEnd: pc.errNameTok.end,
             initExpr: null,
             inferredType: 'Scar',
-          };
+          });
           variables.push(vEntry);
           defineSymbol(pc.errName, vEntry);
           checkBlock(pc.body, pc.start, pc.end);
@@ -1362,7 +1368,7 @@ function analyzeDocument(text, options = {}) {
     for (const p of stmt.params) {
       if (p.defaultExpr) checkExpr(p.defaultExpr);
       checkDefinableName(p.name, p.tok.start, p.tok.end, tr('매개변수', 'parameter'));
-      const vEntry = {
+      const vEntry = makeVarEntry({
         name: p.name,
         isConst: false,
         isTopLevel: false,
@@ -1376,7 +1382,7 @@ function analyzeDocument(text, options = {}) {
         declEnd: p.tok.end,
         initExpr: null,
         inferredType: null,
-      };
+      });
       variables.push(vEntry);
       defineSymbol(p.name, vEntry);
     }
@@ -1398,7 +1404,7 @@ function analyzeDocument(text, options = {}) {
       for (const p of m.params) {
         if (p.defaultExpr) checkExpr(p.defaultExpr);
         checkDefinableName(p.name, p.tok.start, p.tok.end, tr('매개변수', 'parameter'));
-        const vEntry = {
+        const vEntry = makeVarEntry({
           name: p.name,
           isConst: false,
           isTopLevel: false,
@@ -1412,7 +1418,7 @@ function analyzeDocument(text, options = {}) {
           declEnd: p.tok.end,
           initExpr: null,
           inferredType: null,
-        };
+        });
         variables.push(vEntry);
         defineSymbol(p.name, vEntry);
       }

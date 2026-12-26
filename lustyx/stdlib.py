@@ -333,9 +333,21 @@ def _build_smut_module(interp: Interpreter) -> LustModule:
             return resolved
         return Path(raw)
 
+    def _is_dir_safe(p: Path, fn_name: str) -> bool:
+        try:
+            return p.is_dir()
+        except OSError as err:
+            raise SmutError(msg(f"smut.{fn_name}(): 경로 상태를 확인할 수 없습니다 ({err}).", f"smut.{fn_name}(): failed to inspect path ({err})."))
+
+    def _is_file_safe(p: Path, fn_name: str) -> bool:
+        try:
+            return p.is_file()
+        except OSError as err:
+            raise SmutError(msg(f"smut.{fn_name}(): 경로 상태를 확인할 수 없습니다 ({err}).", f"smut.{fn_name}(): failed to inspect path ({err})."))
+
     def _read_bounded_utf8(p: Path, fn_name: str) -> str:
         max_bytes = interp.MAX_SMUT_FILE_BYTES
-        if p.is_dir():
+        if _is_dir_safe(p, fn_name):
             raise SmutError(msg(f"smut.{fn_name}(): 디렉터리는 파일로 읽을 수 없습니다: '{p}'.", f"smut.{fn_name}(): cannot read a directory as a file: '{p}'."))
         try:
             st = p.stat()
@@ -356,11 +368,16 @@ def _build_smut_module(interp: Interpreter) -> LustModule:
             raise SmutError(msg(f"smut.{fn_name}(): UTF-8 디코딩 실패 ({err}).", f"smut.{fn_name}(): UTF-8 decode failed ({err})."))
 
     def _write_utf8(p: Path, content: str, mode: str, fn_name: str) -> None:
-        if p.is_dir():
+        if _is_dir_safe(p, fn_name):
             raise SmutError(msg(f"smut.{fn_name}(): 디렉터리에는 쓸 수 없습니다: '{p}'.", f"smut.{fn_name}(): cannot write to a directory: '{p}'."))
         try:
-            with open(p, mode, encoding="utf-8", newline="\n") as f:
-                f.write(content)
+            data = content.encode("utf-8")
+        except UnicodeEncodeError as err:
+            raise SmutError(msg(f"smut.{fn_name}(): UTF-8 인코딩 실패 ({err}).", f"smut.{fn_name}(): UTF-8 encode failed ({err})."))
+        bin_mode = "wb" if mode == "w" else "ab"
+        try:
+            with open(p, bin_mode) as f:
+                f.write(data)
         except OSError as err:
             raise SmutError(msg(f"smut.{fn_name}(): 파일 쓰기 실패 ({err}).", f"smut.{fn_name}(): failed to write file ({err})."))
 
@@ -381,7 +398,7 @@ def _build_smut_module(interp: Interpreter) -> LustModule:
             raise LustTypeError(msg("smut.skim()의 두 번째 인자(fn)는 호출 가능한 함수여야 합니다.", "smut.skim() second argument (fn) must be callable."))
         if limit is not None and not (_is_int(limit) and limit >= 1):
             raise LustTypeError(msg("smut.skim()의 limit는 1 이상의 정수이거나 dry여야 합니다.", "smut.skim() limit must be a positive integer (>= 1) or dry."))
-        if p.is_dir():
+        if _is_dir_safe(p, "skim"):
             raise SmutError(msg(f"smut.skim(): 디렉터리는 읽을 수 없습니다: '{p}'.", f"smut.skim(): cannot stream a directory: '{p}'."))
         max_line = interp.MAX_SMUT_FILE_BYTES
         call_line = interp._current_call_line()
@@ -460,7 +477,7 @@ def _build_smut_module(interp: Interpreter) -> LustModule:
     def s_size(path: Any) -> int:
         p = _resolve_path(path, "size")
         assert p is not None
-        if p.is_dir() or not p.is_file():
+        if _is_dir_safe(p, "size") or not _is_file_safe(p, "size"):
             raise SmutError(msg(f"smut.size(): 일반 파일이 아니거나 존재하지 않습니다: '{p}'.", f"smut.size(): not a regular file or does not exist: '{p}'."))
         try:
             return p.stat().st_size
@@ -470,7 +487,7 @@ def _build_smut_module(interp: Interpreter) -> LustModule:
     def s_burn(path: Any) -> None:
         p = _resolve_path(path, "burn")
         assert p is not None
-        if p.is_dir():
+        if _is_dir_safe(p, "burn"):
             raise SmutError(msg(f"smut.burn(): 디렉터리는 삭제할 수 없습니다: '{p}'.", f"smut.burn(): cannot delete a directory: '{p}'."))
         try:
             p.unlink()

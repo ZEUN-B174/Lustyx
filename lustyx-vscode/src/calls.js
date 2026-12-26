@@ -17,6 +17,8 @@ const {
   tr,
 } = require('../languageData');
 const { suggestClosest } = require('./text');
+
+const getOwn = (obj, key) => (obj && Object.prototype.hasOwnProperty.call(obj, key) ? obj[key] : undefined);
 const {
   inferAstType,
   getRoleMembersFromMaps,
@@ -438,8 +440,9 @@ function inferStrictAstType(node, ctx) {
     if (!rt) return null;
     if (rt.startsWith('module:')) {
       const modPath = rt.slice('module:'.length);
-      if (STDLIB[modPath]) {
-        const m = STDLIB[modPath].members.find((x) => x.label === node.attr);
+      const stdMod = getOwn(STDLIB, modPath);
+      if (stdMod) {
+        const m = stdMod.members.find((x) => x.label === node.attr);
         return m ? (m.isProperty ? m.returnType : 'Position') : null;
       }
       return null;
@@ -457,8 +460,9 @@ function inferStrictAstType(node, ctx) {
       if (members.methods.some((x) => x.name === node.attr)) return 'Position';
       return null;
     }
-    if (METHODS_BY_TYPE[rt]) {
-      const m = METHODS_BY_TYPE[rt].find((x) => x.label === node.attr);
+    const rtMethods = getOwn(METHODS_BY_TYPE, rt);
+    if (rtMethods) {
+      const m = rtMethods.find((x) => x.label === node.attr);
       return m ? (m.isProperty ? m.returnType : 'Position') : null;
     }
     return null;
@@ -466,7 +470,8 @@ function inferStrictAstType(node, ctx) {
   if (node.type === 'CallExpr') {
     if (node.callee.type === 'VarExpr') {
       const name = node.callee.name;
-      if (BUILTINS[name]) return BUILTINS[name].returnType || null;
+      const builtin = getOwn(BUILTINS, name);
+      if (builtin) return builtin.returnType || null;
       if (Object.prototype.hasOwnProperty.call(CAST_TYPES, name)) return name;
       if (ctx.rolesByName && ctx.rolesByName.has(name)) return `role:${name}`;
     }
@@ -474,13 +479,15 @@ function inferStrictAstType(node, ctx) {
       const recvType = inferStrictAstType(node.callee.obj, ctx);
       if (recvType && recvType.startsWith('module:')) {
         const modPath = recvType.slice('module:'.length);
-        if (STDLIB[modPath]) {
-          const m = STDLIB[modPath].members.find((x) => x.label === node.callee.attr);
+        const stdMod = getOwn(STDLIB, modPath);
+        if (stdMod) {
+          const m = stdMod.members.find((x) => x.label === node.callee.attr);
           return m ? m.returnType || null : null;
         }
       }
-      if (recvType && METHODS_BY_TYPE[recvType]) {
-        const m = METHODS_BY_TYPE[recvType].find((x) => x.label === node.callee.attr);
+      const recvMethods = recvType ? getOwn(METHODS_BY_TYPE, recvType) : undefined;
+      if (recvMethods) {
+        const m = recvMethods.find((x) => x.label === node.callee.attr);
         return m ? m.returnType || null : null;
       }
     }
@@ -665,8 +672,8 @@ function resolveExprCallableSpec(expr, ctx, lookupSymbol, getImplicitRoleMembers
 
     if (strictObjType.startsWith('module:')) {
       const modPath = strictObjType.slice('module:'.length);
-      if (STDLIB[modPath]) {
-        const specMap = STDLIB_CALL_SPECS[modPath];
+      if (getOwn(STDLIB, modPath)) {
+        const specMap = getOwn(STDLIB_CALL_SPECS, modPath);
         if (specMap && Object.prototype.hasOwnProperty.call(specMap, expr.attr)) {
           return specMap[expr.attr];
         }

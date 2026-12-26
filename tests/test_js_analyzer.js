@@ -1597,4 +1597,79 @@ if (fs.existsSync(bundlePath)) {
   }
 }
 
+// --- Round 2 Batch 1 Regressions (V1, V2, V4, V6, V14) ---
+{
+  const childProcess = require('child_process');
+  const intellisense = require(path.join(VSCODE_DIR, 'intellisense'));
+  const analyzeDocument = analyzer.analyzeDocument;
+  const diagsOf = (code) => analyzeDocument(code).diagnostics;
+
+  // V1: cmd.exe parenthesized if/else so chained command executes even when PYTHONPATH is already set
+  const cmdWrapped = runner.formatTerminalCommand(
+    ['echo', 'V1_RAN'],
+    'cmd',
+    { pythonPath: 'C:\\Work (dev)\\Lustyx' }
+  );
+  assert.ok(
+    cmdWrapped.includes('(if defined PYTHONPATH '),
+    `CMD PYTHONPATH guard must be parenthesized before &&: ${cmdWrapped}`
+  );
+  if (process.platform === 'win32') {
+    const cmdRes = childProcess.spawnSync(
+      'cmd.exe',
+      ['/d', '/c', cmdWrapped],
+      {
+        encoding: 'utf8',
+        windowsVerbatimArguments: true,
+        env: { ...process.env, PYTHONPATH: 'C:\\Other' },
+      }
+    );
+    assert.strictEqual(cmdRes.status, 0, `cmd.exe V1 failed: ${cmdRes.stderr}`);
+    assert.ok(
+      (cmdRes.stdout || '').includes('V1_RAN'),
+      `cmd.exe skipped chained command when PYTHONPATH was set: stdout=${JSON.stringify(cmdRes.stdout)} cmd=${cmdWrapped}`
+    );
+  }
+
+  // V2: parameters / loop vars / punish vars carry kind: 'variable'
+  const v2Params = diagsOf('pose demo(taste, cuffs) {\n  taste()\n  cuffs(42)\n}\nforeplay { demo(() -> 1, x -> x) } aftercare');
+  assert.strictEqual(v2Params.length, 0, `V2 params shadowing builtins false positives: ${JSON.stringify(v2Params)}`);
+  const v2PunishReassign = diagsOf('foreplay {\n  beg { spank "boom" } punish (err) {\n    err = [1, 2]\n    err.slide_in(3)\n  }\n} aftercare');
+  assert.strictEqual(v2PunishReassign.length, 0, `V2 reassigned punish var false positive: ${JSON.stringify(v2PunishReassign)}`);
+  const v2PunishCall = diagsOf('foreplay {\n  beg { spank "boom" } punish (err) {\n    err()\n  }\n} aftercare');
+  assert.ok(
+    v2PunishCall.some((d) => d.message.includes('LustTypeError')),
+    `V2 direct call on Scar punish var must emit LustTypeError: ${JSON.stringify(v2PunishCall)}`
+  );
+
+  // V4: unsound type inference for or/and/ternary
+  const v4Or = diagsOf('foreplay {\n  touch count = 0\n  touch label = count or "default"\n  moan(label.scream())\n} aftercare');
+  assert.strictEqual(v4Or.length, 0, `V4 'or' false positive: ${JSON.stringify(v4Or)}`);
+  const v4And = diagsOf('foreplay {\n  touch s = ""\n  touch res = s and 42\n  moan(res.depth())\n} aftercare');
+  assert.strictEqual(v4And.length, 0, `V4 'and' false positive: ${JSON.stringify(v4And)}`);
+  const v4Tern = diagsOf('pose demo(flag, arr) {\n  touch x = flag ? arr : "fallback"\n  probe x fits List { x.slide_in(1) }\n}\nforeplay { demo(hard, [0]) } aftercare');
+  assert.strictEqual(v4Tern.length, 0, `V4 ternary false positive: ${JSON.stringify(v4Tern)}`);
+
+  // V6: deeply nested expressions must emit diagnostic instead of crashing with RangeError
+  const deepSrc = 'foreplay { ' + '('.repeat(300) + '1' + ')'.repeat(300) + ' } aftercare';
+  const deepInfo = analyzeDocument(deepSrc);
+  assert.ok(
+    deepInfo.diagnostics.some((d) => d.message.includes('OverstimulatedError')),
+    `V6 deep nesting must emit OverstimulatedError diagnostic: ${JSON.stringify(deepInfo.diagnostics)}`
+  );
+
+  // V14: prototype keys ('toString', 'constructor') must never crash analyzer or intellisense
+  for (const protoSrc of [
+    'invite "toString" as m\nforeplay { moan(m.x) } aftercare',
+    'invite "constructor" as m\nforeplay { moan(m.x) } aftercare',
+    'from "toString" invite x\nforeplay { moan(x) } aftercare',
+  ]) {
+    const pInfo = analyzeDocument(protoSrc);
+    const offset = protoSrc.indexOf('m.') >= 0 ? protoSrc.indexOf('m.') + 2 : 0;
+    intellisense.computeCompletions(pInfo, offset, protoSrc.slice(0, offset), '', {});
+    intellisense.computeHover(pInfo, protoSrc.indexOf('m') >= 0 ? protoSrc.indexOf('m') : 0, 'm', 0, {});
+    intellisense.computeSignatureHelp(pInfo, offset, protoSrc.slice(0, offset), {});
+  }
+}
+
 console.log('test_js_analyzer.js: ALL v1.3.1 CHECKS PASSED');

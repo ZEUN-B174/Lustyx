@@ -131,6 +131,7 @@ def _fresh_repl_interpreter(prev: Interpreter) -> Interpreter:
         max_range=prev.max_range,
         script_args=list(prev.script_args),
         single_thread=prev.single_thread,
+        fs_root=prev.fs_root,
     )
 
 

@@ -191,7 +191,9 @@ class LustRole:
     def lookup_init_method(
         self, caller_class: Optional[LustRole], line: Optional[int] = None
     ) -> Optional[RoleMethod]:
-        m = self.find_method("init")
+        m = self.methods.get("init")
+        if m is None:
+            m = self.find_inheritable_method("init")
         if m is not None:
             _check_member_access("init", m.visibility, m.owner_class, caller_class, line, m.access_owner)
         return m

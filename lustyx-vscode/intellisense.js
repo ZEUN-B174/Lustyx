@@ -41,6 +41,8 @@ const {
   isDeclarationNamePosition,
 } = require('./analyzer');
 
+const getOwn = (obj, key) => (obj && Object.prototype.hasOwnProperty.call(obj, key) ? obj[key] : undefined);
+
 function buildMarkdownDoc(headerCode, detail, doc, example) {
   const parts = [];
   if (headerCode) {
@@ -391,10 +393,11 @@ function computeCompletions(docInfo, offset, linePrefix, afterCursor, opts = {})
 
     if (receiverType && receiverType.startsWith('module:')) {
       const modPath = receiverType.slice('module:'.length);
-      if (STDLIB[modPath]) {
+      const stdMod = getOwn(STDLIB, modPath);
+      if (stdMod) {
         return {
           replaceMode: 'word',
-          items: STDLIB[modPath].members.map((m) => makeMethodDescriptor(m, tail, '0')),
+          items: stdMod.members.map((m) => makeMethodDescriptor(m, tail, '0')),
         };
       }
       if (typeof opts.getExternalModule === 'function') {
@@ -454,10 +457,11 @@ function computeCompletions(docInfo, offset, linePrefix, afterCursor, opts = {})
       };
     }
 
-    if (receiverType && METHODS_BY_TYPE[receiverType]) {
+    const recvMethods = receiverType ? getOwn(METHODS_BY_TYPE, receiverType) : undefined;
+    if (recvMethods) {
       return {
         replaceMode: 'word',
-        items: METHODS_BY_TYPE[receiverType].map((m) => makeMethodDescriptor(m, tail, '0')),
+        items: recvMethods.map((m) => makeMethodDescriptor(m, tail, '0')),
       };
     }
 
@@ -555,8 +559,8 @@ function computeCompletions(docInfo, offset, linePrefix, afterCursor, opts = {})
       label: imp.alias,
       kind: 'Module',
       detail: tr(`모듈 "${imp.modulePath}"`, `Module "${imp.modulePath}"`),
-      documentation: STDLIB[imp.modulePath]
-        ? STDLIB[imp.modulePath].doc
+      documentation: getOwn(STDLIB, imp.modulePath)
+        ? getOwn(STDLIB, imp.modulePath).doc
         : tr(`외부 모듈 \`"${imp.modulePath}"\``, `External module \`"${imp.modulePath}"\``),
       insertText: imp.alias,
       isSnippet: false,
@@ -758,8 +762,8 @@ function computeHover(docInfo, offset, word, wordStartOffset, opts = {}) {
   // Hover on invite/from module path string
   const impPath = (docInfo.imports || []).find((im) => offset >= im.pathStart && offset <= im.pathEnd);
   if (impPath) {
-    if (STDLIB[impPath.modulePath]) {
-      const std = STDLIB[impPath.modulePath];
+    const std = getOwn(STDLIB, impPath.modulePath);
+    if (std) {
       const memberList = std.members.map((m) => `\`${m.label}\``).join(', ');
       return {
         markdown: buildMarkdownDoc(
@@ -794,7 +798,7 @@ function computeHover(docInfo, offset, word, wordStartOffset, opts = {}) {
 
   // 1. Decorator hover (@gag, @blindfold)
   if (wordStartOffset > 0 && docInfo.masked[wordStartOffset - 1] === '@') {
-    const dec = DECORATORS[word];
+    const dec = getOwn(DECORATORS, word);
     if (dec) {
       return { markdown: buildMarkdownDoc(`@${dec.label}`, dec.detail, dec.doc, dec.example) };
     }
@@ -811,8 +815,9 @@ function computeHover(docInfo, offset, word, wordStartOffset, opts = {}) {
     // 2a. Stdlib / external module member
     if (receiverType && receiverType.startsWith('module:')) {
       const modPath = receiverType.slice('module:'.length);
-      if (STDLIB[modPath]) {
-        const m = STDLIB[modPath].members.find((x) => x.label === word);
+      const stdMod = getOwn(STDLIB, modPath);
+      if (stdMod) {
+        const m = stdMod.members.find((x) => x.label === word);
         if (m) {
           return { markdown: buildMarkdownDoc(`${modPath}.${m.signature}`, m.detail, m.doc, m.example) };
         }
@@ -905,8 +910,9 @@ function computeHover(docInfo, offset, word, wordStartOffset, opts = {}) {
     }
 
     // 2c. Exact built-in type method
-    if (receiverType && METHODS_BY_TYPE[receiverType]) {
-      const m = METHODS_BY_TYPE[receiverType].find((x) => x.label === word);
+    const recvMethods = receiverType ? getOwn(METHODS_BY_TYPE, receiverType) : undefined;
+    if (recvMethods) {
+      const m = recvMethods.find((x) => x.label === word);
       if (m) {
         return { markdown: buildMarkdownDoc(`${receiverType}.${m.signature}`, m.detail, m.doc, m.example) };
       }
@@ -925,14 +931,15 @@ function computeHover(docInfo, offset, word, wordStartOffset, opts = {}) {
   }
 
   // 3. Built-in functions
-  if (BUILTINS[word]) {
-    const b = BUILTINS[word];
+  const builtin = getOwn(BUILTINS, word);
+  if (builtin) {
+    const b = builtin;
     return { markdown: buildMarkdownDoc(b.signature, b.detail, b.doc, b.example) };
   }
 
   // 4. Keywords
-  if (KEYWORDS[word]) {
-    const kw = KEYWORDS[word];
+  const kw = getOwn(KEYWORDS, word);
+  if (kw) {
     return { markdown: buildMarkdownDoc(`${kw.label}  // [${kw.category}]`, kw.detail, kw.doc, kw.example) };
   }
 
@@ -948,12 +955,12 @@ function computeHover(docInfo, offset, word, wordStartOffset, opts = {}) {
           : '';
     return { markdown: buildMarkdownDoc(sv.label, sv.detail, sv.doc + extra) };
   }
-  if (FITS_TYPES[word]) {
-    const ct = FITS_TYPES[word];
+  const ct = getOwn(FITS_TYPES, word);
+  if (ct) {
     return { markdown: buildMarkdownDoc(ct.label, ct.detail, ct.doc) };
   }
-  if (ERROR_TYPES[word]) {
-    const et = ERROR_TYPES[word];
+  const et = getOwn(ERROR_TYPES, word);
+  if (et) {
     const header = et.parent ? `${et.label} < ${et.parent}` : et.label;
     const catchNote = et.catchable
       ? tr(`\n\n\`punish (${et.label} as err)\`로 포착 가능`, `\n\nCatchable with \`punish (${et.label} as err)\``)
@@ -964,7 +971,7 @@ function computeHover(docInfo, offset, word, wordStartOffset, opts = {}) {
   // 6. User-defined symbols in current file (imports, roles, contracts, functions, variables)
   const imp = (docInfo.imports || []).find((im) => im.alias === word);
   if (imp) {
-    const std = STDLIB[imp.modulePath];
+    const std = getOwn(STDLIB, imp.modulePath);
     return {
       markdown: buildMarkdownDoc(
         `invite "${imp.modulePath}" as ${imp.alias}`,
@@ -1166,8 +1173,9 @@ function computeSignatureHelp(docInfo, offset, opts = {}) {
 
     if (receiverType && receiverType.startsWith('module:')) {
       const modPath = receiverType.slice('module:'.length);
-      if (STDLIB[modPath]) {
-        const m = STDLIB[modPath].members.find((x) => x.label === calleeName && !x.isProperty);
+      const stdMod = getOwn(STDLIB, modPath);
+      if (stdMod) {
+        const m = stdMod.members.find((x) => x.label === calleeName && !x.isProperty);
         if (m) signatures.push(toSignatureDescriptor(`${modPath}.${m.signature}`, m.doc, m.params));
       } else if (typeof opts.getExternalModule === 'function') {
         const extInfo = opts.getExternalModule(modPath);
@@ -1209,8 +1217,8 @@ function computeSignatureHelp(docInfo, offset, opts = {}) {
           )
         );
       }
-    } else if (receiverType && METHODS_BY_TYPE[receiverType]) {
-      const m = METHODS_BY_TYPE[receiverType].find((x) => x.label === calleeName && !x.isProperty);
+    } else if (receiverType && getOwn(METHODS_BY_TYPE, receiverType)) {
+      const m = getOwn(METHODS_BY_TYPE, receiverType).find((x) => x.label === calleeName && !x.isProperty);
       if (m) signatures.push(toSignatureDescriptor(`${receiverType}.${m.signature}`, m.doc, m.params));
     } else {
       const matches = ALL_METHODS_BY_NAME.get(calleeName) || [];
@@ -1222,8 +1230,8 @@ function computeSignatureHelp(docInfo, offset, opts = {}) {
     }
   } else {
     const { calleeName } = ctx;
-    if (BUILTINS[calleeName]) {
-      const b = BUILTINS[calleeName];
+    const b = getOwn(BUILTINS, calleeName);
+    if (b) {
       signatures.push(toSignatureDescriptor(b.signature, b.doc, b.params));
     } else {
       const fn = resolveFunctionAt(docInfo, calleeName, offset);

@@ -14,6 +14,8 @@ const {
 const { parseExpression } = require('../parser');
 const { extractReceiverExpression } = require('./text');
 
+const getOwn = (obj, key) => (obj && Object.prototype.hasOwnProperty.call(obj, key) ? obj[key] : undefined);
+
 function inferAstType(node, ctx) {
   if (!node) return null;
   switch (node.type) {
@@ -42,8 +44,7 @@ function inferAstType(node, ctx) {
     case 'TernaryExpr': {
       const tt = inferAstType(node.trueExpr, ctx);
       const ft = inferAstType(node.falseExpr, ctx);
-      if (tt && ft) return tt === ft ? tt : null;
-      return tt || ft;
+      return tt && ft && tt === ft ? tt : null;
     }
     case 'BinaryExpr':
       if (['==', '!=', '<', '<=', '>', '>=', 'in', 'not in'].includes(node.op)) return 'Bool';
@@ -51,8 +52,7 @@ function inferAstType(node, ctx) {
       if (node.op === 'and' || node.op === 'or') {
         const lt = inferAstType(node.left, ctx);
         const rt = inferAstType(node.right, ctx);
-        if (lt && rt && lt === rt) return lt;
-        return node.op === 'or' ? (lt || rt) : (rt || lt);
+        return lt && rt && lt === rt ? lt : null;
       }
       if (node.op === '+') {
         const lt = inferAstType(node.left, ctx);
@@ -79,7 +79,7 @@ function inferAstType(node, ctx) {
       const rt = inferAstType(node.obj, ctx);
       if (!rt) return null;
       if (rt.startsWith('module:')) {
-        const mod = STDLIB[rt.slice('module:'.length)];
+        const mod = getOwn(STDLIB, rt.slice('module:'.length));
         const m = mod && mod.members.find((x) => x.label === node.attr);
         return m ? (m.isProperty ? m.returnType : 'Position') : null;
       }
@@ -93,8 +93,9 @@ function inferAstType(node, ctx) {
         if (members.methods.some((x) => x.name === node.attr)) return 'Position';
         return null;
       }
-      if (METHODS_BY_TYPE[rt]) {
-        const m = METHODS_BY_TYPE[rt].find((x) => x.label === node.attr);
+      const rtMethods = getOwn(METHODS_BY_TYPE, rt);
+      if (rtMethods) {
+        const m = rtMethods.find((x) => x.label === node.attr);
         return m ? (m.isProperty ? m.returnType : 'Position') : null;
       }
       return null;
@@ -102,19 +103,21 @@ function inferAstType(node, ctx) {
     case 'CallExpr': {
       if (node.callee.type === 'VarExpr') {
         const name = node.callee.name;
-        if (BUILTINS[name]) return BUILTINS[name].returnType || null;
+        const builtin = getOwn(BUILTINS, name);
+        if (builtin) return builtin.returnType || null;
         if (Object.prototype.hasOwnProperty.call(CAST_TYPES, name)) return name;
         if (ctx.rolesByName.has(name)) return `role:${name}`;
       }
       if (node.callee.type === 'MemberExpr') {
         const recvType = inferAstType(node.callee.obj, ctx);
         if (recvType && recvType.startsWith('module:')) {
-          const mod = STDLIB[recvType.slice('module:'.length)];
+          const mod = getOwn(STDLIB, recvType.slice('module:'.length));
           const m = mod && mod.members.find((x) => x.label === node.callee.attr);
           return m ? m.returnType || null : null;
         }
-        if (recvType && METHODS_BY_TYPE[recvType]) {
-          const m = METHODS_BY_TYPE[recvType].find((x) => x.label === node.callee.attr);
+        const recvMethods = recvType ? getOwn(METHODS_BY_TYPE, recvType) : undefined;
+        if (recvMethods) {
+          const m = recvMethods.find((x) => x.label === node.callee.attr);
           return m ? m.returnType || null : null;
         }
       }

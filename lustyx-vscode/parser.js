@@ -10,6 +10,8 @@ const { KEYWORD_SET, COMPOUND_OPS, addDiag, tokenize } = require('./src/lexer');
 
 class ParseBailout extends Error {}
 
+const MAX_PARSE_DEPTH = 150;
+
 class Parser {
   constructor(tokens, diagnostics) {
     this.tokens = tokens;
@@ -19,8 +21,27 @@ class Parser {
     this.funcDepth = 0;
     this.blockDepth = 0;
     this.parenDepth = 0;
+    this.nestingDepth = 0;
+    this.depthOverflowReported = false;
     this.inForeplay = false;
     this.seenForeplay = false;
+  }
+
+  enterNesting(tok) {
+    this.nestingDepth++;
+    if (this.nestingDepth > MAX_PARSE_DEPTH) {
+      if (!this.depthOverflowReported) {
+        this.depthOverflowReported = true;
+        this.report(
+          tok || this.current(),
+          tr(
+            'OverstimulatedError: 표현식 또는 블록 중첩 깊이가 최대 허용치를 초과했습니다.',
+            'OverstimulatedError: Expression or block nesting depth exceeded the maximum limit.'
+          )
+        );
+      }
+      throw new ParseBailout();
+    }
   }
 
   current() {
@@ -150,6 +171,7 @@ class Parser {
     this.parenDepth = 0;
     const stmts = [];
     try {
+      this.enterNesting(lb);
       this.skipSemicolons();
       while (!this.check('RBRACE') && !this.check('EOF')) {
         const beforePos = this.pos;
@@ -168,6 +190,7 @@ class Parser {
       const rb = this.expect('RBRACE', tr("블록을 닫는 '}'가 필요합니다.", "Expected '}' to close block."));
       return { stmts, start: lb.start, end: rb.end };
     } finally {
+      this.nestingDepth--;
       this.parenDepth = savedParen;
       this.blockDepth--;
     }
@@ -932,37 +955,42 @@ class Parser {
   }
 
   parseExpression() {
-    if (this.check('IDENT') && this.peek(1).kind === 'ARROW') {
-      const paramTok = this.advanceToken();
-      this.advanceToken();
-      return this.parseLambdaBody([{ name: paramTok.value, tok: paramTok, defaultExpr: null }], paramTok.start, paramTok.line);
+    try {
+      this.enterNesting(this.current());
+      if (this.check('IDENT') && this.peek(1).kind === 'ARROW') {
+        const paramTok = this.advanceToken();
+        this.advanceToken();
+        return this.parseLambdaBody([{ name: paramTok.value, tok: paramTok, defaultExpr: null }], paramTok.start, paramTok.line);
+      }
+      if (this.match('ONE_NIGHT')) {
+        const tok = this.previous();
+        const lpStart = this.check('LPAREN') ? this.current().start : tok.end;
+        const { params } = this.parseParams();
+        this.expect('ARROW', tr("one_night 매개변수 뒤에 '->'가 필요합니다.", "Expected '->' after one_night parameters."));
+        return this.parseLambdaBody(params, tok.start, tok.line, {
+          legacyKwStart: tok.start,
+          legacyKwEnd: tok.end,
+          legacyRemoveEnd: lpStart,
+        });
+      }
+      if (this.check('LPAREN') && this.looksLikeArrowLambda()) {
+        const tok = this.current();
+        const { params } = this.parseParams();
+        this.expect('ARROW', tr("화살표 함수 매개변수 뒤에 '->'가 필요합니다.", "Expected '->' after arrow function parameters."));
+        return this.parseLambdaBody(params, tok.start, tok.line);
+      }
+      const cond = this.parseOr();
+      if (this.match('QUESTION')) {
+        const tok = this.previous();
+        const tExpr = this.parseExpression();
+        this.expect('COLON', tr("삼항 연산자 '?' 뒤에 ':'가 필요합니다.", "Expected ':' after ternary operator '?'."));
+        const fExpr = this.parseExpression();
+        return { type: 'TernaryExpr', condition: cond, trueExpr: tExpr, falseExpr: fExpr, start: cond.start, end: fExpr.end, line: tok.line };
+      }
+      return cond;
+    } finally {
+      this.nestingDepth--;
     }
-    if (this.match('ONE_NIGHT')) {
-      const tok = this.previous();
-      const lpStart = this.check('LPAREN') ? this.current().start : tok.end;
-      const { params } = this.parseParams();
-      this.expect('ARROW', tr("one_night 매개변수 뒤에 '->'가 필요합니다.", "Expected '->' after one_night parameters."));
-      return this.parseLambdaBody(params, tok.start, tok.line, {
-        legacyKwStart: tok.start,
-        legacyKwEnd: tok.end,
-        legacyRemoveEnd: lpStart,
-      });
-    }
-    if (this.check('LPAREN') && this.looksLikeArrowLambda()) {
-      const tok = this.current();
-      const { params } = this.parseParams();
-      this.expect('ARROW', tr("화살표 함수 매개변수 뒤에 '->'가 필요합니다.", "Expected '->' after arrow function parameters."));
-      return this.parseLambdaBody(params, tok.start, tok.line);
-    }
-    const cond = this.parseOr();
-    if (this.match('QUESTION')) {
-      const tok = this.previous();
-      const tExpr = this.parseExpression();
-      this.expect('COLON', tr("삼항 연산자 '?' 뒤에 ':'가 필요합니다.", "Expected ':' after ternary operator '?'."));
-      const fExpr = this.parseExpression();
-      return { type: 'TernaryExpr', condition: cond, trueExpr: tExpr, falseExpr: fExpr, start: cond.start, end: fExpr.end, line: tok.line };
-    }
-    return cond;
   }
 
   parseOr() { return this.parseLeftAssoc(() => this.parseAnd(), 'OR'); }
@@ -1295,7 +1323,28 @@ class Parser {
 function parseLustyx(source) {
   const { tokens, diagnostics } = tokenize(source, 0, 1);
   const parser = new Parser(tokens, diagnostics);
-  const ast = parser.parse();
+  let ast;
+  try {
+    ast = parser.parse();
+  } catch (err) {
+    if (err instanceof RangeError) {
+      addDiag(
+        diagnostics,
+        0,
+        Math.min(1, source.length),
+        1,
+        tr(
+          'OverstimulatedError: 표현식 또는 블록 중첩 깊이가 최대 허용치를 초과했습니다.',
+          'OverstimulatedError: Expression or block nesting depth exceeded the maximum limit.'
+        ),
+        'error',
+        'syntax-error'
+      );
+      ast = { type: 'Program', body: [] };
+    } else {
+      throw err;
+    }
+  }
   return { ast, tokens, diagnostics };
 }
 
@@ -1309,7 +1358,7 @@ function parseExpression(source) {
     if (!parser.check('EOF')) return null;
     return { expr, diagnostics };
   } catch (err) {
-    if (err instanceof ParseBailout) return null;
+    if (err instanceof ParseBailout || err instanceof RangeError) return null;
     throw err;
   }
 }
