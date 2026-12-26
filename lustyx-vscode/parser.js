@@ -87,7 +87,7 @@ class Parser {
 
   expectAttrName(message) {
     const tok = this.current();
-    if (tok.kind === 'IDENT' || (typeof tok.value === 'string' && KEYWORD_SET.has(tok.value))) {
+    if (tok.kind === 'IDENT' || (tok.kind !== 'STRING' && tok.kind !== 'MOAN_STRING' && typeof tok.value === 'string' && KEYWORD_SET.has(tok.value))) {
       return this.advanceToken();
     }
     this.report(tok, `LustSyntaxError: ${message}`);

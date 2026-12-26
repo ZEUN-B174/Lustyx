@@ -251,15 +251,17 @@ class Interpreter:
         self, text: str, *, stderr: bool = False, end: str = "\n", flush_stdout_first: bool = False
     ) -> None:
         with self._io_lock:
-            if flush_stdout_first:
-                sys.stdout.flush()
             stream = sys.stderr if stderr else sys.stdout
             try:
+                if flush_stdout_first:
+                    sys.stdout.flush()
                 if text or end:
                     stream.write(text + end)
                 stream.flush()
             except UnicodeEncodeError:
                 raise LustRuntimeError(msg("출력할 수 없는 유니코드 문자가 포함되어 있습니다.", "Output contains unencodable Unicode characters.")) from None
+            except OSError as err:
+                raise LustRuntimeError(msg(f"표준 입출력 쓰기 실패: {err}", f"Failed to write to stdout/stderr: {err}")) from None
 
     def _emit_stdout(self, text: str) -> None:
         self._write_io(text)
@@ -296,6 +298,8 @@ class Interpreter:
                 return input()
             except EOFError:
                 raise LustRuntimeError(msg("표준 입력(EOF)이 종료되어 swallow()로 더 이상 읽을 수 없습니다.", "Reached EOF on stdin; swallow() cannot read further input.")) from None
+            except (UnicodeDecodeError, OSError) as err:
+                raise LustRuntimeError(msg(f"표준 입력 읽기 실패: {err}", f"Failed to read from stdin: {err}")) from None
 
     def _sleep(self, secs: float) -> None:
         try:
@@ -382,11 +386,12 @@ class Interpreter:
             err.line = line
         if err.file is None:
             err.file = self._current_exec_file()
-        if not err.trace:
+        if not err._trace_captured:
             trace = [CallFrame(f.name, f.file, f.line) for f in self._tls.frame_stack]
             if trace and err.line is not None and trace[-1].line is None:
                 trace[-1].line = err.line
             err.trace = trace
+            err._trace_captured = True
         return err
 
     def run_source(self, source: str, filename: str | Path = "<main>", *, interactive: bool = False) -> Any:

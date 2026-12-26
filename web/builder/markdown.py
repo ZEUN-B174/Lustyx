@@ -75,6 +75,8 @@ def rewrite_href(href: str, doc: DocSpec) -> str:
     if path_part in ("README.en.md", "../README.en.md", "../../README.en.md"):
         return f"{root_prefix}en/index.html{anchor}"
     if path_part in ("../README.md", "../../README.md", "README.md"):
+        if doc.slug == "vscode-extension" and path_part == "README.md":
+            return f"{root_prefix}docs/vscode-extension.html{anchor}"
         if doc.lang == "en" and doc.is_home and path_part == "README.md":
             return f"{root_prefix}index.html{anchor}"
         return f"{lang_root}index.html{anchor}"

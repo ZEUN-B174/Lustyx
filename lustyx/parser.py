@@ -18,6 +18,8 @@ from .values import ContractMethodSig, ParamSpec
 from .i18n import msg
 
 
+_KEYWORD_TOKEN_KINDS: frozenset[str] = frozenset(KEYWORDS.values())
+
 _COMPOUND_OPS: dict[str, str] = {
     "PLUS_ASSIGN": "+", "MINUS_ASSIGN": "-", "STAR_ASSIGN": "*", "SLASH_ASSIGN": "/",
     "FLOORDIV_ASSIGN": "~/", "MOD_ASSIGN": "%", "POW_ASSIGN": "**", "AMP_ASSIGN": "&",
@@ -68,7 +70,7 @@ class Parser:
 
     def _expect_attr_name(self, message: str) -> Token:
         tok = self._current()
-        if tok.kind == "IDENT" or (isinstance(tok.value, str) and tok.value in KEYWORDS):
+        if tok.kind == "IDENT" or tok.kind in _KEYWORD_TOKEN_KINDS:
             self.pos += 1
             return tok
         raise LustSyntaxError(message, tok.line)
@@ -528,6 +530,14 @@ class Parser:
                 self._expect("AS", msg("예외 타입 지정 뒤에는 'as 변수명'이 필요합니다.", "Expected 'as <var>' after error type specification."))
                 err_name = self._expect("IDENT", msg("예외 변수 이름이 필요합니다.", "Expected an error variable name.")).value
             else:
+                if first_tok.value in RUNTIME_ERROR_TYPES:
+                    raise LustSyntaxError(
+                        msg(
+                            f"예외 타입 '{first_tok.value}' 뒤에는 'as 변수명'이 필요합니다. (예: punish ({first_tok.value} as err))",
+                            f"Expected 'as <var>' after error type '{first_tok.value}' (e.g., punish ({first_tok.value} as err)).",
+                        ),
+                        first_tok.line,
+                    )
                 err_name = first_tok.value
                 has_catch_all = True
             self._expect("RPAREN", msg("')'가 필요합니다.", "Expected ')'."))

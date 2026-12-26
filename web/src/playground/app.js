@@ -508,13 +508,25 @@
       let raw = window.prompt(tr('새 파일 이름을 입력하세요 (예: helper.lx):', 'Enter a new filename (e.g. helper.lx):'), 'helper.lx');
       if (!raw) return;
       raw = raw.trim().replace(/^\/+/, '');
-      if (!raw || raw.includes('..') || raw.includes('\\')) {
+      if (
+        !raw ||
+        raw.endsWith('/') ||
+        raw.includes('\\') ||
+        raw.split('/').some((seg) => !seg || seg === '.' || seg === '..')
+      ) {
         showToast(tr('올바른 파일 이름을 입력하세요.', 'Please enter a valid filename.'));
         return;
       }
       if (!raw.endsWith('.lx')) raw += '.lx';
-      if (files[raw] !== undefined) {
+      if (Object.prototype.hasOwnProperty.call(files, raw)) {
         showToast(tr(`'${raw}' 파일이 이미 존재합니다.`, `File '${raw}' already exists.`));
+        return;
+      }
+      const hasPathCollision = Object.keys(files).some(
+        (existing) => raw.startsWith(`${existing}/`) || existing.startsWith(`${raw}/`)
+      );
+      if (hasPathCollision) {
+        showToast(tr(`'${raw}' 경로가 기존 파일 또는 디렉터리와 충돌합니다.`, `Path '${raw}' collides with an existing file or directory.`));
         return;
       }
       if (editor) files[activeFile] = editor.getValue();
@@ -550,7 +562,7 @@
   }
 
   function isWorkspaceMatchingPreset(key, lang) {
-    const preset = EXAMPLES[key];
+    const preset = Object.prototype.hasOwnProperty.call(EXAMPLES, key) ? EXAMPLES[key] : null;
     if (!preset) return false;
     const expected = getPresetFiles(preset, lang);
     const currentSnapshot = { ...files };
@@ -565,9 +577,10 @@
 
   function loadExample(key, opts) {
     const options = opts || {};
-    const preset = EXAMPLES[key] || EXAMPLES.hello_world;
+    const hasKey = Object.prototype.hasOwnProperty.call(EXAMPLES, key);
+    const preset = hasKey ? EXAMPLES[key] : EXAMPLES.hello_world;
     if (!preset) return;
-    currentExampleKey = EXAMPLES[key] ? key : 'hello_world';
+    currentExampleKey = hasKey ? key : 'hello_world';
     if (exampleSelect.querySelector(`option[value="${currentExampleKey}"]`)) {
       exampleSelect.value = currentExampleKey;
     }
@@ -638,7 +651,11 @@
       addTag(evt.errorType || 'ERROR');
       body.textContent = evt.text || evt.message || '';
       row.appendChild(body);
-      if (evt.line && editor) {
+      const canJump =
+        evt.line &&
+        editor &&
+        (countOutput || (evt.file && Object.prototype.hasOwnProperty.call(files, evt.file)));
+      if (canJump) {
         const jump = document.createElement('button');
         jump.type = 'button';
         jump.className = 'jump-line-btn';
@@ -800,6 +817,8 @@
     engineReady = false;
     isRunning = false;
     hideStdinBar();
+    resetReplMultilineState();
+    renderReplMultilineUi();
     setRuntimeUiState('', tr('Pyodide 런타임 초기화 중...', 'Initializing Pyodide runtime...'));
 
     const hasSab = typeof SharedArrayBuffer !== 'undefined' && window.crossOriginIsolated;
@@ -1065,6 +1084,16 @@
     if (isRepl) {
       resetReplMultilineState();
       renderReplMultilineUi();
+    } else if (replState.needsMore || replPendingBlock.length > 0) {
+      appendLogEvent(
+        replOutput,
+        {
+          kind: 'warning',
+          name: 'SafewordStop',
+          text: tr('런타임 재시작으로 대기 중인 REPL 입력이 초기화되었습니다.', 'Pending REPL input was cleared due to runtime restart.'),
+        },
+        false
+      );
     }
     spawnWorker();
   });
@@ -1411,7 +1440,7 @@
     }
 
     const exParam = queryParams.get('example') || hashParams.get('example');
-    if (exParam && EXAMPLES[exParam]) {
+    if (exParam && Object.prototype.hasOwnProperty.call(EXAMPLES, exParam)) {
       loadExample(exParam);
       return;
     }

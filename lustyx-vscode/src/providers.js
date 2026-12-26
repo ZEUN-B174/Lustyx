@@ -110,9 +110,20 @@ function createCompletionProvider() {
           return undefined;
         }
 
+        const modulePathRange =
+          result.replaceMode === 'modulePath'
+            ? new vscode.Range(
+                position.line,
+                Math.max(0, position.character - (result.modulePrefixLength || 0)),
+                position.line,
+                position.character
+              )
+            : null;
+
         return result.items.map((desc) => {
           const kind = VSCODE_COMPLETION_KIND_MAP[desc.kind] ?? vscode.CompletionItemKind.Text;
           const item = new vscode.CompletionItem(desc.label, kind);
+          if (modulePathRange) item.range = modulePathRange;
           if (desc.detail) item.detail = desc.detail;
           if (desc.documentation) item.documentation = makeMarkdown(desc.documentation);
           if (desc.sortText) item.sortText = desc.sortText;

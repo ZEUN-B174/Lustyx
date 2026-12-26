@@ -389,7 +389,14 @@ def _build_smut_module(interp: Interpreter) -> LustModule:
     def s_read_pages(path: Any) -> LustList:
         p = _resolve_path(path, "read_pages")
         assert p is not None
-        return LustList(_read_bounded_utf8(p, "read_pages").splitlines())
+        text = _read_bounded_utf8(p, "read_pages")
+        if not text:
+            return LustList([])
+        if text.endswith("\r\n"):
+            text = text[:-2]
+        elif text.endswith("\n"):
+            text = text[:-1]
+        return LustList([line[:-1] if line.endswith("\r") else line for line in text.split("\n")])
 
     def s_skim(path: Any, fn: Any, limit: Any = None) -> None:
         p = _resolve_path(path, "skim")

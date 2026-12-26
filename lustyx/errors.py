@@ -32,6 +32,7 @@ class LustError(Exception):
         self.line = line
         self.file = file
         self.trace: list[CallFrame] = list(trace) if trace else []
+        self._trace_captured: bool = trace is not None
         self._is_blindfolded = False
         super().__init__(self.format_summary())
 

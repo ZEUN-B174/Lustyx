@@ -1129,6 +1129,19 @@ class TestWebRuntime(unittest.TestCase):
             self.assertEqual(r4.get("value"), "hello")
             self.assertFalse((ws / "notes").exists())
 
+    def test_en_vscode_docs_korean_toggle_link(self) -> None:
+        """W4: English VS Code extension page must link '한국어' to ../../docs/vscode-extension.html."""
+        web_dir = str(REPO_ROOT / "web")
+        if web_dir not in sys.path:
+            sys.path.insert(0, web_dir)
+        from builder import config, markdown
+
+        en_vscode_doc = next(d for d in config.DOC_SPECS_EN if d.slug == "vscode-extension")
+        self.assertEqual(
+            markdown.rewrite_href("README.md", en_vscode_doc),
+            "../../docs/vscode-extension.html",
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

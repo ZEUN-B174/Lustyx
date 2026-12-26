@@ -1037,6 +1037,26 @@ class TestProjectSync(unittest.TestCase):
             "Unsafe format_lust_value() inside raise detected:\n" + "\n".join(violations),
         )
 
+    def test_audit_round2_batch2_invariants(self) -> None:
+        """W2/W3/W5/W6 regression invariants in playground app.js and Windows Inno Setup."""
+        app_js = (REPO_ROOT / "web" / "src" / "playground" / "app.js").read_text(encoding="utf-8")
+        # W2: spawnWorker resets REPL multiline UI
+        spawn_idx = app_js.index("function spawnWorker()")
+        spawn_body = app_js[spawn_idx : spawn_idx + 500]
+        self.assertIn("resetReplMultilineState()", spawn_body)
+        self.assertIn("renderReplMultilineUi()", spawn_body)
+        # W3: jump-line button gated on Console or real workspace file
+        self.assertIn("countOutput || (evt.file && Object.prototype.hasOwnProperty.call(files, evt.file))", app_js)
+        # W6: EXAMPLES lookup guarded with hasOwnProperty and path collision checks present
+        self.assertNotIn("EXAMPLES[exParam] &&", app_js)
+        self.assertIn("Object.prototype.hasOwnProperty.call(EXAMPLES, exParam)", app_js)
+        self.assertIn("hasPathCollision", app_js)
+        self.assertIn("raw.endsWith('/')", app_js)
+
+        # W5: Admin English setup cleans up HKCU ScriptManagedLang / LUSTYX_LANG
+        iss_src = (REPO_ROOT / "installer" / "windows" / "lustyx.iss").read_text(encoding="utf-8")
+        self.assertIn("IsAdminInstallMode and RegQueryStringValue(HKCU, 'Software\\Lustyx', 'ScriptManagedLang'", iss_src)
+
 
 if __name__ == "__main__":
     unittest.main()

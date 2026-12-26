@@ -2190,6 +2190,114 @@ class TestCLIReplAndExamples(unittest.TestCase):
             )
         self.assertEqual(out.getvalue().strip(), "42 1")
 
+    def test_audit_round2_batch2_regressions(self) -> None:
+        from lustyx import inspect_repl_input
+        from lustyx.cli import main as cli_main
+
+        # C4: keyword-matching string literals must not be accepted as attr/member names
+        for bad_src in (
+            'role W { exposed touch "hard" = 42 }\nforeplay {} aftercare\n',
+            'role W { exposed pose "pose"() { climax 1 } }\nforeplay {} aftercare\n',
+            'foreplay { touch w = {}; moan(w."hard") } aftercare\n',
+        ):
+            with self.assertRaises(LustSyntaxError, msg=bad_src):
+                check_syntax(bad_src)
+
+        # C5: punish (ErrorType) without 'as var' must fail syntax check
+        for bad_punish in (
+            'foreplay { beg { moan(1) } punish (LustTypeError) { moan(2) } } aftercare\n',
+            'foreplay { beg { moan(1) } punish (LustNameError) { moan(2) } } aftercare\n',
+        ):
+            with self.assertRaises(LustSyntaxError, msg=bad_punish):
+                check_syntax(bad_punish)
+
+        # C6: swallow() UnicodeDecodeError, stdout BrokenPipeError -> LustRuntimeError; CLI KeyboardInterrupt -> 130
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), mock.patch(
+            "builtins.input",
+            side_effect=UnicodeDecodeError("utf-8", b"\xff", 0, 1, "invalid"),
+        ):
+            Interpreter().run_source(
+                'foreplay {\n'
+                '  beg { touch x = swallow() } punish (LustRuntimeError as e) { moan("caught:", e.kind) }\n'
+                '} aftercare\n'
+            )
+        self.assertEqual(out.getvalue().strip(), "caught: LustRuntimeError")
+
+        broken_out = mock.MagicMock()
+        broken_out.write.side_effect = BrokenPipeError("broken")
+        broken_out.flush.return_value = None
+        with contextlib.redirect_stdout(broken_out):
+            with self.assertRaises(LustRuntimeError):
+                Interpreter().run_source('foreplay { moan("hello") } aftercare\n')
+
+        with tempfile.TemporaryDirectory() as tmp:
+            script = Path(tmp) / "ki.lx"
+            script.write_text('foreplay { moan("hi") } aftercare\n', encoding="utf-8")
+            stderr_buf = io.StringIO()
+            with mock.patch.object(Interpreter, "run_file", side_effect=KeyboardInterrupt()), contextlib.redirect_stderr(stderr_buf):
+                rc = cli_main([str(script)])
+            self.assertEqual(rc, 130)
+
+        # C7: re-throwing a top-level Scar (empty trace) inside a function must not fabricate a frame
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            Interpreter().run_source(
+                'pose rethrow(s) {\n'
+                '  spank s\n'
+                '}\n'
+                'foreplay {\n'
+                '  touch saved = dry\n'
+                '  beg { touch x = 1 / 0 } punish (err) { saved = err }\n'
+                '  beg { rethrow(saved) } punish (err2) { moan(err2.trace_text) }\n'
+                '} aftercare\n'
+            )
+        self.assertNotIn("at rethrow", out.getvalue())
+        self.assertIn("LustRuntimeError [line 6]", out.getvalue())
+
+        # C8: inspect_repl_input reports exact inner closing quote inside moan-string interpolations
+        self.assertEqual(
+            inspect_repl_input("m\"hi { 'abc"),
+            {"complete": False, "expected": ["'"], "unclosedKind": "string"},
+        )
+        self.assertEqual(
+            inspect_repl_input("m\"hi { r'abc"),
+            {"complete": False, "expected": ["'"], "unclosedKind": "string"},
+        )
+        self.assertEqual(
+            inspect_repl_input("m\"hi { m'abc"),
+            {"complete": False, "expected": ["'"], "unclosedKind": "moan_string"},
+        )
+        self.assertEqual(
+            inspect_repl_input('m"hi \\'),
+            {"complete": False, "expected": ['"'], "unclosedKind": "moan_string"},
+        )
+
+        # R6: smut.read_pages() and smut.skim() agree on line splitting
+        with tempfile.TemporaryDirectory() as tmp:
+            tp = Path(tmp)
+            for label, payload in (
+                ("bare_cr", "alpha\rbeta\ngamma\n"),
+                ("crlf", "a\r\nb\r\n"),
+                ("single_nl", "\n"),
+                ("empty", ""),
+            ):
+                p = tp / f"{label}.txt"
+                p.write_bytes(payload.encode("utf-8"))
+                out = io.StringIO()
+                with contextlib.redirect_stdout(out):
+                    Interpreter(fs_root=tp).run_source(
+                        f'invite "std/smut" as smut\n'
+                        f'foreplay {{\n'
+                        f'  touch pages = smut.read_pages("{label}.txt")\n'
+                        f'  touch skimmed = []\n'
+                        f'  smut.skim("{label}.txt", line -> {{ skimmed.slide_in(line) }})\n'
+                        f'  swear(pages == skimmed)\n'
+                        f'  moan("ok")\n'
+                        f'}} aftercare\n'
+                    )
+                self.assertEqual(out.getvalue().strip(), "ok", label)
+
 
 if __name__ == "__main__":
     unittest.main()

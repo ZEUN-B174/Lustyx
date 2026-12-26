@@ -1178,8 +1178,55 @@ function analyzeDocument(text, options = {}) {
           }
         }
         const roleObj = predeclared.get(stmt) || buildRoleObj(stmt, isLocked, isTopLevel, scopeStart, scopeEnd);
+        const seenInstFields = new Map();
+        const seenStaticFields = new Map();
+        const ancestorRoles = [];
+        if (stmt.parentName && rolesByName.has(stmt.parentName)) {
+          const seenAnc = new Set();
+          let anc = rolesByName.get(stmt.parentName);
+          while (anc && !seenAnc.has(anc.name)) {
+            seenAnc.add(anc.name);
+            ancestorRoles.push(anc);
+            anc = anc.parentName ? rolesByName.get(anc.parentName) : null;
+          }
+        }
         for (let idx = 0; idx < stmt.fields.length; idx++) {
           const f = stmt.fields[idx];
+          const seenMap = f.isStatic ? seenStaticFields : seenInstFields;
+          const prevField = seenMap.get(f.name);
+          if (prevField && prevField.isConst) {
+            addLocalDiag(
+              f.nameTok.start,
+              f.nameTok.end,
+              tr(
+                `ChastityViolationError: 잠겨 있는 ${f.isStatic ? 'freeuse ' : ''}상수 필드 '${stmt.name}.${f.name}'을(를) 다시 선언하여 덮어쓸 수 없습니다.`,
+                `ChastityViolationError: Cannot redeclare and overwrite ${f.isStatic ? 'freeuse ' : ''}chastity constant field '${stmt.name}.${f.name}'.`
+              ),
+              'chastity-violation',
+              'error'
+            );
+          }
+          if (ancestorRoles.length > 0 && f.visibility !== 'locked') {
+            for (const anc of ancestorRoles) {
+              const pField = (anc.fields || []).find(
+                (pf) => Boolean(pf.isStatic) === Boolean(f.isStatic) && pf.visibility !== 'locked' && pf.name === f.name && pf.isConst
+              );
+              if (pField) {
+                addLocalDiag(
+                  f.nameTok.start,
+                  f.nameTok.end,
+                  tr(
+                    `ChastityViolationError: 잠겨 있는 ${f.isStatic ? 'freeuse ' : ''}상수 필드 '${anc.name}.${f.name}'을(를) 하위 role에서 재선언할 수 없습니다.`,
+                    `ChastityViolationError: Cannot redeclare ${f.isStatic ? 'freeuse ' : ''}chastity constant field '${anc.name}.${f.name}' in a sub role.`
+                  ),
+                  'chastity-violation',
+                  'error'
+                );
+                break;
+              }
+            }
+          }
+          seenMap.set(f.name, f);
           if (f.init && roleObj.fields[idx]) {
             roleObj.fields[idx].inferredType = inferAstType(f.init, ctx);
             if (f.isConst && f.init.type === 'OneNightExpr') {
@@ -1204,7 +1251,75 @@ function analyzeDocument(text, options = {}) {
         ctx.currentRole = prevRole;
         ctx.roleContext = prevRoleContext;
 
+        const ownInstMethodNames = new Set();
+        const ownStaticMethodNames = new Set();
+        const inhInstMethodNames = new Set();
+        const inhStaticMethodNames = new Set();
+        for (const anc of ancestorRoles) {
+          for (const am of anc.methods || []) {
+            if (am.visibility === 'locked') continue;
+            if (am.isStatic) inhStaticMethodNames.add(am.name);
+            else inhInstMethodNames.add(am.name);
+          }
+        }
+
         for (const m of stmt.methods) {
+          if (m.isStatic) {
+            if (ownInstMethodNames.has(m.name) || inhInstMethodNames.has(m.name)) {
+              addLocalDiag(
+                m.nameTok.start,
+                m.nameTok.end,
+                tr(
+                  `DisobedienceError: 인스턴스 메서드 '${m.name}'와 같은 이름의 freeuse(정적) 메서드를 선언할 수 없습니다.`,
+                  `DisobedienceError: Cannot declare freeuse (static) method '${m.name}' with the same name as an instance method.`
+                ),
+                'disobedience',
+                'error'
+              );
+            }
+            ownStaticMethodNames.add(m.name);
+          } else {
+            if (ownStaticMethodNames.has(m.name) || inhStaticMethodNames.has(m.name)) {
+              addLocalDiag(
+                m.nameTok.start,
+                m.nameTok.end,
+                tr(
+                  `DisobedienceError: freeuse(정적) 메서드 '${m.name}'와 같은 이름의 인스턴스 메서드를 선언할 수 없습니다.`,
+                  `DisobedienceError: Cannot declare instance method '${m.name}' with the same name as a freeuse (static) method.`
+                ),
+                'disobedience',
+                'error'
+              );
+            }
+            ownInstMethodNames.add(m.name);
+            if (m.name === 'moan_as') {
+              if (m.visibility !== 'exposed') {
+                addLocalDiag(
+                  m.nameTok.start,
+                  m.nameTok.end,
+                  tr(
+                    'LustTypeError: moan_as()는 exposed(공개) 메서드로 선언해야 합니다.',
+                    'LustTypeError: moan_as() must be declared as an exposed (public) method.'
+                  ),
+                  'invalid-moan-as',
+                  'error'
+                );
+              }
+              const requiredParams = (m.params || []).filter((p) => !p.defaultExpr).length;
+              if (requiredParams > 0) {
+                addLocalDiag(
+                  m.nameTok.start,
+                  m.nameTok.end,
+                  tr(
+                    `LustTypeError: moan_as()는 필수 매개변수 없이 호출될 수 있어야 합니다 ('${stmt.name}.moan_as').`,
+                    `LustTypeError: moan_as() must be callable with no required parameters ('${stmt.name}.moan_as').`
+                  ),
+                  'invalid-moan-as',
+                  'error'
+                );
+              }
+            }
+          }
           if (m.kwKind === 'POSITION' && typeof m.kwStart === 'number') {
             addLocalDiag(
               m.kwStart,

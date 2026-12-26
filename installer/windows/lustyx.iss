@@ -1,4 +1,4 @@
-﻿#ifndef AppVersion
+#ifndef AppVersion
   #define AppVersion "1.3.1"
 #endif
 #ifndef SourceExe
@@ -390,7 +390,7 @@ end;
 procedure ConfigureInstallLanguage;
 var
   EnvRootKey, StateRootKey: Integer;
-  EnvSubKey, StateSubKey, ExistingLang, ScriptManagedLang: string;
+  EnvSubKey, StateSubKey, ExistingLang, ExistingUserLang, ScriptManagedLang: string;
   HasExisting, OwnedByScript: Boolean;
 begin
   if CompareText(ActiveLanguage, 'english') = 0 then
@@ -409,6 +409,13 @@ begin
         if OwnedByScript then
           RegDeleteValue(HKCU, 'Software\Lustyx', 'ScriptManagedLang');
       end;
+    end;
+    if IsAdminInstallMode and RegQueryStringValue(HKCU, 'Software\Lustyx', 'ScriptManagedLang', ScriptManagedLang) then
+    begin
+      if RegQueryStringValue(HKCU, 'Environment', 'LUSTYX_LANG', ExistingUserLang) and (CompareText(Trim(ExistingUserLang), Trim(ScriptManagedLang)) = 0) then
+        RegDeleteValue(HKCU, 'Environment', 'LUSTYX_LANG');
+      RegDeleteValue(HKCU, 'Software\Lustyx', 'ScriptManagedLang');
+      RegDeleteKeyIfEmpty(HKCU, 'Software\Lustyx');
     end;
   end
   else

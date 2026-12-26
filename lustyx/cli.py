@@ -88,10 +88,12 @@ def inspect_repl_input(source: str) -> dict[str, object]:
             next_pos, err_kind = span
             if err_kind:
                 if err_kind in ("str", "escape"):
-                    quote = source[i + 1] if source[i] in ("r", "R") and i + 1 < n else source[i]
-                    return {"complete": False, "expected": [quote], "unclosedKind": "string"}
+                    ch_at = source[next_pos] if next_pos < n else ""
+                    quote = source[next_pos + 1] if ch_at in ("r", "R", "m") and next_pos + 1 < n else ch_at
+                    unclosed = "moan_string" if ch_at == "m" else "string"
+                    return {"complete": False, "expected": [quote], "unclosedKind": unclosed}
                 if err_kind == "moan":
-                    quote = source[i + 1] if i + 1 < n else '"'
+                    quote = source[next_pos + 1] if next_pos + 1 < n else '"'
                     return {"complete": False, "expected": [quote], "unclosedKind": "moan_string"}
                 if err_kind == "expr":
                     return {"complete": False, "expected": ["}"], "unclosedKind": "moan_expr"}
@@ -515,6 +517,9 @@ def main(argv: Optional[list[str]] = None) -> int:
             except (OSError, UnicodeDecodeError) as err:
                 print(msg(f"파일을 읽을 수 없습니다: {err}", f"Failed to read file: {err}"), file=sys.stderr)
                 return 1
+    except KeyboardInterrupt:
+        print(msg("\n실행이 중단되었습니다 (KeyboardInterrupt).", "\nExecution interrupted (KeyboardInterrupt)."), file=sys.stderr)
+        return 130
     except LustExit as exc:
         if not args.inspect:
             return exc.code

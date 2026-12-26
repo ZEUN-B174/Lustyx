@@ -1670,6 +1670,49 @@ if (fs.existsSync(bundlePath)) {
     intellisense.computeHover(pInfo, protoSrc.indexOf('m') >= 0 ? protoSrc.indexOf('m') : 0, 'm', 0, {});
     intellisense.computeSignatureHelp(pInfo, offset, protoSrc.slice(0, offset), {});
   }
+
+  // --- Round 2 Batch 2 Regressions (V8, V11, V15) ---
+  // V15: keyword-matching string literals must fail expectAttrName() in parser.js
+  for (const badAttr of [
+    'role W { exposed touch "hard" = 42 }\nforeplay {} aftercare',
+    'role W { exposed pose "pose"() { climax 1 } }\nforeplay {} aftercare',
+    'foreplay { touch w = {}; moan(w."hard") } aftercare',
+  ]) {
+    const ds = diagsOf(badAttr);
+    assert.ok(
+      ds.some((d) => d.code === 'syntax-error'),
+      `V15 must reject string literal as attr/member name: ${badAttr} -> ${JSON.stringify(ds)}`
+    );
+  }
+
+  // V11: missed role OOP errors (duplicate chastity, parent chastity, instance+freeuse collision, invalid moan_as)
+  const v11DupChastity = diagsOf('role A { chastity X = 1\n touch X = 2 }\nforeplay {} aftercare');
+  assert.ok(
+    v11DupChastity.some((d) => d.code === 'chastity-violation'),
+    `V11 duplicate chastity field must emit chastity-violation: ${JSON.stringify(v11DupChastity)}`
+  );
+  const v11ParentChastity = diagsOf('dom role P { exposed chastity X = 1 }\nrole C sub P { exposed touch X = 2 }\nforeplay {} aftercare');
+  assert.ok(
+    v11ParentChastity.some((d) => d.code === 'chastity-violation'),
+    `V11 parent chastity redeclaration must emit chastity-violation: ${JSON.stringify(v11ParentChastity)}`
+  );
+  const v11StaticClash = diagsOf('role B { exposed pose f() {}\n freeuse exposed pose f() {} }\nforeplay {} aftercare');
+  assert.ok(
+    v11StaticClash.some((d) => d.code === 'disobedience'),
+    `V11 instance+freeuse method collision must emit disobedience: ${JSON.stringify(v11StaticClash)}`
+  );
+  const v11BadMoanAs = diagsOf('role C { locked pose moan_as(x) { climax "c" } }\nforeplay {} aftercare');
+  assert.ok(
+    v11BadMoanAs.filter((d) => d.code === 'invalid-moan-as').length >= 2,
+    `V11 locked moan_as(x) must emit visibility and required-param errors: ${JSON.stringify(v11BadMoanAs)}`
+  );
+
+  // V8: VS Code providers.js must honor replaceMode === 'modulePath' via item.range
+  const providersSrc = fs.readFileSync(path.join(VSCODE_DIR, 'src', 'providers.js'), 'utf8');
+  assert.ok(
+    providersSrc.includes("result.replaceMode === 'modulePath'") && providersSrc.includes('item.range = modulePathRange'),
+    'V8 providers.js must set item.range when replaceMode is modulePath'
+  );
 }
 
 console.log('test_js_analyzer.js: ALL v1.3.1 CHECKS PASSED');

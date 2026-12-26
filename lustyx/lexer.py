@@ -84,6 +84,7 @@ def _scan_block_comment_end(source: str, pos: int) -> int:
 
 def _scan_moan_end(source: str, pos: int) -> tuple[int, str]:
     n = len(source)
+    start = pos
     pos += 1  # 'm'
     quote = source[pos]
     pos += 1
@@ -91,7 +92,7 @@ def _scan_moan_end(source: str, pos: int) -> tuple[int, str]:
         ch = source[pos]
         if ch == "\\":
             if pos + 1 >= n:
-                return pos, "escape"
+                return start, "escape"
             pos += 2
             continue
         if ch == quote:
@@ -106,7 +107,7 @@ def _scan_moan_end(source: str, pos: int) -> tuple[int, str]:
             pos = end_pos
             continue
         pos += 1
-    return pos, "moan"
+    return start, "moan"
 
 
 def _scan_non_code_span(source: str, pos: int) -> Optional[tuple[int, str]]:
