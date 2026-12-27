@@ -3,18 +3,19 @@ from __future__ import annotations
 from typing import Any, Callable, Optional
 
 from .ast_nodes import (
-    AssignStmt, BegPunishStmt, BinaryExpr, CallExpr, CaressStmt, CastExpr,
+    AssignStmt, BegPunishStmt, BinaryExpr, CallExpr, CaressStmt,
     ClimaxStmt, CompoundAssignStmt, ContractDecl, DeeperStmt, DictExpr,
     ExprStmt, FantasyStmt, FitsExpr, ForeplayStmt, FromInviteStmt, IndexExpr,
     InviteStmt, KeywordArg, ListExpr, LiteralExpr, LockedDeclStmt, MemberExpr,
     MoanStringExpr, OneNightExpr, PositionDecl, PostfixMutateStmt,
     PunishClause, RangeExpr, RoleDecl, RoleFieldDecl, RoleMethodDecl,
-    SafewordStmt, SceneBranch, SpankStmt, TeaseStmt, TernaryExpr, ThrustStmt,
+    SafewordStmt, SceneBranch, SpankStmt, ProbeStmt, TernaryExpr, ThrustStmt,
     UnaryExpr, VarDeclStmt, VarExpr,
 )
 from .errors import LustSyntaxError, OverstimulatedError, RESERVED_GLOBAL_TYPE_NAMES, RUNTIME_ERROR_TYPES
 from .lexer import KEYWORDS, Lexer, Token
-from .values import ContractMethodSig, ParamSpec
+from .containers import ParamSpec
+from .oop import ContractMethodSig
 from .i18n import msg
 
 
@@ -153,7 +154,7 @@ class Parser:
         if kind == "FROM": return self._parse_from_invite()
         if kind == "LOCKED": return self._parse_locked_decl()
         if kind in ("TOUCH", "CHASTITY"): return self._parse_var_decl()
-        if kind == "PROBE": return self._parse_tease()
+        if kind == "PROBE": return self._parse_probe()
         if kind == "FANTASY": return self._parse_fantasy()
         if kind == "THRUST": return self._parse_thrust()
         if kind == "CARESS": return self._parse_caress()
@@ -261,7 +262,7 @@ class Parser:
             raise LustSyntaxError(msg(f"chastity 상수 '{var_name}' 선언에는 '= 초기값'이 필수입니다.", f"chastity constant '{var_name}' requires an '= initial_value' initializer."), tok.line)
         return VarDeclStmt(var_name, value, is_const, tok.line)
 
-    def _parse_tease(self) -> TeaseStmt:
+    def _parse_probe(self) -> ProbeStmt:
         if not self._match("PROBE"):
             raise LustSyntaxError(msg("'probe'가 필요합니다.", "Expected 'probe'."), self._current().line)
         tok = self._previous()
@@ -269,8 +270,8 @@ class Parser:
         then_body = self._parse_block()
         else_body = None
         if self._match("DENY"):
-            else_body = [self._parse_tease()] if self._check("PROBE") else self._parse_block()
-        return TeaseStmt(cond, then_body, else_body, tok.line)
+            else_body = [self._parse_probe()] if self._check("PROBE") else self._parse_block()
+        return ProbeStmt(cond, then_body, else_body, tok.line)
 
     def _parse_fantasy(self) -> FantasyStmt:
         tok = self._expect("FANTASY", msg("'fantasy'가 필요합니다.", "Expected 'fantasy'."))
@@ -489,7 +490,7 @@ class Parser:
             if isinstance(s, (SafewordStmt, DeeperStmt)) and not in_loop:
                 kw = "safeword" if isinstance(s, SafewordStmt) else "deeper"
                 raise LustSyntaxError(msg(f"'soothe' 블록에서는 '{kw}'로 바깥 반복문을 빠져나갈 수 없습니다.", f"Cannot use '{kw}' inside a 'soothe' block to exit an enclosing loop."), s.line)
-            if isinstance(s, TeaseStmt):
+            if isinstance(s, ProbeStmt):
                 self._validate_soothe_stmts(s.then_body, in_loop=in_loop)
                 if s.else_body is not None:
                     self._validate_soothe_stmts(s.else_body, in_loop=in_loop)
@@ -674,16 +675,7 @@ class Parser:
             tok = self._advance_token()
             expr = BinaryExpr(tok.value, expr, self._parse_factor(), tok.line)
         return expr
-    def _parse_factor(self) -> Any: return self._parse_left_assoc(self._parse_cast, "STAR", "SLASH", "FLOORDIV", "MOD")
-
-    def _parse_cast(self) -> Any:
-        # Intentional spec (v1.2 B2): 'as' stays below '**' so '-5 as String' == "-5"; use Number("2") ** 3 for precedence.
-        expr = self._parse_unary()
-        while self._match("AS"):
-            tok = self._previous()
-            type_tok = self._expect("IDENT", msg(f"'{tok.value}' 뒤에 대상 타입 이름이 필요합니다.", f"Expected a target type name after '{tok.value}'."))
-            expr = CastExpr(expr, type_tok.value, tok.line)
-        return expr
+    def _parse_factor(self) -> Any: return self._parse_left_assoc(self._parse_unary, "STAR", "SLASH", "FLOORDIV", "MOD")
 
     def _parse_unary(self) -> Any:
         if self._match("PLUS", "MINUS", "TILDE"):

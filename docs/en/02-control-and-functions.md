@@ -133,7 +133,7 @@ foreplay {
 
 ### Arrow Lambdas (`->`) and Closures
 Create lexical closures with `x -> expr`, `(params) -> expr`, or `(params) -> { block }`. A single parameter without a default value can omit parentheses (`x -> x * 2`).
-- **Precedence**: Lambdas have the lowest expression precedence. Wrap them in parentheses for immediate invocation or casting: `(x -> { climax x + 1 })(5)`.
+- **Precedence**: Lambdas have the lowest expression precedence. Wrap them in parentheses for immediate invocation: `(x -> { climax x + 1 })(5)`.
 - **Braces (`{}` vs `{"k": v}`)**: Empty braces `() -> {}` parse as an empty block returning `dry`. To return an empty `Dict`, wrap it in parentheses: `() -> ({})`. Non-empty dictionary literals like `(x) -> {"k": x}` are automatically recognized as expressions.
 
 ```lustyx

@@ -5,7 +5,7 @@
  * Matches lustyx/parser.py 1:1. Lexer lives in ./src/lexer.js.
  */
 
-const { CAST_TYPES, FITS_TYPES, ERROR_TYPES, tr } = require('./languageData');
+const { FITS_TYPES, ERROR_TYPES, tr } = require('./languageData');
 const { KEYWORD_SET, COMPOUND_OPS, addDiag, tokenize } = require('./src/lexer');
 
 class ParseBailout extends Error {}
@@ -122,7 +122,7 @@ class Parser {
   parse() {
     const topLevelExecTypes = new Set([
       'ExprStmt', 'AssignStmt', 'CompoundAssignStmt', 'PostfixMutateStmt',
-      'TeaseStmt', 'FantasyStmt', 'ThrustStmt', 'CaressStmt', 'BegPunishStmt', 'SpankStmt',
+      'ProbeStmt', 'FantasyStmt', 'ThrustStmt', 'CaressStmt', 'BegPunishStmt', 'SpankStmt',
     ]);
     const body = [];
     this.skipSemicolons();
@@ -227,7 +227,7 @@ class Parser {
       case 'LOCKED': return this.parseLockedDecl();
       case 'TOUCH':
       case 'CHASTITY': return this.parseVarDecl();
-      case 'PROBE': return this.parseTease();
+      case 'PROBE': return this.parseProbe();
       case 'FANTASY': return this.parseFantasy();
       case 'THRUST': return this.parseThrust();
       case 'CARESS': return this.parseCaress();
@@ -405,7 +405,7 @@ class Parser {
     };
   }
 
-  parseTease() {
+  parseProbe() {
     if (!this.match('PROBE')) {
       this.report(this.current(), tr("LustSyntaxError: 'probe'가 필요합니다.", "LustSyntaxError: Expected 'probe'."));
       throw new ParseBailout();
@@ -414,23 +414,16 @@ class Parser {
     const condition = this.parseExpression();
     const thenBlock = this.parseBlock();
     let elseBody = null;
-    let elseKwKind = null;
-    let elseKwStart = null;
-    let elseKwEnd = null;
     let elseStart = null;
     let elseEnd = null;
     let end = thenBlock.end;
     if (this.match('DENY')) {
-      const elseTok = this.previous();
-      elseKwKind = elseTok.kind;
-      elseKwStart = elseTok.start;
-      elseKwEnd = elseTok.end;
       if (this.check('PROBE')) {
-        const nextTease = this.parseTease();
-        elseBody = [nextTease];
-        elseStart = nextTease.start;
-        elseEnd = nextTease.end;
-        end = nextTease.end;
+        const nextProbe = this.parseProbe();
+        elseBody = [nextProbe];
+        elseStart = nextProbe.start;
+        elseEnd = nextProbe.end;
+        end = nextProbe.end;
       } else {
         const eb = this.parseBlock();
         elseBody = eb.stmts;
@@ -440,13 +433,7 @@ class Parser {
       }
     }
     return {
-      type: 'TeaseStmt',
-      kwKind: tok.kind,
-      kwStart: tok.start,
-      kwEnd: tok.end,
-      elseKwKind,
-      elseKwStart,
-      elseKwEnd,
+      type: 'ProbeStmt',
       condition,
       thenBody: thenBlock.stmts,
       thenStart: thenBlock.start,
@@ -468,9 +455,6 @@ class Parser {
     let defaultBody = null;
     let defaultStart = null;
     let defaultEnd = null;
-    let defaultKwKind = null;
-    let defaultKwStart = null;
-    let defaultKwEnd = null;
     this.skipSemicolons();
     while (!this.check('RBRACE') && !this.check('EOF')) {
       if (this.match('SCENE')) {
@@ -489,9 +473,6 @@ class Parser {
         if (defaultBody !== null) {
           this.report(rTok, tr("LustSyntaxError: fantasy 블록에 'deny' 기본 분기는 한 번만 둘 수 있습니다.", "LustSyntaxError: Only one default 'deny' branch is allowed in a fantasy block."));
         }
-        defaultKwKind = rTok.kind;
-        defaultKwStart = rTok.start;
-        defaultKwEnd = rTok.end;
         const db = this.parseBlock();
         defaultBody = db.stmts;
         defaultStart = db.start;
@@ -510,9 +491,6 @@ class Parser {
       defaultBody,
       defaultStart,
       defaultEnd,
-      defaultKwKind,
-      defaultKwStart,
-      defaultKwEnd,
       start: tok.start,
       end: rb.end,
       line: tok.line,
@@ -597,9 +575,6 @@ class Parser {
       type: 'PositionDecl',
       name: nameTok.value,
       nameTok,
-      kwKind: tok.kind,
-      kwStart: tok.start,
-      kwEnd: tok.end,
       params,
       body: block.stmts,
       bodyStart: block.start,
@@ -642,14 +617,13 @@ class Parser {
         this.report(this.current(), tr("LustSyntaxError: contract 내부에는 '[exposed] pose 이름(매개변수)' 형식의 메서드 규약만 선언할 수 있습니다.", "LustSyntaxError: Only method signatures in the form '[exposed] pose name(params)' are allowed inside a contract."));
         throw new ParseBailout();
       }
-      const kwTok = this.previous();
       const mTok = this.expectAttrName(tr('규약 메서드 이름이 필요합니다.', 'Expected a contract method name.'));
       if (seenMethods.has(mTok.value)) {
         this.report(mTok, tr(`LustSyntaxError: contract '${nameTok.value}'에 메서드 '${mTok.value}'가 중복 선언되었습니다.`, `LustSyntaxError: Duplicate method '${mTok.value}' in contract '${nameTok.value}'.`));
       }
       seenMethods.add(mTok.value);
       const { params, rpEnd } = this.parseParams();
-      methods.push({ name: mTok.value, nameTok: mTok, kwKind: kwTok.kind, kwStart: kwTok.start, kwEnd: kwTok.end, params, start: mStart, end: rpEnd });
+      methods.push({ name: mTok.value, nameTok: mTok, params, start: mStart, end: rpEnd });
       this.skipSemicolons();
     }
     const rb = this.expect('RBRACE', tr("contract 본문을 닫는 '}'가 필요합니다.", "Expected '}' to close contract body."));
@@ -764,9 +738,6 @@ class Parser {
           type: 'RoleMethodDecl',
           name: pd.name,
           nameTok: pd.nameTok,
-          kwKind: pd.kwKind,
-          kwStart: pd.kwStart,
-          kwEnd: pd.kwEnd,
           params: pd.params,
           body: pd.body,
           bodyStart: pd.bodyStart,
@@ -824,7 +795,7 @@ class Parser {
       } else if ((s.type === 'SafewordStmt' || s.type === 'DeeperStmt') && !inLoop) {
         const kw = s.type === 'SafewordStmt' ? 'safeword' : 'deeper';
         this.report(s, tr(`LustSyntaxError: 'soothe' 블록에서는 '${kw}'로 바깥 반복문을 빠져나갈 수 없습니다.`, `LustSyntaxError: Cannot use '${kw}' inside a 'soothe' block to exit an enclosing loop.`));
-      } else if (s.type === 'TeaseStmt') {
+      } else if (s.type === 'ProbeStmt') {
         this.validateSootheStmts(s.thenBody, inLoop);
         if (s.elseBody) this.validateSootheStmts(s.elseBody, inLoop);
       } else if (s.type === 'FantasyStmt') {
@@ -1064,9 +1035,6 @@ class Parser {
         endExpr,
         inclusive: tok.kind !== 'EDGING',
         stepExpr,
-        opKind: tok.kind,
-        opStart: tok.start,
-        opEnd: tok.end,
         start: tok.start,
         end: (stepExpr || endExpr).end,
         line: tok.line,
@@ -1083,9 +1051,6 @@ class Parser {
         endExpr,
         inclusive: tok.kind !== 'EDGING',
         stepExpr,
-        opKind: tok.kind,
-        opStart: tok.start,
-        opEnd: tok.end,
         start: expr.start,
         end: (stepExpr || endExpr).end,
         line: tok.line,
@@ -1107,28 +1072,7 @@ class Parser {
     }
     return expr;
   }
-  parseFactor() { return this.parseLeftAssoc(() => this.parseCast(), 'STAR', 'SLASH', 'FLOORDIV', 'MOD'); }
-
-  parseCast() {
-    let expr = this.parseUnary();
-    while (this.match('AS')) {
-      const tok = this.previous();
-      const typeTok = this.expect('IDENT', tr(`'${tok.value}' 뒤에 대상 타입 이름이 필요합니다.`, `Expected a target type name after '${tok.value}'.`));
-      expr = {
-        type: 'CastExpr',
-        expr,
-        targetType: typeTok.value,
-        typeTok,
-        opKind: tok.kind,
-        opStart: tok.start,
-        opEnd: tok.end,
-        start: expr.start,
-        end: typeTok.end,
-        line: tok.line,
-      };
-    }
-    return expr;
-  }
+  parseFactor() { return this.parseLeftAssoc(() => this.parseUnary(), 'STAR', 'SLASH', 'FLOORDIV', 'MOD'); }
 
   parseUnary() {
     if (this.match('PLUS', 'MINUS', 'TILDE')) {
@@ -1268,13 +1212,13 @@ class Parser {
     return false;
   }
 
-  parseLambdaBody(params, start, line, extra = {}) {
+  parseLambdaBody(params, start, line) {
     if (this.check('LBRACE') && !this.looksLikeDictLiteral()) {
       const block = this.parseFuncBlock();
-      return { type: 'OneNightExpr', params, body: block.stmts, isBlock: true, start, end: block.end, line, ...extra };
+      return { type: 'OneNightExpr', params, body: block.stmts, isBlock: true, start, end: block.end, line };
     }
     const bodyExpr = this.parseExpression();
-    return { type: 'OneNightExpr', params, body: bodyExpr, isBlock: false, start, end: bodyExpr.end, line, ...extra };
+    return { type: 'OneNightExpr', params, body: bodyExpr, isBlock: false, start, end: bodyExpr.end, line };
   }
 
   parsePrimary() {

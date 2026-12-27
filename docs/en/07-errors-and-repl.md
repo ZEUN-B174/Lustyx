@@ -47,7 +47,7 @@ BaseException
 | `LustSyntaxError` | `LustError` | Lexing/parsing syntax errors (bad token, leading `0` decimal integer, chained comparison/`in`/`fits`, invalid `punish` error type, unclosed block/string, top-level executable statement outside `foreplay`, nested/duplicate `foreplay`, invalid `soothe` jump). Raised before execution |
 | `LustRuntimeError` | `LustError` | General runtime errors (missing `foreplay` on direct execution, division by zero, negative square root, assignment to undeclared `role` field, blocked Python/JS method call) |
 | `LustNameError` | `LustRuntimeError` | Reference to undefined variable, function, module member, or parent method (`master.missing`) |
-| `LustTypeError` | `LustRuntimeError` | Type or call-signature mismatches in operators, built-ins, methods, `fits`, `as`, or argument counts/keywords |
+| `LustTypeError` | `LustRuntimeError` | Type or call-signature mismatches in operators, built-ins, methods, `fits`, callable type conversions, or argument counts/keywords |
 | `TabooKeyError` | `LustTypeError` | Using non-`String`/`Number`/`Bool`/`dry` values or `NaN` as a `Dict` key, `Harem` element, or `collar(NaN)` key |
 | `TooDeepError` | `LustRuntimeError` | Out-of-bounds indexing on `List`/`String` or `List.pull_out(idx)` |
 | `OverstimulatedError` | `LustRuntimeError` | Exceeding function/method recursion depth (`max_depth`, default 150) or expression/equality nesting limit |

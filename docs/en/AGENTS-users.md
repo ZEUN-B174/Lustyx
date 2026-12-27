@@ -32,7 +32,7 @@ lustyx -h                       # Print help (--help)
 ## 2. Hard Rules (Most Common AI Mistakes)
 
 1. **Never Call Python/JS Built-in Methods**: `.append()`, `.pop()`, `.push()`, `.sort()`, `.insert()`, `.remove()`, `.clear()`, `.map()`, `.filter()`, `.strip()`, `.split()`, `.upper()`, `.lower()`, `.replace()`, `.join()`, `.keys()`, `.values()`, `.items()`, `.get()`, `.copy()`, `.reverse()`, `len()`, and `typeof` are **all blocked** (`LustRuntimeError` / `LustNameError`). Exclusively use Lustyx's dedicated methods in Section 4 (`.depth()`, `.tame()`, `.slip_in()`, `.banish()`, `.cleanse()`, etc.) plus `taste(x)` / `fits`.
-2. **No Mixed-Type `+` or Dict `+`**: `"Score: " + 10` and `d1 + d2` raise `LustTypeError`. Use Moan-string `m"Score: {10}"` or `"Score: " + 10 as String` for strings, and `d1.entangle(d2)` for non-destructive Dict merging. (`+` only supports `Number + Number`, `String + String`/`Scar`, and `List + List`.)
+2. **No Mixed-Type `+` or Dict `+`**: `"Score: " + 10` and `d1 + d2` raise `LustTypeError`. Use Moan-string `m"Score: {10}"` or `"Score: " + String(10)` for strings, and `d1.entangle(d2)` for non-destructive Dict merging. (`+` only supports `Number + Number`, `String + String`/`Scar`, and `List + List`.)
 3. **No Boolean Arithmetic, Bitwise, or Ordering**: `hard`/`soft` cannot be used with `+`, `-`, `*`, `/`, `~/`, `%`, `**`, `&`, `|`, `^`, `~`, `<<`, `>>`, `<`, `<=`, `>`, `>=`, unary `+`/`-`, or `harder`/`gentler` (`LustTypeError`). Also note floor division is **`~/`** (because `//` is a comment).
 4. **No Code After `climax` in the Same Block**: Leaving trailing statements after `climax` in the same block raises **`PrematureClimaxError`**. Always put early returns at the end of a nested block (`probe (...) { climax x }`).
 5. **Respect Newline Rules**:
@@ -69,7 +69,7 @@ lustyx -h                       # Print help (--help)
   - Logical: `and`, `or` (short-circuiting, operand-returning), `not` (`&&`/`||`/`!` unsupported)
   - Comparison / Membership / Type: `==`, `!=` (`hard != 1`, `NaN != NaN`, recursive collection equality); non-chainable `<`, `<=`, `>`, `>=`, `x in col` / `x not in col`, `expr fits Type|ErrorType|Role|Contract` (combine with `and`; check `dry` with `x fits Dry`)
   - Arithmetic & Bitwise: `+`, `-`, `*`, `/` (float), `~/` (floor div), `%`, `**` (right-assoc, `-2 ** 2 == -4`), unary `+`/`-`, bitwise `&`, `|`, `^`, `~`, `<<`, `>>` (integers only, no `Bool`, 100,000-bit limit)
-  - Casting: `expr as String|Number|Bool|List|Harem` or callable `String(x)`/`Number(x)`/`Bool(x)`/`List(x)`/`Harem(x)`
+  - Casting: callable `String(x)` / `Number(x)` / `Bool(x)` / `List(x)` / `Harem(x)` (`expr as Type` removed in v2.0.0; `as` is alias-only)
   - Compound assignment: `+=`, `-=`, `*=`, `/=`, `~/=`, `%=`, `**=`, `&=`, `|=`, `^=`, `<<=`, `>>=` / Postfix: `target harder` (+1), `target gentler` (-1)
 - **Control Flow**:
   - `probe cond { ... } deny probe cond2 { ... } deny { ... }`
@@ -122,7 +122,7 @@ lustyx -h                       # Print help (--help)
 
 ### OOP (`dom role`, `role`, `contract`, `freeuse`, `moan_as`)
 - Syntax: `dom role DomRole { ... }`, `role SubRole sub DomRole submits_to C1, C2 { ... }` (dotted `mod.Name` allowed; inheriting plain `role` raises `LustTypeError`).
-- Constructors & `moan_as`: `pose init(...)` runs on instantiation (returning non-`dry` raises `LustTypeError`; bare `climax` OK). Only when neither the `role` nor any ancestor `dom role` defines an inheritable (non-`locked`) `init` does Lustyx generate an **auto-constructor** filling all instance mutable (`touch`) fields regardless of visibility (`exposed`/`intimate`/`locked`) from root `dom role` down (otherwise ancestor `init` is inherited; `locked pose init` is skipped; `chastity`/`freeuse` excluded; supports keyword args; post-construction access control still applies). `exposed pose moan_as() { climax "..." }` customizes `moan`/`m"..."`/`as String` (must return `String`).
+- Constructors & `moan_as`: `pose init(...)` runs on instantiation (returning non-`dry` raises `LustTypeError`; bare `climax` OK). Only when neither the `role` nor any ancestor `dom role` defines an inheritable (non-`locked`) `init` does Lustyx generate an **auto-constructor** filling all instance mutable (`touch`) fields regardless of visibility (`exposed`/`intimate`/`locked`) from root `dom role` down (otherwise ancestor `init` is inherited; `locked pose init` is skipped; `chastity`/`freeuse` excluded; supports keyword args; post-construction access control still applies). `exposed pose moan_as() { climax "..." }` customizes `moan`/`m"..."`/`String(x)` (must return `String`).
 - Static members (`freeuse`): `freeuse touch/chastity`, `freeuse pose` (accessible via `Role.attr` or instance fallback; incompatible with `obey`/`init`/`moan_as`; cannot collide with instance methods).
 - Visibility (default `exposed`, max 1 per member): `exposed`, `intimate` (subclasses), `locked` (declaring class only — **strictly isolated between parent and child**). Violations raise `BoundaryViolationError`.
 - `obey`: Must override a non-`locked` parent method (`DisobedienceError` otherwise). Call parent via `master.method(...)`.

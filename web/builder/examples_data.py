@@ -251,7 +251,7 @@ foreplay {
     touch raw_path = r"C:\velvet\secrets\notes.lx"
     touch quo = 17 ~/ 5
     touch bits = (0b1100 & 0b1010) | (1 << 2)
-    touch casted = ("42" as Number) + 8
+    touch casted = Number("42") + 8
     swear(quo == 3 and casted == 50, "Arithmetic and casting check")
     swear(hard != 1 and (hard fits Bool) and (dry fits Dry), "Strict type separation check")
     moan(m"hex={hex_val}, bin={bin_val}, 17~/5={quo}, bits={bits}, path={raw_path}")

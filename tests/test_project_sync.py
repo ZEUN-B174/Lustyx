@@ -212,7 +212,7 @@ class TestProjectSync(unittest.TestCase):
         light_theme = json.loads((VSCODE_DIR / "themes" / "alili-light-color-theme.json").read_text(encoding="utf-8"))
         self.assertEqual(dark_theme["type"], "dark")
         self.assertEqual(light_theme["type"], "light")
-        self.assertEqual(light_theme["colors"]["editor.background"], "#FAF7FC")
+        self.assertEqual(light_theme["colors"]["editor.background"], "#F5EFFA")
         for rel in pkg_paths:
             self.assertTrue((VSCODE_DIR / rel).resolve().is_file(), rel)
 

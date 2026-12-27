@@ -43,7 +43,7 @@ const KEYWORDS = {
   beg: kw('beg', '예외', '예외 처리 시작 블록 (try)', '예외가 발생할 수 있는 코드를 감쌉니다. `punish` 또는 `soothe`가 필수입니다.', 'beg {\n    risky()\n} punish (err) {\n    whimper(err)\n}'),
   punish: kw('punish', '예외', '예외 포착 블록 (catch / except)', '특정 예외 타입(`punish (Err1, Err2 as e)`) 또는 전체(`punish (e)`)를 `Scar` 객체로 포착합니다.', 'punish (HardLimitError as err) {\n    moan(err.kind)\n}'),
   soothe: kw('soothe', '예외', '항상 실행되는 정리 블록 (finally)', '예외 여부와 무관하게 실행됩니다. 내부에서 바깥으로 탈출하는 `climax`/`safeword`/`deeper`는 금지됩니다.', 'soothe {\n    lock.untie()\n}'),
-  as: kw('as', '연산자', '명시적 형변환 (`expr as Type`) 및 별칭 지정 (`invite ... as`, `punish (... as err)`)', '표현식에서는 롤플레이 형변환(`String`/`Number`/`Bool`/`List`/`Harem`)으로, `invite`/`punish`에서는 별칭 지정으로 사용합니다.', 'touch n = "42" as Number\ninvite "std/pleasure" as p'),
+  as: kw('as', '연산자', '별칭 지정 (`invite ... as`, `from ... invite ... as`, `punish (... as err)`)', '모듈·멤버·예외 바인딩에 별칭을 지정합니다. 형변환은 `Number(x)`, `String(x)` 같은 타입 호출을 사용하세요.', 'invite "std/pleasure" as p\npunish (HardLimitError as err) { whimper(err) }'),
   spank: kw('spank', '예외', '예외 발생 또는 재발생 (throw / raise)', '`spank expr`는 `Scar`면 원본 재발생, 그 외엔 `SpankError`를 던집니다. `punish` 내 단독 `spank`는 원본 예외를 재발생합니다.', 'spank "허용되지 않은 상태"'),
   harder: kw('harder', '연산자', '숫자 대상 1 증가 문장 (`x harder`)', '변수, 리스트 요소, `role` 가변 필드를 1 증가시킵니다(같은 줄 필수).', 'count harder'),
   gentler: kw('gentler', '연산자', '숫자 대상 1 감소 문장 (`x gentler`)', '변수, 리스트 요소, `role` 가변 필드를 1 감소시킵니다(같은 줄 필수).', 'count gentler'),
@@ -90,17 +90,17 @@ const SPECIAL_METHODS = {
     label: 'moan_as',
     signature: 'exposed pose moan_as()',
     detail: '문자열 변환 커스텀 훅 (toString)',
-    doc: '`moan(inst)`, `m"{inst}"`, `inst as String`에서 자동 호출됩니다. `exposed`여야 하며 필수 매개변수 없이 `String`을 반환해야 합니다.',
+    doc: '`moan(inst)`, `m"{inst}"`, `String(inst)`에서 자동 호출됩니다. `exposed`여야 하며 필수 매개변수 없이 `String`을 반환해야 합니다.',
     example: 'exposed pose moan_as() {\n    climax m"<User {self.name}>"\n}',
   },
 };
 
 const CAST_TYPES = {
-  String: { label: 'String', detail: '문자열로 변환 (`as String` / `String(x)`)', doc: '모든 값을 Lustyx 문자열 표현으로 변환합니다(`moan_as()` 지원). `String(x)` 형태로 직접 호출하거나 고차 함수에 넘길 수 있으며, 인자 생략 시 `""`를 반환합니다.' },
-  Number: { label: 'Number', detail: '숫자로 변환 (`as Number` / `Number(x)`)', doc: '`Bool`(1/0), `Number`, 숫자 형태 문자열을 정/실수로 변환합니다. `Number(x)` 형태로 직접 호출하거나 고차 함수에 넘길 수 있으며, 인자 생략 시 `0`을 반환합니다.' },
-  Bool: { label: 'Bool', detail: '불리언으로 변환 (`as Bool` / `Bool(x)`)', doc: 'Falsy 8종(`dry`, `soft`, `0`, `0.0`, `""`, `[]`, `{}`, 빈 `harem()`)은 `soft`, 나머지는 `hard`. `Bool(x)` 형태로 직접 호출하거나 고차 함수에 넘길 수 있으며, 인자 생략 시 `soft`를 반환합니다.' },
-  List: { label: 'List', detail: '리스트로 변환 (`as List` / `List(x)`)', doc: '`List`, `Harem`, `Dict`(키 리스트), `String`(문자 리스트)을 `List`로 변환합니다. `List(x)` 형태로 직접 호출하거나 고차 함수에 넘길 수 있으며, 인자 생략 시 `[]`를 반환합니다.' },
-  Harem: { label: 'Harem', detail: '하렘(집합)으로 변환 (`as Harem` / `Harem(x)`)', doc: '`List`, `Harem`, `Dict`(키 기준), `String`(문자 기준)을 `Harem`으로 변환합니다. `Harem(x)` 형태로 직접 호출하거나 고차 함수에 넘길 수 있으며, 인자 생략 시 `harem()`을 반환합니다.' },
+  String: { label: 'String', detail: '문자열로 변환 (`String(x)`)', doc: '모든 값을 Lustyx 문자열 표현으로 변환합니다(`moan_as()` 지원). `String(x)` 형태로 직접 호출하거나 고차 함수에 넘길 수 있으며, 인자 생략 시 `""`를 반환합니다.' },
+  Number: { label: 'Number', detail: '숫자로 변환 (`Number(x)`)', doc: '`Bool`(1/0), `Number`, 숫자 형태 문자열을 정/실수로 변환합니다. `Number(x)` 형태로 직접 호출하거나 고차 함수에 넘길 수 있으며, 인자 생략 시 `0`을 반환합니다.' },
+  Bool: { label: 'Bool', detail: '불리언으로 변환 (`Bool(x)`)', doc: 'Falsy 8종(`dry`, `soft`, `0`, `0.0`, `""`, `[]`, `{}`, 빈 `harem()`)은 `soft`, 나머지는 `hard`. `Bool(x)` 형태로 직접 호출하거나 고차 함수에 넘길 수 있으며, 인자 생략 시 `soft`를 반환합니다.' },
+  List: { label: 'List', detail: '리스트로 변환 (`List(x)`)', doc: '`List`, `Harem`, `Dict`(키 리스트), `String`(문자 리스트)을 `List`로 변환합니다. `List(x)` 형태로 직접 호출하거나 고차 함수에 넘길 수 있으며, 인자 생략 시 `[]`를 반환합니다.' },
+  Harem: { label: 'Harem', detail: '하렘(집합)으로 변환 (`Harem(x)`)', doc: '`List`, `Harem`, `Dict`(키 기준), `String`(문자 기준)을 `Harem`으로 변환합니다. `Harem(x)` 형태로 직접 호출하거나 고차 함수에 넘길 수 있으며, 인자 생략 시 `harem()`을 반환합니다.' },
 };
 
 const FITS_TYPES = {
@@ -512,7 +512,7 @@ const EN_KEYWORDS = {
   beg: ['Exception', 'Begin error handling block (try)', 'Wraps code that may raise runtime errors. Must be paired with `punish` and/or `soothe`.'],
   punish: ['Exception', 'Catch error block (catch / except)', 'Catches specific error types (`punish (Err1, Err2 as e)`) or all runtime errors (`punish (e)`) as a `Scar` object.'],
   soothe: ['Exception', 'Always-run cleanup block (finally)', 'Executes regardless of whether an error occurred. Escaping with `climax`/`safeword`/`deeper` is forbidden.'],
-  as: ['Operator', 'Explicit type cast (`expr as Type`) and alias (`invite`/`punish`)', 'Casts values (`String`/`Number`/`Bool`/`List`/`Harem`) in expressions, or binds aliases in `invite` and `punish`.'],
+  as: ['Operator', 'Alias binding (`invite ... as`, `from ... invite ... as`, `punish (... as err)`)', 'Binds aliases in `invite` and `punish`. Use callable types (`Number(x)`, `String(x)`, etc.) for type conversions.'],
   spank: ['Exception', 'Raise or re-raise error (throw / raise)', '`spank expr` re-raises a `Scar` or throws `SpankError`. Bare `spank` inside `punish` re-raises the active error.'],
   harder: ['Operator', 'Increment numeric target by 1 (`x harder`)', 'Increments a variable, List element, or mutable `role` field by 1 (must stay on the same line).'],
   gentler: ['Operator', 'Decrement numeric target by 1 (`x gentler`)', 'Decrements a variable, List element, or mutable `role` field by 1 (must stay on the same line).'],
@@ -539,15 +539,15 @@ const EN_SPECIAL_VARS = {
 
 const EN_SPECIAL_METHODS = {
   init: ['Role constructor method', 'Called automatically on `Role(...)`. If omitted, an auto-constructor initializes all instance mutable (`touch`) fields regardless of visibility (`exposed`/`intimate`/`locked`) in lineage order (excluding `chastity`/`freeuse`). Returning a non-`dry` value raises `LustTypeError` (bare `climax` is allowed).'],
-  moan_as: ['Custom string conversion hook (toString)', 'Called automatically by `moan(inst)`, `m"{inst}"`, and `inst as String`. Must be `exposed`, take no required parameters, and return a `String`.'],
+  moan_as: ['Custom string conversion hook (toString)', 'Called automatically by `moan(inst)`, `m"{inst}"`, and `String(inst)`. Must be `exposed`, take no required parameters, and return a `String`.'],
 };
 
 const EN_CAST_TYPES = {
-  String: ['Convert to String (`as String` / `String(x)`)', 'Converts any value to its Lustyx string representation (supports `moan_as()`). Callable directly; `String()` returns `""`.'],
-  Number: ['Convert to Number (`as Number` / `Number(x)`)', 'Converts `Bool` (1/0), `Number`, or numeric strings to int/float. Callable directly; `Number()` returns `0`.'],
-  Bool: ['Convert to Bool (`as Bool` / `Bool(x)`)', 'The 8 falsy values (`dry`, `soft`, `0`, `0.0`, `""`, `[]`, `{}`, empty `harem()`) become `soft`; all others become `hard`. `Bool()` returns `soft`.'],
-  List: ['Convert to List (`as List` / `List(x)`)', 'Converts `List`, `Harem`, `Dict` (keys), or `String` (characters) into a `List`. `List()` returns `[]`.'],
-  Harem: ['Convert to Harem set (`as Harem` / `Harem(x)`)', 'Converts `List`, `Harem`, `Dict` (keys), or `String` (characters) into a `Harem`. `Harem()` returns `harem()`.'],
+  String: ['Convert to String (`String(x)`)', 'Converts any value to its Lustyx string representation (supports `moan_as()`). Callable directly; `String()` returns `""`.'],
+  Number: ['Convert to Number (`Number(x)`)', 'Converts `Bool` (1/0), `Number`, or numeric strings to int/float. Callable directly; `Number()` returns `0`.'],
+  Bool: ['Convert to Bool (`Bool(x)`)', 'The 8 falsy values (`dry`, `soft`, `0`, `0.0`, `""`, `[]`, `{}`, empty `harem()`) become `soft`; all others become `hard`. `Bool()` returns `soft`.'],
+  List: ['Convert to List (`List(x)`)', 'Converts `List`, `Harem`, `Dict` (keys), or `String` (characters) into a `List`. `List()` returns `[]`.'],
+  Harem: ['Convert to Harem set (`Harem(x)`)', 'Converts `List`, `Harem`, `Dict` (keys), or `String` (characters) into a `Harem`. `Harem()` returns `harem()`.'],
 };
 
 const EN_FITS_TYPES = {

@@ -7,8 +7,6 @@ import posixpath
 import re
 from typing import Dict, List, Set
 
-from .config import LUSTYX_SHORT_VERSION, REPO_ROOT
-
 from .config import REPO_ROOT
 from .examples_data import get_playground_examples
 _LOCAL_REQUIRE_RE = re.compile(r"""\brequire\(\s*(['"])(\.\.?/[^'"]+)\1\s*\)""")

@@ -12,9 +12,10 @@ from .errors import (
     RESERVED_GLOBAL_TYPE_NAMES,
 )
 from .i18n import msg
-from .values import (
-    BoundMethod, FieldSlot, LustContract, LustFunction, LustInstance,
-    LustRole, MasterProxy, ParamSpec, RoleMethod, _check_member_access,
+from .containers import LustFunction, ParamSpec
+from .oop import (
+    BoundMethod, FieldSlot, LustContract, LustInstance,
+    LustRole, MasterProxy, RoleMethod, _check_member_access,
 )
 
 if TYPE_CHECKING:

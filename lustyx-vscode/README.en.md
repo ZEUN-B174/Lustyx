@@ -13,14 +13,14 @@ Official VS Code extension for **Lustyx v2.0.0**, written in pure JavaScript wit
   - **Code Runner Integration**: Automatically registers `.lx` in `code-runner.executorMapByFileExtension` when `formulahendry.code-runner` is installed (`Ctrl+Alt+N`), plus a manual sync command (`Lustyx: Sync .lx executor to Code Runner`).
   - Guided fallback prompts when no runtime is detected (pick executable/package, switch runtime, or open settings).
 - **Smart IntelliSense**:
-  - Completes all 46 keywords, 11 built-ins, `@gag`/`@blindfold`, `as` / `fits` types, and `invite "..."` / `from "..." invite ...` standard & local module paths.
+  - Completes all 46 keywords, 11 built-ins, `@gag`/`@blindfold`, `fits` types, and `invite "..."` / `from "..." invite ...` standard & local module paths.
   - Context-aware member completion after `.` powered by lightweight type inference (`List`/`Dict`/`Harem`/`String`/`Scar`/`Cuffs`/`Partner`/`Orgy`, 5 stdlib modules, `self`/`master`/`role` instance & `freeuse` static members, and external `.lx` module exports).
 - **Bilingual Hover Docs & Diagnostics (`ko` / `en`)**:
   - Follows VS Code's UI language automatically (`lustyx.language: "auto"`) or can be explicitly set to `"ko"` or `"en"`.
   - Hovering over keywords, functions, methods, special hooks (`init`, `moan_as`), stdlib modules, or user symbols displays signatures, localized descriptions, and examples.
 - **Signature Help**: Parameter hints on `(` and `,` for built-ins, type methods, stdlib modules, user `pose` functions, and `role` constructors (`init` / auto-constructors).
 - **Strict Real-Time Parser Diagnostics & Quick Fixes**:
-  - Built-in pure-JS lexer/recursive-descent parser (`parser.js`) aligned 1:1 with `lustyx/` v2.0.0 detects unclosed strings/comments/brackets, invalid escapes/numbers/decorators/`punish` types/`as` casts, chained comparisons, top-level executable statements outside `foreplay`, misplaced `climax`/`safeword`/`deeper`, and parameter errors in real time.
+  - Built-in pure-JS lexer/recursive-descent parser (`parser.js`) aligned 1:1 with `lustyx/` v2.0.0 detects unclosed strings/comments/brackets, invalid escapes/numbers/decorators/`punish` types, chained comparisons, top-level executable statements outside `foreplay`, misplaced `climax`/`safeword`/`deeper`, and parameter errors in real time.
   - Catches foreign language habits (`if`/`elif`/`else`, `for`/`while`, `def`/`function`, `let`/`var`/`const`, `class`/`extends`/`implements`, `return`/`break`/`continue`, `try`/`catch`/`except`/`finally`, `throw`/`raise`, `true`/`false`/`None`/`null`, `this`/`super`, `&&`/`||`/`!`/`===`/`!==`/`++`/`--`/`#` comments, `console.log()`, `.append()`, `.pop()`, `len()`, etc.) with one-click Quick Fixes.
   - Flags missing `aftercare` (with Quick Fix), unreachable code after `climax` (`PrematureClimaxError`), invalid jump statements inside `soothe` (`climax`/`safeword`/`deeper`), `chastity`/reserved-name violations, duplicate declarations, and OOP/`contract` breaches.
 - **Go to Definition (`Ctrl+Click` / `F12`) & Document Outline (`Ctrl+Shift+O`)** across local symbols and `.lx` files loaded via `invite`.

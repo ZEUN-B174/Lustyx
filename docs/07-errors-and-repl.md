@@ -47,7 +47,7 @@ BaseException
 | `LustSyntaxError` | `LustError` | 렉싱·파싱 문법 오류(잘못된 토큰, 선행 `0` 10진 정수, 연쇄 비교/`in`/`fits`, 잘못된 `punish` 예외 타입, 닫히지 않은 블록/문자열, `foreplay` 밖 최상위 실행문, 중첩·중복 `foreplay`, `soothe` 내 탈출문 등). 실행 전 발생 |
 | `LustRuntimeError` | `LustError` | 일반 런타임 오류(직접 실행 시 `foreplay` 누락, 0 나눗셈, 음수 제곱근, 미선언 `role` 필드 대입, 허용되지 않은 메서드 호출 등) |
 | `LustNameError` | `LustRuntimeError` | 정의되지 않은 변수/함수/모듈 멤버/상위 메서드(`master.missing`) 참조 |
-| `LustTypeError` | `LustRuntimeError` | 연산자/내장 함수/메서드/`fits`/`as`/인자 개수·키워드 불일치 등 타입·호출 규약 오류 |
+| `LustTypeError` | `LustRuntimeError` | 연산자/내장 함수/메서드/`fits`/타입 변환 호출/인자 개수·키워드 불일치 등 타입·호출 규약 오류 |
 | `TabooKeyError` | `LustTypeError` | `Dict` 키나 `Harem` 원소에 `String`/`Number`/`Bool`/`dry` 외의 값 또는 `NaN` 사용, `collar(NaN)` 열쇠 지정 |
 | `TooDeepError` | `LustRuntimeError` | `List`/`String` 인덱싱 또는 `List.pull_out(idx)`가 범위를 벗어남 |
 | `OverstimulatedError` | `LustRuntimeError` | 함수/메서드 호출 깊이(`max_depth`, 기본 150) 초과 또는 표현식·비교 중첩 깊이 한도 초과 |

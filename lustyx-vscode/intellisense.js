@@ -60,25 +60,6 @@ function buildMarkdownDoc(headerCode, detail, doc, example) {
   return parts.join('\n\n');
 }
 
-function isInsideAliasParens(masked, curOffset) {
-  let pDepth = 0;
-  for (let k = curOffset - 1; k >= 0; k--) {
-    const ch = masked[k];
-    if (ch === ')') pDepth++;
-    else if (ch === '(') {
-      if (pDepth > 0) {
-        pDepth--;
-      } else {
-        const head = masked.slice(Math.max(0, k - 32), k);
-        return /\b(invite|punish)\s*$/.test(head);
-      }
-    } else if ((ch === '{' || ch === '}' || ch === ';') && pDepth === 0) {
-      return false;
-    }
-  }
-  return false;
-}
-
 function makeCallableInsert(name, params, afterCursor) {
   if (/^\s*\(/.test(afterCursor || '')) {
     return { insertText: name, isSnippet: false };
@@ -285,25 +266,6 @@ function computeCompletions(docInfo, offset, linePrefix, afterCursor, opts = {})
         detail: d.detail,
         documentation: buildMarkdownDoc(`@${d.label}`, d.detail, d.doc, d.example),
         insertText: d.label,
-        isSnippet: false,
-      })),
-    };
-  }
-
-  // 3. Cast type completion after `as ` (excluding invite/punish alias, including multiline parens)
-  if (
-    /\bas\s+[A-Za-z0-9_]*$/.test(beforeCursor) &&
-    !/\b(invite|punish)\b/.test(beforeCursor) &&
-    !isInsideAliasParens(docInfo.masked, offset)
-  ) {
-    return {
-      replaceMode: 'word',
-      items: Object.values(CAST_TYPES).map((t) => ({
-        label: t.label,
-        kind: 'TypeParameter',
-        detail: t.detail,
-        documentation: buildMarkdownDoc(`expr as ${t.label}`, t.detail, t.doc),
-        insertText: t.label,
         isSnippet: false,
       })),
     };
@@ -541,7 +503,7 @@ function computeCompletions(docInfo, offset, linePrefix, afterCursor, opts = {})
   // 5.0c Suppress keyword/symbol noise when naming a new declaration, alias, or pressing spacebar
   if (
     isDeclarationNamePosition(beforeCursor) ||
-    (/\bas\s+[A-Za-z0-9_]*$/.test(beforeCursor) && isInsideAliasParens(docInfo.masked, offset)) ||
+    /\bas\s+[A-Za-z0-9_]*$/.test(beforeCursor) ||
     opts.isSpaceTrigger
   ) {
     return null;

@@ -113,7 +113,7 @@ foreplay {
 | Primitive Types | `Number`, `String`, `Bool` (`hard`/`soft`), `Dry` (`dry`) | Falsy values: `dry`, `soft`, `0`, `0.0`, `""`, `[]`, `{}`, empty `harem()` |
 | Strings | `"regular"`, `r"raw\n"`, `m"interp {x}"` | Escape literal braces inside `m"..."` as `{{` / `}}` |
 | Collections | `[1, 2]`, `{"a": 1}`, `harem([1, 2])` | `hard` and `1` are strictly distinct keys/elements |
-| Operators | `and`, `or`, `not`, `in`, `not in`, `fits`, `~/`, `**`, `? :` | Floor division is `~/`; cast via `as` or callable types `Number(x)`, `String(x)` |
+| Operators | `and`, `or`, `not`, `in`, `not in`, `fits`, `~/`, `**`, `? :` | Floor division is `~/`; cast via callable types `Number(x)`, `String(x)`, `Bool(x)`, `List(x)`, `Harem(x)` |
 | Inc / Assign | `x += 2`, `x harder`, `x gentler` | `harder` / `gentler` must remain on the same line as the target |
 | Conditionals | `probe cond { ... } deny probe cond2 { ... } deny { ... }` | Equivalent to `if / elif / else` |
 | Value Matching | `fantasy x { scene 1, 2 { ... } deny { ... } }` | No fall-through; comma-separated multi-value scenes |

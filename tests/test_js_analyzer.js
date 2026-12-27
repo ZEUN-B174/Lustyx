@@ -16,7 +16,7 @@ const runner = require(path.join(VSCODE_DIR, 'runner.js'));
 // 1. Language spec counts & metadata sync (v2.0.0)
 assert.strictEqual(Object.keys(lang.KEYWORDS).length, 46, 'Expected 46 keywords');
 assert.strictEqual(Object.keys(lang.BUILTINS).length, 11, 'Expected 11 global builtins');
-assert.strictEqual(Object.keys(lang.CAST_TYPES).length, 5, 'Expected 5 as cast types');
+assert.strictEqual(Object.keys(lang.CAST_TYPES).length, 5, 'Expected 5 callable cast types');
 assert.strictEqual(Object.keys(lang.FITS_TYPES).length, 17, 'Expected 17 fits types');
 assert.strictEqual(Object.keys(lang.ERROR_TYPES).length, 27, 'Expected 27 error types');
 assert.strictEqual(
@@ -418,14 +418,14 @@ for (const lxFile of ['hello.lx', 'hello_world.lx', 'demo.lx', 'velvet_trial.lx'
     `2-pass analyzer must allow mutual recursion and forward roles: ${JSON.stringify(mutualRec.diagnostics)}`
   );
 
-  // New ergonomic syntax: pose, as cast, arrow lambdas, range shorthand
+  // New ergonomic syntax: pose, callable casts, arrow lambdas, range shorthand
   const modernSyntax = analyzer.analyzeDocument([
     'contract Greeter {',
     '    exposed pose hi(who)',
     '}',
     'role Bot submits_to Greeter {',
     '    exposed pose hi(who) {',
-    '        climax "hi " + who as String',
+    '        climax "hi " + String(who)',
     '    }',
     '}',
     'pose double_all(xs) {',
@@ -436,7 +436,7 @@ for (const lxFile of ['hello.lx', 'hello_world.lx', 'demo.lx', 'velvet_trial.lx'
     '    touch b = till 5 pace 2',
     '    touch c = 1 till 5',
     '    touch f = () -> 42',
-    '    touch n = "10" as Number',
+    '    touch n = Number("10")',
     '    moan(double_all(a), f(), n, Bot().hi(b))',
     '    caress i in edging 5 { moan(i) }',
     '    caress j in till 3 { moan(j) }',
@@ -460,6 +460,7 @@ for (const lxFile of ['hello.lx', 'hello_world.lx', 'demo.lx', 'velvet_trial.lx'
     'foreplay { touch b = (all_the_way 3) } aftercare',
     'foreplay { touch c = ("42" roleplay_as Number) } aftercare',
     'foreplay { touch d = (one_night(x) -> x + 1) } aftercare',
+    'foreplay { touch e = ("42" as Number) } aftercare',
     'foreplay { tease hard { moan(1) } } aftercare',
     'foreplay { probe hard { moan(1) } rough { moan(2) } } aftercare',
     'foreplay { fantasy 1 { rough { moan(1) } } } aftercare',
@@ -995,13 +996,13 @@ if (fs.existsSync(bundlePath)) {
       assert.ok(diags.length >= 1, `Differential mustFail '${label}' missed in JS analyzer`);
     }
   }
-  // V7: moan-string unclosed block comment single diag, cast error in analyzer, ternary/and/or inference
+  // V7: moan-string unclosed block comment single diag, removed `as` cast syntax error, ternary/and/or inference
   const v7Moan = analyzer.analyzeDocument('touch s = m"{ /* unclosed }"\nforeplay {} aftercare');
   assert.strictEqual(v7Moan.diagnostics.filter((d) => d.code === 'syntax-error').length, 1, JSON.stringify(v7Moan.diagnostics));
-  const v7CastParse = parser.parseLustyx('foreplay { touch x = 1 as Int } aftercare');
-  assert.strictEqual(v7CastParse.diagnostics.length, 0, 'as <UnknownType> must not be a syntax error');
-  const v7CastAnalyze = analyzer.analyzeDocument('foreplay { touch x = 1 as Int } aftercare');
-  assert.ok(v7CastAnalyze.diagnostics.some((d) => d.code === 'unknown-cast-type'), 'analyzer must flag unknown cast type');
+  const v7CastParse = parser.parseLustyx('foreplay { touch x = (1 as Int) } aftercare');
+  assert.ok(v7CastParse.diagnostics.some((d) => d.code === 'syntax-error'), 'expr as Type must be a syntax error in v2.0.0');
+  const v7CastNumParse = parser.parseLustyx('foreplay { touch x = (1 as Number) } aftercare');
+  assert.ok(v7CastNumParse.diagnostics.some((d) => d.code === 'syntax-error'), 'expr as Number must be a syntax error in v2.0.0');
   const v7InferSrc = 'touch a = hard ? "x" : "y"\ntouch b = 0 or 42\nforeplay {} aftercare';
   const v7InferInfo = analyzer.analyzeDocument(v7InferSrc);
   assert.strictEqual(v7InferInfo.variables.find((v) => v.name === 'a').inferredType, 'String');
@@ -1027,7 +1028,7 @@ if (fs.existsSync(bundlePath)) {
   const vm = require('vm');
   const intellisense = require(path.join(VSCODE_DIR, 'intellisense'));
 
-  // 1. computeCompletions: invite module path, @ decorator, as cast vs alias parens, fits, punish, member, general
+  // 1. computeCompletions: invite module path, @ decorator, `as` alias suppression, fits, punish, member, general
   const modSrc = 'invite "std/"\nforeplay {} aftercare';
   const modInfo = analyzer.analyzeDocument(modSrc);
   const modOff = modSrc.indexOf('std/') + 4;
@@ -1042,7 +1043,7 @@ if (fs.existsSync(bundlePath)) {
   const castSrc = 'touch x = 1 as \nforeplay {} aftercare';
   const castOff = castSrc.indexOf('as ') + 3;
   const castRes = intellisense.computeCompletions(analyzer.analyzeDocument(castSrc), castOff, 'touch x = 1 as ', '', {});
-  assert.ok(castRes.items.some((x) => x.label === 'String'));
+  assert.strictEqual(castRes, null, '`as` is alias-only in v2.0.0 and must suppress completion noise');
 
   const aliasSrc = 'from "std/pleasure" invite (\n  PI as \n)\nforeplay {} aftercare';
   const aliasOff = aliasSrc.indexOf('as ') + 3;

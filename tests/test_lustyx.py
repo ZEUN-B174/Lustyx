@@ -85,7 +85,9 @@ class TestMetadataAndSyntax(unittest.TestCase):
             "foreplay { touch a = (1 all_the_way 3) } aftercare",
             "foreplay { touch b = (all_the_way 3) } aftercare",
             'foreplay { touch c = ("42" roleplay_as Number) } aftercare',
-            "foreplay { touch d = (one_night(x) -> x + 1) } aftercare",
+            'foreplay { touch d = (one_night(x) -> x + 1) } aftercare',
+            'foreplay { touch e = ("42" as Number) } aftercare',
+            "foreplay { touch s = (10 as String) } aftercare",
         ):
             with self.assertRaises(LustSyntaxError, msg=bad_legacy):
                 check_syntax(bad_legacy)
@@ -318,11 +320,11 @@ class TestVariablesOperatorsAndTypes(unittest.TestCase):
 
         swear(10 fits Number and "x" fits String and dry fits Dry and hard fits Bool)
         swear([1] fits List and {} fits Dict and harem() fits Harem)
-        swear(("42" as Number) == 42)
-        swear((3.5 as String) == "3.5")
-        swear((0 as Bool) == soft)
-        swear(("ab" as List) == ["a", "b"])
-        swear(({"k": 1} as Harem) == harem(["k"]))
+        swear(Number("42") == 42)
+        swear(String(3.5) == "3.5")
+        swear(Bool(0) == soft)
+        swear(List("ab") == ["a", "b"])
+        swear(Harem({"k": 1}) == harem(["k"]))
 
         touch x = 10
         x += 5; x -= 3; x *= 2; x ~/= 4; x %= 5; x **= 3
@@ -340,12 +342,12 @@ class TestVariablesOperatorsAndTypes(unittest.TestCase):
         with self.assertRaises(LustTypeError):
             run_code("touch x = dry fits dry")
         with self.assertRaises(LustTypeError):
-            run_code('touch x = "nope" as Number')
-        run_code('swear(("1_000" as Number) == 1000)')
+            run_code('touch x = Number("nope")')
+        run_code('swear(Number("1_000") == 1000)')
         with self.assertRaises(LustRuntimeError):
-            run_code('touch x = "9".pant(5000) as Number')
+            run_code('touch x = Number("9".pant(5000))')
         with self.assertRaises(LustRuntimeError):
-            run_code('touch x = ("9_".pant(4500) + "9") as Number')
+            run_code('touch x = Number("9_".pant(4500) + "9")')
 
 
 class TestControlFlowFunctionsAndDecorators(unittest.TestCase):
@@ -618,7 +620,7 @@ class TestControlFlowFunctionsAndDecorators(unittest.TestCase):
             exposed pose moan_as() { climax "SubPInst" }
         }
         touch sp = SubP()
-        swear(SubP.tag() == "SubP" and sp.greet("Aria") == "Hi, Aria!" and (sp as String) == "SubPInst")
+        swear(SubP.tag() == "SubP" and sp.greet("Aria") == "Hi, Aria!" and String(sp) == "SubPInst")
 
         // Arrow lambdas: bare single-param, 0-param, defaults, block, dict, curried, IIFE, chaining
         touch a0 = () -> 42
@@ -643,12 +645,12 @@ class TestControlFlowFunctionsAndDecorators(unittest.TestCase):
         }
         swear(apply_cb(10) == 11 and apply_cb(10, cb = x -> x * 3) == 30)
 
-        // Cast with `as` and callable Type constructors
-        swear(("42" as Number) == 42 and ("42" as Number + 8) == 50)
-        swear("점수: " + 10 as String == "점수: 10")
-        swear(("1" as Number as Bool) == hard)
-        swear(("ab" as List) == ["a", "b"])
-        swear(([1, 1, 2] as Harem).lineup() == [1, 2])
+        // Callable Type constructors
+        swear(Number("42") == 42 and (Number("42") + 8) == 50)
+        swear("점수: " + String(10) == "점수: 10")
+        swear(Bool(Number("1")) == hard)
+        swear(List("ab") == ["a", "b"])
+        swear(Harem([1, 1, 2]).lineup() == [1, 2])
         swear(Number("2") ** 3 == 8 and 2 ** Number("3") == 8 and -Number("5") == -5)
         swear(String(-5) == "-5" and Bool(0) == soft and Bool(1) == hard)
         swear(List("ab") == ["a", "b"] and Harem([1, 1, 2]) == harem([1, 2]))
@@ -658,7 +660,7 @@ class TestControlFlowFunctionsAndDecorators(unittest.TestCase):
         swear(["10", "2", "1"].tame(Number) == ["1", "2", "10"])
         swear(partner(Number, "42").finish() == 42)
         beg {
-            touch _bad = "x" as Number
+            touch _bad = Number("x")
         } punish (LustTypeError as cast_err) {
             swear(cast_err fits LustTypeError)
         }
@@ -684,7 +686,7 @@ class TestControlFlowFunctionsAndDecorators(unittest.TestCase):
 
         with self.assertRaises(LustSyntaxError):
             run_code("touch pose = 1")
-        with self.assertRaises(LustTypeError):
+        with self.assertRaises(LustSyntaxError):
             run_code('touch x = 1 as UnknownType')
         with self.assertRaises(OverstimulatedError):
             run_code("pose inf(n) { climax inf(n + 1) }\ninf(0)", max_depth=15)
@@ -896,7 +898,7 @@ class TestCollectionsStringsCollarAndAntiLeak(unittest.TestCase):
         swear(not h.holds(4))
         swear(h.release(3) == hard and h.release(999) == soft)
         swear(h.seduce(x -> x fits Number).lineup() == [1, 2])
-        swear(h.dress_up(x -> x as String).lineup() == ["1", "2", "hard"])
+        swear(h.dress_up(x -> String(x)).lineup() == ["1", "2", "hard"])
         touch cnt = 0
         h.stroke(x -> { cnt harder })
         swear(cnt == 3)
@@ -956,7 +958,7 @@ class TestCollectionsStringsCollarAndAntiLeak(unittest.TestCase):
             run_code(
                 f"""
                 {setup}
-                touch n = "nan" as Number
+                touch n = Number("nan")
                 touch caught = soft
                 beg {{
                     x.collar(n)
@@ -995,7 +997,7 @@ class TestOOP(unittest.TestCase):
 
         touch c = Child("Aria", level=5)
         swear(c.info() == "Aria:5:family:999:111")
-        swear((c as String) == "Child(Aria)")
+        swear(String(c) == "Child(Aria)")
         swear(m"{c}" == "Child(Aria)")
         swear(c fits Child and c fits Base and taste(c) == "Child")
         """
@@ -1438,16 +1440,16 @@ class TestModulesAndStdlib(unittest.TestCase):
             """
         )
         for bad_smooth in (
-            'p.smooth("inf" as Number)',
-            'p.smooth("inf" as Number, 2)',
-            'p.smooth("inf" as Number, 2000)',
-            'p.smooth("-inf" as Number, 2)',
-            'p.smooth("nan" as Number, 2)',
+            'p.smooth(Number("inf"))',
+            'p.smooth(Number("inf"), 2)',
+            'p.smooth(Number("inf"), 2000)',
+            'p.smooth(Number("-inf"), 2)',
+            'p.smooth(Number("nan"), 2)',
         ):
             with self.assertRaises(LustRuntimeError, msg=bad_smooth):
                 run_code(f'invite "std/pleasure" as p\n{bad_smooth}')
         with self.assertRaises(LustTypeError):
-            run_code('invite "std/pleasure" as p\np.smooth("inf" as Number, "bad")')
+            run_code('invite "std/pleasure" as p\np.smooth(Number("inf"), "bad")')
         with self.assertRaises(ChastityViolationError):
             run_code('invite "std/pleasure" as p\np = 1')
         with self.assertRaises(ChastityViolationError):
@@ -1658,8 +1660,8 @@ class TestCLIReplAndExamples(unittest.TestCase):
                 swear(e.message.holds("banish"))
                 ok harder
             }
-            beg { touch _ = huge as Harem } punish (LustTypeError as e) { ok harder }
-            beg { touch _ = huge as List } punish (LustTypeError as e) { ok harder }
+            beg { touch _ = Harem(huge) } punish (LustTypeError as e) { ok harder }
+            beg { touch _ = List(huge) } punish (LustTypeError as e) { ok harder }
             beg { huge() } punish (LustTypeError as e) { ok harder }
             swear(ok == 6)
             """
@@ -1701,7 +1703,7 @@ class TestCLIReplAndExamples(unittest.TestCase):
         run_code(
             """
             invite "std/pleasure" as p
-            touch n = "nan" as Number
+            touch n = Number("nan")
             touch caught = 0
             beg { p.bottom(n, 1) } punish (LustRuntimeError as e) { caught harder }
             beg { p.bottom(1, n) } punish (LustRuntimeError as e) { caught harder }
@@ -1709,7 +1711,7 @@ class TestCLIReplAndExamples(unittest.TestCase):
             beg { p.restrain(n, 0, 10) } punish (LustRuntimeError as e) { caught harder }
             beg { p.restrain(5, n, 10) } punish (LustRuntimeError as e) { caught harder }
             swear(caught == 5)
-            swear(p.bottom(1, "inf" as Number) == 1)
+            swear(p.bottom(1, Number("inf")) == 1)
             """
         )
 
@@ -2636,7 +2638,7 @@ class TestCLIReplAndExamples(unittest.TestCase):
                 'foreplay {\n'
                 '  touch c = Child()\n'
                 '  swear(c.moan_as == "shadow_field")\n'
-                '  swear((c as String) != "from_parent")\n'
+                '  swear(String(c) != "from_parent")\n'
                 '  moan("ok")\n'
                 '} aftercare\n'
             )
@@ -2659,8 +2661,8 @@ class TestCLIReplAndExamples(unittest.TestCase):
         _safe_print("err:\uD800", file=ascii_out)
         self.assertIn("err:", ascii_out.getvalue())
 
-        # A5: as Number must reject non-ASCII digits (including >4300-digit Arabic-Indic strings)
-        for bad_expr in ('"٣" as Number', '("٣".pant(5000)) as Number'):
+        # A5: Number() must reject non-ASCII digits (including >4300-digit Arabic-Indic strings)
+        for bad_expr in ('Number("٣")', 'Number("٣".pant(5000))'):
             with self.subTest(bad_expr=bad_expr):
                 with self.assertRaises(LustTypeError):
                     Interpreter().run_source(f'foreplay {{ touch _ = {bad_expr} }} aftercare\n')

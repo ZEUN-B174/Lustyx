@@ -11,7 +11,7 @@ from .errors import (
     LustRuntimeError,
     RESERVED_GLOBAL_TYPE_NAMES,
 )
-from .values import (
+from .oop import (
     BoundMethod,
     LustInstance,
     LustRole,

@@ -142,7 +142,7 @@ foreplay {
 ## 4. 하렘 (`Harem`, 순서 보존 집합) 기본 문법 & 메서드 (20개)
 
 ### `Harem` 기본 조작
-- **생성**: `harem()`(빈 하렘) 또는 `harem([1, 2, 2, hard])`로 생성합니다. `List`, `Harem`, `Dict`(키 기준), `String`(문자 기준)을 인자로 넘길 수 있으며 `expr as Harem` 형변환도 지원합니다.
+- **생성**: `harem()`(빈 하렘) 또는 `harem([1, 2, 2, hard])`로 생성합니다. `List`, `Harem`, `Dict`(키 기준), `String`(문자 기준)을 인자로 넘길 수 있으며 `Harem(expr)` 형변환도 지원합니다.
 - **중복 제거 & 순서 보존**: 중복 원소는 자동으로 걸러지고 처음 등장한 순서가 유지됩니다. 원소는 딕셔너리 키 규칙(`TabooKeyError`)을 따르며 `hard`와 `1`은 별개 원소로 취급합니다.
 - **포함 · 순회**: `x in h` / `x not in h`로 포함 여부를 검사하고, `caress x in h { ... }` 또는 `caress idx, x in h { ... }`로 삽입 순서대로 순회합니다. (인덱싱 `h[0]`은 지원하지 않으므로 인덱스 접근이 필요하면 `h.lineup()`으로 `List` 변환 후 사용하세요.)
 
@@ -189,7 +189,7 @@ foreplay {
 - **불변성**: 문자열은 불변(immutable)이므로 인덱스로 특정 문자를 덮어쓸 수 없으며(`s[0] = "A"`는 `LustTypeError`), 모든 메서드는 새 문자열을 반환합니다.
 - **인덱싱 (`s[idx]`)**: `0`부터 시작하며 음수 인덱스(`s[-1]`은 마지막 문자)를 지원합니다. 범위 초과 시 **`TooDeepError`**가 발생하며, 부분 문자열 추출은 `s.peel(start, end)`를 사용합니다.
 - **연결 · 보간 · 포함 · 순회**:
-  - `"hi " + "velvet"`: 문자열끼리(또는 `Scar`)만 `+` 결합 가능 (`"점수: " + 10`은 `LustTypeError` → `m"점수: {10}"` 또는 `"점수: " + 10 as String` 사용).
+  - `"hi " + "velvet"`: 문자열끼리(또는 `Scar`)만 `+` 결합 가능 (`"점수: " + 10`은 `LustTypeError` → `m"점수: {10}"` 또는 `"점수: " + String(10)` 사용).
   - `sub in s` / `sub not in s`: 부분 문자열 포함 여부 (`s.holds(sub)`와 동일, 왼쪽도 `String` 필수).
   - `caress ch in s { ... }` / `caress idx, ch in s { ... }`: 문자 단위로 순회.
 

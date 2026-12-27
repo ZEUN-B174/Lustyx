@@ -1,6 +1,6 @@
 # 01. Basics & Glossary
 
-This guide covers Lustyx (`.lx`) v2.0.0 core terminology, the execution model (`foreplay` / `aftercare`), comments and newline rules, variables and constants, literals, operators, casting (`as`), and built-in I/O functions.
+This guide covers Lustyx (`.lx`) v2.0.0 core terminology, the execution model (`foreplay` / `aftercare`), comments and newline rules, variables and constants, literals, operators, casting (`Number()`/`String()` etc.), and built-in I/O functions.
 
 ---
 
@@ -13,7 +13,7 @@ Lustyx uses thematic terminology throughout the language. Across the documentati
 | Entry Point | **Foreplay / Aftercare** (`foreplay` / `aftercare`) | Main entry block (`main()`) and closing keyword |
 | Declarations | **Touch / Chastity** (`touch` / `chastity`) | Mutable variable (`let`) / Immutable constant (`const`) |
 | Functions & Lambdas | **Position** (`pose`, type `Position`) / **One-Night** (`->`) | Function & method (`def`/`fn`) / Anonymous arrow lambda (`lambda`/`=>`) |
-| Type Casting | **Roleplay** (`as`) | Explicit type conversion (type casting) |
+| Type Casting | **Roleplay** (`String(x)` / `Number(x)`, etc.) | Explicit type conversion (type casting) |
 | Conditionals & Match | **Probe / Deny** (`probe` / `deny`) · **Fantasy / Scene** (`fantasy` / `scene`) | Conditionals (`if`/`elif`/`else`) · Value match (`switch`/`match`) |
 | Loops & Ranges | **Thrust / Caress** (`thrust` / `caress`) · **Edging / Till / Pace** (`edging` / `till` / `pace`) | `while` / `for` · Half-open & inclusive integer ranges (`range`) |
 | Control Transfer | **Deeper / Safeword / Climax** (`deeper` / `safeword` / `climax`) | `continue` / `break` / `return` (and exit status code) |
@@ -194,9 +194,8 @@ In conditional contexts (`probe`, `thrust`, `and`, `or`, `not`, `? :`, `swear`),
 | 11 | `<<`, `>>` | Left | Bitwise shifts (integers only, max 100,000 bits) |
 | 12 | `+`, `-` | Left | Arithmetic add/sub, String/List concatenation (`+`) |
 | 13 | `*`, `/`, `~/`, `%` | Left | Multiplication, float division (`/`), floor division (`~/`), modulo (`%`) |
-| 14 | `as` | Left | Explicit type cast |
-| 15 | Unary `+`, `-`, `~` / `**` | Right | Sign, bitwise NOT, exponentiation (`-2 ** 2 == -4`) |
-| 16 | `.attr`, `fn(...)`, `col[idx]` | Left | Member access, call, indexing |
+| 14 | Unary `+`, `-`, `~` / `**` | Right | Sign, bitwise NOT, exponentiation (`-2 ** 2 == -4`) |
+| 15 | `.attr`, `fn(...)`, `col[idx]` | Left | Member access, call, indexing |
 
 ### Key Operator Rules
 - **Strict `+` Types**: Only `Number + Number`, `String + String` (or `Scar`), and `List + List` are allowed. `"Score: " + 10` or `dict1 + dict2` raises **`LustTypeError`**.
@@ -209,11 +208,11 @@ In conditional contexts (`probe`, `thrust`, `and`, `or`, `not`, `? :`, `swear`),
   - `String` / `Scar`: Substring containment (left operand must be a `String`)
 - **`fits` Type Check**:
   - Supports `Type`, `ErrorType`, `Role`, or `Contract` on the right: `x fits Number`, `x fits Dry`, `inst fits Host`, `inst fits Greeter`, `err fits HardLimitError`.
-- **Explicit Casting (`as` and Callable Types)**:
+- **Explicit Casting (Callable Types)**:
   - Supports 5 target types: `String`, `Number`, `Bool`, `List`, `Harem`.
-  - Use **`expr as Type`** or **`Type(expr)`** (calling with no args returns defaults: `Number()` → `0`, `String()` → `""`, `Bool()` → `soft`, `List()` → `[]`, `Harem()` → `harem()`).
-  - `as` binds looser than `**` and unary operators, so use `("2" as Number) ** 3` or `Number("2") ** 3`. Type objects are first-class callables, so `["1", "2"].dress_up(Number)` works directly.
-  - Examples: `"42" as Number` / `Number("42")`, `10 as String` / `String(10)`, `"abc" as List` (`["a", "b", "c"]`), `{"a": 1} as Harem` (`harem(["a"])`).
+  - Use **`Type(expr)`** (calling with no args returns defaults: `Number()` → `0`, `String()` → `""`, `Bool()` → `soft`, `List()` → `[]`, `Harem()` → `harem()`). `expr as Type` was removed in v2.0.0; `as` is now strictly for `invite`/`punish` aliasing.
+  - Type objects are first-class callables, so `Number("2") ** 3` avoids precedence ambiguity and `["1", "2"].dress_up(Number)` works directly.
+  - Examples: `Number("42")`, `String(10)`, `List("abc")` (`["a", "b", "c"]`), `Harem({"a": 1})` (`harem(["a"])`).
 
 ### Compound Assignment and `harder` / `gentler`
 - Compound assignments: `+=`, `-=`, `*=`, `/=`, `~/=`, `%=`, `**=`, `&=`, `|=`, `^=`, `<<=`, `>>=`

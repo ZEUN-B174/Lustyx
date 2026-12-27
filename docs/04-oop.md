@@ -55,7 +55,7 @@ foreplay {
 
 ## 3. 문자열화 훅 (`moan_as`)
 
-`exposed pose moan_as() { climax "..." }`를 정의하면 `moan(inst)`, `m"{inst}"`, `inst as String` 호출 시 자동으로 실행됩니다.
+`exposed pose moan_as() { climax "..." }`를 정의하면 `moan(inst)`, `m"{inst}"`, `String(inst)` 호출 시 자동으로 실행됩니다.
 
 - 반드시 `exposed`여야 하며 필수 매개변수 없이 호출 가능해야 합니다(`LustTypeError`).
 - 반환값은 반드시 `String`이어야 합니다(`LustTypeError`).

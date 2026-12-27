@@ -7,7 +7,6 @@
 
 const {
   KEYWORDS,
-  CAST_TYPES,
   FITS_TYPES,
   ERROR_TYPES,
   BUILTINS,
@@ -175,7 +174,6 @@ function analyzeDocument(text, options = {}) {
         collectAssignedRhsFromExpr(expr.right, targetMap, intoFunctions);
         return;
       case 'UnaryExpr':
-      case 'CastExpr':
       case 'FitsExpr':
         collectAssignedRhsFromExpr(expr.operand || expr.expr, targetMap, intoFunctions);
         return;
@@ -241,7 +239,7 @@ function analyzeDocument(text, options = {}) {
           if (s.iterable) collectAssignedRhsFromExpr(s.iterable, targetMap, intoFunctions);
           collectAssignedRhs(s.body, targetMap, intoFunctions);
           break;
-        case 'TeaseStmt':
+        case 'ProbeStmt':
           collectAssignedRhsFromExpr(s.condition, targetMap, intoFunctions);
           collectAssignedRhs(s.thenBody, targetMap, intoFunctions);
           for (const eb of s.elifBranches || []) {
@@ -459,21 +457,6 @@ function analyzeDocument(text, options = {}) {
         checkExpr(expr.startExpr);
         checkExpr(expr.endExpr);
         if (expr.stepExpr) checkExpr(expr.stepExpr);
-        return;
-      case 'CastExpr':
-        if (expr.typeTok && !Object.prototype.hasOwnProperty.call(CAST_TYPES, expr.targetType)) {
-          addLocalDiag(
-            expr.typeTok.start,
-            expr.typeTok.end,
-            tr(
-              `LustTypeError: 알 수 없는 형변환 대상 타입 '${expr.targetType}'입니다 (String, Number, Bool, List, Harem 지원).`,
-              `LustTypeError: Unknown cast target type '${expr.targetType}' (supported: String, Number, Bool, List, Harem).`
-            ),
-            'unknown-cast-type',
-            'error'
-          );
-        }
-        checkExpr(expr.expr);
         return;
       case 'FitsExpr':
         checkExpr(expr.expr);
@@ -1170,7 +1153,7 @@ function analyzeDocument(text, options = {}) {
         checkExpr(stmt.expr);
         return;
       }
-      case 'TeaseStmt':
+      case 'ProbeStmt':
         checkExpr(stmt.condition);
         scopeStack.push(new Map());
         checkBlock(stmt.thenBody, stmt.thenStart ?? stmt.start, stmt.thenEnd ?? stmt.end);

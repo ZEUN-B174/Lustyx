@@ -26,18 +26,17 @@ from lustyx.errors import (
     LustRuntimeError,
     OverstimulatedError,
 )
-from lustyx.values import (
+from lustyx.concurrency import LustOrgy, LustPartner
+from lustyx.containers import (
     LustDict,
     LustErrorType,
     LustHarem,
-    LustInstance,
-    LustOrgy,
-    LustPartner,
     LustScar,
     LustType,
     format_lust_value,
     lust_type_name,
 )
+from lustyx.oop import LustInstance
 
 
 def _preview_value(

@@ -3,7 +3,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any, NamedTuple, Optional
 
 if TYPE_CHECKING:
-    from .values import ContractMethodSig, ParamSpec
+    from .containers import ParamSpec
+    from .oop import ContractMethodSig
 
 
 # =============================================================================
@@ -20,7 +21,6 @@ class UnaryExpr(NamedTuple): op: str; operand: Any; line: int
 class BinaryExpr(NamedTuple): op: str; left: Any; right: Any; line: int
 class TernaryExpr(NamedTuple): condition: Any; true_expr: Any; false_expr: Any; line: int
 class RangeExpr(NamedTuple): start: Any; end: Any; inclusive: bool; step: Optional[Any]; line: int
-class CastExpr(NamedTuple): expr: Any; target_type: str; line: int
 class FitsExpr(NamedTuple): expr: Any; target: Any; line: int
 class MemberExpr(NamedTuple): obj: Any; attr: str; line: int
 class IndexExpr(NamedTuple): obj: Any; index: Any; line: int
@@ -34,7 +34,7 @@ class AssignStmt(NamedTuple): target: Any; value: Any; line: int
 class CompoundAssignStmt(NamedTuple): target: Any; op: str; value: Any; line: int
 class PostfixMutateStmt(NamedTuple): target: Any; op: str; line: int
 class ExprStmt(NamedTuple): expr: Any; line: int
-class TeaseStmt(NamedTuple): condition: Any; then_body: list[Any]; else_body: Optional[list[Any]]; line: int
+class ProbeStmt(NamedTuple): condition: Any; then_body: list[Any]; else_body: Optional[list[Any]]; line: int
 class SceneBranch(NamedTuple): values: list[Any]; body: list[Any]
 class FantasyStmt(NamedTuple): subject: Any; scenes: list[SceneBranch]; default_body: Optional[list[Any]]; line: int
 class ThrustStmt(NamedTuple): condition: Any; body: list[Any]; line: int

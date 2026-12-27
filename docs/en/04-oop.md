@@ -55,7 +55,7 @@ foreplay {
 
 ## 3. String Conversion Hook (`moan_as`)
 
-Defining `exposed pose moan_as() { climax "..." }` customizes output for `moan(inst)`, `m"{inst}"`, and `inst as String`.
+Defining `exposed pose moan_as() { climax "..." }` customizes output for `moan(inst)`, `m"{inst}"`, and `String(inst)`.
 
 - Must be `exposed` and callable with zero required arguments (`LustTypeError`).
 - Must return a `String` (`LustTypeError`).

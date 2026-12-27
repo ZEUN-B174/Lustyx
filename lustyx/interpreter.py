@@ -11,13 +11,13 @@ from typing import Any, Callable, Iterator, Optional
 from . import loader as _loader
 from . import oop_exec as _oop_exec
 from .ast_nodes import (
-    AssignStmt, BegPunishStmt, BinaryExpr, CallExpr, CaressStmt, CastExpr,
+    AssignStmt, BegPunishStmt, BinaryExpr, CallExpr, CaressStmt,
     ClimaxStmt, CompoundAssignStmt, ContractDecl, DeeperStmt, DictExpr,
     ExprStmt, FantasyStmt, FitsExpr, ForeplayStmt, FromInviteStmt, IndexExpr,
     InviteStmt, KeywordArg, ListExpr, LiteralExpr, LockedDeclStmt, MemberExpr,
     MoanStringExpr, OneNightExpr, PositionDecl, PostfixMutateStmt,
     PunishClause, RangeExpr, RoleDecl, SafewordStmt, SpankStmt,
-    TeaseStmt, TernaryExpr, ThrustStmt, UnaryExpr, VarDeclStmt, VarExpr,
+    ProbeStmt, TernaryExpr, ThrustStmt, UnaryExpr, VarDeclStmt, VarExpr,
 )
 from .environment import Environment, VariableCell
 from .errors import (
@@ -31,13 +31,16 @@ from .errors import (
 from .methods import container_contains, resolve_builtin_member
 from .parser import check_syntax
 from .stdlib import build_std_modules
-from .values import (
-    BoundMethod, CALLABLE_CAST_TYPES, LustBuiltin, LustContract,
-    LustCuffs, LustDict, LustErrorType, LustFunction, LustHarem, LustInstance,
-    LustList, LustModule, LustOrgy, LustPartner, LustRole, LustScar, LustType,
-    MasterProxy, ParamSpec, StaticMethodRef, _is_callable, _is_int, _is_number,
-    _lust_equal, _safe_error_repr, _to_valid_timeout_secs, ensure_dict_key,
-    format_lust_value, is_truthy, lust_type_name,
+from .concurrency import LustCuffs, LustOrgy, LustPartner, _to_valid_timeout_secs
+from .containers import (
+    CALLABLE_CAST_TYPES, LustBuiltin, LustDict, LustErrorType, LustFunction,
+    LustHarem, LustList, LustModule, LustScar, LustType, ParamSpec,
+    _is_callable, _is_int, _is_number, _lust_equal, _safe_error_repr,
+    ensure_dict_key, format_lust_value, is_truthy, lust_type_name,
+)
+from .oop import (
+    BoundMethod, LustContract, LustInstance, LustRole, MasterProxy,
+    StaticMethodRef,
 )
 from .i18n import msg, msg as _i18n_msg
 
@@ -551,7 +554,7 @@ class Interpreter:
         stmt_type = type(stmt)
         if stmt_type is ExprStmt:
             return self.eval_expr(stmt.expr, env)
-        if stmt_type is TeaseStmt:
+        if stmt_type is ProbeStmt:
             if is_truthy(self.eval_expr(stmt.condition, env)):
                 return self.exec_block(stmt.then_body, env)
             if stmt.else_body is not None:
@@ -957,9 +960,6 @@ class Interpreter:
 
     def _eval_range(self, expr: RangeExpr, env: Environment) -> LustList:
         return LustList(self._eval_range_obj(expr, env, check_limit=True))
-
-    def _eval_cast_expr(self, expr: CastExpr, env: Environment) -> Any:
-        return self._eval_cast(self.eval_expr(expr.expr, env), expr.target_type, expr.line)
 
     def _eval_member_expr(self, expr: MemberExpr, env: Environment) -> Any:
         return self._eval_member(self.eval_expr(expr.obj, env), expr.attr, expr.line)
@@ -1383,7 +1383,6 @@ class Interpreter:
         UnaryExpr: _eval_unary,
         FitsExpr: _eval_fits,
         RangeExpr: _eval_range,
-        CastExpr: _eval_cast_expr,
         MemberExpr: _eval_member_expr,
         IndexExpr: _eval_index_expr,
     }

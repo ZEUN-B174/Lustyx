@@ -18,7 +18,7 @@ from .errors import (
 from .i18n import msg
 from .lexer import KEYWORDS
 from .parser import check_syntax
-from .values import LustModule
+from .containers import LustModule
 
 if TYPE_CHECKING:
     from .interpreter import Interpreter

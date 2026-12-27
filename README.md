@@ -113,7 +113,7 @@ foreplay {
 | 기본 타입 | `Number`, `String`, `Bool`(`hard`/`soft`), `Dry`(`dry`) | Falsy: `dry`, `soft`, `0`, `0.0`, `""`, `[]`, `{}`, 빈 `harem()` |
 | 문자열 | `"일반"`, `r"raw\n"`, `m"보간 {x}"` | `m"..."` 안 리터럴 중괄호는 `{{` / `}}` |
 | 컬렉션 | `[1, 2]`, `{"a": 1}`, `harem([1, 2])` | `hard`와 `1`은 다른 키/요소로 구분 |
-| 연산자 | `and`, `or`, `not`, `in`, `not in`, `fits`, `~/`, `**`, `? :` | 정수 나눗셈은 `~/`, 형변환은 `as` 또는 `Number(x)`·`String(x)` 등 타입 호출 |
+| 연산자 | `and`, `or`, `not`, `in`, `not in`, `fits`, `~/`, `**`, `? :` | 정수 나눗셈은 `~/`, 형변환은 `Number(x)`·`String(x)`·`Bool(x)`·`List(x)`·`Harem(x)` 타입 호출 |
 | 증감 / 대입 | `x += 2`, `x harder`, `x gentler` | `harder`/`gentler`는 같은 줄 필수 |
 | 조건문 | `probe cond { ... } deny probe cond2 { ... } deny { ... }` | `if / elif / else` 대응 |
 | 값 분기 | `fantasy x { scene 1, 2 { ... } deny { ... } }` | 자동 탈출, 다중 값 쉼표 나열 가능 |

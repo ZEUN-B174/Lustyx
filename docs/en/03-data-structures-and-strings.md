@@ -142,7 +142,7 @@ foreplay {
 ## 4. `Harem` (Insertion-Ordered Set) Fundamentals & Methods (20)
 
 ### `Harem` Basics
-- **Creation**: `harem()` (empty) or `harem([1, 2, 2, hard])`. Accepts `List`, `Harem`, `Dict` (keys), or `String` (characters); also supports `expr as Harem`.
+- **Creation**: `harem()` (empty) or `harem([1, 2, 2, hard])`. Accepts `List`, `Harem`, `Dict` (keys), or `String` (characters); also supports `Harem(expr)`.
 - **Deduplication & Ordering**: Automatically removes duplicates while preserving first-seen insertion order. Elements follow `Dict` key hashability rules (`TabooKeyError`), and `hard` vs `1` are distinct.
 - **Membership & Iteration**: Check with `x in h` / `x not in h`, and iterate with `caress x in h { ... }` or `caress idx, x in h { ... }`. (Direct indexing `h[0]` is unsupported; call `h.lineup()` first to convert to a `List`.)
 
@@ -189,7 +189,7 @@ foreplay {
 - **Immutability**: Strings are immutable (`s[0] = "A"` raises `LustTypeError`), and every method returns a new String.
 - **Indexing (`s[idx]`)**: 0-based with negative indexing (`s[-1]` is the last character). Out-of-bounds access raises **`TooDeepError`**. Use `s.peel(start, end)` for substring slicing.
 - **Concatenation, Interpolation, Containment, Iteration**:
-  - `"hi " + "velvet"`: Only String + String (or `Scar`) works (`"Score: " + 10` raises `LustTypeError` — use `m"Score: {10}"` or `"Score: " + 10 as String`).
+  - `"hi " + "velvet"`: Only String + String (or `Scar`) works (`"Score: " + 10` raises `LustTypeError` — use `m"Score: {10}"` or `"Score: " + String(10)`).
   - `sub in s` / `sub not in s`: Substring check (same as `s.holds(sub)`; left operand must be a `String`).
   - `caress ch in s { ... }` / `caress idx, ch in s { ... }`: Iterates character by character.
 

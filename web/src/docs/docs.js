@@ -20,7 +20,7 @@
       document.documentElement.removeAttribute('data-theme');
     }
     if (themeColorMeta) {
-      themeColorMeta.setAttribute('content', isLight ? '#faf7fc' : '#e86a92');
+      themeColorMeta.setAttribute('content', isLight ? '#f5effa' : '#e86a92');
     }
     const logoSrc = `${rootPrefix}assets/${isLight ? 'lustyx-light.svg' : 'lustyx-dark.svg'}`;
     brandLogoImgs.forEach((img) => {

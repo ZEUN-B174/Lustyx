@@ -43,8 +43,6 @@ function inferAstType(node, ctx, opts = {}) {
       return 'Dict';
     case 'OneNightExpr':
       return 'Position';
-    case 'CastExpr':
-      return Object.prototype.hasOwnProperty.call(CAST_TYPES, node.targetType) ? node.targetType : null;
     case 'FitsExpr':
       return 'Bool';
     case 'UnaryExpr':
