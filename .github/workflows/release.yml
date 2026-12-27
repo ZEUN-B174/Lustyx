@@ -340,7 +340,7 @@ jobs:
           cat > release_notes.tmpl <<'EOF'
           ## Lustyx (`.lx`) __TAG__
 
-          **[한국어](#한국어)** | **[English](#english)**
+          **[한국어](#ko)** | **[English](#en)**
 
           Python 없이 바로 실행할 수 있는 멀티 플랫폼 단일 실행 파일 릴리즈입니다. 전역 설치 후 어느 폴더에서나 `lustyx` 명령으로 실행할 수 있습니다.
           Standalone multi-platform executable release with zero Python dependency. After global installation, run `lustyx` from any directory. Pass `--lang en` (or set `LUSTYX_LANG=en`) for English CLI/error messages.
@@ -349,6 +349,7 @@ jobs:
 
           ---
 
+          <a id="ko"></a>
           ### 한국어
 
           #### Windows 설치 마법사 (GUI, 비개발자 권장)
@@ -404,6 +405,7 @@ jobs:
 
           ---
 
+          <a id="en"></a>
           ### English
 
           #### Windows Setup Wizard (GUI, Recommended)
