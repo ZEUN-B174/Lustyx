@@ -331,12 +331,15 @@ for (const lxFile of ['hello.lx', 'hello_world.lx', 'demo.lx', 'velvet_trial.lx'
     });
     assert.strictEqual(crExePathCmd, 'lustyx');
 
-    const crExeSpacedCmd = runner.buildCodeRunnerExecutorCommand({
-      ok: true,
-      mode: 'executable',
-      executable: 'C:\\Program Files\\Lustyx\\lustyx.exe',
-      source: 'setting',
-    });
+    const crExeSpacedCmd = runner.buildCodeRunnerExecutorCommand(
+      {
+        ok: true,
+        mode: 'executable',
+        executable: 'C:\\Program Files\\Lustyx\\lustyx.exe',
+        source: 'setting',
+      },
+      { platform: 'win32' }
+    );
     assert.strictEqual(crExeSpacedCmd, '"C:\\Program Files\\Lustyx\\lustyx.exe"');
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
@@ -834,7 +837,7 @@ if (fs.existsSync(bundlePath)) {
   assert.ok(cmdSafe.includes('findstr'), `CMD command must keep findstr dedup: ${cmdSafe}`);
   const crQuoted = runner.buildCodeRunnerExecutorCommand(
     { ok: true, mode: 'executable', executable: 'C:\\Lustyx\\lustyx.exe', source: 'path' },
-    { extraArgs: ['--tag=$foo', 'a;b'] }
+    { platform: 'win32', extraArgs: ['--tag=$foo', 'a;b'] }
   );
   assert.ok(crQuoted.includes('"--tag=$foo"'), `Code Runner must quote $ args: ${crQuoted}`);
   assert.ok(crQuoted.includes('"a;b"'), `Code Runner must quote ; args: ${crQuoted}`);
