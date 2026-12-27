@@ -14,13 +14,13 @@ const {
   METHODS_BY_TYPE,
   STDLIB,
   FORBIDDEN_METHODS,
+  getOwn,
   tr,
 } = require('../languageData');
 const { suggestClosest } = require('./text');
-
-const getOwn = (obj, key) => (obj && Object.prototype.hasOwnProperty.call(obj, key) ? obj[key] : undefined);
 const {
   inferAstType,
+  inferStrictAstType,
   getRoleMembersFromMaps,
   resolveExportedFunction,
   resolveExportedRole,
@@ -419,120 +419,6 @@ function buildRoleCallSpec(rolesByName, roleName, callerRoleName) {
     allowAnyKw: false,
     nonAutoFields,
   };
-}
-
-function inferStrictAstType(node, ctx) {
-  if (!node) return null;
-  if (node.type === 'VarExpr') {
-    if (node.name === 'self' || node.name === 'master') return inferAstType(node, ctx);
-    if (typeof ctx.lookupVarExprSymbol === 'function') {
-      const res = ctx.lookupVarExprSymbol(node.name);
-      if (!res) return null;
-      if (res.source === 'role-field') {
-        if (!res.field.isConst) return null;
-        return res.field.inferredType || null;
-      }
-      if (res.source === 'role-method') return 'Position';
-      const sym = res.sym;
-      if (!sym) return null;
-      if (sym.modulePath !== undefined) return `module:${sym.modulePath}`;
-      if (sym.kind === 'role') return `role-static:${sym.name}`;
-      if (sym.kind === 'function') return 'Position';
-      if (sym.kind === 'variable') {
-        if (sym.typeUncertain) return null;
-        if (!sym.isConst && sym.inferredType === 'Dry') return null;
-        if (sym.externalRoleRef) return `ext-role:${sym.externalRoleRef.roleName}`;
-        return sym.inferredType || null;
-      }
-      return null;
-    }
-    const v = ctx.resolveVar ? ctx.resolveVar(node.name, node.start) : null;
-    if (v && !v.isRootScope && !v.isTopLevel) {
-      if (v.typeUncertain) return null;
-      if (!v.isConst && v.inferredType === 'Dry') return null;
-      if (v.externalRoleRef) return `ext-role:${v.externalRoleRef.roleName}`;
-      return v.inferredType || null;
-    }
-    if (ctx.importsByAlias && ctx.importsByAlias.has(node.name)) return `module:${ctx.importsByAlias.get(node.name).modulePath}`;
-    if (ctx.rolesByName && ctx.rolesByName.has(node.name)) return `role-static:${node.name}`;
-    if (ctx.functionsByName && ctx.functionsByName.has(node.name)) return 'Position';
-    if (!v) return null;
-    if (v.typeUncertain) return null;
-    if (!v.isConst && v.inferredType === 'Dry') return null;
-    if (v.externalRoleRef) return `ext-role:${v.externalRoleRef.roleName}`;
-    return v.inferredType || null;
-  }
-  if (node.type === 'MemberExpr') {
-    const rt = inferStrictAstType(node.obj, ctx);
-    if (!rt) return null;
-    if (rt.startsWith('module:')) {
-      const modPath = rt.slice('module:'.length);
-      const stdMod = getOwn(STDLIB, modPath);
-      if (stdMod) {
-        const m = stdMod.members.find((x) => x.label === node.attr);
-        return m ? (m.isProperty ? m.returnType : 'Position') : null;
-      }
-      return null;
-    }
-    if (rt.startsWith('role:') || rt.startsWith('role-static:') || rt.startsWith('master:')) {
-      const rn = rt.slice(rt.indexOf(':') + 1);
-      const isSelfRef = node.obj.type === 'VarExpr' && node.obj.name === 'self';
-      const mode = rt.startsWith('role-static:') ? 'static' : rt.startsWith('master:') ? 'master' : isSelfRef ? 'self' : 'external';
-      const members = getRoleMembersFromMaps(ctx.rolesByName, rn, mode, ctx.currentRole);
-      const f = members.fields.find((x) => x.name === node.attr);
-      if (f) {
-        if (!f.isConst) return null;
-        return f.inferredType || null;
-      }
-      if (members.methods.some((x) => x.name === node.attr)) return 'Position';
-      return null;
-    }
-    const rtMethods = getOwn(METHODS_BY_TYPE, rt);
-    if (rtMethods) {
-      const m = rtMethods.find((x) => x.label === node.attr);
-      return m ? (m.isProperty ? m.returnType : 'Position') : null;
-    }
-    return null;
-  }
-  if (node.type === 'TernaryExpr') {
-    const tt = inferStrictAstType(node.trueExpr, ctx);
-    const ft = inferStrictAstType(node.falseExpr, ctx);
-    return tt && ft && tt === ft ? tt : null;
-  }
-  if (node.type === 'BinaryExpr' && (node.op === 'and' || node.op === 'or')) {
-    const lt = inferStrictAstType(node.left, ctx);
-    const rt = inferStrictAstType(node.right, ctx);
-    return lt && rt && lt === rt ? lt : null;
-  }
-  if (node.type === 'CallExpr') {
-    if (node.callee.type === 'VarExpr') {
-      const name = node.callee.name;
-      const shadowed = ctx.resolveVar ? ctx.resolveVar(name, node.start) : null;
-      if (shadowed) return null;
-      const builtin = getOwn(BUILTINS, name);
-      if (builtin) return builtin.returnType || null;
-      if (Object.prototype.hasOwnProperty.call(CAST_TYPES, name)) return name;
-      if (ctx.rolesByName && ctx.rolesByName.has(name)) return `role:${name}`;
-    }
-    if (node.callee.type === 'MemberExpr') {
-      const recvType = inferStrictAstType(node.callee.obj, ctx);
-      if (recvType && recvType.startsWith('module:')) {
-        const modPath = recvType.slice('module:'.length);
-        const stdMod = getOwn(STDLIB, modPath);
-        if (stdMod) {
-          const m = stdMod.members.find((x) => x.label === node.callee.attr);
-          return m ? m.returnType || null : null;
-        }
-      }
-      const recvMethods = recvType ? getOwn(METHODS_BY_TYPE, recvType) : undefined;
-      if (recvMethods) {
-        const m = recvMethods.find((x) => x.label === node.callee.attr);
-        return m ? m.returnType || null : null;
-      }
-    }
-    return null;
-  }
-  return inferAstType(node, ctx);
 }
 
 function resolveExprCallableSpec(expr, ctx, lookupSymbol, getImplicitRoleMembers) {

@@ -18,6 +18,7 @@ const {
   METHODS_BY_TYPE,
   STDLIB,
   ALL_METHODS_BY_NAME,
+  getOwn,
   tr,
 } = require('./languageData');
 const {
@@ -40,8 +41,6 @@ const {
   isOffsetInString,
   isDeclarationNamePosition,
 } = require('./analyzer');
-
-const getOwn = (obj, key) => (obj && Object.prototype.hasOwnProperty.call(obj, key) ? obj[key] : undefined);
 
 function buildMarkdownDoc(headerCode, detail, doc, example) {
   const parts = [];

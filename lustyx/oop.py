@@ -77,27 +77,24 @@ def _check_member_access(
         )
 
 
-def _lookup_role_method(
+def _lookup_instance_method(
     start_role: LustRole,
-    table_attr: str,
     name: str,
     caller_class: Optional[LustRole],
     line: Optional[int],
     *,
     ignore_foreign_locked: bool = False,
 ) -> Optional[RoleMethod]:
-    if table_attr != "static_methods" and caller_class is not None and start_role.is_sub_of(caller_class):
-        own = getattr(caller_class, table_attr).get(name)
+    if caller_class is not None and start_role.is_sub_of(caller_class):
+        own = caller_class.methods.get(name)
         if own is not None and own.visibility == "locked":
             return own
     cur: Optional[LustRole] = start_role
     foreign_locked: Optional[RoleMethod] = None
     while cur is not None:
-        m = getattr(cur, table_attr).get(name)
+        m = cur.methods.get(name)
         if m is not None:
             if m.visibility == "locked":
-                if table_attr == "static_methods" and cur is caller_class:
-                    return m
                 if foreign_locked is None:
                     foreign_locked = m
             else:
@@ -238,34 +235,6 @@ class LustRole:
 
     def _find_any_locked_static_method(self, name: str) -> Optional[RoleMethod]:
         return self._find_any_locked_in_table("static_methods", name)
-
-    def resolve_static_field_cell(
-        self, name: str, caller_class: Optional[LustRole], line: Optional[int] = None,
-        *, ignore_foreign_locked: bool = False,
-    ) -> Optional[VariableCell]:
-        cur: Optional[LustRole] = self
-        while cur is not None:
-            if cur is caller_class:
-                own = cur.static_locked_fields.get((cur, name))
-                if own is not None:
-                    return own.cell
-            slot = cur.static_fields.get(name)
-            if slot is not None:
-                _check_member_access(name, slot.visibility, slot.owner, caller_class, line, slot.access_owner)
-                return slot.cell
-            cur = cur.parent
-        if not ignore_foreign_locked:
-            foreign = self._find_any_locked_static_slot(name)
-            if foreign is not None:
-                _check_member_access(name, "locked", foreign.owner, caller_class, line)
-        return None
-
-    def lookup_static_method(
-        self, name: str, caller_class: Optional[LustRole], line: Optional[int] = None,
-    ) -> Optional[RoleMethod]:
-        return _lookup_role_method(
-            self, "static_methods", name, caller_class, line, ignore_foreign_locked=True,
-        )
 
     def _resolve_own_locked_static(
         self, name: str, caller_class: Optional[LustRole]
@@ -419,31 +388,12 @@ class LustInstance:
                 return slot
         return None
 
-    def _find_any_locked_method(self, name: str) -> Optional[RoleMethod]:
-        return self.role._find_any_locked_in_table("methods", name)
-
-    def resolve_field_cell(
-        self, name: str, caller_class: Optional[LustRole], line: Optional[int] = None,
-        *, max_role: Optional[LustRole] = None,
-    ) -> Optional[VariableCell]:
-        if caller_class is not None and self.role.is_sub_of(caller_class):
-            own = self.locked_fields.get((caller_class, name))
-            if own is not None:
-                return own.cell
-        slot = self.fields.get(name)
-        if slot is not None:
-            if max_role is not None and not max_role.is_sub_of(slot.access_owner or slot.owner):
-                return None
-            _check_member_access(name, slot.visibility, slot.owner, caller_class, line, slot.access_owner)
-            return slot.cell
-        return None
-
     def lookup_method(
         self, name: str, caller_class: Optional[LustRole], line: Optional[int] = None,
         *, ignore_foreign_locked: bool = False,
     ) -> Optional[RoleMethod]:
-        return _lookup_role_method(
-            self.role, "methods", name, caller_class, line, ignore_foreign_locked=ignore_foreign_locked,
+        return _lookup_instance_method(
+            self.role, name, caller_class, line, ignore_foreign_locked=ignore_foreign_locked,
         )
 
     def _resolve_own_locked_member(

@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import posixpath
 import re
-from pathlib import Path
 from typing import Dict, List, Set
 
 from .config import LUSTYX_SHORT_VERSION, REPO_ROOT

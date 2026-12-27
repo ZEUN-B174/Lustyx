@@ -993,6 +993,27 @@ function setLang(lang) {
   return _activeLang;
 }
 
+const getOwn = (obj, key) => (obj && Object.prototype.hasOwnProperty.call(obj, key) ? obj[key] : undefined);
+
+// Strip Object.prototype from static lookup dictionaries so prototype keys
+// (toString, valueOf, constructor, __proto__) can never shadow user symbols.
+for (const tbl of [
+  KEYWORDS,
+  SPECIAL_VARS,
+  SPECIAL_METHODS,
+  CAST_TYPES,
+  FITS_TYPES,
+  ERROR_TYPES,
+  DECORATORS,
+  BUILTINS,
+  METHODS_BY_TYPE,
+  STDLIB,
+  FORBIDDEN_METHODS,
+  FORBIDDEN_BUILTINS,
+]) {
+  Object.setPrototypeOf(tbl, null);
+}
+
 module.exports = {
   KEYWORDS,
   SPECIAL_VARS,
@@ -1007,6 +1028,7 @@ module.exports = {
   FORBIDDEN_METHODS,
   FORBIDDEN_BUILTINS,
   ALL_METHODS_BY_NAME,
+  getOwn,
   getLang,
   setLang,
   tr,

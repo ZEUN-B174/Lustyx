@@ -10,13 +10,22 @@ const {
   BUILTINS,
   METHODS_BY_TYPE,
   STDLIB,
+  getOwn,
 } = require('../languageData');
 const { parseExpression } = require('../parser');
 const { extractReceiverExpression } = require('./text');
 
-const getOwn = (obj, key) => (obj && Object.prototype.hasOwnProperty.call(obj, key) ? obj[key] : undefined);
+function _resolveVarType(v, strict) {
+  if (!v || v.typeUncertain) return null;
+  if (strict) {
+    if (!v.isConst && v.inferredType === 'Dry') return null;
+    if (v.externalRoleRef) return `ext-role:${v.externalRoleRef.roleName}`;
+  }
+  return v.inferredType || null;
+}
 
-function inferAstType(node, ctx) {
+function inferAstType(node, ctx, opts = {}) {
+  const strict = Boolean(opts && opts.strict);
   if (!node) return null;
   switch (node.type) {
     case 'LiteralExpr':
@@ -42,21 +51,21 @@ function inferAstType(node, ctx) {
       if (node.op === 'not') return 'Bool';
       return 'Number';
     case 'TernaryExpr': {
-      const tt = inferAstType(node.trueExpr, ctx);
-      const ft = inferAstType(node.falseExpr, ctx);
+      const tt = inferAstType(node.trueExpr, ctx, opts);
+      const ft = inferAstType(node.falseExpr, ctx, opts);
       return tt && ft && tt === ft ? tt : null;
     }
     case 'BinaryExpr':
       if (['==', '!=', '<', '<=', '>', '>=', 'in', 'not in'].includes(node.op)) return 'Bool';
       if (['-', '*', '/', '~/', '%', '**', '&', '|', '^', '<<', '>>'].includes(node.op)) return 'Number';
       if (node.op === 'and' || node.op === 'or') {
-        const lt = inferAstType(node.left, ctx);
-        const rt = inferAstType(node.right, ctx);
+        const lt = inferAstType(node.left, ctx, opts);
+        const rt = inferAstType(node.right, ctx, opts);
         return lt && rt && lt === rt ? lt : null;
       }
       if (node.op === '+') {
-        const lt = inferAstType(node.left, ctx);
-        const rt = inferAstType(node.right, ctx);
+        const lt = inferAstType(node.left, ctx, opts);
+        const rt = inferAstType(node.right, ctx, opts);
         if (lt === 'String' || rt === 'String') return 'String';
         if (lt === 'List' || rt === 'List') return 'List';
         if (lt === 'Number' || rt === 'Number') return 'Number';
@@ -71,28 +80,31 @@ function inferAstType(node, ctx) {
       if (typeof ctx.lookupVarExprSymbol === 'function') {
         const res = ctx.lookupVarExprSymbol(node.name);
         if (!res) return null;
-        if (res.source === 'role-field') return res.field.inferredType || null;
+        if (res.source === 'role-field') {
+          if (strict && !res.field.isConst) return null;
+          return res.field.inferredType || null;
+        }
         if (res.source === 'role-method') return 'Position';
         const sym = res.sym;
         if (!sym) return null;
         if (sym.modulePath !== undefined) return `module:${sym.modulePath}`;
         if (sym.kind === 'role') return `role-static:${sym.name}`;
         if (sym.kind === 'function') return 'Position';
-        if (sym.kind === 'variable') return sym.typeUncertain ? null : (sym.inferredType || null);
+        if (sym.kind === 'variable') return _resolveVarType(sym, strict);
         return null;
       }
       const v = ctx.resolveVar ? ctx.resolveVar(node.name, node.start) : null;
       if (v && !v.isRootScope && !v.isTopLevel) {
-        return v.typeUncertain ? null : (v.inferredType || null);
+        return _resolveVarType(v, strict);
       }
-      const imp = ctx.importsByAlias.get(node.name);
+      const imp = ctx.importsByAlias && ctx.importsByAlias.get(node.name);
       if (imp) return `module:${imp.modulePath}`;
-      if (ctx.rolesByName.has(node.name)) return `role-static:${node.name}`;
-      if (ctx.functionsByName.has(node.name)) return 'Position';
-      return v ? (v.typeUncertain ? null : (v.inferredType || null)) : null;
+      if (ctx.rolesByName && ctx.rolesByName.has(node.name)) return `role-static:${node.name}`;
+      if (ctx.functionsByName && ctx.functionsByName.has(node.name)) return 'Position';
+      return _resolveVarType(v, strict);
     }
     case 'MemberExpr': {
-      const rt = inferAstType(node.obj, ctx);
+      const rt = inferAstType(node.obj, ctx, opts);
       if (!rt) return null;
       if (rt.startsWith('module:')) {
         const mod = getOwn(STDLIB, rt.slice('module:'.length));
@@ -105,7 +117,10 @@ function inferAstType(node, ctx) {
         const mode = rt.startsWith('role-static:') ? 'static' : rt.startsWith('master:') ? 'master' : isSelfRef ? 'self' : 'external';
         const members = getRoleMembersFromMaps(ctx.rolesByName, rn, mode, ctx.currentRole);
         const f = members.fields.find((x) => x.name === node.attr);
-        if (f) return f.inferredType;
+        if (f) {
+          if (strict && !f.isConst) return null;
+          return f.inferredType || null;
+        }
         if (members.methods.some((x) => x.name === node.attr)) return 'Position';
         return null;
       }
@@ -124,10 +139,10 @@ function inferAstType(node, ctx) {
         const builtin = getOwn(BUILTINS, name);
         if (builtin) return builtin.returnType || null;
         if (Object.prototype.hasOwnProperty.call(CAST_TYPES, name)) return name;
-        if (ctx.rolesByName.has(name)) return `role:${name}`;
+        if (ctx.rolesByName && ctx.rolesByName.has(name)) return `role:${name}`;
       }
       if (node.callee.type === 'MemberExpr') {
-        const recvType = inferAstType(node.callee.obj, ctx);
+        const recvType = inferAstType(node.callee.obj, ctx, opts);
         if (recvType && recvType.startsWith('module:')) {
           const mod = getOwn(STDLIB, recvType.slice('module:'.length));
           const m = mod && mod.members.find((x) => x.label === node.callee.attr);
@@ -144,6 +159,10 @@ function inferAstType(node, ctx) {
     default:
       return null;
   }
+}
+
+function inferStrictAstType(node, ctx) {
+  return inferAstType(node, ctx, { strict: true });
 }
 
 function getRoleMembersFromMaps(rolesByName, roleName, accessMode = 'external', callerRoleName = null) {
@@ -454,6 +473,7 @@ function getCallContext(text, docInfo, offset) {
 
 module.exports = {
   inferAstType,
+  inferStrictAstType,
   getRoleMembersFromMaps,
   findEnclosingRole,
   isVarActiveAt,

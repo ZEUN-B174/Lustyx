@@ -15,6 +15,7 @@ const {
   STDLIB,
   FORBIDDEN_METHODS,
   FORBIDDEN_BUILTINS,
+  getOwn,
   tr,
 } = require('./languageData');
 const { parseLustyx } = require('./parser');
@@ -55,8 +56,6 @@ const {
   resolveExprCallableSpec,
   validateCallExpr,
 } = require('./src/calls');
-
-const getOwn = (obj, key) => (obj && Object.prototype.hasOwnProperty.call(obj, key) ? obj[key] : undefined);
 
 function makeVarEntry(fields) {
   return { kind: 'variable', ...fields };

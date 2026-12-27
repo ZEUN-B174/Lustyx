@@ -1984,6 +1984,16 @@ if (fs.existsSync(bundlePath)) {
       }
     }
   }
+  // Null-prototype lookup tables & unified inferStrictAstType export check
+  assert.strictEqual(lang.STDLIB.toString, undefined, 'STDLIB must have null prototype');
+  assert.strictEqual(lang.SPECIAL_METHODS.valueOf, undefined, 'SPECIAL_METHODS must have null prototype');
+  assert.strictEqual(lang.METHODS_BY_TYPE.constructor, undefined, 'METHODS_BY_TYPE must have null prototype');
+  assert.strictEqual(typeof lang.getOwn, 'function', 'languageData must export shared getOwn');
+  assert.strictEqual(
+    require(path.join(VSCODE_DIR, 'src', 'calls.js')).inferStrictAstType,
+    require(path.join(VSCODE_DIR, 'src', 'symbols.js')).inferStrictAstType,
+    'calls.js must re-export unified inferStrictAstType from symbols.js'
+  );
 }
 
 console.log('test_js_analyzer.js: ALL v1.4.0 CHECKS PASSED');

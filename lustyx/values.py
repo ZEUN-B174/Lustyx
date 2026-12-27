@@ -49,7 +49,7 @@ from .oop import (
     _MISSING_ATTR,
     _check_member_access,
     _find_locked_owner,
-    _lookup_role_method,
+    _lookup_instance_method,
 )
 
 __all__ = [
