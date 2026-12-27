@@ -1331,7 +1331,7 @@ function computeSignatureHelp(docInfo, offset, opts = {}) {
               autoParams.length > 0
                 ? tr(
                     `${role.name} 자동 생성자 (선언된 인스턴스 touch 필드 순서대로 초기화)`,
-                    `${role.name} auto-constructor (initializes exposed instance touch fields in order)`
+                    `${role.name} auto-constructor (initializes instance touch fields in order)`
                   )
                 : tr(`${role.name} 기본 생성자`, `${role.name} default constructor`),
               paramInfos

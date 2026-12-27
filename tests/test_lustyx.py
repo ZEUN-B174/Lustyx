@@ -993,6 +993,52 @@ class TestOOP(unittest.TestCase):
             run_code("role R { exposed touch a = 1 }\ntouch r = R()\nr.b = 2")
         with self.assertRaises(ChastityViolationError):
             run_code("role R { chastity c = 1 }\nR(c=2)")
+        with self.assertRaises(ChastityViolationError):
+            run_code("role R { locked chastity c = 1 }\nR(c=2)")
+
+    def test_auto_ctor_accepts_intimate_and_locked_touch_fields(self) -> None:
+        code = """
+        role SecretBox {
+            exposed touch label = "box"
+            intimate touch note = "init-note"
+            locked touch code = 0
+
+            exposed pose dump() {
+                climax m"{self.label}|{self.note}|{self.code}"
+            }
+        }
+
+        touch b1 = SecretBox("alpha", "hidden-pos", 77)
+        touch b2 = SecretBox(code=99, note="hidden-kw", label="beta")
+        swear(b1.dump() == "alpha|hidden-pos|77")
+        swear(b2.dump() == "beta|hidden-kw|99")
+
+        dom role Parent {
+            intimate touch secret_note = "p"
+            locked touch pin = 11
+            exposed pose parent_dump() {
+                climax m"{self.secret_note}:{self.pin}"
+            }
+        }
+
+        role Child sub Parent {
+            exposed touch name = "c"
+            locked touch pin = 22
+            exposed pose full_dump() {
+                climax m"{self.name}|{self.parent_dump()}|{self.pin}"
+            }
+        }
+
+        touch ch = Child("sub-note", 44, "Aria")
+        swear(ch.full_dump() == "Aria|sub-note:11|44")
+        """
+        run_code(code)
+
+        # Post-construction external access control still applies
+        with self.assertRaises(BoundaryViolationError):
+            run_code("role SecretBox { intimate touch note = 'a' }\nmoan(SecretBox('b').note)")
+        with self.assertRaises(BoundaryViolationError):
+            run_code("role SecretBox { locked touch code = 1 }\nmoan(SecretBox(2).code)")
 
     def test_freeuse_obey_master_and_contracts(self) -> None:
         code = """

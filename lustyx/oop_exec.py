@@ -217,10 +217,10 @@ def instantiate_role(
                     slot = FieldSlot(VariableCell(val, fd.is_const), fd.visibility, cls, acc_owner)
                     if fd.visibility == "locked":
                         inst.locked_fields[(cls, fd.name)] = slot
-                        continue
-                    inst.fields[fd.name] = slot
+                    else:
+                        inst.fields[fd.name] = slot
                     idx = next((i for i, (n, _) in enumerate(auto_slots) if n == fd.name), None)
-                    if fd.visibility != "exposed" or fd.is_const:
+                    if fd.is_const:
                         if idx is not None:
                             auto_slots.pop(idx)
                     elif idx is not None:
@@ -256,19 +256,13 @@ def instantiate_role(
                 if k in assigned:
                     raise LustTypeError(msg(f"role '{role_cls.name}' 자동 생성자의 필드 '{k}'에 위치 인자와 키워드 인자가 동시에 전달되었습니다.", f"Auto-constructor for role '{role_cls.name}' got multiple values for field '{k}'."), line)
                 if k not in by_name:
-                    if caller is not None and role_cls.is_sub_of(caller) and (caller, k) in inst.locked_fields:
-                        raise LustTypeError(msg(f"role '{role_cls.name}' 자동 생성자는 exposed 가변(touch) 필드만 초기화할 수 있습니다 ('{k}'는 locked 필드입니다).", f"Auto-constructor for role '{role_cls.name}' can only initialize exposed mutable (touch) fields ('{k}' is a locked field)."), line)
                     non_auto = inst.fields.get(k)
-                    if non_auto is not None:
-                        if non_auto.visibility != "exposed":
-                            _check_member_access(k, non_auto.visibility, non_auto.owner, caller, line, non_auto.access_owner)
-                            article = "an" if non_auto.visibility[:1].lower() in "aeiou" else "a"
-                            raise LustTypeError(msg(f"role '{role_cls.name}' 자동 생성자는 exposed 가변(touch) 필드만 초기화할 수 있습니다 ('{k}'는 {non_auto.visibility} 필드입니다).", f"Auto-constructor for role '{role_cls.name}' can only initialize exposed mutable (touch) fields ('{k}' is {article} {non_auto.visibility} field)."), line)
-                        if non_auto.cell.is_const:
+                    if non_auto is not None and non_auto.cell.is_const:
+                        raise ChastityViolationError(msg(f"잠겨 있는 상수 필드 '{role_cls.name}.{k}'는 자동 생성자 키워드 인자로 덮어쓸 수 없습니다.", f"Chastity constant field '{role_cls.name}.{k}' cannot be overwritten via auto-constructor keyword argument."), line)
+                    for cls_anc in reversed(role_cls.lineage()):
+                        locked_slot = inst.locked_fields.get((cls_anc, k))
+                        if locked_slot is not None and locked_slot.cell.is_const:
                             raise ChastityViolationError(msg(f"잠겨 있는 상수 필드 '{role_cls.name}.{k}'는 자동 생성자 키워드 인자로 덮어쓸 수 없습니다.", f"Chastity constant field '{role_cls.name}.{k}' cannot be overwritten via auto-constructor keyword argument."), line)
-                    fl = inst._find_any_locked_slot(k)
-                    if fl is not None:
-                        _check_member_access(k, "locked", fl.owner, caller, line)
                     raise LustTypeError(msg(f"role '{role_cls.name}' 자동 생성자에 알 수 없는 필드 키워드 인자 '{k}'가 전달되었습니다.", f"Auto-constructor for role '{role_cls.name}' got an unknown field keyword argument '{k}'."), line)
                 by_name[k].cell.value = v
         return inst

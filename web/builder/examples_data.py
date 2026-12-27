@@ -319,7 +319,7 @@ foreplay {
     moan("mirror copy:", unlocked_copy, "| original collared:", locked_box.is_collared())
 
     moan("\n=== [5] OOP: Auto-constructor, moan_as, locked isolation, fits ===")
-    touch vault = SubVault("main-wing")
+    touch vault = SubVault(label="main-wing")
     DomVault.bump(3)
     moan("Instance:", vault, "| fits Contract:", vault fits VaultSpec)
     moan("Isolation:", vault.reveal(), "| opened:", DomVault.opened)

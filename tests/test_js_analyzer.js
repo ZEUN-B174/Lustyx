@@ -98,8 +98,8 @@ assert.ok(
 const autoParams = analyzer.getAutoConstructorParams(info, 'Vault');
 assert.deepStrictEqual(
   autoParams.map((p) => p.name),
-  ['hp'],
-  'Auto constructor must include only exposed mutable touch fields'
+  ['hp', 'note'],
+  'Auto constructor must include all instance mutable touch fields regardless of visibility'
 );
 
 // 3b. Symbol offset metadata & FromInvite / master / obey regression checks
@@ -1457,8 +1457,9 @@ if (fs.existsSync(bundlePath)) {
     .diagnostics.find((d) => d.code === 'unexpected-keyword-arg');
   assert.ok(autoKwTypo && autoKwTypo.quickFix && autoKwTypo.quickFix.replaceText === 'name');
   assert.ok(hasCode('role A { chastity k = 1 }\nforeplay { A(k=2) } aftercare', 'chastity-violation'));
-  assert.ok(hasCode('role A { locked touch s = 1 }\nforeplay { A(s=2) } aftercare', 'unexpected-keyword-arg'));
-  assert.ok(hasCode('role A { intimate touch p = 1 }\nforeplay { A(p=2) } aftercare', 'unexpected-keyword-arg'));
+  assert.ok(hasCode('role A { locked chastity s = 1 }\nforeplay { A(s=2) } aftercare', 'chastity-violation'));
+  assert.ok(!hasCode('role A { locked touch s = 1 }\nforeplay { A(s=2) } aftercare', 'unexpected-keyword-arg'));
+  assert.ok(!hasCode('role A { intimate touch p = 1 }\nforeplay { A(p=2) } aftercare', 'unexpected-keyword-arg'));
   assert.ok(hasCode('role A { exposed touch x = 1 }\nforeplay { A(1, x=2) } aftercare', 'duplicate-argument'));
   assert.ok(
     hasCode(

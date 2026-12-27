@@ -89,7 +89,7 @@ const SPECIAL_METHODS = {
     label: 'init',
     signature: 'pose init(...)',
     detail: 'role 생성자 메서드',
-    doc: '`Role(...)` 인스턴스화 시 자동 호출됩니다. 생략하면 가장 위 주인 `dom role`부터 선언된 `exposed` 가변(`touch`) 필드 순서대로 채우는 자동 생성자가 동작합니다. 비-`dry` 값을 반환하면 `LustTypeError`가 발생합니다(단독 `climax` 허용).',
+    doc: '`Role(...)` 인스턴스화 시 자동 호출됩니다. 생략하면 가장 위 주인 `dom role`부터 접근 제어(`exposed`/`intimate`/`locked`)와 무관하게 선언된 모든 인스턴스 가변(`touch`) 필드 순서대로 채우는 자동 생성자가 동작합니다(`chastity`/`freeuse` 제외). 비-`dry` 값을 반환하면 `LustTypeError`가 발생합니다(단독 `climax` 허용).',
     example: 'pose init(name, devotion = 100) {\n    self.name = name\n    self.devotion = devotion\n}',
   },
   moan_as: {
@@ -550,7 +550,7 @@ const EN_SPECIAL_VARS = {
 };
 
 const EN_SPECIAL_METHODS = {
-  init: ['Role constructor method', 'Called automatically on `Role(...)`. If omitted, an auto-constructor initializes `exposed` mutable (`touch`) fields in lineage order. Returning a non-`dry` value raises `LustTypeError` (bare `climax` is allowed).'],
+  init: ['Role constructor method', 'Called automatically on `Role(...)`. If omitted, an auto-constructor initializes all instance mutable (`touch`) fields regardless of visibility (`exposed`/`intimate`/`locked`) in lineage order (excluding `chastity`/`freeuse`). Returning a non-`dry` value raises `LustTypeError` (bare `climax` is allowed).'],
   moan_as: ['Custom string conversion hook (toString)', 'Called automatically by `moan(inst)`, `m"{inst}"`, and `inst as String`. Must be `exposed`, take no required parameters, and return a `String`.'],
 };
 

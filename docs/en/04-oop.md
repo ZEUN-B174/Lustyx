@@ -29,8 +29,9 @@ Only **fields (`touch`/`chastity`)** and **methods (`pose`)** may be declared in
 
 - **No Undeclared Fields**: All instance and static fields must be declared in the `role` body. Assigning to an undeclared field such as `self.x = 1` raises **`LustRuntimeError`**.
 - **Explicit Constructor (`init`)**: Defining `pose init(...) { ... }` runs automatically on `RoleName(...)` (supports positional, keyword, and default arguments). Returning any non-`dry` value via `climax expr` raises **`LustTypeError`** (bare `climax` is permitted).
-- **Auto-Constructor**: Only when neither the `role` nor any ancestor `dom role` defines an inheritable (non-`locked`) `init`, Lustyx generates an auto-constructor accepting arguments in declaration order for all **`exposed` mutable (`touch`) instance fields** from the top `dom role` down. (Otherwise the ancestor's non-`locked` `init` is inherited; `locked pose init` is skipped.)
-  - `intimate`, `locked`, `chastity`, and `freeuse` fields are excluded from auto-constructor parameters.
+- **Auto-Constructor**: Only when neither the `role` nor any ancestor `dom role` defines an inheritable (non-`locked`) `init`, Lustyx generates an auto-constructor accepting arguments in declaration order for **all instance mutable (`touch`) fields regardless of visibility (`exposed`, `intimate`, `locked`)** from the top `dom role` down. (Otherwise the ancestor's non-`locked` `init` is inherited; `locked pose init` is skipped. Post-construction external access to `intimate`/`locked` fields still raises `BoundaryViolationError`.)
+  - `chastity` (constant) and `freeuse` (static) fields are excluded from auto-constructor parameters.
+  - When a subclass redeclares a field with the same name as an ancestor field, that parameter slot updates in place to the subclass field without duplication.
   - Omitted fields retain their declared defaults (or `dry`), and keyword arguments (`Servant(devotion=80, name="Aria")`) are supported.
 
 ```lustyx

@@ -159,7 +159,7 @@ foreplay {
     moan("mirror 사본:", unlocked_copy, "| 원본 잠금:", locked_box.is_collared())
 
     moan("\n=== [5] OOP: 자동 생성자, moan_as, locked 격리, fits ===")
-    touch vault = SubVault("main-wing")
+    touch vault = SubVault(label="main-wing")
     DomVault.bump(3)
     moan("인스턴스:", vault, "| fits Contract:", vault fits VaultSpec)
     moan("격리 검증:", vault.reveal(), "| opened:", DomVault.opened)

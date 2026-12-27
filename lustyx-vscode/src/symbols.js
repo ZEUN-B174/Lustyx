@@ -379,9 +379,9 @@ function getAutoConstructorParams(docInfo, roleName) {
   const slots = [];
   for (const cls of lineage) {
     for (const f of cls.fields) {
-      if (f.isStatic || f.visibility === 'locked') continue;
+      if (f.isStatic) continue;
       const idx = slots.findIndex((s) => s.name === f.name);
-      if (f.visibility !== 'exposed' || f.isConst) {
+      if (f.isConst) {
         if (idx !== -1) slots.splice(idx, 1);
       } else if (idx !== -1) {
         slots[idx] = f;

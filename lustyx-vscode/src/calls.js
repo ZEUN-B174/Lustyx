@@ -840,18 +840,7 @@ function validateCallExpr(expr, ctx, lookupSymbol, getImplicitRoleMembers, addLo
         );
       } else if (!autoSet.has(kw.name)) {
         const nonAuto = spec.nonAutoFields && spec.nonAutoFields.get(kw.name);
-        if (nonAuto && nonAuto.visibility !== 'exposed') {
-          addLocalDiag(
-            tok.start,
-            tok.end,
-            tr(
-              `LustTypeError: role '${spec.label}' 자동 생성자는 exposed 가변(touch) 필드만 초기화할 수 있습니다 ('${kw.name}'는 ${nonAuto.visibility} 필드입니다).`,
-              `LustTypeError: Auto-constructor for role '${spec.label}' can only initialize exposed mutable (touch) fields ('${kw.name}' is a ${nonAuto.visibility} field).`
-            ),
-            'unexpected-keyword-arg',
-            'error'
-          );
-        } else if (nonAuto && nonAuto.isConst) {
+        if (nonAuto && nonAuto.isConst) {
           addLocalDiag(
             tok.start,
             tok.end,
