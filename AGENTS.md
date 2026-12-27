@@ -1,6 +1,6 @@
 # AGENTS.md — Lustyx (`.lx`) AI 에이전트 작업 가이드
 
-이 저장소는 순수 Python 표준 라이브러리 기반 패키지 `lustyx/`로 실행되는 커스텀 언어 **Lustyx (`.lx`) v1.4.0** 프로젝트입니다.
+이 저장소는 순수 Python 표준 라이브러리 기반 패키지 `lustyx/`로 실행되는 커스텀 언어 **Lustyx (`.lx`) v1.4.1** 프로젝트입니다.
 `.lx` 스크립트를 작성하거나 `lustyx/` 인터프리터를 수정할 때, **파이썬/JS 문법을 섞어 쓰지 말고 반드시 아래 규칙을 준수**하세요.
 
 ---
@@ -8,8 +8,8 @@
 ## 1. 저장소 구조 및 실행·검증 명령
 
 ```text
-lustyx/                # Lustyx v1.4.0 패키지 (외부 의존성 0개, 표준 라이브러리 전용)
-  __init__.py          # __version__("1.4.0") 및 공개 심볼 익스포트
+lustyx/                # Lustyx v1.4.1 패키지 (외부 의존성 0개, 표준 라이브러리 전용)
+  __init__.py          # __version__("1.4.1") 및 공개 심볼 익스포트
   __main__.py          # `python -m lustyx` CLI 진입점
   errors.py            # 27종 LustError 계층, LustExit, 예약 타입/예외명
   i18n.py              # 다국어(ko/en) 메시지 카탈로그 및 언어 해석(resolve_lang)
@@ -66,6 +66,9 @@ python -m unittest discover -s tests -v    # 전체 회귀 테스트 스위트 �
   1. 외부 의존성 0개 원칙과 파이썬 내장 메서드 누수 차단 원칙을 유지하세요.
   2. `python -m unittest discover -s tests -v` 및 주요 `.lx` 예제를 모두 실행해 회귀가 없는지 확인하세요.
   3. 문법·메서드·예외·표준 모듈이 바뀌면 `README.md`, `docs/`(`docs/AGENTS-users.md` 포함), `AGENTS.md`, `lustyx-vscode/`, `web/`을 함께 동기화하세요.
+- 다중 영역 변경은 한 번에 크게 묶지 말고 영역별(`lustyx/` · `lustyx-vscode/` · `web/`)로 작게 끊어 단계별로 검증하세요.
+- 버그 수정 시 `tests/test_project_sync.py`의 문자열 존재 검사(`assertIn`)로 대체하지 말고, 수정 전 코드에서 실제로 실패하는 **실행 테스트**(`test_lustyx.py`, `test_js_analyzer.js`의 `app.js` Node `vm` 실행, `test_web_runtime.py`)를 추가하세요(`test_project_sync.py`는 메타데이터·버전·BOM/EOL·파일 목록 동기화 전용).
+- 버그 수정 후 같은 성격의 **형제 경로**(`run_workspace`↔`repl_eval`, `Definition`↔`Hover`↔`SignatureHelp`, `punish` 양쪽 분기 등)를 함께 확인하고, 커밋 전 `python web/build.py; node tests/test_js_analyzer.js; python -m unittest discover -s tests` 3종 세트를 통과시키세요.
 
 ---
 
