@@ -19,7 +19,7 @@
 | 성향 | 스위치 |
 | MBTI | INFP |
 | 역할 | Lustyx (`.lx`) 공식 마스코트 |
-| 프로젝트 내 적용 요소 | Windows 실행 파일 아이콘(`lustyx.exe`), VS Code 확장 메인 아이콘, VS Code 테마(`Alili Dark`) & 공식 문서 `Alili Edition` |
+| 프로젝트 내 적용 요소 | Windows 실행 파일 아이콘(`lustyx.exe`), VS Code 확장 메인 아이콘, VS Code 테마(`Alili Dark` / `Alili Light`) & 공식 문서 `Alili Edition` |
 
 ---
 

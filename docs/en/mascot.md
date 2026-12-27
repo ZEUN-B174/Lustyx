@@ -19,7 +19,7 @@
 | Dynamic | Switch |
 | MBTI | INFP |
 | Role | Official mascot of Lustyx (`.lx`) |
-| Project Appearances | Windows executable icon (`lustyx.exe`), VS Code extension icon, VS Code theme (`Alili Dark`), and Official Docs `Alili Edition` |
+| Project Appearances | Windows executable icon (`lustyx.exe`), VS Code extension icon, VS Code themes (`Alili Dark` / `Alili Light`), and Official Docs `Alili Edition` |
 
 ---
 

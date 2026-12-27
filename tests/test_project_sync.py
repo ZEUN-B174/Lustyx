@@ -203,6 +203,16 @@ class TestProjectSync(unittest.TestCase):
             pkg_paths.append(s["path"])
         for t in pkg["contributes"]["themes"]:
             pkg_paths.append(t["path"])
+        themes_by_label = {t["label"]: t for t in pkg["contributes"]["themes"]}
+        self.assertIn("Alili Dark (Lustyx)", themes_by_label)
+        self.assertIn("Alili Light (Lustyx)", themes_by_label)
+        self.assertEqual(themes_by_label["Alili Dark (Lustyx)"]["uiTheme"], "vs-dark")
+        self.assertEqual(themes_by_label["Alili Light (Lustyx)"]["uiTheme"], "vs")
+        dark_theme = json.loads((VSCODE_DIR / "themes" / "alili-color-theme.json").read_text(encoding="utf-8"))
+        light_theme = json.loads((VSCODE_DIR / "themes" / "alili-light-color-theme.json").read_text(encoding="utf-8"))
+        self.assertEqual(dark_theme["type"], "dark")
+        self.assertEqual(light_theme["type"], "light")
+        self.assertEqual(light_theme["colors"]["editor.background"], "#FAF7FC")
         for rel in pkg_paths:
             self.assertTrue((VSCODE_DIR / rel).resolve().is_file(), rel)
 
@@ -425,6 +435,7 @@ class TestProjectSync(unittest.TestCase):
                     "extension/syntaxes/lustyx.tmLanguage.json",
                     "extension/snippets/lustyx.code-snippets",
                     "extension/themes/alili-color-theme.json",
+                    "extension/themes/alili-light-color-theme.json",
                     "extension/icons/lustyx-dark.svg",
                     "extension/icons/lustyx-light.svg",
                     "extension/icons/lustyx-icon.png",

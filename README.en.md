@@ -142,7 +142,7 @@ foreplay {
 | [AI Agent Guide (Users)](docs/en/AGENTS-users.md) | Ruleset for writing and verifying `.lx` scripts using the global `lustyx` CLI |
 | [AI Agent Guide (Repository, Korean)](AGENTS.md) | Internal guide for interpreter development and repository maintenance |
 | [Official Mascot (Erxe Alili)](docs/en/mascot.md) | Profile, visual design, lore, and fan-work guidelines for official mascot Erxe Alili |
-| [VS Code Extension Guide](lustyx-vscode/README.en.md) | One-click `.vsix` install, syntax highlighting, IntelliSense, Alili Dark theme, and bilingual ko/en diagnostics |
+| [VS Code Extension Guide](lustyx-vscode/README.en.md) | One-click `.vsix` install, syntax highlighting, IntelliSense, Alili Dark & Light themes, and bilingual ko/en diagnostics |
 
 ---
 
