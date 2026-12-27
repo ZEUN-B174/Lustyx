@@ -319,7 +319,7 @@ function createDefinitionProvider() {
       if (enclosingRoleDef) {
         const encMethod = enclosingRoleDef.methods.find((mt) => offset >= mt.start && offset <= mt.end);
         const implicitMode = encMethod && encMethod.isStatic ? 'static' : 'self';
-        const { fields, methods } = getRoleMembers(docInfo, enclosingRoleDef.name, implicitMode);
+        const { fields, methods } = getRoleMembers(docInfo, enclosingRoleDef.name, implicitMode, enclosingRoleDef.name);
         const field = fields.find((f) => f.name === word);
         if (field) {
           return new vscode.Location(document.uri, toVscodeRange(docInfo.lineIndex, field.start, field.end));

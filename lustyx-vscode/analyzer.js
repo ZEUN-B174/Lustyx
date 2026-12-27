@@ -251,8 +251,11 @@ function analyzeDocument(text, options = {}) {
           if (s.elseBody) collectAssignedRhs(s.elseBody, targetMap, intoFunctions);
           break;
         case 'FantasyStmt':
-          collectAssignedRhsFromExpr(s.expr, targetMap, intoFunctions);
-          for (const sc of s.scenes || []) collectAssignedRhs(sc.body, targetMap, intoFunctions);
+          collectAssignedRhsFromExpr(s.subject, targetMap, intoFunctions);
+          for (const sc of s.scenes || []) {
+            for (const v of sc.values || []) collectAssignedRhsFromExpr(v, targetMap, intoFunctions);
+            collectAssignedRhs(sc.body, targetMap, intoFunctions);
+          }
           if (s.defaultBody) collectAssignedRhs(s.defaultBody, targetMap, intoFunctions);
           break;
         case 'BegPunishStmt':
@@ -869,21 +872,57 @@ function analyzeDocument(text, options = {}) {
     }
   }
 
+  const scopedRolesStack = [];
+  const scopedContractsStack = [];
+
+  function recordScopedRole(name) {
+    if (!scopedRolesStack.length) return;
+    const saved = scopedRolesStack[scopedRolesStack.length - 1];
+    if (!saved.has(name)) {
+      saved.set(name, rolesByName.has(name) ? { existed: true, val: rolesByName.get(name) } : { existed: false });
+    }
+  }
+
+  function recordScopedContract(name) {
+    if (!scopedContractsStack.length) return;
+    const saved = scopedContractsStack[scopedContractsStack.length - 1];
+    if (!saved.has(name)) {
+      saved.set(name, contractsByName.has(name) ? { existed: true, val: contractsByName.get(name) } : { existed: false });
+    }
+  }
+
   function checkBlock(stmts, blockStart, blockEnd) {
+    const savedRoles = new Map();
+    const savedContracts = new Map();
+    scopedRolesStack.push(savedRoles);
+    scopedContractsStack.push(savedContracts);
     let sawClimax = false;
-    for (const stmt of stmts) {
-      if (!stmt) continue;
-      if (sawClimax) {
-        addLocalDiag(
-          stmt.start,
-          stmt.end,
-          tr('PrematureClimaxError: 같은 블록 내 climax 뒤에 도달할 수 없는 코드가 있습니다.', 'PrematureClimaxError: Unreachable code after climax in the same block.'),
-          'premature-climax',
-          'error'
-        );
+    try {
+      for (const stmt of stmts) {
+        if (!stmt) continue;
+        if (sawClimax) {
+          addLocalDiag(
+            stmt.start,
+            stmt.end,
+            tr('PrematureClimaxError: 같은 블록 내 climax 뒤에 도달할 수 없는 코드가 있습니다.', 'PrematureClimaxError: Unreachable code after climax in the same block.'),
+            'premature-climax',
+            'error'
+          );
+        }
+        checkStmt(stmt, blockStart, blockEnd);
+        if (stmt.type === 'ClimaxStmt') sawClimax = true;
       }
-      checkStmt(stmt, blockStart, blockEnd);
-      if (stmt.type === 'ClimaxStmt') sawClimax = true;
+    } finally {
+      scopedRolesStack.pop();
+      scopedContractsStack.pop();
+      for (const [name, prev] of savedRoles.entries()) {
+        if (prev.existed) rolesByName.set(name, prev.val);
+        else rolesByName.delete(name);
+      }
+      for (const [name, prev] of savedContracts.entries()) {
+        if (prev.existed) contractsByName.set(name, prev.val);
+        else contractsByName.delete(name);
+      }
     }
   }
 
@@ -1055,7 +1094,8 @@ function analyzeDocument(text, options = {}) {
               if (extRole) externalRoleRef = { extInfo, roleName: extRole.name };
             }
           } else if (callee.type === 'VarExpr') {
-            const sym = lookupSymbol(callee.name);
+            const symRes = lookupSymbolWithRole(callee.name);
+            const sym = symRes && symRes.source === 'symbol' ? symRes.sym : null;
             if (sym && sym.kind === 'variable' && sym.externalRole) {
               externalRoleRef = sym.externalRole;
             }
@@ -1360,6 +1400,7 @@ function analyzeDocument(text, options = {}) {
         unvisitedPredeclared.delete(cObj);
         checkDefinableName(stmt.name, stmt.nameTok.start, stmt.nameTok.end, 'contract', cObj);
         contracts.push(cObj);
+        if (!isTopLevel) recordScopedContract(stmt.name);
         contractsByName.set(stmt.name, cObj);
         defineSymbol(stmt.name, cObj);
         return;
@@ -1444,6 +1485,7 @@ function analyzeDocument(text, options = {}) {
           }
         }
         roles.push(roleObj);
+        if (!isTopLevel) recordScopedRole(stmt.name);
         rolesByName.set(stmt.name, roleObj);
         defineSymbol(stmt.name, roleObj);
 
@@ -1866,6 +1908,7 @@ module.exports = {
   inferExpressionType,
   extractReceiverExpression,
   findEnclosingRole,
+  isVarActiveAt,
   isSymbolVisibleAt,
   resolveVariableAt,
   resolveFunctionAt,

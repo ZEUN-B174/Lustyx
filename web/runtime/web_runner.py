@@ -291,16 +291,32 @@ class WebRuntime:
         return use_lang(effective) if effective is not None else nullcontext()
 
     def _safe_workspace_path(self, rel_name: str) -> Path:
+        if "\x00" in rel_name or rel_name.endswith(("/", "\\")):
+            raise LustRuntimeError(msg(f"허용되지 않는 워크스페이스 파일 이름입니다: {rel_name}", f"Invalid workspace filename: {rel_name}"))
         cleaned = rel_name.replace("\\", "/").lstrip("/")
         parts = [p for p in cleaned.split("/") if p and p != "."]
-        if not parts or any(p == ".." for p in parts):
+        if not parts or any(p == ".." or ":" in p for p in parts):
             raise LustRuntimeError(msg(f"허용되지 않는 워크스페이스 파일 이름입니다: {rel_name}", f"Invalid workspace filename: {rel_name}"))
-        return self.workspace_root.joinpath(*parts)
+        candidate = self.workspace_root.joinpath(*parts)
+        try:
+            candidate.relative_to(self.workspace_root)
+        except ValueError:
+            raise LustRuntimeError(msg(f"허용되지 않는 워크스페이스 파일 이름입니다: {rel_name}", f"Invalid workspace filename: {rel_name}"))
+        if candidate.drive != self.workspace_root.drive:
+            raise LustRuntimeError(msg(f"허용되지 않는 워크스페이스 파일 이름입니다: {rel_name}", f"Invalid workspace filename: {rel_name}"))
+        return candidate
 
     def _check_workspace_collisions(self, targets: list[tuple[str, Path, str]]) -> None:
         seen_parts: dict[tuple[str, ...], str] = {}
         for name, target, _content in targets:
             rel_parts = target.relative_to(self.workspace_root).parts
+            if rel_parts in seen_parts:
+                raise LustRuntimeError(
+                    msg(
+                        f"정규화 후 동일한 워크스페이스 경로가 중복됩니다: '{seen_parts[rel_parts]}' / '{name}'",
+                        f"Duplicate normalized workspace path: '{seen_parts[rel_parts]}' / '{name}'",
+                    )
+                )
             for i in range(1, len(rel_parts)):
                 prefix = rel_parts[:i]
                 if prefix in seen_parts:
@@ -335,23 +351,15 @@ class WebRuntime:
 
         prev_files = dict(self._workspace_files)
         root_resolved = self.workspace_root.resolve()
-        for old_name in set(prev_files) - set(files):
-            old_target = self._safe_workspace_path(old_name)
-            if old_target.is_file():
-                old_target.unlink()
-                parent = old_target.parent
-                while parent != self.workspace_root and parent.resolve() != root_resolved:
-                    try:
-                        parent.rmdir()
-                    except OSError:
-                        break
-                    parent = parent.parent
-        self.workspace_root.mkdir(parents=True, exist_ok=True)
-        for name, target, content in targets:
+        old_names = set(prev_files) - set(files)
+        to_unlink = [self._safe_workspace_path(old_name) for old_name in old_names]
+        to_unlink_set = set(to_unlink)
+        # Validate all on-disk collisions before mutating any file.
+        for name, target, _content in targets:
             rel_parts = target.relative_to(self.workspace_root).parts
             for i in range(1, len(rel_parts)):
                 ancestor = self.workspace_root.joinpath(*rel_parts[:i])
-                if ancestor.exists() and not ancestor.is_dir():
+                if ancestor.exists() and not ancestor.is_dir() and ancestor not in to_unlink_set:
                     raise LustRuntimeError(
                         msg(
                             f"파일과 디렉터리 경로가 충돌합니다: '{'/'.join(rel_parts[:i])}' / '{name}'",
@@ -365,6 +373,18 @@ class WebRuntime:
                         f"File and directory path collision: '{name}'",
                     )
                 )
+        for old_target in to_unlink:
+            if old_target.is_file():
+                old_target.unlink()
+                parent = old_target.parent
+                while parent != self.workspace_root and parent.resolve() != root_resolved:
+                    try:
+                        parent.rmdir()
+                    except OSError:
+                        break
+                    parent = parent.parent
+        self.workspace_root.mkdir(parents=True, exist_ok=True)
+        for name, target, content in targets:
             if prev_files.get(name) != content or not target.exists():
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_text(content, encoding="utf-8")
@@ -479,14 +499,19 @@ class WebRuntime:
         lang: Optional[str] = None,
         files_json: Optional[str] = None,
         clean_workspace: bool = True,
-        needs_more: Optional[bool] = None,
+        needs_more: Optional[bool | Callable[[], bool]] = None,
         measure_time: bool = False,
         on_exit: Optional[Callable[[LustExit, dict[str, Any]], None]] = None,
     ) -> str:
+        def _resolve_needs_more() -> Optional[bool]:
+            if callable(needs_more):
+                return bool(needs_more())
+            return needs_more
+
         with self._lang_ctx(lang):
             started = time.perf_counter() if measure_time else 0.0
             result: dict[str, Any] = {"ok": True}
-            if needs_more is not None:
+            if not callable(needs_more) and needs_more is not None:
                 result["needsMore"] = needs_more
             synced_files: Optional[dict[str, str]] = self._workspace_files or None
             try:
@@ -495,6 +520,8 @@ class WebRuntime:
                 override = action(result, synced_files)
                 if override is not None:
                     result = override
+                elif callable(needs_more) and "needsMore" not in result:
+                    result["needsMore"] = bool(needs_more())
             except LustExit as sig:
                 if on_exit is not None:
                     on_exit(sig, result)
@@ -508,17 +535,17 @@ class WebRuntime:
                             "Call or expression nesting depth exceeded the limit.",
                         )
                     ),
-                    needs_more=needs_more,
+                    needs_more=_resolve_needs_more(),
                     workspace_files=synced_files,
                 )
             except LustError as err:
                 result = self._error_payload(
                     err,
-                    needs_more=needs_more,
+                    needs_more=_resolve_needs_more(),
                     workspace_files=synced_files,
                 )
             except Exception as exc:
-                result = self._internal_error_payload(exc, needs_more=needs_more)
+                result = self._internal_error_payload(exc, needs_more=_resolve_needs_more())
             finally:
                 if measure_time:
                     result["elapsedMs"] = round((time.perf_counter() - started) * 1000.0, 2)
@@ -666,6 +693,6 @@ class WebRuntime:
             lang=lang,
             files_json=files_json,
             clean_workspace=False,
-            needs_more=False,
+            needs_more=lambda: bool(self._repl_buffer),
             on_exit=_on_exit,
         )

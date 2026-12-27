@@ -247,7 +247,7 @@
       tokenizer: {
         root: [
           { include: '@whitespace' },
-          [/@[A-Za-z_]\w*/, 'decorator'],
+          [/@[A-Za-z_\u00C0-\u024F\u0370-\u03FF\u0400-\u04FF\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\u1100-\u11FF\u3130-\u318F][A-Za-z0-9_\u00C0-\u024F\u0370-\u03FF\u0400-\u04FF\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\u1100-\u11FF\u3130-\u318F]*/, 'decorator'],
           [/m"/, { token: 'string', next: '@moanDouble' }],
           [/m'/, { token: 'string', next: '@moanSingle' }],
           [/[rR]"/, { token: 'string', next: '@rawDouble' }],
@@ -258,13 +258,13 @@
           [/0[bB][01_]+/, 'number'],
           [/0[oO][0-7_]+/, 'number'],
           [/\d[\d_]*(\.\d[\d_]*)?([eE][+-]?\d[\d_]*)?/, 'number'],
-          [/\b(role)(\s+)([A-Za-z_]\w*)/, ['keyword.decl', '', 'type']],
-          [/\b(contract)(\s+)([A-Za-z_]\w*)/, ['keyword.decl', '', 'type']],
-          [/\b(sub)(\s+)([A-Za-z_]\w*)/, ['keyword.modifier', '', 'type']],
+          [/\b(role)(\s+)([A-Za-z_\u00C0-\u024F\u0370-\u03FF\u0400-\u04FF\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\u1100-\u11FF\u3130-\u318F][A-Za-z0-9_\u00C0-\u024F\u0370-\u03FF\u0400-\u04FF\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\u1100-\u11FF\u3130-\u318F]*)/, ['keyword.decl', '', 'type']],
+          [/\b(contract)(\s+)([A-Za-z_\u00C0-\u024F\u0370-\u03FF\u0400-\u04FF\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\u1100-\u11FF\u3130-\u318F][A-Za-z0-9_\u00C0-\u024F\u0370-\u03FF\u0400-\u04FF\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\u1100-\u11FF\u3130-\u318F]*)/, ['keyword.decl', '', 'type']],
+          [/\b(sub)(\s+)([A-Za-z_\u00C0-\u024F\u0370-\u03FF\u0400-\u04FF\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\u1100-\u11FF\u3130-\u318F][A-Za-z0-9_\u00C0-\u024F\u0370-\u03FF\u0400-\u04FF\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\u1100-\u11FF\u3130-\u318F]*)/, ['keyword.modifier', '', 'type']],
           [/\b(pose|position)(\s+)(init|moan_as)\b/, ['keyword.decl', '', 'support.magic']],
-          [/\b(pose|position)(\s+)([A-Za-z_]\w*)/, ['keyword.decl', '', 'entity.function']],
+          [/\b(pose|position)(\s+)([A-Za-z_\u00C0-\u024F\u0370-\u03FF\u0400-\u04FF\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\u1100-\u11FF\u3130-\u318F][A-Za-z0-9_\u00C0-\u024F\u0370-\u03FF\u0400-\u04FF\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\u1100-\u11FF\u3130-\u318F]*)/, ['keyword.decl', '', 'entity.function']],
           [
-            /(\.)([A-Za-z_]\w*)/,
+            /(\.)([A-Za-z_\u00C0-\u024F\u0370-\u03FF\u0400-\u04FF\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\u1100-\u11FF\u3130-\u318F][A-Za-z0-9_\u00C0-\u024F\u0370-\u03FF\u0400-\u04FF\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\u1100-\u11FF\u3130-\u318F]*)/,
             [
               'delimiter',
               {
@@ -277,7 +277,7 @@
             ],
           ],
           [
-            /[A-Za-z_]\w*/,
+            /[A-Za-z_\u00C0-\u024F\u0370-\u03FF\u0400-\u04FF\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\u1100-\u11FF\u3130-\u318F][A-Za-z0-9_\u00C0-\u024F\u0370-\u03FF\u0400-\u04FF\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\u1100-\u11FF\u3130-\u318F]*/,
             {
               cases: {
                 '@structKeywords': 'keyword.structure',

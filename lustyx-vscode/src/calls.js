@@ -501,7 +501,13 @@ function resolveExprCallableSpec(expr, ctx, lookupSymbol, getImplicitRoleMembers
 
     // External role instance returned from mod.Role(...)
     if (expr.obj.type === 'VarExpr') {
-      const sym = typeof lookupSymbol === 'function' ? lookupSymbol(expr.obj.name) : null;
+      let sym = null;
+      if (typeof ctx.lookupVarExprSymbol === 'function') {
+        const res = ctx.lookupVarExprSymbol(expr.obj.name);
+        sym = res && res.source === 'symbol' ? res.sym : null;
+      } else if (typeof lookupSymbol === 'function') {
+        sym = lookupSymbol(expr.obj.name);
+      }
       if (sym && sym.kind === 'variable' && sym.externalRoleRef && !sym.typeUncertain) {
         const { extInfo, roleName } = sym.externalRoleRef;
         const members = getRoleMembersFromMaps(extInfo.rolesByName, roleName, 'external', null);

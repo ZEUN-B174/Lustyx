@@ -547,15 +547,28 @@ def lust_type_name(val: Any) -> str:
 
 
 def format_lust_value(
-    value: Any, _seen: Optional[set[int]] = None, *, _in_container: bool = False, _line: Optional[int] = None
+    value: Any,
+    _seen: Optional[set[int]] = None,
+    *,
+    _in_container: bool = False,
+    _line: Optional[int] = None,
+    _allow_moan_as: bool = True,
 ) -> str:
     if _in_container and isinstance(value, str):
         return json.dumps(value, ensure_ascii=False)
     if value is True: return "hard"
     if value is False: return "soft"
     if value is None: return "dry"
-    if isinstance(value, LustInstance) and value._interpreter is not None:
-        moan_m = value.role.find_inheritable_method("moan_as")
+    if _allow_moan_as and isinstance(value, LustInstance) and value._interpreter is not None:
+        moan_m = None
+        for cls in reversed(value.role.lineage()):
+            if "moan_as" in cls._own_inst_field_names:
+                moan_m = None
+                break
+            cand = cls.methods.get("moan_as")
+            if cand is not None and cand.visibility != "locked":
+                moan_m = cand
+                break
         if moan_m is not None and moan_m.visibility == "exposed":
             rendered = value._interpreter.call_function(BoundMethod(value, moan_m), [], _line)
             if not isinstance(rendered, str):
@@ -565,7 +578,7 @@ def format_lust_value(
     if isinstance(value, LustType): return f"<Type {value.name}>"
     if isinstance(value, LustErrorType): return f"<ErrorType {value.name}>"
     if isinstance(value, LustHarem):
-        return "harem([" + ", ".join(format_lust_value(v, _in_container=True, _line=_line) for v in value.to_list()) + "])"
+        return "harem([" + ", ".join(format_lust_value(v, _in_container=True, _line=_line, _allow_moan_as=_allow_moan_as) for v in value.to_list()) + "])"
     if isinstance(value, (list, LustDict)):
         seen = set() if _seen is None else _seen
         obj_id = id(value)
@@ -574,8 +587,8 @@ def format_lust_value(
         seen.add(obj_id)
         try:
             if isinstance(value, list):
-                return "[" + ", ".join(format_lust_value(v, seen, _in_container=True, _line=_line) for v in list(value)) + "]"
-            items = [f"{format_lust_value(k, seen, _in_container=True, _line=_line)}: {format_lust_value(v, seen, _in_container=True, _line=_line)}" for k, v in value.items()]
+                return "[" + ", ".join(format_lust_value(v, seen, _in_container=True, _line=_line, _allow_moan_as=_allow_moan_as) for v in list(value)) + "]"
+            items = [f"{format_lust_value(k, seen, _in_container=True, _line=_line, _allow_moan_as=_allow_moan_as)}: {format_lust_value(v, seen, _in_container=True, _line=_line, _allow_moan_as=_allow_moan_as)}" for k, v in value.items()]
             return "{" + ", ".join(items) + "}"
         except RecursionError:
             raise OverstimulatedError(msg("문자열 변환 중첩 깊이가 허용 한도를 초과했습니다.", "String conversion nesting depth exceeded the allowed limit."), _line) from None
@@ -597,6 +610,6 @@ def _safe_error_repr(val: Any) -> str:
     if isinstance(val, str):
         return val
     try:
-        return format_lust_value(val)
+        return format_lust_value(val, _allow_moan_as=False)
     except Exception:
         return f"<{lust_type_name(val)}>"

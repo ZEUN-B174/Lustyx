@@ -442,10 +442,28 @@
   });
 
   // Multi-file Workspace Management
+  function hasPathCollision(existingPaths, candidatePath) {
+    return existingPaths.some(
+      (existing) =>
+        existing === candidatePath ||
+        candidatePath.startsWith(`${existing}/`) ||
+        existing.startsWith(`${candidatePath}/`)
+    );
+  }
+
   function setWorkspace(newFiles, entryName) {
-    files = { ...newFiles };
+    const nextFiles = Object.create(null);
+    if (newFiles && typeof newFiles === 'object') {
+      for (const k of Object.keys(newFiles)) {
+        nextFiles[k] = newFiles[k];
+      }
+    }
+    files = nextFiles;
     const names = Object.keys(files);
-    activeFile = entryName && files[entryName] !== undefined ? entryName : names[0] || 'main.lx';
+    activeFile =
+      entryName && Object.prototype.hasOwnProperty.call(files, entryName)
+        ? entryName
+        : names[0] || 'main.lx';
     renderFileTabs();
     if (editor) {
       suppressEditorChange = true;
@@ -522,10 +540,7 @@
         showToast(tr(`'${raw}' 파일이 이미 존재합니다.`, `File '${raw}' already exists.`));
         return;
       }
-      const hasPathCollision = Object.keys(files).some(
-        (existing) => raw.startsWith(`${existing}/`) || existing.startsWith(`${raw}/`)
-      );
-      if (hasPathCollision) {
+      if (hasPathCollision(Object.keys(files), raw)) {
         showToast(tr(`'${raw}' 경로가 기존 파일 또는 디렉터리와 충돌합니다.`, `Path '${raw}' collides with an existing file or directory.`));
         return;
       }
@@ -609,7 +624,11 @@
 
   function openFileAndHighlightLine(fileName, line) {
     if (!editor || !line) return;
-    if (fileName && files[fileName] !== undefined && fileName !== activeFile) {
+    if (
+      fileName &&
+      Object.prototype.hasOwnProperty.call(files, fileName) &&
+      fileName !== activeFile
+    ) {
       files[activeFile] = editor.getValue();
       activeFile = fileName;
       renderFileTabs();
@@ -1408,12 +1427,18 @@
         const decoded = await decodePayload(wsParam);
         const parsed = JSON.parse(decoded);
         if (parsed && parsed.files && typeof parsed.files === 'object' && !Array.isArray(parsed.files)) {
-          const cleanFiles = {};
+          const cleanFiles = Object.create(null);
           for (const [rawName, content] of Object.entries(parsed.files)) {
             if (typeof rawName !== 'string' || typeof content !== 'string') continue;
+            if (rawName.includes('\0') || /[\/\\]$/.test(rawName)) continue;
             const norm = rawName.replace(/\\/g, '/').replace(/^\/+/, '');
             const parts = norm.split('/').filter((p) => p && p !== '.');
-            if (!parts.length || parts.some((p) => p === '..')) continue;
+            if (
+              !parts.length ||
+              parts.some((p) => p === '..' || p.includes(':') || p === '__proto__')
+            ) {
+              continue;
+            }
             const relPath = parts.join('/');
             if (hasPathCollision(Object.keys(cleanFiles), relPath)) continue;
             cleanFiles[relPath] = content;
@@ -1513,6 +1538,16 @@
         editor.setTheme(currentTheme);
       }
     }
+  }
+
+  if (typeof window !== 'undefined' && window.__LUSTYX_TEST_HOOKS__) {
+    window.__LUSTYX_TEST_HOOKS__ = {
+      hasPathCollision,
+      setWorkspace,
+      openFileAndHighlightLine,
+      resolveInitialWorkspace,
+      getState: () => ({ files, activeFile }),
+    };
   }
 
   bootstrap();

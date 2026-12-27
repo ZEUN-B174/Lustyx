@@ -2532,6 +2532,83 @@ class TestCLIReplAndExamples(unittest.TestCase):
                     cli_main([str(script)])
             self.assertNotIn("파일을 읽을 수 없습니다", stderr_buf.getvalue())
 
+    def test_round3_sibling_bug_regressions(self) -> None:
+        from lustyx.cli import inspect_repl_input, is_repl_input_complete, run_repl
+
+        # A1: _safe_error_repr() must not invoke moan_as() (no double side effects, no LustExit escape)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            Interpreter().run_source(
+                'invite "std/session"\n'
+                'touch calls = 0\n'
+                'role Trap {\n'
+                '  exposed pose moan_as() {\n'
+                '    calls harder\n'
+                '    session.retreat(77)\n'
+                '  }\n'
+                '}\n'
+                'foreplay {\n'
+                '  touch t = Trap()\n'
+                '  touch caught = soft\n'
+                '  beg { t() } punish (LustTypeError as e) { caught = hard }\n'
+                '  swear(caught, "LustTypeError should be caught")\n'
+                '  swear(calls == 0, "moan_as must not run inside error formatting")\n'
+                '  moan("ok")\n'
+                '} aftercare\n'
+            )
+        self.assertEqual(out.getvalue().strip(), "ok")
+
+        # A2: deeply nested moan-strings must not crash inspect_repl_input/is_repl_input_complete with RecursionError
+        deep_moan = 'm"{' * 400 + '1' + '}"' * 400
+        self.assertTrue(inspect_repl_input(deep_moan)["complete"])
+        self.assertTrue(is_repl_input_complete(deep_moan))
+
+        # A3: child field shadowing parent moan_as() must prevent format_lust_value from calling parent method
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            Interpreter().run_source(
+                'dom role Parent { exposed pose moan_as() { climax "from_parent" } }\n'
+                'role Child sub Parent { exposed touch moan_as = "shadow_field" }\n'
+                'foreplay {\n'
+                '  touch c = Child()\n'
+                '  swear(c.moan_as == "shadow_field")\n'
+                '  swear((c as String) != "from_parent")\n'
+                '  moan("ok")\n'
+                '} aftercare\n'
+            )
+        self.assertEqual(out.getvalue().strip(), "ok")
+
+        # A4: REPL handles invalid UTF-8 input and lone surrogate output safely without raw Unicode errors
+        err_buf = io.StringIO()
+        with mock.patch("builtins.input", side_effect=UnicodeDecodeError("utf-8", b"\xff", 0, 1, "bad")), contextlib.redirect_stderr(err_buf), contextlib.redirect_stdout(io.StringIO()):
+            rc = run_repl(debug=False)
+        self.assertEqual(rc, 1)
+        self.assertIn("UTF-8", err_buf.getvalue())
+
+        from lustyx.cli import _safe_print
+        class _AsciiLikeStream(io.StringIO):
+            encoding = "ascii"
+            def write(self, s):
+                s.encode("ascii")
+                return super().write(s)
+        ascii_out = _AsciiLikeStream()
+        _safe_print("err:\uD800", file=ascii_out)
+        self.assertIn("err:", ascii_out.getvalue())
+
+        # A5: as Number must reject non-ASCII digits (including >4300-digit Arabic-Indic strings)
+        for bad_expr in ('"٣" as Number', '("٣".pant(5000)) as Number'):
+            with self.subTest(bad_expr=bad_expr):
+                with self.assertRaises(LustTypeError):
+                    Interpreter().run_source(f'foreplay {{ touch _ = {bad_expr} }} aftercare\n')
+
+        # A6: typed punish (ErrType as ReservedTypeName) must fail check_syntax statically
+        for bad_name in ("Number", "String", "LustTypeError", "Dry"):
+            with self.subTest(typed_punish_name=bad_name):
+                with self.assertRaises(LustSyntaxError):
+                    check_syntax(
+                        f'foreplay {{ beg {{ touch x = 1 }} punish (LustRuntimeError as {bad_name}) {{ moan(1) }} }} aftercare\n'
+                    )
+
 
 if __name__ == "__main__":
     unittest.main()

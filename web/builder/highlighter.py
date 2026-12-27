@@ -45,7 +45,7 @@ _METHODS = frozenset(
 _NUM_RE = re.compile(
     r"0[xX][0-9a-fA-F_]+|0[bB][01_]+|0[oO][0-7_]+|\d[\d_]*(?:\.\d[\d_]*)?(?:[eE][+-]?\d[\d_]*)?"
 )
-_IDENT_RE = re.compile(r"[A-Za-z_]\w*")
+_IDENT_RE = re.compile(r"[^\W\d]\w*", re.UNICODE)
 _ESCAPE_RE = re.compile(r'\\(?:[ntr"\'\\0]|x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4})')
 _OP_RE = re.compile(r"\*\*=|~/=|<<=|>>=|->|==|!=|<=|>=|\+=|-=|\*=|/=|%=|&=|\|=|\^=|\*\*|~/|<<|>>|[+\-*/%&|^~<>=?!]")
 

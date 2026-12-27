@@ -289,6 +289,7 @@
     if (searchIndex) return searchIndex;
     try {
       const resp = await fetch(`${langRoot}search-index.json`);
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const raw = await resp.json();
       searchIndex = Array.isArray(raw)
         ? raw.map((item, idx) => {
@@ -318,7 +319,7 @@
           })
         : [];
     } catch (_err) {
-      searchIndex = [];
+      return [];
     }
     return searchIndex;
   }
@@ -571,8 +572,11 @@
     searchBackdrop.classList.add('open');
     searchBackdrop.setAttribute('aria-hidden', 'false');
     await ensureSearchIndex();
+    if (!searchBackdrop.classList.contains('open')) return;
     renderResults(searchInput.value);
-    setTimeout(() => searchInput.focus(), 10);
+    setTimeout(() => {
+      if (searchBackdrop.classList.contains('open')) searchInput.focus();
+    }, 10);
   }
 
   function closeSearch(opts) {

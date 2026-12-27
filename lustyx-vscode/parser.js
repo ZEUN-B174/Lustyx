@@ -13,7 +13,7 @@ class ParseBailout extends Error {}
 const MAX_PARSE_DEPTH = 150;
 
 class Parser {
-  constructor(tokens, diagnostics) {
+  constructor(tokens, diagnostics, initialNestingDepth = 0) {
     this.tokens = tokens;
     this.diagnostics = diagnostics;
     this.pos = 0;
@@ -21,7 +21,7 @@ class Parser {
     this.funcDepth = 0;
     this.blockDepth = 0;
     this.parenDepth = 0;
-    this.nestingDepth = 0;
+    this.nestingDepth = initialNestingDepth;
     this.depthOverflowReported = false;
     this.inForeplay = false;
     this.seenForeplay = false;
@@ -837,7 +837,6 @@ class Parser {
       } else if (s.type === 'BegPunishStmt') {
         this.validateSootheStmts(s.tryBody, inLoop);
         for (const p of s.punishClauses) this.validateSootheStmts(p.body, inLoop);
-        if (s.sootheBody) this.validateSootheStmts(s.sootheBody, inLoop);
       }
     }
   }
@@ -858,6 +857,10 @@ class Parser {
       const firstTok = this.expect('IDENT', tr('예외 변수 또는 예외 타입 이름이 필요합니다.', 'Expected an error variable or error type name.'));
       let errTypes = null;
       let errNameTok;
+      const isReservedTypeName = (name) =>
+        Object.prototype.hasOwnProperty.call(FITS_TYPES, name) ||
+        (Object.prototype.hasOwnProperty.call(ERROR_TYPES, name) &&
+          Boolean(ERROR_TYPES[name].catchable));
       if (this.check('COMMA') || this.check('AS')) {
         errTypes = [firstTok];
         while (this.match('COMMA')) {
@@ -865,6 +868,15 @@ class Parser {
         }
         this.expect('AS', tr("예외 타입 지정 뒤에는 'as 변수명'이 필요합니다.", "Expected 'as <var>' after error type specification."));
         errNameTok = this.expect('IDENT', tr('예외 변수 이름이 필요합니다.', 'Expected an error variable name.'));
+        if (isReservedTypeName(errNameTok.value)) {
+          this.report(
+            errNameTok,
+            tr(
+              `LustSyntaxError: 예약된 내장 타입 이름 '${errNameTok.value}'은(는) 예외 변수명으로 사용할 수 없습니다.`,
+              `LustSyntaxError: Reserved built-in type name '${errNameTok.value}' cannot be used as an error variable name.`
+            )
+          );
+        }
       } else {
         const errMeta = Object.prototype.hasOwnProperty.call(ERROR_TYPES, firstTok.value)
           ? ERROR_TYPES[firstTok.value]
@@ -878,10 +890,7 @@ class Parser {
             )
           );
           errNameTok = firstTok;
-        } else if (
-          Object.prototype.hasOwnProperty.call(FITS_TYPES, firstTok.value) ||
-          errMeta
-        ) {
+        } else if (isReservedTypeName(firstTok.value)) {
           this.report(
             firstTok,
             tr(
@@ -1292,13 +1301,18 @@ class Parser {
     if (this.match('MOAN_STRING')) {
       const exprAsts = [];
       for (const p of tok.value) {
-        const sub = tokenize(p.source, p.offset, p.line);
-        for (const d of sub.diagnostics) this.diagnostics.push(d);
-        const subParser = new Parser(sub.tokens, this.diagnostics);
+        this.enterNesting(tok);
         try {
-          exprAsts.push(subParser.parseSingleExpr());
-        } catch (err) {
-          if (!(err instanceof ParseBailout)) throw err;
+          const sub = tokenize(p.source, p.offset, p.line, this.nestingDepth);
+          for (const d of sub.diagnostics) this.diagnostics.push(d);
+          const subParser = new Parser(sub.tokens, this.diagnostics, this.nestingDepth);
+          try {
+            exprAsts.push(subParser.parseSingleExpr());
+          } catch (err) {
+            if (!(err instanceof ParseBailout)) throw err;
+          }
+        } finally {
+          this.nestingDepth--;
         }
       }
       return { type: 'MoanStringExpr', exprAsts, start: tok.start, end: tok.end, line: tok.line };
@@ -1369,10 +1383,14 @@ class Parser {
 }
 
 function parseLustyx(source) {
-  const { tokens, diagnostics } = tokenize(source, 0, 1);
-  const parser = new Parser(tokens, diagnostics);
+  let tokens = [];
+  let diagnostics = [];
   let ast;
   try {
+    const lexed = tokenize(source, 0, 1);
+    tokens = lexed.tokens;
+    diagnostics = lexed.diagnostics;
+    const parser = new Parser(tokens, diagnostics);
     ast = parser.parse();
   } catch (err) {
     if (err instanceof RangeError) {
@@ -1397,10 +1415,10 @@ function parseLustyx(source) {
 
 function parseExpression(source) {
   if (!source || typeof source !== 'string') return null;
-  const { tokens, diagnostics } = tokenize(source, 0, 1);
-  if (tokens.length === 0 || (tokens.length === 1 && tokens[0].kind === 'EOF')) return null;
-  const parser = new Parser(tokens, diagnostics);
   try {
+    const { tokens, diagnostics } = tokenize(source, 0, 1);
+    if (tokens.length === 0 || (tokens.length === 1 && tokens[0].kind === 'EOF')) return null;
+    const parser = new Parser(tokens, diagnostics);
     const expr = parser.parseExpression();
     if (!parser.check('EOF')) return null;
     return { expr, diagnostics };

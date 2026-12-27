@@ -528,7 +528,16 @@ class Parser:
                         raise LustSyntaxError(msg(f"punish 절에서 포착할 수 없는 예외 타입입니다: '{et.value}'", f"Error type cannot be caught in a punish clause: '{et.value}'."), et.line)
                 err_types = [et.value for et in err_type_toks]
                 self._expect("AS", msg("예외 타입 지정 뒤에는 'as 변수명'이 필요합니다.", "Expected 'as <var>' after error type specification."))
-                err_name = self._expect("IDENT", msg("예외 변수 이름이 필요합니다.", "Expected an error variable name.")).value
+                err_name_tok = self._expect("IDENT", msg("예외 변수 이름이 필요합니다.", "Expected an error variable name."))
+                if err_name_tok.value in RESERVED_GLOBAL_TYPE_NAMES:
+                    raise LustSyntaxError(
+                        msg(
+                            f"예약된 내장 타입 이름 '{err_name_tok.value}'은(는) 예외 변수명으로 사용할 수 없습니다.",
+                            f"Reserved built-in type name '{err_name_tok.value}' cannot be used as an error variable name.",
+                        ),
+                        err_name_tok.line,
+                    )
+                err_name = err_name_tok.value
             else:
                 if first_tok.value in RUNTIME_ERROR_TYPES:
                     raise LustSyntaxError(

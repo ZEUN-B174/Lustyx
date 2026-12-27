@@ -104,7 +104,12 @@ function addDiag(diags, start, end, message, code = 'syntax-error', severity = '
   });
 }
 
-function scanMoanExprEnd(source, pos) {
+const MAX_MOAN_DEPTH = 150;
+
+function scanMoanExprEnd(source, pos, moanDepth = 0) {
+  if (moanDepth > MAX_MOAN_DEPTH) {
+    throw new RangeError('Moan-string nesting depth exceeded');
+  }
   const n = source.length;
   let depth = 1;
   while (pos < n && depth > 0) {
@@ -153,7 +158,7 @@ function scanMoanExprEnd(source, pos) {
             p += 2;
             continue;
           }
-          const [ep, ek] = scanMoanExprEnd(source, p + 1);
+          const [ep, ek] = scanMoanExprEnd(source, p + 1, moanDepth + 1);
           if (ek) return [ep, ek];
           p = ep;
           continue;
@@ -182,7 +187,10 @@ function scanMoanExprEnd(source, pos) {
   return depth === 0 ? [pos, ''] : [pos, 'expr'];
 }
 
-function tokenize(source, baseOffset = 0, baseLine = 1) {
+function tokenize(source, baseOffset = 0, baseLine = 1, moanDepth = 0) {
+  if (moanDepth > MAX_MOAN_DEPTH) {
+    throw new RangeError('Moan-string nesting depth exceeded');
+  }
   const tokens = [];
   const diagnostics = [];
   const n = source.length;
@@ -309,7 +317,7 @@ function tokenize(source, baseOffset = 0, baseLine = 1) {
           }
           const exprStartPos = pos;
           const exprStartLine = line;
-          const [endPos, errKind] = scanMoanExprEnd(source, pos);
+          const [endPos, errKind] = scanMoanExprEnd(source, pos, moanDepth + 1);
           if (errKind) {
             addDiag(
               diagnostics,

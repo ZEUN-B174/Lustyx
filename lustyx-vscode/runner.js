@@ -441,7 +441,11 @@ function quotePowerShell(arg) {
 function quoteCmd(arg) {
   const s = String(arg).replace(/[\r\n]/g, '');
   if (!/[\s"&|<>^()%!]/.test(s) && s.length > 0) return s;
-  return `"${s.replace(/"/g, '""').replace(/%/g, '"^%"')}"`;
+  const escaped = s
+    .replace(/(\\+)(?="|$)/g, '$1$1')
+    .replace(/"/g, '""')
+    .replace(/%/g, '"^%"');
+  return `"${escaped}"`;
 }
 
 function quotePosix(arg) {
@@ -470,9 +474,17 @@ function formatTerminalCommand(commandParts, shellKind, options = {}) {
     if (options.cwd) segments.push(`cd /d ${quoteCmd(options.cwd)}`);
     if (options.pythonPath) {
       const cleanPy = String(options.pythonPath).replace(/[\r\n"]/g, '');
-      segments.push(
-        `(if defined PYTHONPATH (echo ";%PYTHONPATH%;" | findstr /i /l /c:";${cleanPy};" >nul || set "PYTHONPATH=${cleanPy};%PYTHONPATH%") else (set "PYTHONPATH=${cleanPy}"))`
-      );
+      if (cleanPy.includes('%')) {
+        const findstrPy = cleanPy.replace(/%/g, '"^%"');
+        const caretPy = cleanPy.replace(/([&|<>^()%])/g, '^$1');
+        segments.push(
+          `(if defined PYTHONPATH (echo ";%PYTHONPATH%;" | findstr /i /l /c:";${findstrPy};" >nul || (set _LX_PY=${caretPy}&& call set "PYTHONPATH=%_LX_PY%;%PYTHONPATH%" && set _LX_PY=)) else (set PYTHONPATH=${caretPy}))`
+        );
+      } else {
+        segments.push(
+          `(if defined PYTHONPATH (echo ";%PYTHONPATH%;" | findstr /i /l /c:";${cleanPy};" >nul || set "PYTHONPATH=${cleanPy};%PYTHONPATH%") else (set "PYTHONPATH=${cleanPy}"))`
+        );
+      }
     }
     segments.push(commandParts.map(quoteCmd).join(' '));
     return segments.join(' && ');

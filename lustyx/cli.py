@@ -75,6 +75,17 @@ def get_repl_help_text() -> str:
     return msg(REPL_HELP_TEXT, REPL_HELP_TEXT_EN)
 
 
+def _safe_print(text: object, *, file=None) -> None:
+    stream = sys.stdout if file is None else file
+    out = str(text)
+    try:
+        print(out, file=stream)
+    except UnicodeEncodeError:
+        enc = getattr(stream, "encoding", None) or "utf-8"
+        safe = out.encode(enc, errors="replace").decode(enc, errors="replace")
+        print(safe, file=stream)
+
+
 def inspect_repl_input(source: str) -> dict[str, object]:
     """괄호({} () []), 문자열, moan-string, 블록 주석(/* ... */)의 열림 상태를 상세 반환합니다."""
     n = len(source)
@@ -82,38 +93,41 @@ def inspect_repl_input(source: str) -> dict[str, object]:
     depth = 0
     closer_map = {"(": ")", "[": "]", "{": "}"}
     closers: list[str] = []
-    while i < n:
-        span = _scan_non_code_span(source, i)
-        if span is not None:
-            next_pos, err_kind = span
-            if err_kind:
-                if err_kind in ("str", "escape"):
-                    ch_at = source[next_pos] if next_pos < n else ""
-                    quote = source[next_pos + 1] if ch_at in ("r", "R", "m") and next_pos + 1 < n else ch_at
-                    unclosed = "moan_string" if ch_at == "m" else "string"
-                    return {"complete": False, "expected": [quote], "unclosedKind": unclosed}
-                if err_kind == "moan":
-                    quote = source[next_pos + 1] if next_pos + 1 < n else '"'
-                    return {"complete": False, "expected": [quote], "unclosedKind": "moan_string"}
-                if err_kind == "expr":
-                    return {"complete": False, "expected": ["}"], "unclosedKind": "moan_expr"}
-                if err_kind == "comment":
-                    return {"complete": False, "expected": ["*/"], "unclosedKind": "comment"}
-                return {"complete": False, "expected": [], "unclosedKind": err_kind}
-            i = next_pos
-            continue
-        ch = source[i]
-        if ch in closer_map:
-            depth += 1
-            closers.append(closer_map[ch])
-        elif ch in ")]}":
-            depth -= 1
-            if closers and closers[-1] == ch:
-                closers.pop()
-            elif ch in closers:
-                idx = len(closers) - 1 - closers[::-1].index(ch)
-                del closers[idx]
-        i += 1
+    try:
+        while i < n:
+            span = _scan_non_code_span(source, i)
+            if span is not None:
+                next_pos, err_kind = span
+                if err_kind:
+                    if err_kind in ("str", "escape"):
+                        ch_at = source[next_pos] if next_pos < n else ""
+                        quote = source[next_pos + 1] if ch_at in ("r", "R", "m") and next_pos + 1 < n else ch_at
+                        unclosed = "moan_string" if ch_at == "m" else "string"
+                        return {"complete": False, "expected": [quote], "unclosedKind": unclosed}
+                    if err_kind == "moan":
+                        quote = source[next_pos + 1] if next_pos + 1 < n else '"'
+                        return {"complete": False, "expected": [quote], "unclosedKind": "moan_string"}
+                    if err_kind == "expr":
+                        return {"complete": False, "expected": ["}"], "unclosedKind": "moan_expr"}
+                    if err_kind == "comment":
+                        return {"complete": False, "expected": ["*/"], "unclosedKind": "comment"}
+                    return {"complete": False, "expected": [], "unclosedKind": err_kind}
+                i = next_pos
+                continue
+            ch = source[i]
+            if ch in closer_map:
+                depth += 1
+                closers.append(closer_map[ch])
+            elif ch in ")]}":
+                depth -= 1
+                if closers and closers[-1] == ch:
+                    closers.pop()
+                elif ch in closers:
+                    idx = len(closers) - 1 - closers[::-1].index(ch)
+                    del closers[idx]
+            i += 1
+    except RecursionError:
+        return {"complete": True, "expected": [], "unclosedKind": None}
     if depth > 0:
         return {"complete": False, "expected": list(reversed(closers)), "unclosedKind": "bracket"}
     return {"complete": True, "expected": [], "unclosedKind": None}
@@ -163,6 +177,15 @@ def run_repl(debug: bool = True, interp: Optional[Interpreter] = None) -> int:
         except EOFError:
             print(msg("\nREPL을 종료합니다.", "\nExiting REPL."))
             return 0
+        except UnicodeDecodeError:
+            _safe_print(
+                msg(
+                    "표준 입력을 읽을 수 없습니다 (유효하지 않은 UTF-8).",
+                    "Failed to read stdin (invalid UTF-8).",
+                ),
+                file=sys.stderr,
+            )
+            return 1
 
         if not buffer:
             cmd = line.strip()
@@ -187,7 +210,7 @@ def run_repl(debug: bool = True, interp: Optional[Interpreter] = None) -> int:
                 evaluated = interp.eval_repl(code, filename="<repl>")
                 if evaluated is not None:
                     val_str, val_type = evaluated
-                    print(f"=> {val_str} ({val_type})")
+                    _safe_print(f"=> {val_str} ({val_type})")
             except KeyboardInterrupt:
                 print(
                     msg("\n[중단] 실행이 취소되었습니다.", "\n[Interrupted] Execution cancelled."),
@@ -196,7 +219,7 @@ def run_repl(debug: bool = True, interp: Optional[Interpreter] = None) -> int:
             except LustExit as exc:
                 return exc.code
             except LustError as err:
-                print(msg(f"[에러] {err}", f"[Error] {err}"), file=sys.stderr)
+                _safe_print(msg(f"[에러] {err}", f"[Error] {err}"), file=sys.stderr)
 
 
 def _ensure_utf8_stdio() -> None:
@@ -493,7 +516,7 @@ def main(argv: Optional[list[str]] = None) -> int:
             try:
                 check_syntax(source)
             except LustError as err:
-                print(err, file=sys.stderr)
+                _safe_print(err, file=sys.stderr)
                 return 1
             return 0
         except KeyboardInterrupt:
@@ -530,7 +553,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         if not args.inspect:
             return exc.code
     except LustError as err:
-        print(err, file=sys.stderr)
+        _safe_print(err, file=sys.stderr)
         if not args.inspect:
             return 1
 

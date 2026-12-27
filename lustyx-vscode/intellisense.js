@@ -25,6 +25,7 @@ const {
   inferExpressionType,
   extractReceiverExpression,
   findEnclosingRole,
+  isVarActiveAt,
   isSymbolVisibleAt,
   resolveVariableAt,
   resolveFunctionAt,
@@ -569,7 +570,7 @@ function computeCompletions(docInfo, offset, linePrefix, afterCursor, opts = {})
 
   // 5b. Visible local/global variables
   for (const v of docInfo.variables || []) {
-    if (v.start > offset || offset < v.scopeStart || offset > v.scopeEnd) continue;
+    if (!isVarActiveAt(v, offset)) continue;
     if (seen.has(v.name)) continue;
     seen.add(v.name);
     const typeTag = v.inferredType ? `: ${v.inferredType}` : '';
@@ -665,26 +666,30 @@ function computeCompletions(docInfo, offset, linePrefix, afterCursor, opts = {})
         });
       }
     }
-    const { fields: roleFields } = getRoleMembers(docInfo, enclosingRole.name, 'self');
+    const encMethodComp = enclosingRole.methods.find((mt) => offset >= mt.start && offset <= mt.end);
+    const implicitModeComp = encMethodComp && encMethodComp.isStatic ? 'static' : 'self';
+    const { fields: roleFields } = getRoleMembers(docInfo, enclosingRole.name, implicitModeComp, enclosingRole.name);
     for (const f of roleFields) {
       if (seen.has(f.name)) continue;
       seen.add(f.name);
       items.push(makeRoleFieldDescriptor(f, '0_0'));
     }
-    for (const key of Object.keys(SPECIAL_VARS)) {
-      if (key === 'master' && !enclosingRole.parentName) continue;
-      if (seen.has(key)) continue;
-      const sv = SPECIAL_VARS[key];
-      seen.add(key);
-      items.push({
-        label: sv.label,
-        kind: 'Keyword',
-        detail: sv.detail,
-        documentation: buildMarkdownDoc(sv.label, sv.detail, sv.doc),
-        insertText: sv.label,
-        isSnippet: false,
-        sortText: `0_0_${sv.label}`,
-      });
+    if (implicitModeComp !== 'static') {
+      for (const key of Object.keys(SPECIAL_VARS)) {
+        if (key === 'master' && !enclosingRole.parentName) continue;
+        if (seen.has(key)) continue;
+        const sv = SPECIAL_VARS[key];
+        seen.add(key);
+        items.push({
+          label: sv.label,
+          kind: 'Keyword',
+          detail: sv.detail,
+          documentation: buildMarkdownDoc(sv.label, sv.detail, sv.doc),
+          insertText: sv.label,
+          isSnippet: false,
+          sortText: `0_0_${sv.label}`,
+        });
+      }
     }
   }
 
@@ -929,20 +934,11 @@ function computeHover(docInfo, offset, word, wordStartOffset, opts = {}) {
     return null;
   }
 
-  // 3. Built-in functions
-  const builtin = getOwn(BUILTINS, word);
-  if (builtin) {
-    const b = builtin;
-    return { markdown: buildMarkdownDoc(b.signature, b.detail, b.doc, b.example) };
-  }
-
-  // 4. Keywords
+  // 3. Keywords, special vars, reserved types & catchable error types
   const kw = getOwn(KEYWORDS, word);
   if (kw) {
     return { markdown: buildMarkdownDoc(`${kw.label}  // [${kw.category}]`, kw.detail, kw.doc, kw.example) };
   }
-
-  // 5. Special variables, cast/fits types, error types
   const sv = getOwn(SPECIAL_VARS, word);
   if (sv) {
     const role = findEnclosingRole(docInfo, offset);
@@ -959,103 +955,21 @@ function computeHover(docInfo, offset, word, wordStartOffset, opts = {}) {
     return { markdown: buildMarkdownDoc(ct.label, ct.detail, ct.doc) };
   }
   const et = getOwn(ERROR_TYPES, word);
-  if (et) {
+  if (et && et.catchable) {
     const header = et.parent ? `${et.label} < ${et.parent}` : et.label;
-    const catchNote = et.catchable
-      ? tr(`\n\n\`punish (${et.label} as err)\`로 포착 가능`, `\n\nCatchable with \`punish (${et.label} as err)\``)
-      : '';
+    const catchNote = tr(
+      `\n\n\`punish (${et.label} as err)\`로 포착 가능`,
+      `\n\nCatchable with \`punish (${et.label} as err)\``
+    );
     return { markdown: buildMarkdownDoc(header, et.detail, et.doc + catchNote) };
   }
 
-  // 6. User-defined symbols in current file (imports, roles, contracts, functions, variables)
-  const imp = (docInfo.imports || []).find((im) => im.alias === word);
-  if (imp) {
-    const std = getOwn(STDLIB, imp.modulePath);
-    return {
-      markdown: buildMarkdownDoc(
-        `invite "${imp.modulePath}" as ${imp.alias}`,
-        std ? tr(`표준 모듈 (${std.doc})`, `Standard module (${std.doc})`) : tr('외부 모듈 (chastity)', 'External module (chastity)'),
-        std
-          ? tr(
-              `제공 심볼: ${std.members.map((m) => `\`${m.label}\``).join(', ')}`,
-              `Exported symbols: ${std.members.map((m) => `\`${m.label}\``).join(', ')}`
-            )
-          : ''
-      ),
-    };
-  }
-
-  const role = resolveRoleAt(docInfo, word, offset);
-  if (role) {
-    const header =
-      `${role.isDom ? 'dom ' : ''}role ${role.name}` +
-      (role.parentName ? ` sub ${role.parentName}` : '') +
-      (role.contracts.length > 0 ? ` submits_to ${role.contracts.join(', ')}` : '');
-    const initM = findRoleInit(docInfo, role.name);
-    const autoParams = initM ? [] : getAutoConstructorParams(docInfo, role.name);
-    const details = [];
-    if (initM) {
-      const inheritedTag =
-        initM.declaredIn !== role.name
-          ? tr(` (상속: \`${initM.declaredIn}.init\`)`, ` (inherited: \`${initM.declaredIn}.init\`)`)
-          : '';
-      details.push(
-        tr(
-          `생성자: \`${role.name}(${initM.params.join(', ')})\`${inheritedTag}`,
-          `Constructor: \`${role.name}(${initM.params.join(', ')})\`${inheritedTag}`
-        )
-      );
-    } else {
-      details.push(
-        tr(
-          `자동 생성자: \`${role.name}(${autoParams.map((p) => `${p.name}?`).join(', ')})\``,
-          `Auto-constructor: \`${role.name}(${autoParams.map((p) => `${p.name}?`).join(', ')})\``
-        )
-      );
-    }
-    if (role.fields.length > 0) {
-      details.push(
-        tr(
-          `필드: ${role.fields.map((f) => `\`${f.name}\``).join(', ')}`,
-          `Fields: ${role.fields.map((f) => `\`${f.name}\``).join(', ')}`
-        )
-      );
-    }
-    const nonInit = role.methods.filter((m) => m.name !== 'init');
-    if (nonInit.length > 0) {
-      details.push(
-        tr(
-          `메서드: ${nonInit.map((m) => `\`${m.name}()\``).join(', ')}`,
-          `Methods: ${nonInit.map((m) => `\`${m.name}()\``).join(', ')}`
-        )
-      );
-    }
-    return {
-      markdown: buildMarkdownDoc(
-        header,
-        role.isDom
-          ? tr('상속 가능한 부모 클래스 (dom role)', 'Inheritable base class (dom role)')
-          : tr('클래스 (role)', 'Class (role)'),
-        details.join('\n\n')
-      ),
-    };
-  }
-
-  const contract = resolveContractAt(docInfo, word, offset);
-  if (contract) {
-    const sigs = contract.methods.map((m) => `- \`pose ${m.name}(${m.params.join(', ')})\``).join('\n');
-    return {
-      markdown: buildMarkdownDoc(
-        `contract ${contract.name}`,
-        tr('계약 인터페이스 (contract)', 'Contract interface (contract)'),
-        sigs || tr('선언된 메서드 없음', 'No methods declared')
-      ),
-    };
-  }
-
+  // 4. User-defined symbols in lexical order: local -> enclosing role member -> outer globals
   const enclosingRoleHover = findEnclosingRole(docInfo, offset);
   const fn = resolveFunctionAt(docInfo, word, offset);
   const variable = resolveVariableAt(docInfo, word, offset);
+  const role = resolveRoleAt(docInfo, word, offset);
+  const contract = resolveContractAt(docInfo, word, offset);
   const isNarrowerThanRole = (sym) =>
     sym &&
     !sym.isTopLevel &&
@@ -1082,6 +996,72 @@ function computeHover(docInfo, offset, word, wordStartOffset, opts = {}) {
     };
   };
 
+  const formatRoleHover = (r) => {
+    const header =
+      `${r.isDom ? 'dom ' : ''}role ${r.name}` +
+      (r.parentName ? ` sub ${r.parentName}` : '') +
+      (r.contracts.length > 0 ? ` submits_to ${r.contracts.join(', ')}` : '');
+    const initM = findRoleInit(docInfo, r.name);
+    const autoParams = initM ? [] : getAutoConstructorParams(docInfo, r.name);
+    const details = [];
+    if (initM) {
+      const inheritedTag =
+        initM.declaredIn !== r.name
+          ? tr(` (상속: \`${initM.declaredIn}.init\`)`, ` (inherited: \`${initM.declaredIn}.init\`)`)
+          : '';
+      details.push(
+        tr(
+          `생성자: \`${r.name}(${initM.params.join(', ')})\`${inheritedTag}`,
+          `Constructor: \`${r.name}(${initM.params.join(', ')})\`${inheritedTag}`
+        )
+      );
+    } else {
+      details.push(
+        tr(
+          `자동 생성자: \`${r.name}(${autoParams.map((p) => `${p.name}?`).join(', ')})\``,
+          `Auto-constructor: \`${r.name}(${autoParams.map((p) => `${p.name}?`).join(', ')})\``
+        )
+      );
+    }
+    if (r.fields.length > 0) {
+      details.push(
+        tr(
+          `필드: ${r.fields.map((f) => `\`${f.name}\``).join(', ')}`,
+          `Fields: ${r.fields.map((f) => `\`${f.name}\``).join(', ')}`
+        )
+      );
+    }
+    const nonInit = r.methods.filter((m) => m.name !== 'init');
+    if (nonInit.length > 0) {
+      details.push(
+        tr(
+          `메서드: ${nonInit.map((m) => `\`${m.name}()\``).join(', ')}`,
+          `Methods: ${nonInit.map((m) => `\`${m.name}()\``).join(', ')}`
+        )
+      );
+    }
+    return {
+      markdown: buildMarkdownDoc(
+        header,
+        r.isDom
+          ? tr('상속 가능한 부모 클래스 (dom role)', 'Inheritable base class (dom role)')
+          : tr('클래스 (role)', 'Class (role)'),
+        details.join('\n\n')
+      ),
+    };
+  };
+
+  const formatContractHover = (c) => {
+    const sigs = c.methods.map((m) => `- \`pose ${m.name}(${m.params.join(', ')})\``).join('\n');
+    return {
+      markdown: buildMarkdownDoc(
+        `contract ${c.name}`,
+        tr('계약 인터페이스 (contract)', 'Contract interface (contract)'),
+        sigs || tr('선언된 메서드 없음', 'No methods declared')
+      ),
+    };
+  };
+
   // Role method declaration hover (including special methods `init` and `moan_as`)
   if (enclosingRoleHover) {
     const declaredMethod = enclosingRoleHover.methods.find(
@@ -1103,13 +1083,19 @@ function computeHover(docInfo, offset, word, wordStartOffset, opts = {}) {
     }
   }
 
-  // Local variable / local function inside enclosing method takes precedence over implicit role members
+  // Local symbols inside enclosing method/block take precedence over implicit role members
   if (isNarrowerThanRole(variable)) {
     return formatVariableHover(variable);
   }
   if (isNarrowerThanRole(fn)) {
     const sig = `pose ${fn.name}(${fn.params.join(', ')})`;
     return { markdown: buildMarkdownDoc(sig, tr('사용자 정의 함수', 'User-defined function'), '') };
+  }
+  if (isNarrowerThanRole(role)) {
+    return formatRoleHover(role);
+  }
+  if (isNarrowerThanRole(contract)) {
+    return formatContractHover(contract);
   }
 
   // Implicit role field / method / special method hover inside role (before outer top-level symbols)
@@ -1120,7 +1106,7 @@ function computeHover(docInfo, offset, word, wordStartOffset, opts = {}) {
     }
     const encMethod = enclosingRoleHover.methods.find((mt) => offset >= mt.start && offset <= mt.end);
     const implicitMode = encMethod && encMethod.isStatic ? 'static' : 'self';
-    const { fields, methods } = getRoleMembers(docInfo, enclosingRoleHover.name, implicitMode);
+    const { fields, methods } = getRoleMembers(docInfo, enclosingRoleHover.name, implicitMode, enclosingRoleHover.name);
     const field = fields.find((f) => f.name === word);
     if (field) {
       const sig = `${field.isStatic ? 'freeuse ' : ''}${field.visibility} ${field.isConst ? 'chastity' : 'touch'} ${field.name}${field.inferredType ? `: ${field.inferredType}` : ''}`;
@@ -1145,13 +1131,40 @@ function computeHover(docInfo, offset, word, wordStartOffset, opts = {}) {
     }
   }
 
+  if (role) return formatRoleHover(role);
+  if (contract) return formatContractHover(contract);
   if (fn) {
     const sig = `pose ${fn.name}(${fn.params.join(', ')})`;
     return { markdown: buildMarkdownDoc(sig, tr('사용자 정의 함수', 'User-defined function'), '') };
   }
-
+  const imp = (docInfo.imports || []).find((im) => im.alias === word);
+  if (imp) {
+    const std = getOwn(STDLIB, imp.modulePath);
+    return {
+      markdown: buildMarkdownDoc(
+        `invite "${imp.modulePath}" as ${imp.alias}`,
+        std ? tr(`표준 모듈 (${std.doc})`, `Standard module (${std.doc})`) : tr('외부 모듈 (chastity)', 'External module (chastity)'),
+        std
+          ? tr(
+              `제공 심볼: ${std.members.map((m) => `\`${m.label}\``).join(', ')}`,
+              `Exported symbols: ${std.members.map((m) => `\`${m.label}\``).join(', ')}`
+            )
+          : ''
+      ),
+    };
+  }
   if (variable) {
     return formatVariableHover(variable);
+  }
+
+  // 5. Fallback to built-in functions and non-catchable error types (LustError, LustSyntaxError)
+  const builtin = getOwn(BUILTINS, word);
+  if (builtin) {
+    return { markdown: buildMarkdownDoc(builtin.signature, builtin.detail, builtin.doc, builtin.example) };
+  }
+  if (et) {
+    const header = et.parent ? `${et.label} < ${et.parent}` : et.label;
+    return { markdown: buildMarkdownDoc(header, et.detail, et.doc) };
   }
 
   return null;
@@ -1250,48 +1263,45 @@ function computeSignatureHelp(docInfo, offset, opts = {}) {
     }
   } else {
     const { calleeName } = ctx;
-    const b = getOwn(BUILTINS, calleeName);
-    if (b) {
-      signatures.push(toSignatureDescriptor(b.signature, b.doc, b.params));
-    } else {
-      const encSigRole = findEnclosingRole(docInfo, offset);
-      const fn = resolveFunctionAt(docInfo, calleeName, offset);
-      const isNarrowerFn =
-        fn &&
-        !fn.isTopLevel &&
-        (!encSigRole || (fn.scopeStart >= encSigRole.start && fn.scopeEnd <= encSigRole.end));
-      if (isNarrowerFn) {
+    const encSigRole = findEnclosingRole(docInfo, offset);
+    const fn = resolveFunctionAt(docInfo, calleeName, offset);
+    const isNarrowerFn =
+      fn &&
+      !fn.isTopLevel &&
+      (!encSigRole || (fn.scopeStart >= encSigRole.start && fn.scopeEnd <= encSigRole.end));
+    if (isNarrowerFn) {
+      signatures.push(
+        toSignatureDescriptor(
+          `pose ${fn.name}(${fn.params.join(', ')})`,
+          tr('사용자 정의 함수', 'User-defined function'),
+          fn.params
+        )
+      );
+    } else if (encSigRole) {
+      const encMethod = encSigRole.methods.find((mt) => offset >= mt.start && offset <= mt.end);
+      const implicitMode = encMethod && encMethod.isStatic ? 'static' : 'self';
+      const { methods } = getRoleMembers(docInfo, encSigRole.name, implicitMode, encSigRole.name);
+      const rm = methods.find((x) => x.name === calleeName);
+      if (rm) {
         signatures.push(
           toSignatureDescriptor(
-            `pose ${fn.name}(${fn.params.join(', ')})`,
-            tr('사용자 정의 함수', 'User-defined function'),
-            fn.params
-          )
-        );
-      } else if (encSigRole) {
-        const encMethod = encSigRole.methods.find((mt) => offset >= mt.start && offset <= mt.end);
-        const implicitMode = encMethod && encMethod.isStatic ? 'static' : 'self';
-        const { methods } = getRoleMembers(docInfo, encSigRole.name, implicitMode);
-        const rm = methods.find((x) => x.name === calleeName);
-        if (rm) {
-          signatures.push(
-            toSignatureDescriptor(
-              `${rm.declaredIn}.${rm.name}(${rm.params.join(', ')})`,
-              `${rm.isStatic ? 'freeuse ' : ''}${rm.visibility} ${tr('메서드', 'method')}`,
-              rm.params
-            )
-          );
-        }
-      }
-      if (signatures.length === 0 && fn) {
-        signatures.push(
-          toSignatureDescriptor(
-            `pose ${fn.name}(${fn.params.join(', ')})`,
-            tr('사용자 정의 함수', 'User-defined function'),
-            fn.params
+            `${rm.declaredIn}.${rm.name}(${rm.params.join(', ')})`,
+            `${rm.isStatic ? 'freeuse ' : ''}${rm.visibility} ${tr('메서드', 'method')}`,
+            rm.params
           )
         );
       }
+    }
+    if (signatures.length === 0 && fn) {
+      signatures.push(
+        toSignatureDescriptor(
+          `pose ${fn.name}(${fn.params.join(', ')})`,
+          tr('사용자 정의 함수', 'User-defined function'),
+          fn.params
+        )
+      );
+    }
+    if (signatures.length === 0) {
       const role = resolveRoleAt(docInfo, calleeName, offset);
       if (role) {
         const initM = findRoleInit(docInfo, role.name);
@@ -1329,7 +1339,12 @@ function computeSignatureHelp(docInfo, offset, opts = {}) {
           );
         }
       }
-      if (signatures.length === 0 && Object.prototype.hasOwnProperty.call(CAST_TYPES, calleeName)) {
+    }
+    if (signatures.length === 0) {
+      const b = getOwn(BUILTINS, calleeName);
+      if (b) {
+        signatures.push(toSignatureDescriptor(b.signature, b.doc, b.params));
+      } else if (Object.prototype.hasOwnProperty.call(CAST_TYPES, calleeName)) {
         const ct = CAST_TYPES[calleeName];
         signatures.push(toSignatureDescriptor(`${ct.label}(value) -> ${ct.label}`, ct.doc, ['value']));
       }

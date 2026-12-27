@@ -1169,6 +1169,18 @@ class TestProjectSync(unittest.TestCase):
         self.assertIn("writer.write(rawBytes).catch(", docs_js)
         self.assertIn("writer.close().catch(", docs_js)
 
+        # Round-3 guardrails: B11 tmLanguage #builtins/#types (?<!\.), C1 app.js function definition, C6 docs.js openSearch
+        for section in ("builtins", "types"):
+            for pat in tm["repository"][section]["patterns"]:
+                rx = pat.get("match") or pat.get("begin") or ""
+                if r"\b" in rx:
+                    self.assertIn(r"(?<!\.)", rx, f"tmLanguage {section} rule missing (?<!\\.): {rx}")
+        self.assertIn("function hasPathCollision(", app_js)
+        self.assertIn("if (!resp.ok) throw", docs_js)
+        open_idx = docs_js.index("async function openSearch()")
+        open_body = docs_js[open_idx : open_idx + 450]
+        self.assertIn("if (!searchBackdrop.classList.contains('open')) return;", open_body)
+
 
 if __name__ == "__main__":
     unittest.main()

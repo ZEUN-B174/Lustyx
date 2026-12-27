@@ -134,8 +134,19 @@ function inferAstType(node, ctx, opts = {}) {
     case 'CallExpr': {
       if (node.callee.type === 'VarExpr') {
         const name = node.callee.name;
-        const shadowed = ctx.resolveVar ? ctx.resolveVar(name, node.start) : null;
-        if (shadowed) return null;
+        if (typeof ctx.lookupVarExprSymbol === 'function') {
+          const symRes = ctx.lookupVarExprSymbol(name);
+          if (symRes) {
+            if (symRes.source === 'role-method' || symRes.source === 'role-field') return null;
+            if (symRes.source === 'symbol') {
+              if (symRes.sym && symRes.sym.kind === 'role') return `role:${symRes.sym.name}`;
+              return null;
+            }
+          }
+        } else {
+          const shadowed = ctx.resolveVar ? ctx.resolveVar(name, node.start) : null;
+          if (shadowed) return null;
+        }
         const builtin = getOwn(BUILTINS, name);
         if (builtin) return builtin.returnType || null;
         if (Object.prototype.hasOwnProperty.call(CAST_TYPES, name)) return name;
@@ -208,6 +219,14 @@ function getRoleMembersFromMaps(rolesByName, roleName, accessMode = 'external', 
         continue;
       }
       fieldMap.set(f.name, f);
+      const prevM = methodMap.get(f.name);
+      if (
+        prevM &&
+        !(prevM.visibility === 'locked' && prevM.declaredIn === effectiveCaller) &&
+        (!f.isStatic || prevM.isStatic)
+      ) {
+        methodMap.delete(f.name);
+      }
     }
 
     for (const m of cls.methods) {
@@ -221,6 +240,14 @@ function getRoleMembersFromMaps(rolesByName, roleName, accessMode = 'external', 
         continue;
       }
       methodMap.set(m.name, m);
+      const prevF = fieldMap.get(m.name);
+      if (
+        prevF &&
+        !(prevF.visibility === 'locked' && prevF.declaredIn === effectiveCaller) &&
+        (!m.isStatic || prevF.isStatic)
+      ) {
+        fieldMap.delete(m.name);
+      }
     }
   }
 

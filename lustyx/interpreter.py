@@ -1055,6 +1055,7 @@ class Interpreter:
             if isinstance(val, str):
                 text = val.strip()
                 if not text: raise LustTypeError(msg(f"'{val}'을(를) Number로 roleplay할 수 없습니다.", f"Cannot cast (roleplay) '{val}' to Number."), line)
+                if not text.isascii(): raise LustTypeError(msg(f"'{_safe_error_repr(val)}'을(를) Number로 roleplay할 수 없습니다.", f"Cannot cast (roleplay) '{_safe_error_repr(val)}' to Number."), line)
                 body = text[1:] if text[0] in "+-" else text
                 is_plain_int = bool(_PLAIN_INT_RE.fullmatch(body))
                 try: return int(text)

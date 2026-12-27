@@ -1994,6 +1994,331 @@ if (fs.existsSync(bundlePath)) {
     require(path.join(VSCODE_DIR, 'src', 'symbols.js')).inferStrictAstType,
     'calls.js must re-export unified inferStrictAstType from symbols.js'
   );
+
+  // =========================================================================
+  // Round-3 sibling-bug regressions (B1-B10, B12, B13, C1, C4)
+  // =========================================================================
+  {
+    const { parseLustyx } = require(path.join(VSCODE_DIR, 'parser.js'));
+    const {
+      computeHover,
+      computeSignatureHelp,
+      computeCompletions,
+    } = require(path.join(VSCODE_DIR, 'intellisense.js'));
+
+    // B1: deeply nested moan-strings enforce MAX_PARSE_DEPTH without uncaught RangeError
+    const moan200 = 'foreplay { touch s = ' + 'm"{'.repeat(200) + '1' + '}"'.repeat(200) + ' } aftercare';
+    const p200 = parseLustyx(moan200);
+    assert.ok(p200.diagnostics.length > 0, 'B1 depth-200 nested moan-string must report depth diagnostic');
+    const moan4000 = 'foreplay { touch s = ' + 'm"{'.repeat(4000) + '1' + '}"'.repeat(4000) + ' } aftercare';
+    const a4000 = analyzeDocument(moan4000);
+    assert.ok(a4000.diagnostics.length > 0, 'B1 depth-4000 nested moan-string must not throw RangeError');
+
+    // B2: block-local role and contract must not overwrite top-level rolesByName / contractsByName
+    const b2RoleSrc = [
+      'role User {',
+      '  exposed touch name = "global"',
+      '  exposed pose greet() { climax self.name }',
+      '}',
+      'foreplay {',
+      '  probe hard {',
+      '    role User { exposed touch id = 1 }',
+      '    touch u1 = User(1)',
+      '  }',
+      '  touch u2 = User(name="Alice")',
+      '  moan(u2.greet())',
+      '} aftercare',
+    ].join('\n');
+    const b2RoleDiags = analyzeDocument(b2RoleSrc).diagnostics.filter(
+      (d) => d.code === 'unexpected-keyword-arg' || d.code === 'unknown-method'
+    );
+    assert.strictEqual(b2RoleDiags.length, 0, `B2 local role must not overwrite top-level User: ${JSON.stringify(b2RoleDiags)}`);
+    const b2ContractSrc = [
+      'contract C { exposed pose ok() }',
+      'foreplay {',
+      '  probe hard { contract C { exposed pose bad(x, y) } }',
+      '  role Impl submits_to C { exposed pose ok() { climax 1 } }',
+      '} aftercare',
+    ].join('\n');
+    const b2ContractDiags = analyzeDocument(b2ContractSrc).diagnostics.filter((d) => d.code === 'contract-breach');
+    assert.strictEqual(b2ContractDiags.length, 0, `B2 local contract must not overwrite top-level C: ${JSON.stringify(b2ContractDiags)}`);
+
+    // B3: getRoleMembersFromMaps MRO field <-> method mutual shadowing
+    const b3MethodShadowsField = [
+      'dom role Parent { exposed chastity act = 1 }',
+      'role Child sub Parent { exposed pose act() { climax 2 } }',
+      'foreplay { touch r = Child().act() } aftercare',
+    ].join('\n');
+    assert.strictEqual(
+      analyzeDocument(b3MethodShadowsField).diagnostics.filter((d) => d.code === 'not-callable').length,
+      0,
+      'B3 child method shadowing parent field must be callable'
+    );
+    const b3FieldShadowsMethod = [
+      'dom role Parent { exposed pose act() { climax 1 } }',
+      'role Child sub Parent { exposed touch act = 99 }',
+      'foreplay { touch c = Child(); moan(c.act) } aftercare',
+    ].join('\n');
+    const b3Info = analyzeDocument(b3FieldShadowsMethod);
+    const b3ActIdx = b3FieldShadowsMethod.indexOf('c.act') + 2;
+    const b3Hover = computeHover(b3Info, b3ActIdx, 'act', b3ActIdx);
+    assert.ok(b3Hover && b3Hover.markdown.includes('Child') && b3Hover.markdown.includes('touch act'), `B3 child field must shadow parent method on hover: ${JSON.stringify(b3Hover)}`);
+
+    // B4: freeuse static method callerRoleName & completion mode
+    const b4Src = [
+      'role Secret {',
+      '  locked freeuse touch code = 42',
+      '  locked freeuse pose calc(a, b) { climax a + b }',
+      '  exposed touch inst_only = 7',
+      '  exposed freeuse pose run() {',
+      '    moan(code, calc(1, 2))',
+      '  }',
+      '}',
+    ].join('\n');
+    const b4Info = analyzeDocument(b4Src);
+    const b4CodeIdx = b4Src.indexOf('moan(code') + 5;
+    const b4CodeHover = computeHover(b4Info, b4CodeIdx, 'code', b4CodeIdx);
+    assert.ok(b4CodeHover && b4CodeHover.markdown.includes('code'), `B4 hover on locked freeuse field must resolve: ${JSON.stringify(b4CodeHover)}`);
+    const b4Sig = computeSignatureHelp(b4Info, b4Src.indexOf('calc(1, 2)') + 5);
+    assert.ok(b4Sig && b4Sig.signatures[0].label.includes('calc'), `B4 signatureHelp on locked freeuse method must resolve: ${JSON.stringify(b4Sig)}`);
+    const b4Comps = computeCompletions(b4Info, b4Src.indexOf('moan(code') + 5).items.map((i) => i.label);
+    assert.ok(b4Comps.includes('code'), 'B4 completion inside freeuse method must include locked freeuse field');
+    assert.ok(!b4Comps.includes('inst_only'), 'B4 completion inside freeuse method must not leak instance-only field');
+
+    // B5: CallExpr in inferAstType must respect local pose shadowing builtins
+    const b5Src = [
+      'role Box { exposed pose m() { climax 1 } }',
+      'pose test() {',
+      '  pose taste(x) { climax Box() }',
+      '  touch r = taste(1)',
+      '  moan(r.m())',
+      '}',
+    ].join('\n');
+    assert.strictEqual(
+      analyzeDocument(b5Src).diagnostics.filter((d) => d.code === 'unknown-method').length,
+      0,
+      'B5 local pose shadowing builtin taste() must not infer String'
+    );
+
+    // B6: Hover & SignatureHelp prioritize local / role members over BUILTINS / top-level imports / roles
+    const b6Src = [
+      'invite "std/pleasure" as p',
+      'role Item { exposed touch x = 1 }',
+      'role Box {',
+      '  exposed touch taste = 99',
+      '  exposed pose moan(a, b) { climax a + b }',
+      '  exposed pose run(p) {',
+      '    touch Item = 123',
+      '    moan(p, taste, Item)',
+      '  }',
+      '}',
+    ].join('\n');
+    const b6Info = analyzeDocument(b6Src);
+    const b6CallIdx = b6Src.indexOf('moan(p, taste, Item)');
+    const b6PHover = computeHover(b6Info, b6CallIdx + 5, 'p', b6CallIdx + 5);
+    assert.ok(b6PHover && (b6PHover.markdown.includes('Parameter') || b6PHover.markdown.includes('매개변수')), `B6 hover on param p must prefer param over import: ${JSON.stringify(b6PHover)}`);
+    const b6TasteHover = computeHover(b6Info, b6CallIdx + 8, 'taste', b6CallIdx + 8);
+    assert.ok(b6TasteHover && b6TasteHover.markdown.includes('Box'), `B6 hover on field taste must prefer Box field over builtin: ${JSON.stringify(b6TasteHover)}`);
+    const b6ItemHover = computeHover(b6Info, b6CallIdx + 15, 'Item', b6CallIdx + 15);
+    assert.ok(b6ItemHover && b6ItemHover.markdown.includes('touch Item'), `B6 hover on local var Item must prefer local var over role: ${JSON.stringify(b6ItemHover)}`);
+    const b6Sig = computeSignatureHelp(b6Info, b6CallIdx + 5);
+    assert.ok(b6Sig && b6Sig.signatures[0].label.includes('Box.moan'), `B6 signatureHelp must prefer Box.moan over builtin: ${JSON.stringify(b6Sig)}`);
+
+    // B7: externalRoleRef lookup must not let outer variable override enclosing role field
+    const extModSrc = 'role Ext { exposed pose ext_only() { climax 1 } }';
+    const extModInfo = analyzeDocument(extModSrc);
+    const b7Src = [
+      'invite "./ext.lx" as ext',
+      'touch x = ext.Ext()',
+      'role Local {',
+      '  exposed touch x = 1',
+      '  exposed pose run() { moan(x.custom_method()) }',
+      '}',
+    ].join('\n');
+    const b7Diags = analyzeDocument(b7Src, {
+      getExternalModule: (mp) => (mp === './ext.lx' ? extModInfo : null),
+    }).diagnostics.filter((d) => d.code === 'unknown-method');
+    assert.strictEqual(b7Diags.length, 0, `B7 enclosing role field must not be shadowed by outer externalRoleRef: ${JSON.stringify(b7Diags)}`);
+
+    // B8: FantasyStmt subject and scene values mutation prescan
+    for (const [label, body] of [
+      ['subject', 'fantasy (() -> { x = Obj(); climax i })() { scene 1 { moan(i) } }'],
+      ['scene-value', 'fantasy i { scene (() -> { x = Obj(); climax 1 })() { moan(i) } }'],
+    ]) {
+      const b8Src = [
+        'role Obj { exposed pose ping() { climax 1 } }',
+        'foreplay {',
+        '  touch x = "hello"',
+        '  caress i in [1, 2] {',
+        '    probe i == 2 { moan(x.ping()) }',
+        `    ${body}`,
+        '  }',
+        '} aftercare',
+      ].join('\n');
+      const b8Diags = analyzeDocument(b8Src).diagnostics.filter((d) => d.code === 'unknown-method');
+      assert.strictEqual(b8Diags.length, 0, `B8 fantasy ${label} reassignment must mark x uncertain: ${JSON.stringify(b8Diags)}`);
+    }
+
+    // B9: cmd.exe quoting for pythonPath containing %OS% and trailing backslash argument
+    if (process.platform === 'win32') {
+      const { spawnSync } = require('child_process');
+      const pyPct = 'C:\\tmp%OS%\\lustyx';
+      const cmdPct = runner.formatTerminalCommand(
+        ['python', '-c', "import os, sys; print('PY=' + repr(os.environ.get('PYTHONPATH'))); print('ARG=' + repr(sys.argv[1]))", 'C:\\dir with space\\'],
+        'cmd',
+        { pythonPath: pyPct }
+      );
+      for (const existing of [undefined, 'C:\\pre (1) & x']) {
+        const env = { ...process.env };
+        if (existing) env.PYTHONPATH = existing; else delete env.PYTHONPATH;
+        const r = spawnSync('cmd.exe', ['/d', '/q'], { input: cmdPct + '\r\nexit\r\n', env, encoding: 'utf8' });
+        assert.strictEqual(r.stderr.trim(), '', `B9 cmd.exe stderr: ${r.stderr}`);
+        assert.ok(r.stdout.includes("ARG='C:\\\\dir with space\\\\'"), `B9 trailing backslash corrupted: ${r.stdout}`);
+        const expected = existing ? `${pyPct};${existing}` : pyPct;
+        assert.ok(r.stdout.includes(`PY='${expected.replace(/\\/g, '\\\\')}'`), `B9 PYTHONPATH %OS% expanded (existing=${existing}): ${r.stdout}`);
+      }
+    }
+
+    // B10: punish (LustError) / punish (LustSyntaxError) allowed; typed punish (Err as Number) rejected
+    for (const okName of ['LustError', 'LustSyntaxError']) {
+      const okDiag = analyzeDocument(`foreplay { beg { spank "boom" } punish (${okName}) { moan(${okName}) } } aftercare`).diagnostics;
+      assert.strictEqual(okDiag.filter((d) => d.code === 'syntax-error').length, 0, `B10 punish (${okName}) must be allowed: ${JSON.stringify(okDiag)}`);
+    }
+    const badTyped = parseLustyx('foreplay { beg { touch x = 1 } punish (LustRuntimeError as Number) { moan(1) } } aftercare');
+    assert.ok(badTyped.diagnostics.length > 0, 'B10/A6 typed punish (LustRuntimeError as Number) must be rejected');
+
+    // B12: top-level constant declared below foreplay appears in completion inside foreplay
+    const b12Src = 'foreplay {\n  moan(APP)\n} aftercare\nchastity APP_NAME = "Lustyx"\n';
+    const b12Comps = computeCompletions(analyzeDocument(b12Src), b12Src.indexOf('APP)') + 3).items.map((i) => i.label);
+    assert.ok(b12Comps.includes('APP_NAME'), `B12 completion must include top-level APP_NAME below foreplay: ${b12Comps.slice(0, 20)}`);
+
+    // B13: nested soothe blocks emit only 1 diagnostic per illegal climax
+    const b13Diags = parseLustyx('foreplay { beg { moan(1) } soothe { beg { moan(2) } soothe { climax 0 } } } aftercare').diagnostics;
+    assert.strictEqual(b13Diags.length, 1, `B13 nested soothe must emit exactly 1 diagnostic: ${JSON.stringify(b13Diags)}`);
+
+    // C1 & C4: Execute real web/src/playground/app.js in a Node vm sandbox
+    const vm = require('vm');
+    const appJsPath = path.join(VSCODE_DIR, '..', 'web', 'src', 'playground', 'app.js');
+    const appJsCode = fs.readFileSync(appJsPath, 'utf8');
+    const wsPayload = {
+      entry: 'main.lx',
+      files: {
+        'main.lx': 'foreplay { moan("ws-ok") } aftercare\n',
+        'helper.lx': 'chastity X = 1\n',
+        'dir/a.lx': 'touch a = 1\n',
+        'dir': 'collision\n',
+        './helper.lx': 'dup\n',
+        '__proto__': 'evil\n',
+      },
+    };
+    const wsHash = '#ws=b:' + Buffer.from(JSON.stringify(wsPayload), 'utf8').toString('base64');
+    const makeEl = () => ({
+      className: '',
+      textContent: '',
+      innerHTML: '',
+      value: '',
+      title: '',
+      style: {},
+      dataset: {},
+      disabled: false,
+      checked: false,
+      classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } },
+      addEventListener() {},
+      appendChild() {},
+      setAttribute() {},
+      removeAttribute() {},
+      getAttribute() { return null; },
+      querySelector() { return makeEl(); },
+      querySelectorAll() { return []; },
+      focus() {},
+      click() {},
+    });
+    const elCache = new Map();
+    const fakeDoc = {
+      documentElement: { lang: 'ko', dataset: {}, getAttribute() { return null; }, setAttribute() {}, removeAttribute() {} },
+      body: makeEl(),
+      getElementById(id) {
+        if (!elCache.has(id)) elCache.set(id, makeEl());
+        return elCache.get(id);
+      },
+      querySelector() { return makeEl(); },
+      querySelectorAll() { return []; },
+      createElement() { return makeEl(); },
+      addEventListener() {},
+    };
+    const editorValue = { text: '' };
+    const fakeEditor = {
+      getValue: () => editorValue.text,
+      setValue: (v) => {
+        if (typeof v !== 'string') throw new TypeError('editor.setValue expects string');
+        editorValue.text = v;
+      },
+      focus() {},
+      setLang() {},
+      setTheme() {},
+      highlightErrorLine() {},
+    };
+    const fakeWin = {
+      __LUSTYX_TEST_HOOKS__: true,
+      location: { hash: wsHash, pathname: '/playground/', search: '', href: `https://example.com/playground/${wsHash}` },
+      history: { replaceState() {} },
+      localStorage: { getItem() { return null; }, setItem() {} },
+      matchMedia: () => ({ matches: false, addEventListener() {} }),
+      addEventListener() {},
+      LUSTYX_EXAMPLES: {
+        hello_world: { files: { 'main.lx': 'foreplay { moan("hello") } aftercare\n' } },
+      },
+      LustEditorFactory: { createLustEditor: async () => fakeEditor },
+      prompt: () => null,
+      atob: (s) => Buffer.from(s, 'base64').toString('binary'),
+      btoa: (s) => Buffer.from(s, 'binary').toString('base64'),
+      navigator: { clipboard: { writeText: async () => {} } },
+    };
+    const sandbox = {
+      window: fakeWin,
+      document: fakeDoc,
+      TextEncoder,
+      TextDecoder,
+      Uint8Array,
+      URLSearchParams,
+      Worker: class { postMessage() {} terminate() {} addEventListener() {} },
+      SharedArrayBuffer: undefined,
+      setTimeout,
+      clearTimeout,
+      console: { log() {}, warn() {}, error() {} },
+      fetch: async () => ({ ok: false }),
+      prompt: () => null,
+      atob: fakeWin.atob,
+      btoa: fakeWin.btoa,
+      navigator: fakeWin.navigator,
+    };
+    const pgDir = path.join(VSCODE_DIR, '..', 'web', 'src', 'playground');
+    const uiI18nCode = fs.readFileSync(path.join(pgDir, 'ui-i18n.js'), 'utf8');
+    const shareZipCode = fs.readFileSync(path.join(pgDir, 'share-zip.js'), 'utf8');
+    vm.runInNewContext(uiI18nCode, sandbox, { filename: 'ui-i18n.js' });
+    vm.runInNewContext(shareZipCode, sandbox, { filename: 'share-zip.js' });
+    vm.runInNewContext(appJsCode, sandbox, { filename: 'app.js' });
+    const hooks = fakeWin.__LUSTYX_TEST_HOOKS__;
+    assert.strictEqual(typeof hooks.hasPathCollision, 'function', 'C1 app.js must define hasPathCollision()');
+    (async () => {
+      await hooks.resolveInitialWorkspace();
+      const st = hooks.getState();
+      assert.strictEqual(st.activeFile, 'main.lx', 'C1 #ws= must load shared workspace instead of hello_world');
+      assert.strictEqual(st.files['main.lx'], wsPayload.files['main.lx'], 'C1 #ws= main.lx content mismatch');
+      assert.strictEqual(st.files['helper.lx'], 'chastity X = 1\n', 'C1/C2 duplicate ./helper.lx must be skipped');
+      assert.ok(!('dir' in st.files), 'C1 colliding dir file must be skipped');
+      assert.strictEqual(Object.getPrototypeOf(st.files), null, 'C4 files map must have null prototype');
+      assert.strictEqual(st.files['__proto__'], undefined, 'C4 __proto__ key must be rejected');
+
+      hooks.setWorkspace({ 'main.lx': 'ok' }, 'constructor');
+      assert.strictEqual(hooks.getState().activeFile, 'main.lx', 'C4 setWorkspace must ignore prototype key constructor');
+      hooks.openFileAndHighlightLine('toString', 1);
+      assert.strictEqual(hooks.getState().activeFile, 'main.lx', 'C4 openFileAndHighlightLine must ignore prototype key toString');
+    })().catch((err) => {
+      console.error(err);
+      process.exitCode = 1;
+    });
+  }
 }
 
 console.log('test_js_analyzer.js: ALL v1.4.0 CHECKS PASSED');

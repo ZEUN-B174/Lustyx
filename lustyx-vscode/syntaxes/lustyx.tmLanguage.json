@@ -244,11 +244,11 @@
       "patterns": [
         {
           "name": "support.function.builtin.io.lustyx",
-          "match": "\\b(moan|whimper|whisper|swallow|refractory|taste|harem|swear)\\b"
+          "match": "(?<!\\.)\\b(moan|whimper|whisper|swallow|refractory|taste|harem|swear)\\b"
         },
         {
           "name": "support.function.builtin.concurrency.lustyx",
-          "match": "\\b(cuffs|partner|orgy)\\b"
+          "match": "(?<!\\.)\\b(cuffs|partner|orgy)\\b"
         }
       ]
     },
@@ -256,11 +256,11 @@
       "patterns": [
         {
           "name": "entity.name.type.lustyx",
-          "match": "\\b(Dry|Bool|Number|String|List|Dict|Harem|Position|Role|Contract|Scar|Module|Cuffs|Partner|Orgy|Type|ErrorType)\\b"
+          "match": "(?<!\\.)\\b(Dry|Bool|Number|String|List|Dict|Harem|Position|Role|Contract|Scar|Module|Cuffs|Partner|Orgy|Type|ErrorType)\\b"
         },
         {
           "name": "entity.name.type.exception.lustyx",
-          "match": "\\b(LustError|LustSyntaxError|LustRuntimeError|LustNameError|LustTypeError|TabooKeyError|TooDeepError|OverstimulatedError|RangeLimitError|DryCollectionError|DryPullOutError|HardLimitError|ChastityViolationError|CollarViolationError|PrematureClimaxError|IgnoredSafewordError|TangledBondageError|SpankError|BoundaryViolationError|ContractBreachError|DisobedienceError|ModuleInviteError|CircularInviteError|BlindfoldedError|PillowtalkError|SmutError|SwearError)\\b"
+          "match": "(?<!\\.)\\b(LustError|LustSyntaxError|LustRuntimeError|LustNameError|LustTypeError|TabooKeyError|TooDeepError|OverstimulatedError|RangeLimitError|DryCollectionError|DryPullOutError|HardLimitError|ChastityViolationError|CollarViolationError|PrematureClimaxError|IgnoredSafewordError|TangledBondageError|SpankError|BoundaryViolationError|ContractBreachError|DisobedienceError|ModuleInviteError|CircularInviteError|BlindfoldedError|PillowtalkError|SmutError|SwearError)\\b"
         }
       ]
     },

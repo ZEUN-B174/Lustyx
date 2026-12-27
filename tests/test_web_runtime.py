@@ -1156,6 +1156,51 @@ class TestWebRuntime(unittest.TestCase):
             self.assertFalse(r_repl["ok"])
             self.assertEqual(r_repl["errorType"], "LustRuntimeError")
 
+    def test_round3_web_runner_and_highlighter_regressions(self) -> None:
+        """C2, C3, C5 regressions: path escapes/duplicates, atomic incremental sync, buffer state, unicode highlighting."""
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = Path(tmp) / "ws"
+            rt = web_runner.WebRuntime(workspace_root=ws)
+
+            # C2: null byte, trailing slash, drive-letter escape, duplicate normalized paths
+            for bad_name in ("main.lx\x00", "main.lx/", "sub\\a.lx/", "D:/outside.lx", "C:rel.lx"):
+                with self.subTest(bad_name=bad_name):
+                    with self.assertRaises(lustyx.LustRuntimeError):
+                        rt._safe_workspace_path(bad_name)
+            r_null = json.loads(rt.run_workspace(json.dumps({"main.lx\x00": "foreplay {} aftercare"}), "main.lx"))
+            self.assertFalse(r_null["ok"])
+            self.assertEqual(r_null["errorType"], "LustRuntimeError")
+            r_dup = json.loads(rt.run_workspace(json.dumps({"a.lx": "touch x = 1", "./a.lx": "touch y = 2"}), "a.lx"))
+            self.assertFalse(r_dup["ok"])
+            self.assertEqual(r_dup["errorType"], "LustRuntimeError")
+
+            # C3: incremental sync collision leaves no orphan files & preserves open REPL buffer needsMore=True
+            r_setup = json.loads(rt.repl_eval('invite "std/smut" as smut\nsmut.inscribe("dir", "x")'))
+            self.assertTrue(r_setup["ok"], r_setup.get("fullError"))
+            r_open = json.loads(rt.repl_eval("pose f() {"))
+            self.assertTrue(r_open["ok"])
+            self.assertTrue(r_open["needsMore"])
+            r_fail = json.loads(
+                rt.repl_eval(
+                    "}",
+                    files_json=json.dumps({"orphan.lx": "touch x = 1", "dir/b.lx": "touch y = 2"}),
+                )
+            )
+            self.assertFalse(r_fail["ok"])
+            self.assertEqual(r_fail["errorType"], "LustRuntimeError")
+            self.assertTrue(r_fail["needsMore"], "Open REPL buffer must report needsMore=True on sync failure")
+            self.assertFalse((ws / "orphan.lx").exists(), "Failed incremental sync must not leave orphan.lx on disk")
+
+        # C5: web highlighter supports Unicode identifiers without splitting trailing keywords/digits
+        web_dir = str(REPO_ROOT / "web")
+        if web_dir not in sys.path:
+            sys.path.insert(0, web_dir)
+        from builder import highlighter
+
+        self.assertNotIn('tok-kw-decl">role', highlighter.highlight_lustyx("touch 변수role = 1"))
+        self.assertIn("값1 ", highlighter.highlight_lustyx("touch 값1 = 10"))
+        self.assertIn('<span class="tok-func">계산</span>', highlighter.highlight_lustyx("계산(1)"))
+
 
 if __name__ == "__main__":
     unittest.main()

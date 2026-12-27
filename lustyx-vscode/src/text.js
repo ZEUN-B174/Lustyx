@@ -98,7 +98,17 @@ function maskCode(text) {
 
   const blankChar = (ch) => (ch === '\n' ? '\n' : ' ');
 
-  function maskMoanString(startIdx) {
+  const MAX_MASK_DEPTH = 150;
+
+  function maskMoanString(startIdx, depth = 0) {
+    if (depth > MAX_MASK_DEPTH) {
+      let p = startIdx;
+      while (p < n) {
+        out[p] = blankChar(text[p]);
+        p++;
+      }
+      return p;
+    }
     let p = startIdx;
     let segStart = p;
     let closed = false;
@@ -125,7 +135,7 @@ function maskCode(text) {
         }
         out[p++] = '{';
         stringRanges.push({ start: segStart, end: p, closed: true });
-        p = maskMoanInterpolation(p);
+        p = maskMoanInterpolation(p, depth + 1);
         segStart = p;
         continue;
       }
@@ -138,10 +148,18 @@ function maskCode(text) {
     return p;
   }
 
-  function maskMoanInterpolation(startIdx) {
+  function maskMoanInterpolation(startIdx, depth = 0) {
+    if (depth > MAX_MASK_DEPTH) {
+      let p = startIdx;
+      while (p < n) {
+        out[p] = blankChar(text[p]);
+        p++;
+      }
+      return p;
+    }
     let p = startIdx;
-    let depth = 1;
-    while (p < n && depth > 0) {
+    let depthBraces = 1;
+    while (p < n && depthBraces > 0) {
       const ch = text[p];
       const nxt = p + 1 < n ? text[p + 1] : '\0';
       const prevOk = p === 0 || !/[\p{L}\p{N}_]/u.test(text[p - 1]);
@@ -169,7 +187,7 @@ function maskCode(text) {
         continue;
       }
       if (prevOk && ch === 'm' && (nxt === '"' || nxt === "'")) {
-        p = maskMoanString(p);
+        p = maskMoanString(p, depth + 1);
         continue;
       }
       if (ch === '"' || ch === "'" || (prevOk && (ch === 'r' || ch === 'R') && (nxt === '"' || nxt === "'"))) {
@@ -196,8 +214,8 @@ function maskCode(text) {
         stringRanges.push({ start: sStart, end: p, closed });
         continue;
       }
-      if (ch === '{') depth++;
-      else if (ch === '}') depth--;
+      if (ch === '{') depthBraces++;
+      else if (ch === '}') depthBraces--;
       out[p] = text[p];
       p++;
     }
