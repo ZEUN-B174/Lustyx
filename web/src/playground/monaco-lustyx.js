@@ -209,13 +209,13 @@
       defaultToken: '',
       structKeywords: ['foreplay', 'aftercare', 'from', 'invite'],
       flowKeywords: [
-        'probe', 'deny', 'tease', 'rough', 'fantasy', 'scene', 'thrust', 'caress', 'in',
-        'edging', 'till', 'all_the_way', 'pace', 'deeper', 'safeword', 'climax',
+        'probe', 'deny', 'fantasy', 'scene', 'thrust', 'caress', 'in',
+        'edging', 'till', 'pace', 'deeper', 'safeword', 'climax',
         'beg', 'punish', 'soothe', 'spank', 'as',
       ],
-      declKeywords: ['touch', 'chastity', 'pose', 'position', 'one_night', 'role', 'contract'],
+      declKeywords: ['touch', 'chastity', 'pose', 'role', 'contract'],
       modifierKeywords: ['dom', 'sub', 'submits_to', 'obey', 'freeuse', 'exposed', 'intimate', 'locked'],
-      opKeywords: ['and', 'or', 'not', 'roleplay_as', 'fits', 'harder', 'gentler'],
+      opKeywords: ['and', 'or', 'not', 'fits', 'harder', 'gentler'],
       constants: ['hard', 'soft', 'dry'],
       selfVars: ['self', 'master'],
       ioBuiltins: ['moan', 'whimper', 'whisper', 'swallow', 'refractory', 'taste', 'harem', 'swear'],
@@ -261,8 +261,8 @@
           [/\b(role)(\s+)([A-Za-z_\u00C0-\u024F\u0370-\u03FF\u0400-\u04FF\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\u1100-\u11FF\u3130-\u318F][A-Za-z0-9_\u00C0-\u024F\u0370-\u03FF\u0400-\u04FF\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\u1100-\u11FF\u3130-\u318F]*)/, ['keyword.decl', '', 'type']],
           [/\b(contract)(\s+)([A-Za-z_\u00C0-\u024F\u0370-\u03FF\u0400-\u04FF\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\u1100-\u11FF\u3130-\u318F][A-Za-z0-9_\u00C0-\u024F\u0370-\u03FF\u0400-\u04FF\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\u1100-\u11FF\u3130-\u318F]*)/, ['keyword.decl', '', 'type']],
           [/\b(sub)(\s+)([A-Za-z_\u00C0-\u024F\u0370-\u03FF\u0400-\u04FF\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\u1100-\u11FF\u3130-\u318F][A-Za-z0-9_\u00C0-\u024F\u0370-\u03FF\u0400-\u04FF\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\u1100-\u11FF\u3130-\u318F]*)/, ['keyword.modifier', '', 'type']],
-          [/\b(pose|position)(\s+)(init|moan_as)\b/, ['keyword.decl', '', 'support.magic']],
-          [/\b(pose|position)(\s+)([A-Za-z_\u00C0-\u024F\u0370-\u03FF\u0400-\u04FF\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\u1100-\u11FF\u3130-\u318F][A-Za-z0-9_\u00C0-\u024F\u0370-\u03FF\u0400-\u04FF\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\u1100-\u11FF\u3130-\u318F]*)/, ['keyword.decl', '', 'entity.function']],
+          [/\b(pose)(\s+)(init|moan_as)\b/, ['keyword.decl', '', 'support.magic']],
+          [/\b(pose)(\s+)([A-Za-z_\u00C0-\u024F\u0370-\u03FF\u0400-\u04FF\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\u1100-\u11FF\u3130-\u318F][A-Za-z0-9_\u00C0-\u024F\u0370-\u03FF\u0400-\u04FF\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\u1100-\u11FF\u3130-\u318F]*)/, ['keyword.decl', '', 'entity.function']],
           [
             /(\.)([A-Za-z_\u00C0-\u024F\u0370-\u03FF\u0400-\u04FF\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\u1100-\u11FF\u3130-\u318F][A-Za-z0-9_\u00C0-\u024F\u0370-\u03FF\u0400-\u04FF\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\u1100-\u11FF\u3130-\u318F]*)/,
             [

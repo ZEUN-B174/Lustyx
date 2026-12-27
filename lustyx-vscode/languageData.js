@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Lustyx (.lx) v1.4.1 Language Metadata
+ * Lustyx (.lx) v2.0.0 Language Metadata
  * Aligned with lustyx/ (errors.py, lexer.py, values.py, interpreter.py).
  */
 
@@ -29,13 +29,9 @@ const KEYWORDS = {
   fits: kw('fits', '연산자', '타입 / 예외 / role / contract 판별', '`expr fits Type|ErrorType|Role|Contract` 형태로 검사합니다.', 'probe err fits HardLimitError { moan("missing") }'),
   edging: kw('edging', '범위', '반개구간 범위 [start, end) (시작 생략 시 0)', '시작값 이상 끝값 미만의 정수 범위를 만듭니다. 시작값을 생략하면 `0`부터 시작합니다(`edging 5` == `0 edging 5`).', 'caress i in edging 5 { moan(i) }'),
   till: kw('till', '범위', '폐구간 범위 [start, end] (시작 생략 시 0)', '시작값 이상 끝값 이하의 정수 범위를 만듭니다. 시작값을 생략하면 `0`부터 시작합니다(`till 5` == `0 till 5`).', 'caress i in 1 till 5 { moan(i) }'),
-  all_the_way: kw('all_the_way', '범위', '[Deprecated] 폐구간 범위 [start, end] — 대신 till 사용 권장', '⚠️ **지원 중단 예정 (Deprecated)**: `till`의 하위 호환 별칭으로, 향후 메이저 버전에서 제거될 수 있습니다. 신규 코드에서는 `till`을 사용하세요. 시작값을 생략하면 `0`부터 시작합니다.', 'caress i in 1 till 5 { moan(i) }', true),
-  pace: kw('pace', '범위', '범위 보폭(step) 지정', '`edging`, `till`, `all_the_way` 뒤에 정수 보폭을 지정합니다 (`0` 불가).', 'touch evens = till 8 pace 2'),
-  roleplay_as: kw('roleplay_as', '연산자', '[Deprecated] 명시적 형변환 — 대신 as 사용 권장', '⚠️ **지원 중단 예정 (Deprecated)**: 롤플레이(형변환)의 구 문법으로, 향후 메이저 버전에서 제거될 수 있습니다. 신규 코드에서는 `expr as Type`을 사용하세요.', 'touch n = "42" as Number', true),
+  pace: kw('pace', '범위', '범위 보폭(step) 지정', '`edging`, `till` 뒤에 정수 보폭을 지정합니다 (`0` 불가).', 'touch evens = till 8 pace 2'),
   probe: kw('probe', '제어문', '조건문 (if)', '조건이 Truthy일 때 블록을 실행합니다.', 'probe x > 0 {\n    moan(x)\n}'),
   deny: kw('deny', '제어문', '대체 분기 (else / deny probe / fantasy 기본 분기)', '`probe`의 else/elif 분기 또는 `fantasy`의 기본 분기로 사용합니다.', 'probe ok { moan("yes") } deny { moan("no") }'),
-  tease: kw('tease', '제어문', '[Deprecated] 조건문 (if) — 대신 probe 사용 권장', '⚠️ **지원 중단 예정 (Deprecated)**: `probe`의 하위 호환 별칭으로, 향후 메이저 버전에서 제거될 수 있습니다. 신규 코드에서는 `probe`를 사용하세요.', 'probe x > 0 {\n    moan(x)\n}', true),
-  rough: kw('rough', '제어문', '[Deprecated] 대체 분기 (else / fantasy 기본 분기) — 대신 deny 사용 권장', '⚠️ **지원 중단 예정 (Deprecated)**: `deny`의 하위 호환 별칭으로, 향후 메이저 버전에서 제거될 수 있습니다. 신규 코드에서는 `deny`를 사용하세요.', 'probe ok { moan("yes") } deny { moan("no") }', true),
   fantasy: kw('fantasy', '제어문', '값 분기문 (switch / match)', '대상 값을 각 `scene`의 후보 값과 `==` 비교해 일치하는 첫 분기를 실행합니다.', 'fantasy code {\n    scene 200, 201 { moan("OK") }\n    deny { moan("Other") }\n}'),
   scene: kw('scene', '제어문', 'fantasy 분기 케이스', '쉼표(`,`)로 여러 후보 값을 지정할 수 있습니다.', 'scene 1, 2 { moan("low") }'),
   thrust: kw('thrust', '제어문', '조건 반복문 (while)', '조건이 Truthy인 동안 반복합니다. 기본 100,000회 초과 시 `IgnoredSafewordError`.', 'thrust n > 0 {\n    n gentler\n}'),
@@ -43,8 +39,6 @@ const KEYWORDS = {
   deeper: kw('deeper', '제어문', '다음 반복으로 건너뛰기 (continue)', '가장 가까운 `thrust`/`caress` 루프의 다음 회차로 진행합니다.', 'probe i % 2 == 0 { deeper }'),
   safeword: kw('safeword', '제어문', '반복문 즉시 탈출 (break)', '가장 가까운 `thrust`/`caress` 루프를 즉시 종료합니다.', 'probe i >= 10 { safeword }'),
   pose: kw('pose', '선언', '함수(포지션) 또는 role/contract 메서드 선언', '함수(포지션) 및 `role`/`contract` 메서드를 선언합니다. 매개변수 기본값과 키워드 인자 호출을 지원하며, 기본 반환값은 `dry`입니다.', 'pose add(a, b = 1) {\n    climax a + b\n}'),
-  position: kw('position', '선언', '[Deprecated] 함수/메서드 선언 — 대신 pose 사용 권장', '⚠️ **지원 중단 예정 (Deprecated)**: `pose`의 하위 호환 별칭으로, 향후 메이저 버전에서 제거될 수 있습니다(`Position` 타입명과 포지션 용어는 유지). 신규 코드에서는 `pose`를 사용하세요.', 'pose add(a, b = 1) {\n    climax a + b\n}', true),
-  one_night: kw('one_night', '선언', '[Deprecated] 익명 함수 (람다) — 대신 (x) -> ... / x -> ... 사용 권장', '⚠️ **지원 중단 예정 (Deprecated)**: 원나잇(익명 함수)의 구 문법으로, 향후 메이저 버전에서 제거될 수 있습니다. 신규 코드에서는 키워드 없이 `x -> x * 2` 또는 `(a, b) -> a + b`를 사용하세요.', 'touch dbl = x -> x * 2', true),
   climax: kw('climax', '제어문', '함수 값 반환 또는 foreplay 종료 코드 반환 (return)', '함수(`pose`/화살표 람다)에서 값을 반환하거나, `foreplay` 블록에서 종료 코드(`0..255`, 생략 시 `0`)로 종료합니다. 뒤따르는 문장이 있으면 `PrematureClimaxError`.', 'climax total'),
   beg: kw('beg', '예외', '예외 처리 시작 블록 (try)', '예외가 발생할 수 있는 코드를 감쌉니다. `punish` 또는 `soothe`가 필수입니다.', 'beg {\n    risky()\n} punish (err) {\n    whimper(err)\n}'),
   punish: kw('punish', '예외', '예외 포착 블록 (catch / except)', '특정 예외 타입(`punish (Err1, Err2 as e)`) 또는 전체(`punish (e)`)를 `Scar` 객체로 포착합니다.', 'punish (HardLimitError as err) {\n    moan(err.kind)\n}'),
@@ -400,7 +394,7 @@ const STDLIB = {
       mth('retreat', 'retreat(code = 0)', ['code = 0'], '종료 코드로 즉시 종료', '0~255 종료 코드로 `LustExit`를 발생시킵니다(`punish`로 포착 불가).', 'session.retreat(0)', 'Dry'),
       mth('is_host', 'is_host()', [], '메인 실행 여부 확인', '정의 파일 기준(진입 스크립트 파일이면 `hard`, `invite`된 모듈 파일이면 메인에서 호출해도 `soft`)으로 반환합니다.', 'probe session.is_host() { ... }', 'Bool'),
       mth('args', 'args()', [], 'CLI 스크립트 인자 리스트', '실행 시 스크립트에 전달된 인자 리스트의 복사본을 반환합니다.', 'session.args()', 'List'),
-      mth('edition', 'edition()', [], '인터프리터 버전 문자열', '현재 Lustyx 버전(`"1.4.1"`)을 반환합니다.', 'session.edition()', 'String'),
+      mth('edition', 'edition()', [], '인터프리터 버전 문자열', '현재 Lustyx 버전(`"2.0.0"`)을 반환합니다.', 'session.edition()', 'String'),
       mth('platform', 'platform()', [], '실행 플랫폼 문자열', '`"windows"`, `"linux"`, `"macos"`, 웹에서는 `"web"`을 반환합니다.', 'session.platform()', 'String'),
       mth('env', 'env(name, default = dry)', ['name', 'default = dry'], '환경변수 읽기', '환경변수 `name`의 값을 읽기 전용으로 조회합니다(없으면 `default`).', 'session.env("PATH")'),
     ],
@@ -504,13 +498,9 @@ const EN_KEYWORDS = {
   fits: ['Operator', 'Type / ErrorType / role / contract check', 'Evaluates `expr fits Type|ErrorType|Role|Contract`.'],
   edging: ['Range', 'Half-open range [start, end) (default start 0)', 'Creates an integer range from `start` up to (excluding) `end`. Omitting `start` defaults to `0` (`edging 5` == `0 edging 5`).'],
   till: ['Range', 'Inclusive range [start, end] (default start 0)', 'Creates an integer range from `start` through `end` (inclusive). Omitting `start` defaults to `0` (`till 5` == `0 till 5`).'],
-  all_the_way: ['Range', '[Deprecated] Inclusive range [start, end] — use till instead', '⚠️ **Deprecated**: Legacy alias for `till` that may be removed in a future major version. Prefer `till` in new code.'],
-  pace: ['Range', 'Range step modifier', 'Specifies an integer step after `edging`, `till`, or `all_the_way` (cannot be `0`).'],
-  roleplay_as: ['Operator', '[Deprecated] Explicit type cast — use as instead', '⚠️ **Deprecated**: Legacy cast syntax that may be removed in a future major version. Prefer `expr as Type` in new code.'],
+  pace: ['Range', 'Range step modifier', 'Specifies an integer step after `edging` or `till` (cannot be `0`).'],
   probe: ['Control Flow', 'Conditional statement (if)', 'Executes the block when the condition is truthy.'],
   deny: ['Control Flow', 'Alternative branch (else / deny probe / fantasy default)', 'Used as the else/else-if branch for `probe` or the default branch in `fantasy`.'],
-  tease: ['Control Flow', '[Deprecated] Conditional (if) — use probe instead', '⚠️ **Deprecated**: Legacy alias for `probe` that may be removed in a future major version. Prefer `probe` in new code.'],
-  rough: ['Control Flow', '[Deprecated] Alternative branch — use deny instead', '⚠️ **Deprecated**: Legacy alias for `deny` that may be removed in a future major version. Prefer `deny` in new code.'],
   fantasy: ['Control Flow', 'Value match switch (switch / match)', 'Compares the subject against each `scene` value with `==` and executes the first matching branch.'],
   scene: ['Control Flow', 'Branch case inside fantasy', 'Supports multiple comma-separated candidate values.'],
   thrust: ['Control Flow', 'Conditional loop (while)', 'Repeats while the condition is truthy. Raises `IgnoredSafewordError` beyond default 100,000 iterations.'],
@@ -518,8 +508,6 @@ const EN_KEYWORDS = {
   deeper: ['Control Flow', 'Skip to next iteration (continue)', 'Advances the innermost `thrust`/`caress` loop to its next iteration.'],
   safeword: ['Control Flow', 'Exit loop immediately (break)', 'Immediately terminates the innermost `thrust`/`caress` loop.'],
   pose: ['Declaration', 'Function (position) or role/contract method', 'Declares a function or `role`/`contract` method. Supports default values and keyword arguments; returns `dry` by default.'],
-  position: ['Declaration', '[Deprecated] Function/method declaration — use pose instead', '⚠️ **Deprecated**: Legacy alias for `pose` that may be removed in a future major version (`Position` type name remains). Prefer `pose` in new code.'],
-  one_night: ['Declaration', '[Deprecated] Anonymous lambda — use (x) -> ... / x -> ...', '⚠️ **Deprecated**: Legacy lambda prefix that may be removed in a future major version. Prefer `x -> x * 2` or `(a, b) -> a + b`.'],
   climax: ['Control Flow', 'Return from function or exit foreplay with code', 'Returns a value from a `pose`/lambda, or exits `foreplay` with an exit code (`0..255`, default `0`). Trailing statements raise `PrematureClimaxError`.'],
   beg: ['Exception', 'Begin error handling block (try)', 'Wraps code that may raise runtime errors. Must be paired with `punish` and/or `soothe`.'],
   punish: ['Exception', 'Catch error block (catch / except)', 'Catches specific error types (`punish (Err1, Err2 as e)`) or all runtime errors (`punish (e)`) as a `Scar` object.'],
@@ -796,7 +784,7 @@ const EN_STDLIB = {
       retreat: ['Exit with status code', 'Raises `LustExit` with exit code 0-255 (uncatchable by `punish`).'],
       is_host: ['Check if main entry file', 'Returns `hard` when called from the entry script, or `soft` when called from code defined in an imported module (even if invoked from the entry script).'],
       args: ['CLI script arguments', 'Returns a fresh List copy of CLI arguments passed to the script.'],
-      edition: ['Interpreter version', 'Returns the current Lustyx version string (`"1.4.1"`).'],
+      edition: ['Interpreter version', 'Returns the current Lustyx version string (`"2.0.0"`).'],
       platform: ['Runtime platform string', 'Returns `"windows"`, `"linux"`, `"macos"`, or `"web"`.'],
       env: ['Read environment variable', 'Reads environment variable `name` (read-only) or returns `default`.'],
     },

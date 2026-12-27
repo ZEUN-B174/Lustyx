@@ -150,7 +150,7 @@ class TestProjectSync(unittest.TestCase):
             "String": 'touch x = "hello"',
             "Scar": 'touch x = dry\nbeg { spank "err" } punish (e) { x = e }',
             "Cuffs": "touch x = cuffs()",
-            "Partner": "touch x = partner(one_night() -> 1)\nx.finish()",
+            "Partner": "touch x = partner(() -> 1)\nx.finish()",
             "Orgy": "touch x = orgy(1)\nx.finish()",
         }
         ld_callable: set[str] = set()

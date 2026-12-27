@@ -1,6 +1,6 @@
 # AGENTS.md — AI Agent Guide for Lustyx (`.lx`) User Projects
 
-This document is the ruleset for AI agents writing, executing, and debugging `.lx` scripts using the globally installed **Lustyx (`.lx`) v1.4.1** CLI (`lustyx`).
+This document is the ruleset for AI agents writing, executing, and debugging `.lx` scripts using the globally installed **Lustyx (`.lx`) v2.0.0** CLI (`lustyx`).
 When writing or editing `.lx` code, **never mix in Python or JavaScript syntax — strictly follow the rules below.**
 
 ---
@@ -43,10 +43,9 @@ lustyx -h                       # Print help (--help)
    - Standard `.lx` scripts and stdin (`-`) only allow top-level declarations (`invite`, `from ... invite`, `touch`, `chastity`, `pose`, `dom role`/`role`, `contract`, `locked ...`) and **at most one `foreplay { ... } aftercare`** block (executable statements outside `foreplay` or nested/duplicate `foreplay` raise `LustSyntaxError`). Direct execution requires `foreplay` (`LustRuntimeError` if missing); imported modules may omit it or include one (auto-skipped on `invite`). REPL is the only mode allowing top-level execution without `foreplay`.
    - Always close `foreplay { ... } aftercare` with `aftercare` (omitting it emits `NoAftercareWarning`). Inside `foreplay`, `climax` (code `0`) or `climax 0..255` exits immediately (`1..255` raises `LustExit`).
    - `beg { ... }` requires at least one `punish` or `soothe`. Inside `soothe { ... }`, escaping via `climax`/`safeword`/`deeper` is forbidden (`LustSyntaxError`).
-7. **Never Use Reserved Keywords (52) or Global Type/Error Names (42)**:
-   - **52 Keywords** (only allowed after `.`, as call keyword-argument names, as `role` field/method names, `contract` method names, or `from ... invite` original member names with `as alias`):
-     > `foreplay`, `aftercare`, `touch`, `chastity`, `hard`, `soft`, `dry`, `or`, `and`, `not`, `in`, `fits`, `edging`, `till`, `all_the_way`, `pace`, `roleplay_as`, `probe`, `deny`, `tease`, `rough`, `fantasy`, `scene`, `thrust`, `caress`, `deeper`, `safeword`, `pose`, `position`, `one_night`, `climax`, `beg`, `punish`, `soothe`, `as`, `spank`, `harder`, `gentler`, `dom`, `role`, `sub`, `submits_to`, `contract`, `exposed`, `intimate`, `locked`, `obey`, `freeuse`, `self`, `master`, `invite`, `from`
-   - **6 Deprecated Legacy Keywords** (avoid in new code): `all_the_way` → `till`, `roleplay_as` → `as`, `position` → `pose`, `one_night(...) -> ...` → `(...) -> ...` / `x -> ...`, `tease` → `probe`, `rough` → `deny` (`Position` remains the runtime type name).
+7. **Never Use Reserved Keywords (46) or Global Type/Error Names (42)**:
+   - **46 Keywords** (only allowed after `.`, as call keyword-argument names, as `role` field/method names, `contract` method names, or `from ... invite` original member names with `as alias`):
+     > `foreplay`, `aftercare`, `touch`, `chastity`, `hard`, `soft`, `dry`, `or`, `and`, `not`, `in`, `fits`, `edging`, `till`, `pace`, `probe`, `deny`, `fantasy`, `scene`, `thrust`, `caress`, `deeper`, `safeword`, `pose`, `climax`, `beg`, `punish`, `soothe`, `as`, `spank`, `harder`, `gentler`, `dom`, `role`, `sub`, `submits_to`, `contract`, `exposed`, `intimate`, `locked`, `obey`, `freeuse`, `self`, `master`, `invite`, `from`
    - **42 Global Reserved Type & Error Names** (cannot be redeclared or shadowed in any scope — `ChastityViolationError`):
      > `Dry`, `Bool`, `Number`, `String`, `List`, `Dict`, `Harem`, `Position`, `Role`, `Contract`, `Scar`, `Module`, `Cuffs`, `Partner`, `Orgy`, `Type`, `ErrorType`, `LustRuntimeError`, `LustNameError`, `LustTypeError`, `TabooKeyError`, `TooDeepError`, `OverstimulatedError`, `RangeLimitError`, `DryCollectionError`, `DryPullOutError`, `HardLimitError`, `ChastityViolationError`, `CollarViolationError`, `PrematureClimaxError`, `IgnoredSafewordError`, `TangledBondageError`, `SpankError`, `BoundaryViolationError`, `ContractBreachError`, `DisobedienceError`, `ModuleInviteError`, `CircularInviteError`, `BlindfoldedError`, `PillowtalkError`, `SmutError`, `SwearError`
 8. **Dict Safety**: Indexing, compound-assigning, incrementing/decrementing (`harder`/`gentler`), or calling `unfasten(k)` on a missing key raises `HardLimitError` (use `d.peek(k, default)` or `d.holds(k)` for safe access). Only `String`, `Number` (no `NaN`), `Bool`, and `dry` are allowed as keys (`TabooKeyError` otherwise).
@@ -70,17 +69,17 @@ lustyx -h                       # Print help (--help)
   - Logical: `and`, `or` (short-circuiting, operand-returning), `not` (`&&`/`||`/`!` unsupported)
   - Comparison / Membership / Type: `==`, `!=` (`hard != 1`, `NaN != NaN`, recursive collection equality); non-chainable `<`, `<=`, `>`, `>=`, `x in col` / `x not in col`, `expr fits Type|ErrorType|Role|Contract` (combine with `and`; check `dry` with `x fits Dry`)
   - Arithmetic & Bitwise: `+`, `-`, `*`, `/` (float), `~/` (floor div), `%`, `**` (right-assoc, `-2 ** 2 == -4`), unary `+`/`-`, bitwise `&`, `|`, `^`, `~`, `<<`, `>>` (integers only, no `Bool`, 100,000-bit limit)
-  - Casting: `expr as String|Number|Bool|List|Harem` or callable `String(x)`/`Number(x)`/`Bool(x)`/`List(x)`/`Harem(x)` (`roleplay_as` deprecated)
+  - Casting: `expr as String|Number|Bool|List|Harem` or callable `String(x)`/`Number(x)`/`Bool(x)`/`List(x)`/`Harem(x)`
   - Compound assignment: `+=`, `-=`, `*=`, `/=`, `~/=`, `%=`, `**=`, `&=`, `|=`, `^=`, `<<=`, `>>=` / Postfix: `target harder` (+1), `target gentler` (-1)
 - **Control Flow**:
-  - `probe cond { ... } deny probe cond2 { ... } deny { ... }` (`tease`/`rough` deprecated)
-  - `fantasy expr { scene v1, v2 { ... } ... [deny { ... }] }` (no fall-through; `rough` deprecated)
+  - `probe cond { ... } deny probe cond2 { ... } deny { ... }`
+  - `fantasy expr { scene v1, v2 { ... } ... [deny { ... }] }` (no fall-through)
   - `thrust cond { ... }` / `caress x in iter { ... }` / `caress a, b in iter { ... }` (default 100,000 limit → `IgnoredSafewordError`; `List`/`Harem`/`String`/range yield `(idx, val)`, `Dict` yields `(key, val)`; direct `RangeExpr` streams lazily in $O(1)$)
-  - Ranges (`LustList`, default max 100,000 → `RangeLimitError`, lazy in `caress`): `[start] edging end` (`[start, end)`), `[start] till end` (`[start, end]`, omitted start defaults to `0`; `all_the_way` deprecated), optional `... pace step` (`step != 0`)
+  - Ranges (`LustList`, default max 100,000 → `RangeLimitError`, lazy in `caress`): `[start] edging end` (`[start, end)`), `[start] till end` (`[start, end]`, omitted start defaults to `0`), optional `... pace step` (`step != 0`)
   - `deeper` (`continue`), `safeword` (`break`) — outside loops or across function boundaries raises `LustSyntaxError`
 - **Functions, Lambdas & Decorators**:
-  - `pose fn(a, b = 10) { climax a + b }` (top-level `pose` hoisted; keyword args supported; defaults evaluated per call; default return `dry`; default max depth 150 → `OverstimulatedError`; `position` deprecated)
-  - `x -> expr` / `(x = 0) -> expr` / `(a, b) -> { ... }` / `(x) -> {"k": x}` (lowest precedence — wrap `(x -> { ... })(v)` to call immediately; `() -> {}` is empty block returning `dry`, use `() -> ({})` for empty Dict; `one_night` deprecated)
+  - `pose fn(a, b = 10) { climax a + b }` (top-level `pose` hoisted; keyword args supported; defaults evaluated per call; default return `dry`; default max depth 150 → `OverstimulatedError`)
+  - `x -> expr` / `(x = 0) -> expr` / `(a, b) -> { ... }` / `(x) -> {"k": x}` (lowest precedence — wrap `(x -> { ... })(v)` to call immediately; `() -> {}` is empty block returning `dry`, use `() -> ({})` for empty Dict)
   - Decorators (`pose` & `role` methods only): `@gag` (mutes `moan`, propagates to subcalls & workers; keeps `whimper`/`whisper`), `@blindfold` (wraps escaping `LustRuntimeError` in locationless `BlindfoldedError`)
 - **Exceptions**:
   - `beg { ... } [punish (Err1, Err2 as err) { ... }...] [punish (err) { ... }] [soothe { ... }]`: error types statically validated against 25 `RUNTIME_ERROR_TYPES`. `err` is a `Scar` (`.kind`, `.message`, `.line`, `.file`, `.trace`, `.trace_text` + String `+`/`in`/methods).

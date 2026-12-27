@@ -420,7 +420,7 @@ def render_doc_page(
         hero_pg = "Open Web Playground" if is_en else "웹 플레이그라운드 열기"
         hero_dl = "Download (.exe)" if is_en else "다운로드 (.exe)"
         hero_start = "Start with Basics" if is_en else "기초 문법 시작하기"
-        hero_kw = "52 Keywords" if is_en else "52 키워드"
+        hero_kw = "46 Keywords" if is_en else "46 키워드"
         hero_exc = "27 Custom Exceptions" if is_en else "27 커스텀 예외"
         hero_feat = "OOP · Concurrency · Modules" if is_en else "OOP · 동시성 · 모듈"
         hero_wasm = "Serverless WASM" if is_en else "서버 0대 WASM"

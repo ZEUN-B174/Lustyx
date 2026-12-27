@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Lustyx v1.4 — Package CLI entrypoint (`python -m lustyx`)."""
+"""Lustyx v2.0 — Package CLI entrypoint (`python -m lustyx`)."""
 
 from lustyx.cli import main
 

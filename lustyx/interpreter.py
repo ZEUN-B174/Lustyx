@@ -59,7 +59,7 @@ class _TlsState(threading.local):
 
 
 class Interpreter:
-    """Lustyx v1.4 AST 인터프리터."""
+    """Lustyx v2.0 AST 인터프리터."""
 
     MAX_THRUST_ITERATIONS = 100_000
     MAX_RANGE_SIZE = 100_000
@@ -462,8 +462,8 @@ class Interpreter:
             raise self._attach_error_context(
                 LustRuntimeError(
                     msg(
-                        "'climax'는 pose(position), 화살표 함수(->) 또는 foreplay 블록 내부에서만 사용할 수 있습니다.",
-                        "'climax' can only be used inside a pose (position), arrow function (->), or foreplay block.",
+                        "'climax'는 pose, 화살표 함수(->) 또는 foreplay 블록 내부에서만 사용할 수 있습니다.",
+                        "'climax' can only be used inside a pose, arrow function (->), or foreplay block.",
                     ),
                     cur_line,
                 ),

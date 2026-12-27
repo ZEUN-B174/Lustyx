@@ -1,4 +1,4 @@
-# Lustyx (`.lx`) v1.4.1
+# Lustyx (`.lx`) v2.0.0
 
 [한국어](README.md) | **English**
 
@@ -69,7 +69,7 @@ python -m lustyx -i hello.lx               # Run script and drop into REPL keepi
 
 ---
 
-## Lustyx v1.4.1 at a Glance
+## Lustyx v2.0.0 at a Glance
 
 ```lustyx
 foreplay {
@@ -113,13 +113,13 @@ foreplay {
 | Primitive Types | `Number`, `String`, `Bool` (`hard`/`soft`), `Dry` (`dry`) | Falsy values: `dry`, `soft`, `0`, `0.0`, `""`, `[]`, `{}`, empty `harem()` |
 | Strings | `"regular"`, `r"raw\n"`, `m"interp {x}"` | Escape literal braces inside `m"..."` as `{{` / `}}` |
 | Collections | `[1, 2]`, `{"a": 1}`, `harem([1, 2])` | `hard` and `1` are strictly distinct keys/elements |
-| Operators | `and`, `or`, `not`, `in`, `not in`, `fits`, `~/`, `**`, `? :` | Floor division is `~/`; cast via `as` or callable types `Number(x)`, `String(x)` (`roleplay_as` is deprecated) |
+| Operators | `and`, `or`, `not`, `in`, `not in`, `fits`, `~/`, `**`, `? :` | Floor division is `~/`; cast via `as` or callable types `Number(x)`, `String(x)` |
 | Inc / Assign | `x += 2`, `x harder`, `x gentler` | `harder` / `gentler` must remain on the same line as the target |
-| Conditionals | `probe cond { ... } deny probe cond2 { ... } deny { ... }` | Equivalent to `if / elif / else` (`tease`/`rough` are deprecated aliases) |
-| Value Matching | `fantasy x { scene 1, 2 { ... } deny { ... } }` | No fall-through; comma-separated multi-value scenes (`rough` is deprecated) |
+| Conditionals | `probe cond { ... } deny probe cond2 { ... } deny { ... }` | Equivalent to `if / elif / else` |
+| Value Matching | `fantasy x { scene 1, 2 { ... } deny { ... } }` | No fall-through; comma-separated multi-value scenes |
 | Loops | `thrust cond { ... }`, `caress a, b in iter { ... }` | Loop control: `deeper` (continue), `safeword` (break) |
-| Ranges | `edging 5`, `0 edging 5`, `1 till 5 pace 2` | `edging`: end-exclusive, `till`: end-inclusive, omitted start defaults to `0` (`all_the_way` is deprecated) |
-| Functions / Lambdas | `pose f(a, b = 1) { climax a + b }`, `x -> x * 2`, `(a, b) -> a + b` | Keyword args supported, default return `dry`, `() -> {}` is an empty block (`position`/`one_night` deprecated) |
+| Ranges | `edging 5`, `0 edging 5`, `1 till 5 pace 2` | `edging`: end-exclusive, `till`: end-inclusive, omitted start defaults to `0` |
+| Functions / Lambdas | `pose f(a, b = 1) { climax a + b }`, `x -> x * 2`, `(a, b) -> a + b` | Keyword args supported, default return `dry`, `() -> {}` is an empty block |
 | Decorators | `@gag`, `@blindfold` | Allowed on `pose` functions and `role` methods |
 | Exceptions | `beg { ... } punish (HardLimitError as err) { ... } soothe { ... }` | Raise via `spank "message"`, re-raise via bare `spank` |
 | OOP | `dom role`, `role ... sub ... submits_to ...`, `contract` | `exposed`, `intimate`, `locked`, `obey`, `freeuse`, `master` |

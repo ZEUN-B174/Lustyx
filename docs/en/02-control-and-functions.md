@@ -1,14 +1,12 @@
 # 02. Control Flow, Functions (`pose`) & Exceptions
 
-This guide covers Lustyx v1.4.1 control flow (`probe`, `fantasy`, `thrust`, `caress`), integer range expressions, functions (`pose`), arrow lambdas (`->`), built-in decorators (`@gag`, `@blindfold`), and structured exception handling (`beg` / `punish` / `soothe` / `spank`).
+This guide covers Lustyx v2.0.0 control flow (`probe`, `fantasy`, `thrust`, `caress`), integer range expressions, functions (`pose`), arrow lambdas (`->`), built-in decorators (`@gag`, `@blindfold`), and structured exception handling (`beg` / `punish` / `soothe` / `spank`).
 
 ---
 
 ## 1. Conditionals (`probe` / `deny probe` / `deny`)
 
 `probe` corresponds to `if`, `deny probe` to `elif`, and `deny` to `else`. Parentheses around conditions are optional; bodies must be enclosed in `{ ... }`.
-
-> **Deprecated:** Legacy `tease` and `rough` remain as aliases for `probe` and `deny`, but **may be removed in a future major version**. Use `probe` / `deny` in new code.
 
 ```lustyx
 foreplay {
@@ -30,7 +28,7 @@ foreplay {
 `fantasy` compares the subject expression against each `scene` candidate using `==` and runs only the first matching branch (no fall-through).
 
 - A single `scene` may list multiple comma-separated values.
-- The default `deny { ... }` branch is optional and may appear at most once at the end (legacy `rough` is deprecated).
+- The default `deny { ... }` branch is optional and may appear at most once at the end.
 
 ```lustyx
 foreplay {
@@ -70,8 +68,6 @@ foreplay {
 - `start edging end` / `edging end`: Half-open range `[start, end)` (omitted `start` defaults to `0`).
 - `start till end` / `till end`: Inclusive range `[start, end]` (omitted `start` defaults to `0`).
 - `... pace step`: Integer step size (default `1`; `step == 0` raises `LustRuntimeError`).
-
-> **Deprecated:** Legacy `all_the_way` remains as an alias for `till`, but **may be removed in a future major version**. Use `till` in new code.
 
 Evaluating a range as a standalone expression (e.g., `touch arr = 1 till 5`, `touch nums = edging 5`) constructs a `List` and raises **`RangeLimitError`** if it exceeds `max_range` (default `100,000`). When used directly as a `caress` iterable, however, it streams lazily in $O(1)$ memory without allocating a List.
 
@@ -122,8 +118,6 @@ foreplay {
 - `climax expr` must stay on the **same line**; a newline right after `climax` returns `dry` (or exit code `0` in `foreplay`).
 - Exceeding the call depth limit (default `150`) raises **`OverstimulatedError`**.
 
-> **Deprecated:** Legacy `position` remains as an alias for `pose` (`Position` remains the type name), but may be removed in a future major version. Use `pose` in new code.
-
 ```lustyx
 foreplay {
     pose power(base, exp = 2) {
@@ -141,8 +135,6 @@ foreplay {
 Create lexical closures with `x -> expr`, `(params) -> expr`, or `(params) -> { block }`. A single parameter without a default value can omit parentheses (`x -> x * 2`).
 - **Precedence**: Lambdas have the lowest expression precedence. Wrap them in parentheses for immediate invocation or casting: `(x -> { climax x + 1 })(5)`.
 - **Braces (`{}` vs `{"k": v}`)**: Empty braces `() -> {}` parse as an empty block returning `dry`. To return an empty `Dict`, wrap it in parentheses: `() -> ({})`. Non-empty dictionary literals like `(x) -> {"k": x}` are automatically recognized as expressions.
-
-> **Deprecated:** Legacy `one_night(params) -> ...` prefix still works for compatibility, but may be removed in a future major version. Prefer plain arrow syntax (`x -> ...`, `(a, b) -> ...`).
 
 ```lustyx
 foreplay {
@@ -163,7 +155,7 @@ foreplay {
 
 ## 5. Built-in Decorators (`@gag` · `@blindfold`)
 
-Lustyx v1.4.1 supports `@gag` and `@blindfold` on `pose` functions and `role` methods (duplicates or unknown decorator names raise `LustSyntaxError`).
+Lustyx v2.0.0 supports `@gag` and `@blindfold` on `pose` functions and `role` methods (duplicates or unknown decorator names raise `LustSyntaxError`).
 
 - **`@gag`**: Mutes all `moan()` output during execution and propagates to nested calls as well as spawned `partner`/`orgy` workers (`whimper` and `whisper` remain active).
 - **`@blindfold`**: Intercepts any `LustRuntimeError` escaping the function/method and replaces it with a **`BlindfoldedError`** stripped of line number, file, cause, and stack trace.

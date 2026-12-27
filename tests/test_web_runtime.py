@@ -1,4 +1,4 @@
-"""Regression tests for web/runtime/web_runner.py and web/build.py (v1.4.1)."""
+"""Regression tests for web/runtime/web_runner.py and web/build.py (v2.0.0)."""
 
 from __future__ import annotations
 
@@ -79,7 +79,7 @@ class TestWebRuntime(unittest.TestCase):
             "helper.lx": (
                 "chastity TAG = 'Velvet'\n"
                 "locked touch secret = 'hidden'\n"
-                "position greet(name) { climax m'[{TAG}] {name}' }\n"
+                "pose greet(name) { climax m'[{TAG}] {name}' }\n"
                 "foreplay { spank 'skip_on_invite' }\n"
             ),
             "main.lx": (
@@ -88,11 +88,11 @@ class TestWebRuntime(unittest.TestCase):
                 "invite 'std/session' as s\n"
                 "foreplay {\n"
                 "  touch lock = cuffs()\n"
-                "  touch p = partner('solo', one_night(x) -> greet(x), 'Aria')\n"
+                "  touch p = partner('solo', x -> greet(x), 'Aria')\n"
                 "  touch pool = orgy(['Luna', 'Sera'])\n"
                 "  touch box = [0]\n"
-                "  caress i in 1 all_the_way 3 {\n"
-                "    pool.dispatch(one_night(v) -> {\n"
+                "  caress i in 1 till 3 {\n"
+                "    pool.dispatch(v -> {\n"
                 "      lock.tie_up(1.0)\n"
                 "      beg { box[0] += v } soothe { lock.untie() }\n"
                 "      climax v * 10\n"
@@ -130,7 +130,7 @@ class TestWebRuntime(unittest.TestCase):
         self.assertTrue(any(e["kind"] == "error" and e.get("file") == "main.lx" for e in events_bad))
 
         helper_err_files = {
-            "helper.lx": "position boom() {\n    spank 'boom'\n}\n",
+            "helper.lx": "pose boom() {\n    spank 'boom'\n}\n",
             "main.lx": "invite './helper.lx' as h\nforeplay {\n    h.boom()\n} aftercare\n",
         }
         res_helper_err, events_helper_err = self._run_code(helper_err_files, entry="main.lx")
@@ -141,7 +141,7 @@ class TestWebRuntime(unittest.TestCase):
         self.assertTrue(any(e["kind"] == "error" and e.get("file") == "helper.lx" for e in events_helper_err))
 
         blind_files = {
-            "main.lx": "@blindfold\nposition hidden() {\n    spank 'secret'\n}\nforeplay {\n    hidden()\n} aftercare\n",
+            "main.lx": "@blindfold\npose hidden() {\n    spank 'secret'\n}\nforeplay {\n    hidden()\n} aftercare\n",
         }
         res_blind, events_blind = self._run_code(blind_files, entry="main.lx")
         self.assertFalse(res_blind["ok"])
@@ -155,7 +155,7 @@ class TestWebRuntime(unittest.TestCase):
         self.assertTrue(res_w["ok"])
         self.assertTrue(any(e["kind"] == "warning" and e["name"] == "NoAftercareWarning" for e in events_w))
 
-        res_no_fp, _ = self._run_code({"main.lx": "touch x = 1\nposition f() { climax x }\n"})
+        res_no_fp, _ = self._run_code({"main.lx": "touch x = 1\npose f() { climax x }\n"})
         self.assertFalse(res_no_fp["ok"])
         self.assertEqual(res_no_fp["errorType"], "LustRuntimeError")
 
@@ -186,7 +186,7 @@ class TestWebRuntime(unittest.TestCase):
             self.assertEqual(r2["value"], "42")
             self.assertEqual(r2["valueType"], "Number")
 
-            r3 = json.loads(rt.repl_eval("position add1(n) {"))
+            r3 = json.loads(rt.repl_eval("pose add1(n) {"))
             self.assertTrue(r3["ok"])
             self.assertTrue(r3["needsMore"])
             self.assertEqual(r3["bufferedLines"], 1)
@@ -232,7 +232,7 @@ class TestWebRuntime(unittest.TestCase):
             nested_files = json.dumps(
                 {
                     "main.lx": "moan(1)\n",
-                    "lib/helper.lx": "position boom() {\n    spank 'boom'\n}\n",
+                    "lib/helper.lx": "pose boom() {\n    spank 'boom'\n}\n",
                 }
             )
             r_inv = json.loads(rt.repl_eval('invite "./lib/helper.lx" as h', files_json=nested_files))

@@ -13,10 +13,10 @@ const parser = require(path.join(VSCODE_DIR, 'parser.js'));
 const analyzer = require(path.join(VSCODE_DIR, 'analyzer.js'));
 const runner = require(path.join(VSCODE_DIR, 'runner.js'));
 
-// 1. Language spec counts & metadata sync (v1.4.1)
-assert.strictEqual(Object.keys(lang.KEYWORDS).length, 52, 'Expected 52 keywords');
+// 1. Language spec counts & metadata sync (v2.0.0)
+assert.strictEqual(Object.keys(lang.KEYWORDS).length, 46, 'Expected 46 keywords');
 assert.strictEqual(Object.keys(lang.BUILTINS).length, 11, 'Expected 11 global builtins');
-assert.strictEqual(Object.keys(lang.CAST_TYPES).length, 5, 'Expected 5 roleplay_as types');
+assert.strictEqual(Object.keys(lang.CAST_TYPES).length, 5, 'Expected 5 as cast types');
 assert.strictEqual(Object.keys(lang.FITS_TYPES).length, 17, 'Expected 17 fits types');
 assert.strictEqual(Object.keys(lang.ERROR_TYPES).length, 27, 'Expected 27 error types');
 assert.strictEqual(
@@ -66,7 +66,7 @@ const sampleDoc = [
   '    exposed touch hp = 10',
   '    intimate touch note = "hidden"',
   '    chastity kind = "vault"',
-  '    exposed position ping(a, b) { climax a + b }',
+  '    exposed pose ping(a, b) { climax a + b }',
   '}',
   'foreplay {',
   '    touch v = Vault(25)',
@@ -106,15 +106,15 @@ assert.deepStrictEqual(
 {
   const metaDoc = [
     'from "./mod.lx" invite helper',
-    'contract Pingable { exposed position ping(a) }',
+    'contract Pingable { exposed pose ping(a) }',
     'dom role Base {',
     '    exposed touch hp = 10',
-    '    freeuse position util() { climax 1 }',
-    '    locked position secret() { climax 0 }',
-    '    exposed position ping(a) { climax a }',
+    '    freeuse pose util() { climax 1 }',
+    '    locked pose secret() { climax 0 }',
+    '    exposed pose ping(a) { climax a }',
     '}',
     'role Child sub Base submits_to Pingable {',
-    '    obey exposed position ping(a) { climax master.ping(a) + 1 }',
+    '    obey exposed pose ping(a) { climax master.ping(a) + 1 }',
     '}',
     'foreplay {',
     '    touch c = Child()',
@@ -177,10 +177,10 @@ assert.deepStrictEqual(
   assert.strictEqual(typeof fromImp.pathEnd, 'number');
 
   const badObeyDoc = [
-    'dom role Base { locked position secret() {} }',
+    'dom role Base { locked pose secret() {} }',
     'role Child sub Base {',
-    '    obey exposed position secret() {}',
-    '    obey exposed position ghost() {}',
+    '    obey exposed pose secret() {}',
+    '    obey exposed pose ghost() {}',
     '}',
   ].join('\n');
   const badInfo = analyzer.analyzeDocument(badObeyDoc);
@@ -190,14 +190,14 @@ assert.deepStrictEqual(
   const lockedDoc = [
     'locked touch priv_v = 1',
     'locked chastity PRIV_C = 2',
-    'locked position priv_fn() { climax 3 }',
+    'locked pose priv_fn() { climax 3 }',
     'locked role PrivRole {}',
-    'locked contract PrivContract { exposed position ok() }',
+    'locked contract PrivContract { exposed pose ok() }',
     'touch pub_v = 1',
     'chastity PUB_C = 2',
-    'position pub_fn() { climax 3 }',
+    'pose pub_fn() { climax 3 }',
     'role PubRole {}',
-    'contract PubContract { exposed position ok() }',
+    'contract PubContract { exposed pose ok() }',
   ].join('\n');
   const lockInfo = analyzer.analyzeDocument(lockedDoc);
   assert.strictEqual(lockInfo.variables.find((v) => v.name === 'priv_v').isLocked, true);
@@ -262,7 +262,7 @@ for (const lxFile of ['hello.lx', 'hello_world.lx', 'demo.lx', 'velvet_trial.lx'
     'foreplay {',
     '  touch arr = [1, 2]',
     '  arr.append(3)',
-    '  position bad() {',
+    '  pose bad() {',
     '    climax 1',
     '    moan(2)',
     '  }',
@@ -280,7 +280,7 @@ for (const lxFile of ['hello.lx', 'hello_world.lx', 'demo.lx', 'velvet_trial.lx'
   try {
     const pkgDir = path.join(tmpDir, 'lustyx');
     fs.mkdirSync(pkgDir);
-    fs.writeFileSync(path.join(pkgDir, '__init__.py'), '__version__ = "1.4.1"\n', 'utf8');
+    fs.writeFileSync(path.join(pkgDir, '__init__.py'), '__version__ = "2.0.0"\n', 'utf8');
     fs.writeFileSync(path.join(pkgDir, '__main__.py'), 'from lustyx.cli import main\n', 'utf8');
     const scriptFile = path.join(tmpDir, 'test.lx');
     fs.writeFileSync(scriptFile, 'moan(1)\n', 'utf8');
@@ -348,7 +348,7 @@ for (const lxFile of ['hello.lx', 'hello_world.lx', 'demo.lx', 'velvet_trial.lx'
 
 // 6b. Parser error recovery (no infinite loop) & raw string backslash diag deduplication & analyzer precision fixes
 {
-  for (const broken of ['}', 'touch x = 1; )', 'foreplay { tease hard { moan(1) } ) }']) {
+  for (const broken of ['}', 'touch x = 1; )', 'foreplay { probe hard { moan(1) } ) }']) {
     const parsed = parser.parseLustyx(broken);
     assert.ok(parsed.diagnostics.length > 0, `Broken code should report diagnostics cleanly: ${broken}`);
   }
@@ -361,8 +361,8 @@ for (const lxFile of ['hello.lx', 'hello_world.lx', 'demo.lx', 'velvet_trial.lx'
 
   const userMethods = analyzer.analyzeDocument([
     'role Cache {',
-    '    exposed position get(k) { climax k }',
-    '    exposed position clear() {}',
+    '    exposed pose get(k) { climax k }',
+    '    exposed pose clear() {}',
     '}',
     'foreplay {',
     '    touch c = Cache()',
@@ -395,14 +395,14 @@ for (const lxFile of ['hello.lx', 'hello_world.lx', 'demo.lx', 'velvet_trial.lx'
 
   // 2-pass declaration hoisting: mutual recursion & forward role instantiation
   const mutualRec = analyzer.analyzeDocument([
-    'position ping(n) {',
-    '    tease n <= 0 { climax 0 }',
+    'pose ping(n) {',
+    '    probe n <= 0 { climax 0 }',
     '    climax pong(n - 1)',
     '}',
-    'position pong(n) {',
+    'pose pong(n) {',
     '    climax ping(n - 1)',
     '}',
-    'position make_hero() {',
+    'pose make_hero() {',
     '    climax Hero("Aria")',
     '}',
     'role Hero {',
@@ -448,34 +448,27 @@ for (const lxFile of ['hello.lx', 'hello_world.lx', 'demo.lx', 'velvet_trial.lx'
     `Modern syntax (pose, as, arrow, till, edging N) must analyze cleanly: ${JSON.stringify(modernSyntax.diagnostics)}`
   );
 
-  // Deprecated keywords (all_the_way, roleplay_as, one_night, position) warnings + Quick Fixes
-  const depSyntax = analyzer.analyzeDocument([
-    'contract OldSpec {',
-    '    exposed position ping()',
-    '}',
-    'role OldRole submits_to OldSpec {',
-    '    exposed position ping() { climax 1 }',
-    '}',
-    'position old_fn(x) { climax x }',
-    'foreplay {',
-    '    touch a = 1 all_the_way 5',
-    '    touch b = all_the_way 3',
-    '    touch c = "42" roleplay_as Number',
-    '    touch d = one_night(x) -> x + 1',
-    '    moan(a, b, c, d(1), old_fn(2), OldRole().ping())',
-    '} aftercare',
-  ].join('\n'));
-  const depDiags = depSyntax.diagnostics.filter((d) => d.code === 'deprecated-keyword');
-  assert.strictEqual(depDiags.length, 7, `Expected 7 deprecated-keyword warnings, got ${depDiags.length}`);
-  for (const d of depDiags) {
-    assert.strictEqual(d.severity, 'warning');
-    assert.ok(Array.isArray(d.tags) && d.tags.includes('deprecated'));
-    assert.ok(d.quickFix && typeof d.quickFix.replaceText === 'string');
+  // Removed v2.0.0 legacy keywords are now regular identifiers and invalid as syntax
+  for (const removedKw of ['all_the_way', 'roleplay_as', 'position', 'one_night', 'tease', 'rough']) {
+    assert.strictEqual(Object.prototype.hasOwnProperty.call(lang.KEYWORDS, removedKw), false, `${removedKw} must not be in KEYWORDS`);
+    const asVar = analyzer.analyzeDocument(`foreplay { touch ${removedKw} = 1; moan(${removedKw}) } aftercare\n`);
+    assert.strictEqual(asVar.diagnostics.length, 0, `${removedKw} should be usable as a regular identifier: ${JSON.stringify(asVar.diagnostics)}`);
   }
-  assert.ok(depDiags.some((d) => d.quickFix.replaceText === 'till'));
-  assert.ok(depDiags.some((d) => d.quickFix.replaceText === 'as'));
-  assert.ok(depDiags.some((d) => d.quickFix.replaceText === 'pose'));
-  assert.ok(depDiags.some((d) => d.quickFix.replaceText === ''));
+  const removedSyntaxCases = [
+    'position old_fn(x) { climax x }',
+    'foreplay { touch a = (1 all_the_way 5) } aftercare',
+    'foreplay { touch b = (all_the_way 3) } aftercare',
+    'foreplay { touch c = ("42" roleplay_as Number) } aftercare',
+    'foreplay { touch d = (one_night(x) -> x + 1) } aftercare',
+    'foreplay { tease hard { moan(1) } } aftercare',
+    'foreplay { probe hard { moan(1) } rough { moan(2) } } aftercare',
+    'foreplay { fantasy 1 { rough { moan(1) } } } aftercare',
+  ];
+  for (const legacyCode of removedSyntaxCases) {
+    const res = analyzer.analyzeDocument(legacyCode);
+    assert.ok(res.diagnostics.some((d) => d.code === 'syntax-error'), `Legacy syntax must fail in v2.0.0: ${legacyCode}`);
+    assert.ok(!res.diagnostics.some((d) => d.code === 'deprecated-keyword'), `No deprecated-keyword warnings expected in v2.0.0: ${legacyCode}`);
+  }
 
   const tillAsVar = analyzer.analyzeDocument('foreplay { touch till = 1 } aftercare\n');
   assert.ok(tillAsVar.diagnostics.some((d) => d.code === 'syntax-error'), 'till is a reserved keyword');
@@ -550,27 +543,6 @@ for (const lxFile of ['hello.lx', 'hello_world.lx', 'demo.lx', 'velvet_trial.lx'
     '} aftercare',
   ].join('\n'));
   assert.strictEqual(newBranchRes.diagnostics.length, 0, 'probe/deny should produce zero diagnostics');
-
-  const oldBranchRes = analyzer.analyzeDocument([
-    'foreplay {',
-    '  touch x = 1',
-    '  tease x == 1 {',
-    '    moan(1)',
-    '  } rough tease x == 2 {',
-    '    moan(2)',
-    '  } rough {',
-    '    moan(3)',
-    '  }',
-    '  fantasy x {',
-    '    scene 1 { moan(1) }',
-    '    rough { moan(2) }',
-    '  }',
-    '} aftercare',
-  ].join('\n'));
-  const oldBranchDepDiags = oldBranchRes.diagnostics.filter((d) => d.code === 'deprecated-keyword');
-  assert.strictEqual(oldBranchDepDiags.length, 5, 'Expected 5 deprecated-keyword diagnostics for tease/rough');
-  assert.ok(oldBranchDepDiags.some((d) => d.quickFix && d.quickFix.replaceText === 'probe'), 'tease should quick-fix to probe');
-  assert.ok(oldBranchDepDiags.some((d) => d.quickFix && d.quickFix.replaceText === 'deny'), 'rough should quick-fix to deny');
 
   // E2 & E3: caress duplicate/reserved loop vars and duplicate contract methods
   const dupCaress = analyzer.analyzeDocument('foreplay { caress x, x in [1, 2] { moan(x) } } aftercare\n');
@@ -656,7 +628,7 @@ for (const lxFile of ['hello.lx', 'hello_world.lx', 'demo.lx', 'velvet_trial.lx'
     fs.mkdirSync(stubDir, { recursive: true });
     fs.mkdirSync(realDir, { recursive: true });
     fs.mkdirSync(pkgDir, { recursive: true });
-    fs.writeFileSync(path.join(pkgDir, '__init__.py'), '__version__ = "1.4.1"\n', 'utf8');
+    fs.writeFileSync(path.join(pkgDir, '__init__.py'), '__version__ = "2.0.0"\n', 'utf8');
     fs.writeFileSync(path.join(pkgDir, '__main__.py'), 'from lustyx.cli import main\n', 'utf8');
     fs.writeFileSync(path.join(stubDir, 'python.exe'), '', 'utf8');
     fs.writeFileSync(path.join(realDir, 'py.exe'), '', 'utf8');
@@ -746,7 +718,7 @@ if (fs.existsSync(bundlePath)) {
   const sandbox = { window: {} };
   vm.runInNewContext(bundleSrc, sandbox);
   assert.ok(sandbox.window.LustyxLang, 'Browser bundle must attach window.LustyxLang');
-  assert.strictEqual(Object.keys(sandbox.window.LustyxLang.KEYWORDS).length, 52);
+  assert.strictEqual(Object.keys(sandbox.window.LustyxLang.KEYWORDS).length, 46);
   const bRes = sandbox.window.LustyxLang.analyzeDocument('foreplay { moan(1) } aftercare');
   assert.strictEqual(bRes.diagnostics.length, 0);
 }
@@ -2325,4 +2297,4 @@ if (fs.existsSync(bundlePath)) {
   }
 }
 
-console.log('test_js_analyzer.js: ALL v1.4.1 CHECKS PASSED');
+console.log('test_js_analyzer.js: ALL v2.0.0 CHECKS PASSED');

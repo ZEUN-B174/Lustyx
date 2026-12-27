@@ -14,14 +14,14 @@ from lustyx.lexer import _scan_moan_expr_end
 _KW_STRUCT = frozenset({"foreplay", "aftercare", "from", "invite"})
 _KW_FLOW = frozenset(
     {
-        "probe", "deny", "tease", "rough", "fantasy", "scene", "thrust", "caress", "in",
-        "edging", "till", "all_the_way", "pace", "deeper", "safeword", "climax",
+        "probe", "deny", "fantasy", "scene", "thrust", "caress", "in",
+        "edging", "till", "pace", "deeper", "safeword", "climax",
         "beg", "punish", "soothe", "spank", "as",
     }
 )
-_KW_DECL = frozenset({"touch", "chastity", "pose", "position", "one_night", "role", "contract"})
+_KW_DECL = frozenset({"touch", "chastity", "pose", "role", "contract"})
 _KW_MOD = frozenset({"dom", "sub", "submits_to", "obey", "freeuse", "exposed", "intimate", "locked"})
-_KW_OP = frozenset({"and", "or", "not", "roleplay_as", "fits", "harder", "gentler"})
+_KW_OP = frozenset({"and", "or", "not", "fits", "harder", "gentler"})
 _CONSTANTS = frozenset({"hard", "soft", "dry"})
 _SELF_VARS = frozenset({"self", "master"})
 _IO_BUILTINS = frozenset({"moan", "whimper", "whisper", "swallow", "refractory", "taste", "harem", "swear"})

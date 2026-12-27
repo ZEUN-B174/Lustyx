@@ -1,26 +1,26 @@
-# Lustyx (`.lx`) VS Code Extension (v1.4.1)
+# Lustyx (`.lx`) VS Code Extension (v2.0.0)
 
 [한국어](README.md) | **English**
 
-Official VS Code extension for **Lustyx v1.4.1**, written in pure JavaScript with zero external dependencies (`node_modules`).
+Official VS Code extension for **Lustyx v2.0.0**, written in pure JavaScript with zero external dependencies (`node_modules`).
 
 ## Features
 
-- **Syntax Highlighting & Bracket/Comment Support**: Highlights all 52 keywords, 11 global built-in functions (`moan`, `whimper`, `whisper`, `swallow`, `refractory`, `taste`, `harem`, `cuffs`, `partner`, `orgy`, `swear`), 68 collection/string methods (`List`/`Dict`/`Harem`/`String`), concurrency & `Scar` members, `~/` & bitwise operators, `r"..."` raw strings, `m"..."` moan-string interpolations, `@gag`/`@blindfold`, and `//` + `/* */` comments.
+- **Syntax Highlighting & Bracket/Comment Support**: Highlights all 46 keywords, 11 global built-in functions (`moan`, `whimper`, `whisper`, `swallow`, `refractory`, `taste`, `harem`, `cuffs`, `partner`, `orgy`, `swear`), 68 collection/string methods (`List`/`Dict`/`Harem`/`String`), concurrency & `Scar` members, `~/` & bitwise operators, `r"..."` raw strings, `m"..."` moan-string interpolations, `@gag`/`@blindfold`, and `//` + `/* */` comments.
 - **One-Click Execution (exe / Python) · Code Runner Sync · Syntax Check (`--check`)**:
   - Choose **Run File**, **Run with exe (`lustyx`)**, **Run with Python (`python -m lustyx`)**, or **Check Syntax (`--check`)** from the **`Lustyx ▶` submenu** in Explorer, Editor, and Tab context menus.
   - Integrates cleanly into VS Code's standard Run dropdown (`▶ ▾`, `editor/title/run`) with full `swallow()` stdin and UTF-8 support.
   - **Code Runner Integration**: Automatically registers `.lx` in `code-runner.executorMapByFileExtension` when `formulahendry.code-runner` is installed (`Ctrl+Alt+N`), plus a manual sync command (`Lustyx: Sync .lx executor to Code Runner`).
   - Guided fallback prompts when no runtime is detected (pick executable/package, switch runtime, or open settings).
 - **Smart IntelliSense**:
-  - Completes all 52 keywords, 11 built-ins, `@gag`/`@blindfold`, `as` / `fits` types, and `invite "..."` / `from "..." invite ...` standard & local module paths.
+  - Completes all 46 keywords, 11 built-ins, `@gag`/`@blindfold`, `as` / `fits` types, and `invite "..."` / `from "..." invite ...` standard & local module paths.
   - Context-aware member completion after `.` powered by lightweight type inference (`List`/`Dict`/`Harem`/`String`/`Scar`/`Cuffs`/`Partner`/`Orgy`, 5 stdlib modules, `self`/`master`/`role` instance & `freeuse` static members, and external `.lx` module exports).
 - **Bilingual Hover Docs & Diagnostics (`ko` / `en`)**:
   - Follows VS Code's UI language automatically (`lustyx.language: "auto"`) or can be explicitly set to `"ko"` or `"en"`.
   - Hovering over keywords, functions, methods, special hooks (`init`, `moan_as`), stdlib modules, or user symbols displays signatures, localized descriptions, and examples.
 - **Signature Help**: Parameter hints on `(` and `,` for built-ins, type methods, stdlib modules, user `pose` functions, and `role` constructors (`init` / auto-constructors).
 - **Strict Real-Time Parser Diagnostics & Quick Fixes**:
-  - Built-in pure-JS lexer/recursive-descent parser (`parser.js`) aligned 1:1 with `lustyx/` v1.4.1 detects unclosed strings/comments/brackets, invalid escapes/numbers/decorators/`punish` types/`as` casts, chained comparisons, top-level executable statements outside `foreplay`, misplaced `climax`/`safeword`/`deeper`, and parameter errors in real time.
+  - Built-in pure-JS lexer/recursive-descent parser (`parser.js`) aligned 1:1 with `lustyx/` v2.0.0 detects unclosed strings/comments/brackets, invalid escapes/numbers/decorators/`punish` types/`as` casts, chained comparisons, top-level executable statements outside `foreplay`, misplaced `climax`/`safeword`/`deeper`, and parameter errors in real time.
   - Catches foreign language habits (`if`/`elif`/`else`, `for`/`while`, `def`/`function`, `let`/`var`/`const`, `class`/`extends`/`implements`, `return`/`break`/`continue`, `try`/`catch`/`except`/`finally`, `throw`/`raise`, `true`/`false`/`None`/`null`, `this`/`super`, `&&`/`||`/`!`/`===`/`!==`/`++`/`--`/`#` comments, `console.log()`, `.append()`, `.pop()`, `len()`, etc.) with one-click Quick Fixes.
   - Flags missing `aftercare` (with Quick Fix), unreachable code after `climax` (`PrematureClimaxError`), invalid jump statements inside `soothe` (`climax`/`safeword`/`deeper`), `chastity`/reserved-name violations, duplicate declarations, and OOP/`contract` breaches.
 - **Go to Definition (`Ctrl+Click` / `F12`) & Document Outline (`Ctrl+Shift+O`)** across local symbols and `.lx` files loaded via `invite`.
@@ -63,10 +63,10 @@ curl -fsSL https://raw.githubusercontent.com/ZEUN-B174/Lustyx/main/lustyx-vscode
 
 ```bash
 python lustyx-vscode/build_vsix.py
-code --install-extension lustyx-vscode/lustyx-lang-1.4.1.vsix --force
+code --install-extension lustyx-vscode/lustyx-lang-2.0.0.vsix --force
 ```
 
-Or open the Extensions view (`Ctrl+Shift+X`) → `...` menu → **`Install from VSIX...`** and select `lustyx-lang-1.4.1.vsix`.
+Or open the Extensions view (`Ctrl+Shift+X`) → `...` menu → **`Install from VSIX...`** and select `lustyx-lang-2.0.0.vsix`.
 
 ### 3) Link Folder During Development
 

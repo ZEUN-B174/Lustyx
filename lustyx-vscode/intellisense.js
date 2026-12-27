@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Lustyx (.lx) v1.4.1 Editor-Agnostic IntelliSense Core (Pure JS)
+ * Lustyx (.lx) v2.0.0 Editor-Agnostic IntelliSense Core (Pure JS)
  * Shared between VS Code (lustyx-vscode/) and Monaco (web playground).
  * Must NOT require Node-only or VS Code-only modules (fs, path, vscode).
  */
@@ -290,12 +290,11 @@ function computeCompletions(docInfo, offset, linePrefix, afterCursor, opts = {})
     };
   }
 
-  // 3. Cast type completion after `as ` (excluding invite/punish alias, including multiline parens) or `roleplay_as `
+  // 3. Cast type completion after `as ` (excluding invite/punish alias, including multiline parens)
   if (
-    /\broleplay_as\s+[A-Za-z0-9_]*$/.test(beforeCursor) ||
-    (/\bas\s+[A-Za-z0-9_]*$/.test(beforeCursor) &&
-      !/\b(invite|punish)\b/.test(beforeCursor) &&
-      !isInsideAliasParens(docInfo.masked, offset))
+    /\bas\s+[A-Za-z0-9_]*$/.test(beforeCursor) &&
+    !/\b(invite|punish)\b/.test(beforeCursor) &&
+    !isInsideAliasParens(docInfo.masked, offset)
   ) {
     return {
       replaceMode: 'word',
@@ -485,8 +484,8 @@ function computeCompletions(docInfo, offset, linePrefix, afterCursor, opts = {})
     !!enclosingRole &&
     enclosingRole.methods.some((mt) => mt.bodyStart !== null && offset > mt.bodyStart && offset < mt.bodyEnd);
 
-  // 5.0 Inside role declaration right after `pose ` / `position `: offer special methods (`init`, `moan_as`)
-  if (enclosingRole && !insideRoleMethodBody && /\b(?:pose|position)\s+[A-Za-z_0-9]*$/.test(beforeCursor)) {
+  // 5.0 Inside role declaration right after `pose `: offer special methods (`init`, `moan_as`)
+  if (enclosingRole && !insideRoleMethodBody && /\bpose\s+[A-Za-z_0-9]*$/.test(beforeCursor)) {
     const specialItems = [];
     for (const sm of Object.values(SPECIAL_METHODS)) {
       const hasParen = /^\s*\(/.test(tail);

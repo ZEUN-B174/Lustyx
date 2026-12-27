@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Lustyx (.lx) v1.4.1 Static Analyzer, Type Inferencer & Quick Fix Provider
+ * Lustyx (.lx) v2.0.0 Static Analyzer, Type Inferencer & Quick Fix Provider
  * Text utilities live in ./src/text.js; symbol/type helpers live in ./src/symbols.js.
  */
 
@@ -456,43 +456,11 @@ function analyzeDocument(text, options = {}) {
         checkExpr(expr.falseExpr);
         return;
       case 'RangeExpr':
-        if (expr.opKind === 'ALL_THE_WAY' && typeof expr.opStart === 'number') {
-          addLocalDiag(
-            expr.opStart,
-            expr.opEnd,
-            tr("'all_the_way'는 향후 메이저 버전에서 지원이 중단될 수 있는 구 문법입니다. 대신 'till'을 사용하세요.", "'all_the_way' is deprecated and may be removed in a future major version. Use 'till' instead."),
-            'deprecated-keyword',
-            'warning',
-            {
-              title: tr("'all_the_way'를 'till'로 치환", "Replace 'all_the_way' with 'till'"),
-              replaceStart: expr.opStart,
-              replaceEnd: expr.opEnd,
-              replaceText: 'till',
-            },
-            ['deprecated']
-          );
-        }
         checkExpr(expr.startExpr);
         checkExpr(expr.endExpr);
         if (expr.stepExpr) checkExpr(expr.stepExpr);
         return;
       case 'CastExpr':
-        if (expr.opKind === 'ROLEPLAY_AS' && typeof expr.opStart === 'number') {
-          addLocalDiag(
-            expr.opStart,
-            expr.opEnd,
-            tr("'roleplay_as'는 향후 메이저 버전에서 지원이 중단될 수 있는 구 문법입니다. 대신 'as'를 사용하세요.", "'roleplay_as' is deprecated and may be removed in a future major version. Use 'as' instead."),
-            'deprecated-keyword',
-            'warning',
-            {
-              title: tr("'roleplay_as'를 'as'로 치환", "Replace 'roleplay_as' with 'as'"),
-              replaceStart: expr.opStart,
-              replaceEnd: expr.opEnd,
-              replaceText: 'as',
-            },
-            ['deprecated']
-          );
-        }
         if (expr.typeTok && !Object.prototype.hasOwnProperty.call(CAST_TYPES, expr.targetType)) {
           addLocalDiag(
             expr.typeTok.start,
@@ -619,22 +587,6 @@ function analyzeDocument(text, options = {}) {
         return;
       }
       case 'OneNightExpr': {
-        if (typeof expr.legacyKwStart === 'number') {
-          addLocalDiag(
-            expr.legacyKwStart,
-            expr.legacyKwEnd,
-            tr("'one_night'는 향후 메이저 버전에서 지원이 중단될 수 있는 구 문법입니다. 대신 '(매개변수) -> ...' 또는 'x -> ...' 화살표 함수를 사용하세요.", "'one_night' is deprecated and may be removed in a future major version. Use arrow functions '(params) -> ...' or 'x -> ...' instead."),
-            'deprecated-keyword',
-            'warning',
-            {
-              title: tr("'one_night' 키워드 제거", "Remove 'one_night' keyword"),
-              replaceStart: expr.legacyKwStart,
-              replaceEnd: typeof expr.legacyRemoveEnd === 'number' ? expr.legacyRemoveEnd : expr.legacyKwEnd,
-              replaceText: '',
-            },
-            ['deprecated']
-          );
-        }
         scopeStack.push(new Map());
         for (const p of expr.params) {
           if (p.defaultExpr) checkExpr(p.defaultExpr);
@@ -1219,38 +1171,6 @@ function analyzeDocument(text, options = {}) {
         return;
       }
       case 'TeaseStmt':
-        if (stmt.kwKind === 'TEASE' && typeof stmt.kwStart === 'number') {
-          addLocalDiag(
-            stmt.kwStart,
-            stmt.kwEnd,
-            tr("'tease'는 향후 메이저 버전에서 지원이 중단될 수 있는 구 문법입니다. 대신 'probe'를 사용하세요.", "'tease' is deprecated and may be removed in a future major version. Use 'probe' instead."),
-            'deprecated-keyword',
-            'warning',
-            {
-              title: tr("'tease'를 'probe'로 치환", "Replace 'tease' with 'probe'"),
-              replaceStart: stmt.kwStart,
-              replaceEnd: stmt.kwEnd,
-              replaceText: 'probe',
-            },
-            ['deprecated']
-          );
-        }
-        if (stmt.elseKwKind === 'ROUGH' && typeof stmt.elseKwStart === 'number') {
-          addLocalDiag(
-            stmt.elseKwStart,
-            stmt.elseKwEnd,
-            tr("'rough'는 향후 메이저 버전에서 지원이 중단될 수 있는 구 문법입니다. 대신 'deny'를 사용하세요.", "'rough' is deprecated and may be removed in a future major version. Use 'deny' instead."),
-            'deprecated-keyword',
-            'warning',
-            {
-              title: tr("'rough'를 'deny'로 치환", "Replace 'rough' with 'deny'"),
-              replaceStart: stmt.elseKwStart,
-              replaceEnd: stmt.elseKwEnd,
-              replaceText: 'deny',
-            },
-            ['deprecated']
-          );
-        }
         checkExpr(stmt.condition);
         scopeStack.push(new Map());
         checkBlock(stmt.thenBody, stmt.thenStart ?? stmt.start, stmt.thenEnd ?? stmt.end);
@@ -1270,22 +1190,6 @@ function analyzeDocument(text, options = {}) {
           scopeStack.pop();
         }
         if (stmt.defaultBody) {
-          if (stmt.defaultKwKind === 'ROUGH' && typeof stmt.defaultKwStart === 'number') {
-            addLocalDiag(
-              stmt.defaultKwStart,
-              stmt.defaultKwEnd,
-              tr("'rough'는 향후 메이저 버전에서 지원이 중단될 수 있는 구 문법입니다. 대신 'deny'를 사용하세요.", "'rough' is deprecated and may be removed in a future major version. Use 'deny' instead."),
-              'deprecated-keyword',
-              'warning',
-              {
-                title: tr("'rough'를 'deny'로 치환", "Replace 'rough' with 'deny'"),
-                replaceStart: stmt.defaultKwStart,
-                replaceEnd: stmt.defaultKwEnd,
-                replaceText: 'deny',
-              },
-              ['deprecated']
-            );
-          }
           scopeStack.push(new Map());
           checkBlock(stmt.defaultBody, stmt.defaultStart ?? stmt.start, stmt.defaultEnd ?? stmt.end);
           scopeStack.pop();
@@ -1346,22 +1250,6 @@ function analyzeDocument(text, options = {}) {
         return;
       }
       case 'PositionDecl': {
-        if (stmt.kwKind === 'POSITION' && typeof stmt.kwStart === 'number') {
-          addLocalDiag(
-            stmt.kwStart,
-            stmt.kwEnd,
-            tr("'position'은 향후 메이저 버전에서 지원이 중단될 수 있는 구 문법입니다. 대신 'pose'를 사용하세요.", "'position' is deprecated and may be removed in a future major version. Use 'pose' instead."),
-            'deprecated-keyword',
-            'warning',
-            {
-              title: tr("'position'을 'pose'로 치환", "Replace 'position' with 'pose'"),
-              replaceStart: stmt.kwStart,
-              replaceEnd: stmt.kwEnd,
-              replaceText: 'pose',
-            },
-            ['deprecated']
-          );
-        }
         const isTopLevel = scopeStack.length === 1 && !inForeplay;
         const fnObj = predeclared.get(stmt) || buildPositionObj(stmt, isLocked, isTopLevel, scopeStart, scopeEnd);
         checkDefinableName(stmt.name, stmt.nameTok.start, stmt.nameTok.end, tr('함수', 'function'), fnObj);
@@ -1377,24 +1265,6 @@ function analyzeDocument(text, options = {}) {
         return;
       }
       case 'ContractDecl': {
-        for (const cm of stmt.methods) {
-          if (cm.kwKind === 'POSITION' && typeof cm.kwStart === 'number') {
-            addLocalDiag(
-              cm.kwStart,
-              cm.kwEnd,
-              tr("'position'은 향후 메이저 버전에서 지원이 중단될 수 있는 구 문법입니다. 대신 'pose'를 사용하세요.", "'position' is deprecated and may be removed in a future major version. Use 'pose' instead."),
-              'deprecated-keyword',
-              'warning',
-              {
-                title: tr("'position'을 'pose'로 치환", "Replace 'position' with 'pose'"),
-                replaceStart: cm.kwStart,
-                replaceEnd: cm.kwEnd,
-                replaceText: 'pose',
-              },
-              ['deprecated']
-            );
-          }
-        }
         const isTopLevel = scopeStack.length === 1 && !inForeplay;
         const cObj = predeclared.get(stmt) || buildContractObj(stmt, isLocked, isTopLevel, scopeStart, scopeEnd);
         unvisitedPredeclared.delete(cObj);
@@ -1567,22 +1437,6 @@ function analyzeDocument(text, options = {}) {
                 );
               }
             }
-          }
-          if (m.kwKind === 'POSITION' && typeof m.kwStart === 'number') {
-            addLocalDiag(
-              m.kwStart,
-              m.kwEnd,
-              tr("'position'은 향후 메이저 버전에서 지원이 중단될 수 있는 구 문법입니다. 대신 'pose'를 사용하세요.", "'position' is deprecated and may be removed in a future major version. Use 'pose' instead."),
-              'deprecated-keyword',
-              'warning',
-              {
-                title: tr("'position'을 'pose'로 치환", "Replace 'position' with 'pose'"),
-                replaceStart: m.kwStart,
-                replaceEnd: m.kwEnd,
-                replaceText: 'pose',
-              },
-              ['deprecated']
-            );
           }
           if (m.isOverride) {
             if (m.visibility === 'locked') {

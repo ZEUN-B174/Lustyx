@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Lustyx (.lx) v1.4.1 Static Call Signature & Argument Validator
+ * Lustyx (.lx) v2.0.0 Static Call Signature & Argument Validator
  * Mirrors Python runtime validation in interpreter.py, oop.py, methods.py,
  * stdlib.py, containers.py, and concurrency.py.
  */

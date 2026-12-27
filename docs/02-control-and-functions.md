@@ -1,14 +1,12 @@
 # 02. 제어문 · 포지션(함수) · 예외 처리
 
-이 문서는 Lustyx v1.4.1의 흐름 제어(프로브 `probe`, 판타지 `fantasy`, 스러스트 `thrust`, 애무 `caress`), 정수 범위 표현식, 포지션 함수(`pose`)·원나잇 람다(`->`), 내장 데코레이터(재갈 `@gag`, 안대 `@blindfold`), 그리고 구조화 예외 처리(애원 `beg` / 처벌 `punish` / 달래기 `soothe` / 스팽크 `spank`)를 다룹니다.
+이 문서는 Lustyx v2.0.0의 흐름 제어(프로브 `probe`, 판타지 `fantasy`, 스러스트 `thrust`, 애무 `caress`), 정수 범위 표현식, 포지션 함수(`pose`)·원나잇 람다(`->`), 내장 데코레이터(재갈 `@gag`, 안대 `@blindfold`), 그리고 구조화 예외 처리(애원 `beg` / 처벌 `punish` / 달래기 `soothe` / 스팽크 `spank`)를 다룹니다.
 
 ---
 
 ## 1. 프로브 조건문 (`probe` / `deny probe` / `deny`, if / elif / else)
 
 `probe`는 `if`, `deny probe`는 `elif`, `deny`는 `else`에 해당합니다. 조건식 주변의 괄호는 선택 사항이며 본문은 반드시 중괄호 `{ ... }`로 감싸야 합니다.
-
-> **지원 중단 예정 (Deprecated):** 기존 `tease` / `rough` 키워드는 하위 호환을 위해 `probe` / `deny`와 동일한 별칭으로 당분간 계속 동작하지만, **향후 메이저 버전에서 지원이 중단(제거)될 수 있습니다.** 신규 코드에서는 `probe` / `deny`를 사용하세요.
 
 ```lustyx
 foreplay {
@@ -30,7 +28,7 @@ foreplay {
 `fantasy`는 대상 식의 값을 각 `scene` 분기의 후보 값들과 동등 비교(`==`)하여 처음 일치하는 블록만 실행합니다(자동 탈출, fall-through 없음).
 
 - `scene` 하나에 쉼표(`,`)로 여러 값을 나열할 수 있습니다.
-- 기본 분기 `deny { ... }`는 선택 사항이며 마지막에 한 번만 둘 수 있습니다. (기존 `rough { ... }`는 deprecated 별칭)
+- 기본 분기 `deny { ... }`는 선택 사항이며 마지막에 한 번만 둘 수 있습니다.
 
 ```lustyx
 foreplay {
@@ -70,8 +68,6 @@ foreplay {
 - `start edging end` / `edging end`: `start` 이상 `end` 미만 (`[start, end)`, 시작값 생략 시 `0`)
 - `start till end` / `till end`: `start` 이상 `end` 이하 (`[start, end]`, 시작값 생략 시 `0`)
 - `... pace step`: 정수 보폭 지정(기본 `1`, `step == 0`이면 `LustRuntimeError`).
-
-> **지원 중단 예정 (Deprecated):** 기존 `all_the_way` 키워드는 하위 호환을 위해 `till`과 동일한 별칭으로 당분간 계속 동작하지만, **향후 메이저 버전에서 지원이 중단(제거)될 수 있습니다.** 신규 코드에서는 `till`을 사용하세요.
 
 범위 표현식을 일반 식(예: `touch arr = 1 till 5`, `touch nums = edging 5`)으로 평가하면 `List`를 생성하며, 기본 원소 수 상한(`100,000`개)을 초과하면 **`RangeLimitError`**가 발생합니다. 반면 `caress`에 직접 연결하면 메모리 리스트를 만들지 않고 $O(1)$ 지연 순회합니다.
 
@@ -122,8 +118,6 @@ foreplay {
 - `climax expr`는 **같은 줄**에 써야 합니다. `climax` 뒤에서 줄을 바꾸면 `dry`를 반환합니다(`foreplay`에서는 종료 코드 `0`).
 - 기본 최대 호출 깊이(`150`)를 초과하면 **`OverstimulatedError`**가 발생합니다.
 
-> **지원 중단 예정 (Deprecated):** 기존 `position` 키워드는 하위 호환 별칭으로 당분간 계속 동작하지만, 향후 메이저 버전에서 제거될 수 있습니다(`Position` 타입명과 포지션 용어는 유지). 신규 코드에서는 `pose`를 사용하세요.
-
 ```lustyx
 foreplay {
     pose power(base, exp = 2) {
@@ -141,8 +135,6 @@ foreplay {
 `x -> 표현식`, `(매개변수) -> 표현식` 또는 `(매개변수) -> { 블록 }`으로 렉시컬 클로저를 생성합니다. 단일 매개변수(기본값 없음)는 괄호를 생략해 `x -> x * 2`처럼 적을 수 있습니다.
 - **우선순위**: 람다는 가장 낮은 표현식 계층이므로, 즉시 호출하거나 `as`로 변환할 때는 `(x -> { climax x + 1 })(5)`처럼 괄호로 감싸야 합니다.
 - **중괄호 해석 (`{}` vs `{"k": v}`)**: `() -> {}`처럼 빈 중괄호는 `dry`를 반환하는 빈 블록으로 해석됩니다. 빈 딕셔너리를 반환하려면 `() -> ({})`처럼 괄호로 감싸세요(키-값 쌍이 있는 `{"k": v}`는 딕셔너리 리터럴 반환으로 자동 인식됩니다).
-
-> **지원 중단 예정 (Deprecated):** 기존 `one_night(매개변수) -> ...` 접두 키워드도 하위 호환을 위해 계속 동작하지만, 향후 메이저 버전에서 제거될 수 있습니다. 신규 코드에서는 키워드 없는 화살표 함수(`x -> ...`, `(a, b) -> ...`)를 사용하세요.
 
 ```lustyx
 foreplay {
@@ -163,7 +155,7 @@ foreplay {
 
 ## 5. 내장 데코레이터 (재갈 `@gag` · 안대 `@blindfold`)
 
-Lustyx v1.4.1에서는 `pose` 선언과 `role` 메서드 선언 위에 `@gag` 및 `@blindfold` 데코레이터를 붙일 수 있습니다(중복 적용이나 다른 이름 사용 시 `LustSyntaxError`).
+Lustyx v2.0.0에서는 `pose` 선언과 `role` 메서드 선언 위에 `@gag` 및 `@blindfold` 데코레이터를 붙일 수 있습니다(중복 적용이나 다른 이름 사용 시 `LustSyntaxError`).
 
 - **`@gag`**: 함수/메서드 실행 동안 모든 `moan()` 출력을 음소거합니다. 내부에서 호출한 하위 함수와 생성한 `partner`/`orgy` 워커에도 전파되지만, 에러 출력(`whimper`)과 디버그 로그(`whisper`)는 유지됩니다.
 - **`@blindfold`**: 함수/메서드에서 바깥으로 탈출하는 모든 `LustRuntimeError`를 위치(`line`/`file`)와 스택 트레이스가 없는 **`BlindfoldedError`**로 감싸 은폐합니다.

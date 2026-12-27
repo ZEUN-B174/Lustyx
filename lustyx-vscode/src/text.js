@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Lustyx (.lx) v1.4.1 Text, Range & Masking Utilities (Pure JS)
+ * Lustyx (.lx) v2.0.0 Text, Range & Masking Utilities (Pure JS)
  * Extracted from analyzer.js — zero internal dependencies.
  */
 
@@ -67,7 +67,7 @@ function isOffsetInString(stringRanges, offset) {
 }
 
 function isDeclarationNamePosition(beforeCursor) {
-  if (/\b(?:touch|chastity|pose|position|role|contract|caress)\s+[A-Za-z0-9_]*$/.test(beforeCursor)) {
+  if (/\b(?:touch|chastity|pose|role|contract|caress)\s+[A-Za-z0-9_]*$/.test(beforeCursor)) {
     return true;
   }
   if (/\bcaress\s+[A-Za-z_][A-Za-z0-9_]*\s*,\s*[A-Za-z0-9_]*$/.test(beforeCursor)) {

@@ -1,6 +1,6 @@
 # 01. 기초 문법 & 용어 대조표
 
-이 문서는 Lustyx (`.lx`) v1.4.1의 핵심 용어 대조표, 실행 모델(전희·애프터케어), 주석·줄바꿈 규칙, 변수와 상수, 리터럴, 연산자, 롤플레이(형변환), 기본 내장 입출력 함수를 설명합니다.
+이 문서는 Lustyx (`.lx`) v2.0.0의 핵심 용어 대조표, 실행 모델(전희·애프터케어), 주석·줄바꿈 규칙, 변수와 상수, 리터럴, 연산자, 롤플레이(형변환), 기본 내장 입출력 함수를 설명합니다.
 
 ---
 
@@ -111,12 +111,10 @@ foreplay {
 
 ## 4. 키워드 및 전역 예약 이름
 
-### 예약 키워드 (52개)
-아래 52개 키워드는 일반 변수·함수·`role`·매개변수 이름으로 사용할 수 없습니다(`LustSyntaxError`).
+### 예약 키워드 (46개)
+아래 46개 키워드는 일반 변수·함수·`role`·매개변수 이름으로 사용할 수 없습니다(`LustSyntaxError`).
 
-> `foreplay`, `aftercare`, `touch`, `chastity`, `hard`, `soft`, `dry`, `or`, `and`, `not`, `in`, `fits`, `edging`, `till`, `all_the_way`, `pace`, `roleplay_as`, `probe`, `deny`, `tease`, `rough`, `fantasy`, `scene`, `thrust`, `caress`, `deeper`, `safeword`, `pose`, `position`, `one_night`, `climax`, `beg`, `punish`, `soothe`, `as`, `spank`, `harder`, `gentler`, `dom`, `role`, `sub`, `submits_to`, `contract`, `exposed`, `intimate`, `locked`, `obey`, `freeuse`, `self`, `master`, `invite`, `from`
-
-- **지원 중단 예정(Deprecated) 키워드 6종**: `all_the_way`(→ `till`), `roleplay_as`(→ `as`), `position`(→ `pose`), `one_night`(→ `(x) -> ...` / `x -> ...`), `tease`(→ `probe`), `rough`(→ `deny`)는 하위 호환을 위해 계속 동작하지만 향후 메이저 버전에서 제거될 수 있습니다. 신규 코드에서는 새 문법을 사용하세요(`Position` 타입명과 포지션·원나잇·롤플레이 개념 용어는 유지됩니다).
+> `foreplay`, `aftercare`, `touch`, `chastity`, `hard`, `soft`, `dry`, `or`, `and`, `not`, `in`, `fits`, `edging`, `till`, `pace`, `probe`, `deny`, `fantasy`, `scene`, `thrust`, `caress`, `deeper`, `safeword`, `pose`, `climax`, `beg`, `punish`, `soothe`, `as`, `spank`, `harder`, `gentler`, `dom`, `role`, `sub`, `submits_to`, `contract`, `exposed`, `intimate`, `locked`, `obey`, `freeuse`, `self`, `master`, `invite`, `from`
 
 - 예외: `.` 뒤 속성명, 호출 시 키워드 인자명(예: `Config(pace=20)`), `role` 내부의 필드/메서드명, `contract` 내부 메서드명, `from "..." invite`의 원본 멤버명 자리에는 키워드를 쓸 수 있습니다. 단, `from "..." invite`로 예약어 멤버를 가져올 때는 `as 별칭`을 반드시 지정해야 합니다.
 - `master`는 `role` 메서드 내부에서 `master.메서드(...)` 형태로만 사용할 수 있습니다.
@@ -189,14 +187,14 @@ foreplay {
 | 4 | `not` | 우결합 | 논리 NOT (`Bool` 반환) |
 | 5 | `==`, `!=` | 좌결합 | 재귀 동등 비교 (`hard != 1`, `NaN != NaN`) |
 | 6 | `<`, `<=`, `>`, `>=`, `in`, `not in`, `fits` | 비결합 | 대소 비교, 포함 검사, 타입/역할/규약/예외 판별 (연쇄 표기 불가 — `and` 사용) |
-| 7 | `edging`, `till` (+ `pace`) | 비결합 / 전위 | 정수 범위 리스트 생성 (시작값 생략 시 `0`; `all_the_way`는 deprecated 별칭) |
+| 7 | `edging`, `till` (+ `pace`) | 비결합 / 전위 | 정수 범위 리스트 생성 (시작값 생략 시 `0`) |
 | 8 | `\|` | 좌결합 | 비트 OR (정수 전용) |
 | 9 | `^` | 좌결합 | 비트 XOR (정수 전용) |
 | 10 | `&` | 좌결합 | 비트 AND (정수 전용) |
 | 11 | `<<`, `>>` | 좌결합 | 비트 시프트 (정수 전용, 결과 최대 100,000비트) |
 | 12 | `+`, `-` | 좌결합 | 산술 가감, 문자열/리스트 연결(`+`) |
 | 13 | `*`, `/`, `~/`, `%` | 좌결합 | 곱셈, 실수 나눗셈(`/`), 정수 바닥 몫(`~/`), 나머지(`%`) |
-| 14 | `as` | 좌결합 | 명시적 형변환(롤플레이; `roleplay_as`는 deprecated 별칭) |
+| 14 | `as` | 좌결합 | 명시적 형변환(롤플레이) |
 | 15 | 단항 `+`, `-`, `~` / `**` | 우결합 | 부호 반전, 비트 NOT, 거듭제곱(`-2 ** 2 == -4`) |
 | 16 | `.attr`, `fn(...)`, `col[idx]` | 좌결합 | 멤버 접근, 호출, 인덱싱 |
 
@@ -216,7 +214,6 @@ foreplay {
   - **`expr as Type`** 또는 **`Type(expr)`** 형태로 변환할 수 있습니다(인자 없이 `Number()`, `String()`, `Bool()`, `List()`, `Harem()` 호출 시 각각 `0`, `""`, `soft`, `[]`, `harem()` 반환).
   - `as`는 `**`·단항 연산자보다 우선순위가 낮으므로 `("2" as Number) ** 3`처럼 괄호를 쓰거나, 우선순위 충돌이 없는 타입 호출 `Number("2") ** 3`을 사용하세요. `Number`, `String` 등은 일급 객체이므로 `["1", "2"].dress_up(Number)`처럼 고차 함수에도 바로 넘길 수 있습니다.
   - 예: `"42" as Number` / `Number("42")`, `10 as String` / `String(10)`, `"abc" as List` (`["a", "b", "c"]`), `{"a": 1} as Harem` (`harem(["a"])`).
-  - > **지원 중단 예정 (Deprecated):** 기존 `roleplay_as` 키워드도 하위 호환을 위해 계속 동작하지만, 향후 메이저 버전에서 제거될 수 있습니다. 신규 코드에서는 `as` 또는 타입 호출을 사용하세요.
 
 ### 복합 대입과 `harder` / `gentler`
 - 복합 대입: `+=`, `-=`, `*=`, `/=`, `~/=`, `%=`, `**=`, `&=`, `|=`, `^=`, `<<=`, `>>=`

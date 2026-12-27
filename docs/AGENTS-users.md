@@ -1,6 +1,6 @@
 # AGENTS.md — Lustyx (`.lx`) 사용자 프로젝트용 AI 에이전트 가이드
 
-이 문서는 전역 설치된 **Lustyx (`.lx`) v1.4.1** CLI(`lustyx`) 환경에서 `.lx` 스크립트를 작성·실행·디버깅할 때 사용하는 AI 에이전트 규칙서입니다.
+이 문서는 전역 설치된 **Lustyx (`.lx`) v2.0.0** CLI(`lustyx`) 환경에서 `.lx` 스크립트를 작성·실행·디버깅할 때 사용하는 AI 에이전트 규칙서입니다.
 `.lx` 코드를 작성하거나 수정할 때 **파이썬/JS 문법을 섞어 쓰지 말고 반드시 아래 규칙을 준수**하세요.
 
 ---
@@ -43,10 +43,9 @@ lustyx -h                       # 도움말 출력 (--help)
    - 일반 `.lx` 파일/표준 입력(`-`)은 C의 `main()`처럼 최상위에 선언문(`invite`, `from ... invite`, `touch`, `chastity`, `pose`, `dom role`/`role`, `contract`, `locked ...`)과 **최대 1개의 `foreplay { ... } aftercare`**만 허용합니다(일반 실행문을 `foreplay` 밖에 쓰거나 중첩·중복 `foreplay`를 쓰면 `LustSyntaxError`). 직접 실행 시 `foreplay`가 없으면 `LustRuntimeError`가 발생하며, 모듈(`invite`)로 불러올 때는 `foreplay`가 없어도 되고 있어도 실행·경고 없이 자동 건너뜁니다(REPL만 예외적으로 `foreplay` 없이 최상위 실행 허용).
    - `foreplay { ... } aftercare` 끝의 `aftercare`를 생략하지 마세요(`NoAftercareWarning`). `foreplay` 내부에서 `climax`(종료 코드 `0`) 또는 `climax 0..255`로 종료할 수 있습니다(`1..255`는 `LustExit`).
    - 예외 정리용 `beg { ... } [punish (...) { ... }...] [soothe { ... }]`에서는 `punish`와 `soothe` 중 하나 이상이 필수이며, `soothe { ... }` 내부에서 바깥으로 탈출하는 `climax`/`safeword`/`deeper`는 금지됩니다(`LustSyntaxError`).
-7. **키워드(52개) 및 전역 예약 타입/예외명(42개) 사용 금지**:
-   - **키워드 52개** (`.attr`, 호출 키워드 인자명, `role` 필드/메서드명, `contract` 메서드명, `from ... invite` 원본 멤버명 제외):
-     > `foreplay`, `aftercare`, `touch`, `chastity`, `hard`, `soft`, `dry`, `or`, `and`, `not`, `in`, `fits`, `edging`, `till`, `all_the_way`, `pace`, `roleplay_as`, `probe`, `deny`, `tease`, `rough`, `fantasy`, `scene`, `thrust`, `caress`, `deeper`, `safeword`, `pose`, `position`, `one_night`, `climax`, `beg`, `punish`, `soothe`, `as`, `spank`, `harder`, `gentler`, `dom`, `role`, `sub`, `submits_to`, `contract`, `exposed`, `intimate`, `locked`, `obey`, `freeuse`, `self`, `master`, `invite`, `from`
-   - **Deprecated 구 문법 키워드 6종** (향후 메이저 버전에서 제거될 수 있으므로 신규 코드에서는 새 문법 사용): `all_the_way` → `till`, `roleplay_as` → `as`, `position` → `pose`, `one_night(...) -> ...` → `(...) -> ...` / `x -> ...`, `tease` → `probe`, `rough` → `deny` (`Position` 타입명 및 용어는 유지)
+7. **키워드(46개) 및 전역 예약 타입/예외명(42개) 사용 금지**:
+   - **키워드 46개** (`.attr`, 호출 키워드 인자명, `role` 필드/메서드명, `contract` 메서드명, `from ... invite` 원본 멤버명 제외):
+     > `foreplay`, `aftercare`, `touch`, `chastity`, `hard`, `soft`, `dry`, `or`, `and`, `not`, `in`, `fits`, `edging`, `till`, `pace`, `probe`, `deny`, `fantasy`, `scene`, `thrust`, `caress`, `deeper`, `safeword`, `pose`, `climax`, `beg`, `punish`, `soothe`, `as`, `spank`, `harder`, `gentler`, `dom`, `role`, `sub`, `submits_to`, `contract`, `exposed`, `intimate`, `locked`, `obey`, `freeuse`, `self`, `master`, `invite`, `from`
    - **전역 예약 타입/예외명 42개** (어떤 스코프에서도 변수·함수·`role` 이름으로 재선언/가리기 금지 — `ChastityViolationError`):
      > `Dry`, `Bool`, `Number`, `String`, `List`, `Dict`, `Harem`, `Position`, `Role`, `Contract`, `Scar`, `Module`, `Cuffs`, `Partner`, `Orgy`, `Type`, `ErrorType`, `LustRuntimeError`, `LustNameError`, `LustTypeError`, `TabooKeyError`, `TooDeepError`, `OverstimulatedError`, `RangeLimitError`, `DryCollectionError`, `DryPullOutError`, `HardLimitError`, `ChastityViolationError`, `CollarViolationError`, `PrematureClimaxError`, `IgnoredSafewordError`, `TangledBondageError`, `SpankError`, `BoundaryViolationError`, `ContractBreachError`, `DisobedienceError`, `ModuleInviteError`, `CircularInviteError`, `BlindfoldedError`, `PillowtalkError`, `SmutError`, `SwearError`
 8. **딕셔너리 안전 규칙**: 없는 키에 `d[k]` 접근/복합 대입/증감/`unfasten(k)` 시 `HardLimitError`가 발생합니다(안전 조회는 `d.peek(k, default)` 또는 `d.holds(k)`). 키는 `String`/`Number`(NaN 제외)/`Bool`/`dry`만 허용됩니다(그 외 `TabooKeyError`).
@@ -70,17 +69,17 @@ lustyx -h                       # 도움말 출력 (--help)
   - 논리 `and`, `or`(단락 평가, 피연산자 값 반환), `not` (`&&`/`||`/`!` 미지원)
   - 비교·포함·타입: `==`, `!=` (`hard != 1`, `NaN != NaN`, 컬렉션 재귀 비교), 비결합 `<`, `<=`, `>`, `>=`, `x in col` / `x not in col` (`List`/`Dict`/`Harem`/`String`/`Scar`), `expr fits Type|ErrorType|Role|Contract` (연쇄 표기 불가 → `and` 사용; `dry` 확인은 `x fits Dry`)
   - 산술·비트: `+`, `-`, `*`, `/`(실수), `~/`(정수 바닥 나눗셈), `%`, `**`(우결합 거듭제곱, `-2 ** 2 == -4`), 단항 `+`/`-`, 비트 연산 `&`, `|`, `^`, `~`, `<<`, `>>` (정수 전용, `Bool` 금지, 시프트·거듭제곱 100,000비트 제한)
-  - 형변환(롤플레이) `expr as String|Number|Bool|List|Harem` 또는 직접 타입 호출 `String(x)`/`Number(x)`/`Bool(x)`/`List(x)`/`Harem(x)` (고차함수 콜백 전달 가능, `roleplay_as`는 deprecated 별칭)
+  - 형변환(롤플레이) `expr as String|Number|Bool|List|Harem` 또는 직접 타입 호출 `String(x)`/`Number(x)`/`Bool(x)`/`List(x)`/`Harem(x)` (고차함수 콜백 전달 가능)
   - 복합 대입 `+=`, `-=`, `*=`, `/=`, `~/=`, `%=`, `**=`, `&=`, `|=`, `^=`, `<<=`, `>>=` / 증감 문장 `target harder`(+1) / `target gentler`(-1)
 - **제어문**:
-  - `probe cond { ... } deny probe cond2 { ... } deny { ... }` (`tease`/`rough`는 deprecated 별칭)
-  - `fantasy expr { scene v1, v2 { ... } ... [deny { ... }] }` (자동 탈출, 값 동등 비교 분기; `rough`는 deprecated 별칭)
+  - `probe cond { ... } deny probe cond2 { ... } deny { ... }`
+  - `fantasy expr { scene v1, v2 { ... } ... [deny { ... }] }` (자동 탈출, 값 동등 비교 분기)
   - `thrust cond { ... }` / `caress x in iter { ... }` / `caress a, b in iter { ... }` (모두 기본 최대 100,000회 초과 시 `IgnoredSafewordError`; `--no-limits`/`session.set_safewords()`로 조절 가능; `List`/`Harem`/`String`/`RangeExpr`: `(idx, val)`, `Dict`: `(key, val)`; `RangeExpr` 직결 시 $O(1)$ 지연 순회)
-  - 정수 범위 표현식(`LustList` 생성, 기본 최대 100,000개 초과 시 `RangeLimitError`, `caress` 직결 시 지연 순회): `[start] edging end` (`[start, end)`), `[start] till end` (`[start, end]`, 시작값 생략 시 `0`; 구 별칭 `all_the_way`는 향후 메이저 버전에서 제거될 수 있는 deprecated 문법이므로 신규 코드에서는 `till` 사용), 선택 보폭 `... pace step` (정수 전용, `step == 0` 불가)
+  - 정수 범위 표현식(`LustList` 생성, 기본 최대 100,000개 초과 시 `RangeLimitError`, `caress` 직결 시 지연 순회): `[start] edging end` (`[start, end)`), `[start] till end` (`[start, end]`, 시작값 생략 시 `0`), 선택 보폭 `... pace step` (정수 전용, `step == 0` 불가)
   - `deeper` (`continue`), `safeword` (`break`) — 반복문 외부 및 내부 함수 경계 너머 사용 시 `LustSyntaxError`
 - **함수(포지션) / 화살표 람다(원나잇) / 데코레이터**:
-  - `pose fn(a, b = 10) { climax a + b }` (최상위 `pose`는 호이스팅되어 상호 재귀·앞선 초기화식 호출 가능; 키워드 인자 `fn(b=2)` 지원, 기본값은 호출 시점 평가, 중복 매개변수명 정적 차단, 기본 반환 `dry`, 기본 호출 깊이 150 초과 시 `OverstimulatedError`; `position`은 deprecated 별칭)
-  - `x -> expr` / `(x = 0) -> expr` / `(a, b) -> { ... }` / `(x) -> {"k": x}` (표현식 최하위 우선순위 — 즉시 호출 시 `(x -> { ... })(v)` 괄호 필수; `() -> {}`는 빈 블록(`dry`), 빈 Dict는 `() -> ({})`; `one_night(...) -> ...`는 deprecated 별칭)
+  - `pose fn(a, b = 10) { climax a + b }` (최상위 `pose`는 호이스팅되어 상호 재귀·앞선 초기화식 호출 가능; 키워드 인자 `fn(b=2)` 지원, 기본값은 호출 시점 평가, 중복 매개변수명 정적 차단, 기본 반환 `dry`, 기본 호출 깊이 150 초과 시 `OverstimulatedError`)
+  - `x -> expr` / `(x = 0) -> expr` / `(a, b) -> { ... }` / `(x) -> {"k": x}` (표현식 최하위 우선순위 — 즉시 호출 시 `(x -> { ... })(v)` 괄호 필수; `() -> {}`는 빈 블록(`dry`), 빈 Dict는 `() -> ({})`)
   - **데코레이터**: `@gag` (`moan` 음소거, 하위 호출·`partner`·`orgy`에 전파; `whimper`/`whisper` 유지), `@blindfold` (탈출 `LustRuntimeError`를 위치·원인·스택 없는 `BlindfoldedError`로 은폐) — `pose` 및 `role` 메서드 전용
 - **예외 처리 · 스택 트레이스**:
   - `beg { ... } [punish (ErrType1, ErrType2 as err) { ... }...] [punish (err) { ... }] [soothe { ... }]`: `punish` 예외 타입명은 파싱 시 정적 검증(25종 `RUNTIME_ERROR_TYPES` 외 `LustSyntaxError`). `err`는 `Scar` 객체(`.kind`, `.message`, `.line`, `.file`, `.trace`, `.trace_text` + 문자열 `+`/`in`/메서드 호환). 미포착 예외는 스택 트레이스 자동 출력.

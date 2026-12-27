@@ -1,4 +1,4 @@
-"""Comprehensive regression test suite for Lustyx (.lx) v1.4.1."""
+"""Comprehensive regression test suite for Lustyx (.lx) v2.0.0."""
 
 from __future__ import annotations
 
@@ -68,11 +68,43 @@ def run_code(code: str, *, interactive: bool = True, **interp_kwargs) -> tuple[I
 
 class TestMetadataAndSyntax(unittest.TestCase):
     def test_package_constants(self) -> None:
-        self.assertEqual(__version__, "1.4.1")
-        self.assertEqual(len(KEYWORDS), 52)
+        self.assertEqual(__version__, "2.0.0")
+        self.assertEqual(len(KEYWORDS), 46)
+        for removed in ("all_the_way", "roleplay_as", "position", "one_night", "tease", "rough"):
+            self.assertNotIn(removed, KEYWORDS)
         self.assertEqual(len(BUILTIN_TYPE_NAMES), 17)
         self.assertEqual(len(RUNTIME_ERROR_TYPES), 25)
         self.assertEqual(len(RESERVED_GLOBAL_TYPE_NAMES), 42)
+
+    def test_removed_v2_deprecated_keywords(self) -> None:
+        for bad_legacy in (
+            "position f() {}",
+            "foreplay { tease hard { moan(1) } } aftercare",
+            "foreplay { probe hard { moan(1) } rough { moan(2) } } aftercare",
+            "foreplay { fantasy 1 { rough { moan(1) } } } aftercare",
+            "foreplay { touch a = (1 all_the_way 3) } aftercare",
+            "foreplay { touch b = (all_the_way 3) } aftercare",
+            'foreplay { touch c = ("42" roleplay_as Number) } aftercare',
+            "foreplay { touch d = (one_night(x) -> x + 1) } aftercare",
+        ):
+            with self.assertRaises(LustSyntaxError, msg=bad_legacy):
+                check_syntax(bad_legacy)
+
+        _, out, _ = run_code(
+            """
+            touch tease = 1
+            touch rough = 2
+            touch position = 3
+            touch one_night = 4
+            touch all_the_way = 5
+            touch roleplay_as = 6
+            pose sum_legacy() {
+                climax tease + rough + position + one_night + all_the_way + roleplay_as
+            }
+            moan(sum_legacy())
+            """
+        )
+        self.assertEqual(out.strip(), "21")
 
     def test_comments_semicolons_and_multiline_chaining(self) -> None:
         code = """
@@ -137,7 +169,7 @@ class TestMetadataAndSyntax(unittest.TestCase):
 
     def test_line_break_rules(self) -> None:
         code = """
-        position f() {
+        pose f() {
             climax
             123
         }
@@ -146,7 +178,7 @@ class TestMetadataAndSyntax(unittest.TestCase):
         } punish (PrematureClimaxError as e) {
             moan("premature:", e.kind)
         }
-        position g() {
+        pose g() {
             climax
         }
         moan("dry_return:", g())
@@ -156,7 +188,7 @@ class TestMetadataAndSyntax(unittest.TestCase):
         self.assertIn("dry_return: dry", out)
 
         code2 = """
-        position id(x) { climax x }
+        pose id(x) { climax x }
         touch r = id
         (42)
         moan(taste(r))
@@ -171,7 +203,7 @@ class TestMetadataAndSyntax(unittest.TestCase):
         code = """
         role Box {
             exposed touch hard = 10
-            exposed position tease() { climax self.hard + 1 }
+            exposed pose tease() { climax self.hard + 1 }
         }
         touch b = Box()
         moan(b.hard, b.tease())
@@ -186,13 +218,13 @@ class TestMetadataAndSyntax(unittest.TestCase):
         with self.assertRaises(LustSyntaxError):
             check_syntax("safeword")
         with self.assertRaises(LustSyntaxError):
-            check_syntax("foreplay { thrust hard { position f() { safeword } } } aftercare")
+            check_syntax("foreplay { thrust hard { pose f() { safeword } } } aftercare")
         with self.assertRaises(LustSyntaxError):
             check_syntax("climax 1")
         with self.assertRaises(LustSyntaxError):
             check_syntax("foreplay { beg { moan(1) } } aftercare")
         with self.assertRaises(LustSyntaxError):
-            check_syntax("position f() { beg { moan(1) } soothe { climax 1 } }")
+            check_syntax("pose f() { beg { moan(1) } soothe { climax 1 } }")
         with self.assertRaises(LustSyntaxError):
             check_syntax("foreplay { thrust hard { beg { moan(1) } soothe { safeword } } } aftercare")
         check_syntax("foreplay { beg { moan(1) } soothe { thrust hard { safeword } } } aftercare")
@@ -221,7 +253,7 @@ class TestVariablesOperatorsAndTypes(unittest.TestCase):
 
         for name in ("Number", "Harem", "Scar", "HardLimitError", "Dry"):
             with self.assertRaises(ChastityViolationError, msg=name):
-                run_code(f"position f() {{ touch {name} = 1 }}\nf()")
+                run_code(f"pose f() {{ touch {name} = 1 }}\nf()")
 
     def test_falsy_and_equality(self) -> None:
         code = """
@@ -254,7 +286,7 @@ class TestVariablesOperatorsAndTypes(unittest.TestCase):
         swear((hard ? 1 : soft ? 2 : 3) == 1)
         swear((soft ? 1 : hard ? 2 : 3) == 2)
         touch side = 0
-        position touch_side() { side harder; climax hard }
+        pose touch_side() { side harder; climax hard }
         swear((soft and touch_side()) == soft and side == 0)
         swear((123 or touch_side()) == 123 and side == 0)
         swear(("hi" and 99) == 99)
@@ -286,11 +318,11 @@ class TestVariablesOperatorsAndTypes(unittest.TestCase):
 
         swear(10 fits Number and "x" fits String and dry fits Dry and hard fits Bool)
         swear([1] fits List and {} fits Dict and harem() fits Harem)
-        swear(("42" roleplay_as Number) == 42)
-        swear((3.5 roleplay_as String) == "3.5")
-        swear((0 roleplay_as Bool) == soft)
-        swear(("ab" roleplay_as List) == ["a", "b"])
-        swear(({"k": 1} roleplay_as Harem) == harem(["k"]))
+        swear(("42" as Number) == 42)
+        swear((3.5 as String) == "3.5")
+        swear((0 as Bool) == soft)
+        swear(("ab" as List) == ["a", "b"])
+        swear(({"k": 1} as Harem) == harem(["k"]))
 
         touch x = 10
         x += 5; x -= 3; x *= 2; x ~/= 4; x %= 5; x **= 3
@@ -308,7 +340,7 @@ class TestVariablesOperatorsAndTypes(unittest.TestCase):
         with self.assertRaises(LustTypeError):
             run_code("touch x = dry fits dry")
         with self.assertRaises(LustTypeError):
-            run_code('touch x = "nope" roleplay_as Number')
+            run_code('touch x = "nope" as Number')
         run_code('swear(("1_000" as Number) == 1000)')
         with self.assertRaises(LustRuntimeError):
             run_code('touch x = "9".pant(5000) as Number')
@@ -333,7 +365,7 @@ class TestControlFlowFunctionsAndDecorators(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             no_main = Path(tmp) / "lib_only.lx"
-            no_main.write_text("touch x = 1\nposition f() { climax x }\n", encoding="utf-8")
+            no_main.write_text("touch x = 1\npose f() { climax x }\n", encoding="utf-8")
             with self.assertRaises(LustRuntimeError):
                 Interpreter().run_file(no_main)
 
@@ -343,10 +375,10 @@ class TestControlFlowFunctionsAndDecorators(unittest.TestCase):
             "touch x = 1\nx = 2",
             "touch x = 1\nx += 2",
             "touch x = 1\nx harder",
-            "tease hard { moan(1) }",
+            "probe hard { moan(1) }",
             "fantasy 1 { scene 1 { moan(1) } }",
             "thrust soft { moan(1) }",
-            "caress i in 1 all_the_way 3 { moan(i) }",
+            "caress i in 1 till 3 { moan(i) }",
             "beg { touch a = 1 } punish (e) { moan(e) }",
             'spank "err"',
         ):
@@ -356,8 +388,8 @@ class TestControlFlowFunctionsAndDecorators(unittest.TestCase):
         # 3. Nested foreplay, duplicate foreplay, and locked inside foreplay are rejected
         for bad_fp in (
             "foreplay { foreplay { moan(1) } aftercare } aftercare",
-            "position f() { foreplay { moan(1) } aftercare }",
-            "foreplay { tease hard { foreplay { moan(1) } aftercare } } aftercare",
+            "pose f() { foreplay { moan(1) } aftercare }",
+            "foreplay { probe hard { foreplay { moan(1) } aftercare } } aftercare",
             "foreplay { moan(1) } aftercare\nforeplay { moan(2) } aftercare",
             "foreplay { locked touch secret = 1 } aftercare",
         ):
@@ -372,7 +404,7 @@ class TestControlFlowFunctionsAndDecorators(unittest.TestCase):
             } aftercare
 
             chastity GREET = "hi"
-            position helper(n) { climax n * 2 }
+            pose helper(n) { climax n * 2 }
             """,
             interactive=False,
         )
@@ -382,10 +414,10 @@ class TestControlFlowFunctionsAndDecorators(unittest.TestCase):
         # 5. climax inside foreplay: bare climax / climax 0 return 0 normally; 1..255 raise LustExit
         _, out_c0, err_c0 = run_code(
             """
-            position inner() { climax "ok" }
+            pose inner() { climax "ok" }
             foreplay {
                 moan(inner())
-                tease hard { climax }
+                probe hard { climax }
                 moan("unreachable")
             } aftercare
             """,
@@ -436,11 +468,11 @@ class TestControlFlowFunctionsAndDecorators(unittest.TestCase):
     def test_tease_fantasy_thrust_caress_and_ranges(self) -> None:
         code = """
         touch res = []
-        caress n in 1 all_the_way 4 {
+        caress n in 1 till 4 {
             fantasy n {
                 scene 1, 2 { res.slide_in("low") }
                 scene 3 { res.slide_in("mid") }
-                rough { res.slide_in("high") }
+                deny { res.slide_in("high") }
             }
         }
         swear(res == ["low", "low", "mid", "high"])
@@ -466,21 +498,11 @@ class TestControlFlowFunctionsAndDecorators(unittest.TestCase):
         }
         swear(grade == "A")
 
-        touch old_grade = ""
-        tease score >= 90 {
-            old_grade = "S"
-        } rough tease score >= 70 {
-            old_grade = "A"
-        } rough {
-            old_grade = "B"
-        }
-        swear(old_grade == "A")
-
         touch count = 0
         caress x in 0 edging 50 {
-            tease x % 2 == 0 { deeper }
+            probe x % 2 == 0 { deeper }
             count harder
-            tease count == 5 { safeword }
+            probe count == 5 { safeword }
         }
         swear(count == 5)
 
@@ -492,7 +514,6 @@ class TestControlFlowFunctionsAndDecorators(unittest.TestCase):
         swear((0 edging 5 pace 2) == [0, 2, 4])
         swear((1 till 5) == [1, 2, 3, 4, 5])
         swear((5 till 1 pace -2) == [5, 3, 1])
-        swear((5 all_the_way 1 pace -2) == [5, 3, 1])
         swear((edging 5) == [0, 1, 2, 3, 4])
         swear((edging 0) == [])
         swear((edging 6 pace 2) == [0, 2, 4])
@@ -500,7 +521,6 @@ class TestControlFlowFunctionsAndDecorators(unittest.TestCase):
         swear((till 4) == [0, 1, 2, 3, 4])
         swear((till 0) == [0])
         swear((till 6 pace 2) == [0, 2, 4, 6])
-        swear((all_the_way 3) == [0, 1, 2, 3])
         swear(3 in edging 5)
         swear(5 not in edging 5)
         swear(5 in till 5)
@@ -508,7 +528,7 @@ class TestControlFlowFunctionsAndDecorators(unittest.TestCase):
         touch lazy_sum = 0
         caress i in edging 50 {
             lazy_sum += i
-            tease i == 4 { safeword }
+            probe i == 4 { safeword }
         }
         swear(lazy_sum == 10)
 
@@ -550,22 +570,22 @@ class TestControlFlowFunctionsAndDecorators(unittest.TestCase):
 
     def test_position_one_night_defaults_kwargs_and_recursion(self) -> None:
         code = """
-        position push_fresh(v, bucket = []) {
+        pose push_fresh(v, bucket = []) {
             bucket.slide_in(v)
             climax bucket
         }
         swear(push_fresh(1) == [1] and push_fresh(2) == [2])
 
-        position calc(a, b = 10, c = 2) {
+        pose calc(a, b = 10, c = 2) {
             climax (a + b) * c
         }
         swear(calc(5) == 30)
         swear(calc(5, c=3) == 45)
         swear(calc(c=4, a=1, b=2) == 12)
 
-        touch f1 = one_night(x = 3) -> x * 2
-        touch f2 = one_night(x) -> { touch y = x + 1; climax y * 2 }
-        touch f3 = one_night(k, v) -> {"k": k, "v": v}
+        touch f1 = (x = 3) -> x * 2
+        touch f2 = (x) -> { touch y = x + 1; climax y * 2 }
+        touch f3 = (k, v) -> {"k": k, "v": v}
         swear(f1() == 6 and f2(4) == 10 and f3("a", 1) == {"k": "a", "v": 1})
 
         // New ergonomic syntax: pose, as cast, arrow lambdas
@@ -612,10 +632,8 @@ class TestControlFlowFunctionsAndDecorators(unittest.TestCase):
         swear(((x) -> x + 1)(9) == 10 and (x -> x * 3)(4) == 12)
         swear((x -> { climax x + 1 })(5) == 6 and ((x) -> { climax x + 1 })(5) == 6)
         touch empty_blk = () -> {}
-        touch empty_legacy = one_night() -> {}
         touch empty_dict_fn = () -> ({})
         swear(empty_blk() fits Dry and taste(empty_blk()) == "Dry")
-        swear(empty_legacy() fits Dry)
         swear(empty_dict_fn() == {} and taste(empty_dict_fn()) == "Dict")
         swear([1, 2, 3, 4].dress_up(x -> x * 2).seduce(x -> x > 4) == [6, 8])
         swear([1, 2, 3].melt_into((acc, x) -> acc + x, 0) == 6)
@@ -698,16 +716,16 @@ class TestControlFlowFunctionsAndDecorators(unittest.TestCase):
     def test_gag_and_blindfold_decorators(self) -> None:
         code = """
         @gag
-        position muted() {
+        pose muted() {
             moan("hidden")
             whisper("still_whisper")
             whimper("still_whimper")
-            touch p = partner(one_night() -> { moan("hidden_in_partner"); climax 7 })
+            touch p = partner(() -> { moan("hidden_in_partner"); climax 7 })
             climax p.finish()
         }
 
         @blindfold
-        position veiled() {
+        pose veiled() {
             spank "top secret cause"
         }
 
@@ -734,11 +752,11 @@ class TestExceptionsAndScar(unittest.TestCase):
     def test_beg_punish_hierarchy_scar_and_spank(self) -> None:
         code = """
         touch log = []
-        position inner() {
+        pose inner() {
             touch e = []
             e.pull_out()
         }
-        position outer() {
+        pose outer() {
             inner()
         }
 
@@ -809,14 +827,14 @@ class TestCollectionsStringsCollarAndAntiLeak(unittest.TestCase):
         swear(a.pull_out(0) == 9)
         swear(a.banish(2) == 2)
         swear(a.tame() == [1, 3, 4])
-        swear(a.tame(one_night(x) -> -x) == [4, 3, 1])
+        swear(a.tame(x -> -x) == [4, 3, 1])
         swear(a.tame(dry, hard) == [4, 3, 1])
         swear(a.flip() == [1, 3, 4])
-        swear(a.dress_up(one_night(x) -> x * 10) == [10, 30, 40])
-        swear(a.seduce(one_night(x) -> x > 1) == [3, 4])
-        swear(a.melt_into(one_night(acc, x) -> acc + x, 0) == 8)
+        swear(a.dress_up(x -> x * 10) == [10, 30, 40])
+        swear(a.seduce(x -> x > 1) == [3, 4])
+        swear(a.melt_into((acc, x) -> acc + x, 0) == 8)
         touch seen = 0
-        a.stroke(one_night(x) -> { seen += x })
+        a.stroke(x -> { seen += x })
         swear(seen == 8)
         swear(a.holds(3) and not a.holds(99))
         swear(a.spot(3) == 1 and a.spot(99) == -1)
@@ -852,7 +870,7 @@ class TestCollectionsStringsCollarAndAntiLeak(unittest.TestCase):
         swear(d["b"] == 2 and m["b"] == 20 and m["c"] == 3)
         d.absorb({"c": 30})
         swear(d["c"] == 30)
-        swear(d.seduce(one_night(k, v) -> k == "a" or k == "c") == {"a": 1, "c": 30})
+        swear(d.seduce((k, v) -> k == "a" or k == "c") == {"a": 1, "c": 30})
         swear(d.unfasten("c") == 30 and not d.holds("c"))
         touch cp = d.collar("k").mirror()
         swear(d.is_collared() and not cp.is_collared())
@@ -877,10 +895,10 @@ class TestCollectionsStringsCollarAndAntiLeak(unittest.TestCase):
         h.banish(4)
         swear(not h.holds(4))
         swear(h.release(3) == hard and h.release(999) == soft)
-        swear(h.seduce(one_night(x) -> x fits Number).lineup() == [1, 2])
-        swear(h.dress_up(one_night(x) -> x roleplay_as String).lineup() == ["1", "2", "hard"])
+        swear(h.seduce(x -> x fits Number).lineup() == [1, 2])
+        swear(h.dress_up(x -> x as String).lineup() == ["1", "2", "hard"])
         touch cnt = 0
-        h.stroke(one_night(x) -> { cnt harder })
+        h.stroke(x -> { cnt harder })
         swear(cnt == 3)
 
         touch a = harem([1, 2, 3])
@@ -959,25 +977,25 @@ class TestOOP(unittest.TestCase):
             locked touch pin = 111
             chastity kind = "base"
 
-            exposed position base_pin() { climax self.pin }
+            exposed pose base_pin() { climax self.pin }
         }
 
         role Child sub Base {
             exposed touch level = 1
             locked touch pin = 999
 
-            exposed position info() {
+            exposed pose info() {
                 climax m"{self.name}:{self.level}:{self.secret_note}:{self.pin}:{self.base_pin()}"
             }
 
-            exposed position moan_as() {
+            exposed pose moan_as() {
                 climax m"Child({self.name})"
             }
         }
 
         touch c = Child("Aria", level=5)
         swear(c.info() == "Aria:5:family:999:111")
-        swear((c roleplay_as String) == "Child(Aria)")
+        swear((c as String) == "Child(Aria)")
         swear(m"{c}" == "Child(Aria)")
         swear(c fits Child and c fits Base and taste(c) == "Child")
         """
@@ -1043,22 +1061,22 @@ class TestOOP(unittest.TestCase):
     def test_freeuse_obey_master_and_contracts(self) -> None:
         code = """
         contract Greeter {
-            exposed position greet(who)
+            exposed pose greet(who)
         }
 
         dom role Base {
             freeuse touch count = 0
-            freeuse exposed position bump() {
+            freeuse exposed pose bump() {
                 Base.count harder
                 climax Base.count
             }
-            exposed position greet(who) {
+            exposed pose greet(who) {
                 climax m"hi {who}"
             }
         }
 
         role Sub sub Base submits_to Greeter {
-            obey exposed position greet(who, punct = "!") {
+            obey exposed pose greet(who, punct = "!") {
                 climax master.greet(who) + punct
             }
         }
@@ -1070,15 +1088,15 @@ class TestOOP(unittest.TestCase):
         run_code(code)
 
         with self.assertRaises(DisobedienceError):
-            run_code("role R { obey exposed position nope() {} }")
+            run_code("role R { obey exposed pose nope() {} }")
         with self.assertRaises(ContractBreachError):
-            run_code("contract C { exposed position m(a) }\nrole R submits_to C {}")
+            run_code("contract C { exposed pose m(a) }\nrole R submits_to C {}")
         with self.assertRaises(ContractBreachError):
-            run_code("contract C { exposed position m(a) }\nrole R submits_to C { locked position m(a) {} }")
+            run_code("contract C { exposed pose m(a) }\nrole R submits_to C { locked pose m(a) {} }")
         with self.assertRaises(ContractBreachError):
-            run_code("contract C { exposed position m(a) }\nrole R submits_to C { exposed position m(a, b) {} }")
+            run_code("contract C { exposed pose m(a) }\nrole R submits_to C { exposed pose m(a, b) {} }")
         with self.assertRaises(DisobedienceError):
-            run_code("dom role A { exposed position f() {} }\nrole B sub A { freeuse exposed position f() {} }")
+            run_code("dom role A { exposed pose f() {} }\nrole B sub A { freeuse exposed pose f() {} }")
 
         # E3: contract duplicate method declaration rejected at parse time
         with self.assertRaises(LustSyntaxError):
@@ -1220,7 +1238,7 @@ class TestConcurrencyAndEmscripten(unittest.TestCase):
         touch lock = cuffs()
         touch box = [0]
 
-        position add_many(n, step = 1) {
+        pose add_many(n, step = 1) {
             caress _ in 0 edging n {
                 lock.tie_up(2.0)
                 beg {
@@ -1241,8 +1259,8 @@ class TestConcurrencyAndEmscripten(unittest.TestCase):
 
         touch pool = orgy(["Luna", "Aria"])
         swear(pool.depth() == 2 and pool.partners == ["Luna", "Aria"])
-        caress i in 1 all_the_way 4 {
-            swear(pool.dispatch(one_night(x) -> x * x, i) fits Dry)
+        caress i in 1 till 4 {
+            swear(pool.dispatch(x -> x * x, i) fits Dry)
         }
         swear(pool.finish(5.0) == [1, 4, 9, 16])
         """
@@ -1253,9 +1271,9 @@ class TestConcurrencyAndEmscripten(unittest.TestCase):
         with self.assertRaises(TangledBondageError):
             run_code("touch c = cuffs()\nc.untie()")
         with self.assertRaises(SpankError):
-            run_code('touch p = partner(one_night() -> { spank "fail" })\np.finish(5.0)')
+            run_code('touch p = partner(() -> { spank "fail" })\np.finish(5.0)')
         with self.assertRaises(LustRuntimeError):
-            run_code("touch o = orgy(1)\no.finish()\no.dispatch(one_night() -> 1)")
+            run_code("touch o = orgy(1)\no.finish()\no.dispatch(() -> 1)")
         with self.assertRaises(LustRuntimeError):
             run_code("touch o = orgy(300)")
 
@@ -1264,13 +1282,13 @@ class TestConcurrencyAndEmscripten(unittest.TestCase):
         invite "std/session" as s
         swear(s.platform() == "web")
         touch ran = [soft]
-        touch p = partner("web_p", one_night() -> { ran[0] = hard; climax 99 })
+        touch p = partner("web_p", () -> { ran[0] = hard; climax 99 })
         swear(ran[0] == soft and p.is_active())
         swear(p.finish() == 99 and ran[0] == hard and p.is_satisfied())
 
         touch o = orgy(2)
-        o.dispatch(one_night(x) -> x + 1, 10)
-        o.dispatch(one_night(x) -> x + 2, 20)
+        o.dispatch(x -> x + 1, 10)
+        o.dispatch(x -> x + 2, 20)
         swear(o.finish() == [11, 22])
         """
         with mock.patch.object(sys, "platform", "emscripten"):
@@ -1290,7 +1308,7 @@ class TestModulesAndStdlib(unittest.TestCase):
                     'invite "std/session" as s',
                     "locked touch secret = 42",
                     "touch exposed_host = s.is_host()",
-                    "position add(a, b) { climax a + b }",
+                    "pose add(a, b) { climax a + b }",
                     "dom role Base { exposed touch x = 1 }",
                     "foreplay {",
                     '    spank "helper foreplay must not run on invite"',
@@ -1380,7 +1398,7 @@ class TestModulesAndStdlib(unittest.TestCase):
         touch obj = pt.decipher(js)
         swear(obj["a"] == [hard, dry] and obj["b"] == 1)
 
-        swear(s.edition() == "1.4.1" and s.is_host() == hard)
+        swear(s.edition() == "2.0.0" and s.is_host() == hard)
         touch cli_args = s.args()
         swear(cli_args == ["arg1", "arg2"])
         cli_args.slide_in("mutated")
@@ -1480,7 +1498,7 @@ class TestCLIReplAndExamples(unittest.TestCase):
 
         r_chk = subprocess.run(
             [sys.executable, "-m", "lustyx", "--check", "-"],
-            input="touch x = 1 + 2\nposition f() { climax x }\n",
+            input="touch x = 1 + 2\npose f() { climax x }\n",
             cwd=REPO_ROOT, capture_output=True, text=True, encoding="utf-8",
         )
         self.assertEqual(r_chk.returncode, 0, r_chk.stderr)

@@ -1,5 +1,5 @@
-﻿#ifndef AppVersion
-  #define AppVersion "1.4.1"
+#ifndef AppVersion
+  #define AppVersion "2.0.0"
 #endif
 #ifndef SourceExe
   #define SourceExe "..\..\dist\lustyx.exe"

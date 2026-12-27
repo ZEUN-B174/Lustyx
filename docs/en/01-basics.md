@@ -1,6 +1,6 @@
 # 01. Basics & Glossary
 
-This guide covers Lustyx (`.lx`) v1.4.1 core terminology, the execution model (`foreplay` / `aftercare`), comments and newline rules, variables and constants, literals, operators, casting (`as`), and built-in I/O functions.
+This guide covers Lustyx (`.lx`) v2.0.0 core terminology, the execution model (`foreplay` / `aftercare`), comments and newline rules, variables and constants, literals, operators, casting (`as`), and built-in I/O functions.
 
 ---
 
@@ -111,12 +111,11 @@ foreplay {
 
 ## 4. Reserved Keywords and Global Names
 
-### Reserved Keywords (52)
-The following 52 keywords cannot be used as regular variable, function, `role`, or parameter names (`LustSyntaxError`):
+### Reserved Keywords (46)
+The following 46 keywords cannot be used as regular variable, function, `role`, or parameter names (`LustSyntaxError`):
 
-> `foreplay`, `aftercare`, `touch`, `chastity`, `hard`, `soft`, `dry`, `or`, `and`, `not`, `in`, `fits`, `edging`, `till`, `all_the_way`, `pace`, `roleplay_as`, `probe`, `deny`, `tease`, `rough`, `fantasy`, `scene`, `thrust`, `caress`, `deeper`, `safeword`, `pose`, `position`, `one_night`, `climax`, `beg`, `punish`, `soothe`, `as`, `spank`, `harder`, `gentler`, `dom`, `role`, `sub`, `submits_to`, `contract`, `exposed`, `intimate`, `locked`, `obey`, `freeuse`, `self`, `master`, `invite`, `from`
+> `foreplay`, `aftercare`, `touch`, `chastity`, `hard`, `soft`, `dry`, `or`, `and`, `not`, `in`, `fits`, `edging`, `till`, `pace`, `probe`, `deny`, `fantasy`, `scene`, `thrust`, `caress`, `deeper`, `safeword`, `pose`, `climax`, `beg`, `punish`, `soothe`, `as`, `spank`, `harder`, `gentler`, `dom`, `role`, `sub`, `submits_to`, `contract`, `exposed`, `intimate`, `locked`, `obey`, `freeuse`, `self`, `master`, `invite`, `from`
 
-- **6 Deprecated Keywords**: `all_the_way` (→ `till`), `roleplay_as` (→ `as`), `position` (→ `pose`), `one_night` (→ `(x) -> ...` / `x -> ...`), `tease` (→ `probe`), and `rough` (→ `deny`) still work for backward compatibility but may be removed in a future major release. Prefer the modern keywords in new code (`Position` remains the runtime type name).
 - **Exceptions**: Keywords are permitted after `.` (attribute names), as call keyword-argument names (e.g. `Config(pace=20)`), as `role` field/method names, `contract` method names, and original member names in `from "..." invite` (where an `as <alias>` clause is mandatory).
 - `master` may only be used as `master.method(...)` inside `role` methods.
 
@@ -188,14 +187,14 @@ In conditional contexts (`probe`, `thrust`, `and`, `or`, `not`, `? :`, `swear`),
 | 4 | `not` | Right | Logical NOT (returns `Bool`) |
 | 5 | `==`, `!=` | Left | Recursive equality (`hard != 1`, `NaN != NaN`) |
 | 6 | `<`, `<=`, `>`, `>=`, `in`, `not in`, `fits` | Non-assoc | Ordering, membership, type/role/contract/error test (non-chainable — use `and`) |
-| 7 | `edging`, `till` (+ `pace`) | Non-assoc / Prefix | Integer range list (omitted start defaults to `0`; `all_the_way` deprecated) |
+| 7 | `edging`, `till` (+ `pace`) | Non-assoc / Prefix | Integer range list (omitted start defaults to `0`) |
 | 8 | `\|` | Left | Bitwise OR (integers only) |
 | 9 | `^` | Left | Bitwise XOR (integers only) |
 | 10 | `&` | Left | Bitwise AND (integers only) |
 | 11 | `<<`, `>>` | Left | Bitwise shifts (integers only, max 100,000 bits) |
 | 12 | `+`, `-` | Left | Arithmetic add/sub, String/List concatenation (`+`) |
 | 13 | `*`, `/`, `~/`, `%` | Left | Multiplication, float division (`/`), floor division (`~/`), modulo (`%`) |
-| 14 | `as` | Left | Explicit type cast (`roleplay_as` deprecated) |
+| 14 | `as` | Left | Explicit type cast |
 | 15 | Unary `+`, `-`, `~` / `**` | Right | Sign, bitwise NOT, exponentiation (`-2 ** 2 == -4`) |
 | 16 | `.attr`, `fn(...)`, `col[idx]` | Left | Member access, call, indexing |
 
@@ -215,7 +214,6 @@ In conditional contexts (`probe`, `thrust`, `and`, `or`, `not`, `? :`, `swear`),
   - Use **`expr as Type`** or **`Type(expr)`** (calling with no args returns defaults: `Number()` → `0`, `String()` → `""`, `Bool()` → `soft`, `List()` → `[]`, `Harem()` → `harem()`).
   - `as` binds looser than `**` and unary operators, so use `("2" as Number) ** 3` or `Number("2") ** 3`. Type objects are first-class callables, so `["1", "2"].dress_up(Number)` works directly.
   - Examples: `"42" as Number` / `Number("42")`, `10 as String` / `String(10)`, `"abc" as List` (`["a", "b", "c"]`), `{"a": 1} as Harem` (`harem(["a"])`).
-  - > **Deprecated:** Legacy `roleplay_as` remains as a compatibility alias but may be removed in a future major version. Prefer `as` or callable types.
 
 ### Compound Assignment and `harder` / `gentler`
 - Compound assignments: `+=`, `-=`, `*=`, `/=`, `~/=`, `%=`, `**=`, `&=`, `|=`, `^=`, `<<=`, `>>=`
