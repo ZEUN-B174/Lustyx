@@ -1347,8 +1347,6 @@ function computeSignatureHelp(docInfo, offset, opts = {}) {
 }
 
 module.exports = {
-  buildMarkdownDoc,
-  isInsideAliasParens,
   computeCompletions,
   computeHover,
   computeSignatureHelp,

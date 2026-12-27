@@ -350,7 +350,6 @@ module.exports = {
   isDeclarationNamePosition,
   defaultModuleAlias,
   maskCode,
-  editDistance,
   suggestClosest,
   extractReceiverExpression,
 };

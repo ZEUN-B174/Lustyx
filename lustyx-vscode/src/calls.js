@@ -72,188 +72,109 @@ function nonCallableSpec(label, msgKo, msgEn) {
   };
 }
 
-const BUILTIN_CALL_SPECS = {
+const STDLIB_CONSTANTS = new Set(['std/pleasure:PI', 'std/pleasure:E', 'std/pleasure:GOLDEN_RATIO']);
+
+function deriveCallSpecFromEntry(label, entry, isConstant = false) {
+  if (entry.isProperty) {
+    if (isConstant) {
+      return nonCallableSpec(
+        label,
+        `LustTypeError: '${label}' 상수는 호출할 수 없습니다.`,
+        `LustTypeError: Constant '${label}' is not callable.`
+      );
+    }
+    return nonCallableSpec(
+      label,
+      `LustTypeError: '${label}' 속성은 호출할 수 없습니다.`,
+      `LustTypeError: Property '${label}' is not callable.`
+    );
+  }
+  const params = [];
+  for (const paramEntry of entry.params || []) {
+    const raw = (typeof paramEntry === 'string' ? paramEntry : paramEntry.label || '').trim();
+    if (!raw || raw.startsWith('*')) continue;
+    const eqIdx = raw.indexOf('=');
+    if (eqIdx !== -1) {
+      params.push(p(raw.slice(0, eqIdx).trim(), true));
+    } else if (raw.endsWith('?')) {
+      params.push(p(raw.slice(0, -1).trim(), true));
+    } else {
+      params.push(p(raw, false));
+    }
+  }
+  return fixedSpec(label, params);
+}
+
+function makeCallSpecTable(entries, getLabel, overrides = {}, isConstFn = () => false) {
+  const table = Object.create(null);
+  for (const [name, entry] of Object.entries(entries)) {
+    const label = getLabel(name);
+    table[name] = Object.prototype.hasOwnProperty.call(overrides, name)
+      ? overrides[name]
+      : deriveCallSpecFromEntry(label, entry, isConstFn(name));
+  }
+  return table;
+}
+
+const BUILTIN_CALL_OVERRIDES = {
   moan: varPosSpec('moan', 0, Infinity),
   whimper: varPosSpec('whimper', 0, Infinity),
   whisper: varPosSpec('whisper', 0, Infinity),
-  swallow: fixedSpec('swallow', [p('prompt', true)]),
-  refractory: fixedSpec('refractory', [p('ms')]),
-  taste: fixedSpec('taste', [p('x')]),
-  harem: fixedSpec('harem', [p('iterable', true)]),
-  cuffs: fixedSpec('cuffs', []),
   partner: varPosSpec('partner', 1, Infinity, 'partner', { allowKw: true, allowAnyKw: true }),
-  orgy: fixedSpec('orgy', [p('n_or_names', true)]),
-  swear: fixedSpec('swear', [p('cond'), p('msg', true)]),
 };
 
-function makeCollectionCommonSpecs(owner) {
-  return {
-    collar: varPosSpec(`${owner}.collar`, 0, 1),
-    uncollar: varPosSpec(`${owner}.uncollar`, 1, 1),
-    is_collared: fixedSpec(`${owner}.is_collared`, []),
-    depth: fixedSpec(`${owner}.depth`, []),
-    mirror: fixedSpec(`${owner}.mirror`, []),
-    cleanse: fixedSpec(`${owner}.cleanse`, []),
-  };
-}
+const BUILTIN_CALL_SPECS = makeCallSpecTable(BUILTINS, (name) => name, BUILTIN_CALL_OVERRIDES);
 
-function makeStringSpecs(owner) {
-  return {
-    scream: fixedSpec(`${owner}.scream`, []),
-    purr: fixedSpec(`${owner}.purr`, []),
-    undress: fixedSpec(`${owner}.undress`, [p('chars', true)]),
-    tear: fixedSpec(`${owner}.tear`, [p('sep', true)]),
-    swap: fixedSpec(`${owner}.swap`, [p('old'), p('new')]),
-    holds: fixedSpec(`${owner}.holds`, [p('sub')]),
-    leads_with: fixedSpec(`${owner}.leads_with`, [p('prefix')]),
-    trails_with: fixedSpec(`${owner}.trails_with`, [p('suffix')]),
-    peel: fixedSpec(`${owner}.peel`, [p('start', true), p('end', true)]),
-    muffle: fixedSpec(`${owner}.muffle`, [p('mask', true)]),
-    pant: fixedSpec(`${owner}.pant`, [p('n')]),
-    depth: fixedSpec(`${owner}.depth`, []),
-  };
-}
-
-const METHOD_CALL_SPECS = {
+const METHOD_CALL_OVERRIDES = {
   List: {
     slide_in: varPosSpec('List.slide_in', 0, Infinity),
-    slip_in: fixedSpec('List.slip_in', [p('idx'), p('item')]),
     pull_out: varPosSpec('List.pull_out', 0, 1),
-    banish: fixedSpec('List.banish', [p('item')]),
-    flip: fixedSpec('List.flip', []),
-    tame: fixedSpec('List.tame', [p('key_fn', true), p('reverse', true)]),
-    dress_up: fixedSpec('List.dress_up', [p('f')]),
-    seduce: fixedSpec('List.seduce', [p('f')]),
-    melt_into: fixedSpec('List.melt_into', [p('f'), p('initial')]),
-    stroke: fixedSpec('List.stroke', [p('f')]),
-    holds: fixedSpec('List.holds', [p('item')]),
-    spot: fixedSpec('List.spot', [p('item')]),
-    lace: fixedSpec('List.lace', [p('sep', true)]),
-    peel: fixedSpec('List.peel', [p('start', true), p('end', true)]),
-    hold_back: fixedSpec('List.hold_back', [p('count', true)]),
-    ...makeCollectionCommonSpecs('List'),
+    collar: varPosSpec('List.collar', 0, 1),
+    uncollar: varPosSpec('List.uncollar', 1, 1),
   },
   Dict: {
-    kinks: fixedSpec('Dict.kinks', []),
-    desires: fixedSpec('Dict.desires', []),
-    pairs: fixedSpec('Dict.pairs', []),
-    holds: fixedSpec('Dict.holds', [p('k')]),
-    peek: fixedSpec('Dict.peek', [p('k'), p('default', true)]),
-    unfasten: fixedSpec('Dict.unfasten', [p('k')]),
-    entangle: fixedSpec('Dict.entangle', [p('other')]),
-    absorb: fixedSpec('Dict.absorb', [p('other')]),
-    seduce: fixedSpec('Dict.seduce', [p('f')]),
-    ...makeCollectionCommonSpecs('Dict'),
+    collar: varPosSpec('Dict.collar', 0, 1),
+    uncollar: varPosSpec('Dict.uncollar', 1, 1),
   },
   Harem: {
     claim: varPosSpec('Harem.claim', 1, Infinity),
-    banish: fixedSpec('Harem.banish', [p('item')]),
-    release: fixedSpec('Harem.release', [p('item')]),
-    holds: fixedSpec('Harem.holds', [p('item')]),
-    lineup: fixedSpec('Harem.lineup', []),
-    seduce: fixedSpec('Harem.seduce', [p('f')]),
-    dress_up: fixedSpec('Harem.dress_up', [p('f')]),
-    stroke: fixedSpec('Harem.stroke', [p('f')]),
-    entangle: fixedSpec('Harem.entangle', [p('other')]),
-    overlap: fixedSpec('Harem.overlap', [p('other')]),
-    exclude: fixedSpec('Harem.exclude', [p('other')]),
-    clash: fixedSpec('Harem.clash', [p('other')]),
-    bows_to: fixedSpec('Harem.bows_to', [p('other')]),
-    dominates: fixedSpec('Harem.dominates', [p('other')]),
-    ...makeCollectionCommonSpecs('Harem'),
-  },
-  String: makeStringSpecs('String'),
-  Scar: {
-    kind: nonCallableSpec('Scar.kind', "LustTypeError: 'Scar.kind' 속성은 호출할 수 없습니다.", "LustTypeError: Property 'Scar.kind' is not callable."),
-    message: nonCallableSpec('Scar.message', "LustTypeError: 'Scar.message' 속성은 호출할 수 없습니다.", "LustTypeError: Property 'Scar.message' is not callable."),
-    line: nonCallableSpec('Scar.line', "LustTypeError: 'Scar.line' 속성은 호출할 수 없습니다.", "LustTypeError: Property 'Scar.line' is not callable."),
-    file: nonCallableSpec('Scar.file', "LustTypeError: 'Scar.file' 속성은 호출할 수 없습니다.", "LustTypeError: Property 'Scar.file' is not callable."),
-    trace: nonCallableSpec('Scar.trace', "LustTypeError: 'Scar.trace' 속성은 호출할 수 없습니다.", "LustTypeError: Property 'Scar.trace' is not callable."),
-    trace_text: nonCallableSpec('Scar.trace_text', "LustTypeError: 'Scar.trace_text' 속성은 호출할 수 없습니다.", "LustTypeError: Property 'Scar.trace_text' is not callable."),
-    ...makeStringSpecs('Scar'),
-  },
-  Cuffs: {
-    tie_up: fixedSpec('Cuffs.tie_up', [p('timeout', true)]),
-    untie: fixedSpec('Cuffs.untie', []),
-  },
-  Partner: {
-    name: nonCallableSpec('Partner.name', "LustTypeError: 'Partner.name' 속성은 호출할 수 없습니다.", "LustTypeError: Property 'Partner.name' is not callable."),
-    status: nonCallableSpec('Partner.status', "LustTypeError: 'Partner.status' 속성은 호출할 수 없습니다.", "LustTypeError: Property 'Partner.status' is not callable."),
-    is_active: fixedSpec('Partner.is_active', []),
-    is_satisfied: fixedSpec('Partner.is_satisfied', []),
-    is_ruined: fixedSpec('Partner.is_ruined', []),
-    finish: fixedSpec('Partner.finish', [p('timeout', true)]),
+    collar: varPosSpec('Harem.collar', 0, 1),
+    uncollar: varPosSpec('Harem.uncollar', 1, 1),
   },
   Orgy: {
-    partners: nonCallableSpec('Orgy.partners', "LustTypeError: 'Orgy.partners' 속성은 호출할 수 없습니다.", "LustTypeError: Property 'Orgy.partners' is not callable."),
-    depth: fixedSpec('Orgy.depth', []),
     dispatch: varPosSpec('Orgy.dispatch', 1, Infinity, 'dispatch', { allowKw: true, allowAnyKw: true }),
-    finish: fixedSpec('Orgy.finish', [p('timeout', true)]),
   },
 };
 
-const STDLIB_CALL_SPECS = {
+const METHOD_CALL_SPECS = Object.create(null);
+for (const [owner, list] of Object.entries(METHODS_BY_TYPE)) {
+  const byName = Object.create(null);
+  for (const m of list) byName[m.label] = m;
+  const ov = Object.prototype.hasOwnProperty.call(METHOD_CALL_OVERRIDES, owner) ? METHOD_CALL_OVERRIDES[owner] : {};
+  METHOD_CALL_SPECS[owner] = makeCallSpecTable(byName, (name) => `${owner}.${name}`, ov);
+}
+
+const STDLIB_CALL_OVERRIDES = {
   'std/pleasure': {
-    PI: nonCallableSpec('pleasure.PI', "LustTypeError: 'pleasure.PI' 상수는 호출할 수 없습니다.", "LustTypeError: Constant 'pleasure.PI' is not callable."),
-    E: nonCallableSpec('pleasure.E', "LustTypeError: 'pleasure.E' 상수는 호출할 수 없습니다.", "LustTypeError: Constant 'pleasure.E' is not callable."),
-    GOLDEN_RATIO: nonCallableSpec('pleasure.GOLDEN_RATIO', "LustTypeError: 'pleasure.GOLDEN_RATIO' 상수는 호출할 수 없습니다.", "LustTypeError: Constant 'pleasure.GOLDEN_RATIO' is not callable."),
-    bare: fixedSpec('pleasure.bare', [p('x')]),
-    root: fixedSpec('pleasure.root', [p('x')]),
-    escalate: fixedSpec('pleasure.escalate', [p('x'), p('y')]),
-    floor_me: fixedSpec('pleasure.floor_me', [p('x')]),
-    ceiling: fixedSpec('pleasure.ceiling', [p('x')]),
     smooth: fixedSpec('pleasure.smooth', [p('x'), p('digits', true, true)]),
     bottom: varPosSpec('pleasure.bottom', 1, Infinity),
     peak: varPosSpec('pleasure.peak', 1, Infinity),
-    restrain: fixedSpec('pleasure.restrain', [p('v'), p('lo'), p('hi')]),
-    wave: fixedSpec('pleasure.wave', [p('x')]),
-    rhythm: fixedSpec('pleasure.rhythm', [p('x')]),
-    whim: fixedSpec('pleasure.whim', []),
-    roulette: fixedSpec('pleasure.roulette', [p('a'), p('b')]),
-    pick: fixedSpec('pleasure.pick', [p('seq')]),
-  },
-  'std/afterglow': {
-    pulse: fixedSpec('afterglow.pulse', []),
-    pulse_ms: fixedSpec('afterglow.pulse_ms', []),
-    stamp: fixedSpec('afterglow.stamp', []),
-    is_after_hours: fixedSpec('afterglow.is_after_hours', []),
-    lingered_ms: fixedSpec('afterglow.lingered_ms', [p('start_ms')]),
-    moment: fixedSpec('afterglow.moment', []),
-    world_moment: fixedSpec('afterglow.world_moment', []),
-    dress_time: fixedSpec('afterglow.dress_time', [p('val'), p('fmt', true)]),
-    read_time: fixedSpec('afterglow.read_time', [p('text'), p('fmt', true)]),
-    drift: fixedSpec('afterglow.drift', [p('val'), p('delta')]),
-    gap: fixedSpec('afterglow.gap', [p('a'), p('b')]),
-    mark_date: fixedSpec('afterglow.mark_date', [
-      p('year'), p('month'), p('day'), p('hour', true), p('minute', true), p('second', true),
-    ]),
-  },
-  'std/pillowtalk': {
-    murmur: fixedSpec('pillowtalk.murmur', [p('value'), p('indent', true), p('sort_keys', true)]),
-    decipher: fixedSpec('pillowtalk.decipher', [p('text')]),
-  },
-  'std/smut': {
-    devour: fixedSpec('smut.devour', [p('path')]),
-    read_pages: fixedSpec('smut.read_pages', [p('path')]),
-    skim: fixedSpec('smut.skim', [p('path'), p('fn'), p('limit', true)]),
-    inscribe: fixedSpec('smut.inscribe', [p('path'), p('text')]),
-    scribble: fixedSpec('smut.scribble', [p('path'), p('text')]),
-    write_pages: fixedSpec('smut.write_pages', [p('path'), p('lines')]),
-    exists: fixedSpec('smut.exists', [p('path')]),
-    size: fixedSpec('smut.size', [p('path')]),
-    burn: fixedSpec('smut.burn', [p('path')]),
-  },
-  'std/session': {
-    safewords: fixedSpec('session.safewords', []),
-    set_safewords: fixedSpec('session.set_safewords', [p('cfg')]),
-    retreat: fixedSpec('session.retreat', [p('code', true)]),
-    is_host: fixedSpec('session.is_host', []),
-    args: fixedSpec('session.args', []),
-    edition: fixedSpec('session.edition', []),
-    platform: fixedSpec('session.platform', []),
-    env: fixedSpec('session.env', [p('name'), p('default', true)]),
   },
 };
+
+const STDLIB_CALL_SPECS = Object.create(null);
+for (const [modPath, mod] of Object.entries(STDLIB)) {
+  const alias = mod.defaultAlias || modPath.split('/').pop();
+  const byName = Object.create(null);
+  for (const m of mod.members) byName[m.label] = m;
+  const ov = Object.prototype.hasOwnProperty.call(STDLIB_CALL_OVERRIDES, modPath) ? STDLIB_CALL_OVERRIDES[modPath] : {};
+  STDLIB_CALL_SPECS[modPath] = makeCallSpecTable(
+    byName,
+    (name) => `${alias}.${name}`,
+    ov,
+    (name) => STDLIB_CONSTANTS.has(`${modPath}:${name}`)
+  );
+}
 
 const NON_CALLABLE_BUILTIN_TYPES = new Set([
   'Dry', 'Bool', 'Number', 'String', 'List', 'Dict', 'Harem',
@@ -1059,9 +980,6 @@ module.exports = {
   METHOD_CALL_SPECS,
   STDLIB_CALL_SPECS,
   buildUserCallSpec,
-  buildCastCallSpec,
-  isRoleLineageComplete,
-  buildRoleCallSpec,
   inferStrictAstType,
   resolveExprCallableSpec,
   validateCallExpr,

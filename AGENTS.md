@@ -14,6 +14,7 @@ lustyx/                # Lustyx v1.4.0 패키지 (외부 의존성 0개, 표준 
   errors.py            # 27종 LustError 계층, LustExit, 예약 타입/예외명
   i18n.py              # 다국어(ko/en) 메시지 카탈로그 및 언어 해석(resolve_lang)
   oop.py               # OOP 런타임(LustRole/Instance/Contract/MasterProxy 및 접근 제어)
+  oop_exec.py          # OOP role 선언 실행 및 인스턴스 생성기
   containers.py        # 컬렉션(LustList/Dict/Harem/collar)·핵심 값 래퍼·동등 비교·포맷팅
   concurrency.py       # 동시성 런타임(LustCuffs/Partner/Orgy 및 타임아웃 검증)
   values.py            # 하위 호환 런타임 값 재익스포트 파사드
@@ -21,9 +22,10 @@ lustyx/                # Lustyx v1.4.0 패키지 (외부 의존성 0개, 표준 
   ast_nodes.py         # AST 노드 정의
   parser.py            # 재귀 하강 파서 및 check_syntax()
   environment.py       # 렉시컬 스코프 및 스레드 안전 VariableCell
+  loader.py            # 모듈 로더, 호이스팅 충돌 검사 및 invite/from ... invite 실행
   stdlib.py            # 5개 표준 모듈(pleasure, afterglow, pillowtalk, smut, session) 빌더
   methods.py           # 컬렉션·문자열 전용 메서드(68개) 및 포함/슬라이스 헬퍼
-  interpreter.py       # AST 실행기(디스패치 테이블), 11개 전역 내장 함수, 모듈/OOP 실행
+  interpreter.py       # AST 실행기(디스패치 테이블), 11개 전역 내장 함수
   cli.py               # argparse CLI 및 대화형 REPL
 AGENTS.md              # AI 에이전트용 압축 규칙서 (본 파일 — 저장소 유지보수용)
 README.md              # 프로젝트 소개 및 치트시트

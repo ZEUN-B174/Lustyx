@@ -375,10 +375,6 @@ async function checkLustyxFile(context, resourceUri) {
 
 
 module.exports = {
-  getWorkspaceFolderPaths,
-  getRunnerOptions,
-  resolveTargetFileUri,
-  getOrCreateLustTerminal,
   runLustyxFile,
   checkLustyxFile,
   syncCodeRunnerIntegration,

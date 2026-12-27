@@ -120,74 +120,152 @@ def render_json_ld(doc: DocSpec, canonical_url: str) -> str:
     return json.dumps(payload, ensure_ascii=False).replace("</", "<\\/")
 
 
+_DOWNLOAD_COPY: Dict[str, Dict[str, str]] = {
+    "ko": {
+        "title": "Lustyx (.lx) 다운로드",
+        "intro": "Python 설치 없이 바로 실행되는 네이티브 실행 파일, VS Code 확장, AI 에이전트용 규칙서(<code>AGENTS.md</code>)를 한곳에서 내려받을 수 있습니다.",
+        "h_recommended": "Windows 설치 마법사 (GUI)",
+        "badge_rec": "Windows x64 권장",
+        "badge_noadmin": "관리자 권한 불필요",
+        "hero_desc": "사용자 범위로 설치되며 <code>PATH</code> 자동 등록, <code>.lx</code> 전용 아이콘(<code>lustyx-file.ico</code>) 및 더블클릭 실행 연결, 시작 메뉴(REPL·문서), Windows 앱 제거를 모두 자동으로 설정합니다.",
+        "dl_setup": "lustyx-setup-windows-x64.exe 다운로드",
+        "dl_portable": "무설치 단독 .exe",
+        "dl_releases": "GitHub Releases 전체 보기",
+        "smartscreen": '코드 서명 인증서가 없는 오픈소스 바이너리이므로 Windows SmartScreen 경고가 뜰 수 있습니다. <em>추가 정보 → 실행</em>을 선택하거나 <a href="{dl_base}/SHA256SUMS.txt">SHA256SUMS.txt</a>로 무결성을 확인하세요.',
+        "h_binaries": "단독 실행 파일 &amp; 타 OS",
+        "h_binaries_toc": "단독 실행 파일 & 타 OS",
+        "sec_link": "섹션 링크",
+        "bin_intro": "최신 릴리스(<code>releases/latest</code>)에 올라온 플랫폼별 고정 파일명입니다. 무설치 단일 바이너리로 원하는 폴더에 두고 바로 실행할 수 있습니다.",
+        "bin_aria": "플랫폼별 실행 파일 목록",
+        "th_platform": "플랫폼",
+        "th_arch": "아키텍처 / 형태",
+        "th_dl": "파일 다운로드",
+        "win_rec_label": "Windows (권장)",
+        "win_rec_desc": "x64 GUI 설치 마법사 (<code>PATH</code>·<code>.lx</code> 연결 포함)",
+        "win_port_desc": "x64 무설치 단독 실행 파일 (ARM64 에뮬레이션 호환)",
+        "sum_label": "무결성 검증",
+        "sum_desc": "전체 릴리스 자산 SHA-256 체크섬",
+        "h_quick": "터미널 한 줄 설치",
+        "quick_intro": "전역 <code>lustyx</code> 명령을 스크립트로 빠르게 설치·업데이트하려면 OS에 맞는 명령을 실행하세요. macOS에서는 <code>com.apple.quarantine</code> 속성도 자동으로 정리합니다.",
+        "ps_cmd": "irm https://raw.githubusercontent.com/ZEUN-B174/Lustyx/main/install.ps1 | iex",
+        "sh_cmd": "curl -fsSL https://raw.githubusercontent.com/ZEUN-B174/Lustyx/main/install.sh | sh",
+        "copy_aria": "코드 복사",
+        "copy_btn": "복사",
+        "h_vscode": "VS Code 확장 (.vsix)",
+        "vscode_desc": "문법 강조, IntelliSense 자동 완성, 실시간 파서 진단, Quick Fix, Alili Dark / Light 테마 및 <code>.lx</code> 파일 아이콘을 제공합니다.",
+        "vscode_dl": "lustyx-vscode.vsix 다운로드",
+        "vscode_guide": "상세 설치 가이드",
+        "vscode_lang": "bash (수동 설치)",
+        "h_ai": "AI 에이전트 가이드 (AGENTS.md · /llms.txt)",
+        "ai_desc": "사용자 <code>.lx</code> 프로젝트 루트에 <code>AGENTS.md</code>로 저장하거나, AI 프롬프트에 <code>{site_base}/llms.txt</code> 링크를 넘기면 파이썬/JS 문법 혼동 없이 정확한 Lustyx 코드를 작성·검증할 수 있습니다.",
+        "ai_dl": "AGENTS.md 다운로드",
+        "ai_copy": "마크다운 원문 복사",
+        "ai_read": "문서로 읽기",
+        "ai_raw": "/llms.txt 원문",
+    },
+    "en": {
+        "title": "Download Lustyx (.lx)",
+        "intro": "Download standalone native executables (no Python required), the VS Code extension, and the AI agent ruleset (<code>AGENTS.md</code>) all in one place.",
+        "h_recommended": "Windows Installer (GUI)",
+        "badge_rec": "Windows x64 Recommended",
+        "badge_noadmin": "No Admin Required",
+        "hero_desc": "Installs per-user and automatically configures <code>PATH</code>, the custom <code>.lx</code> icon (<code>lustyx-file.ico</code>), double-click execution, Start Menu shortcuts (REPL, docs), and standard Windows uninstall support.",
+        "dl_setup": "Download lustyx-setup-windows-x64.exe",
+        "dl_portable": "Portable standalone .exe",
+        "dl_releases": "All GitHub Releases",
+        "smartscreen": 'Because this is an unsigned open-source binary, Windows SmartScreen may show a warning. Click <em>More info → Run anyway</em> or verify integrity via <a href="{dl_base}/SHA256SUMS.txt">SHA256SUMS.txt</a>.',
+        "h_binaries": "Standalone Binaries &amp; Other Platforms",
+        "h_binaries_toc": "Standalone Binaries & Other Platforms",
+        "sec_link": "Section link",
+        "bin_intro": "Fixed asset names published on the latest release (<code>releases/latest</code>). Drop the binary anywhere and run immediately with zero setup.",
+        "bin_aria": "Platform binary downloads",
+        "th_platform": "Platform",
+        "th_arch": "Architecture / Format",
+        "th_dl": "Download",
+        "win_rec_label": "Windows (Recommended)",
+        "win_rec_desc": "x64 GUI Installer (includes <code>PATH</code> &amp; <code>.lx</code> file association)",
+        "win_port_desc": "x64 Portable Executable (ARM64 emulation compatible)",
+        "sum_label": "Checksums",
+        "sum_desc": "SHA-256 checksums for all release assets",
+        "h_quick": "One-Line Terminal Install",
+        "quick_intro": "Install or update the global <code>lustyx</code> command from your terminal. On macOS, <code>com.apple.quarantine</code> is cleared automatically.",
+        "ps_cmd": '$env:LUSTYX_LANG = "en"; irm https://raw.githubusercontent.com/ZEUN-B174/Lustyx/main/install.ps1 | iex',
+        "sh_cmd": "curl -fsSL https://raw.githubusercontent.com/ZEUN-B174/Lustyx/main/install.sh | LUSTYX_LANG=en sh",
+        "copy_aria": "Copy code",
+        "copy_btn": "Copy",
+        "h_vscode": "VS Code Extension (.vsix)",
+        "vscode_desc": "Provides syntax highlighting, IntelliSense, real-time parser diagnostics &amp; Quick Fixes (ko/en), the Alili Dark &amp; Light themes, and custom <code>.lx</code> file icons.",
+        "vscode_dl": "Download lustyx-vscode.vsix",
+        "vscode_guide": "Installation Guide",
+        "vscode_lang": "bash (manual install)",
+        "h_ai": "AI Agent Guide (AGENTS.md · /en/llms.txt)",
+        "ai_desc": "Save as <code>AGENTS.md</code> in your <code>.lx</code> project root or pass <code>{site_base}/en/llms.txt</code> to an AI assistant so it writes valid Lustyx code without Python/JS syntax mix-ups.",
+        "ai_dl": "Download AGENTS.md",
+        "ai_copy": "Copy Markdown",
+        "ai_read": "Read Guide",
+        "ai_raw": "Raw /en/llms.txt",
+    },
+}
+
+
 def render_download_content(lang: str = "ko") -> Tuple[str, List[Dict[str, object]]]:
-    if lang == "en":
-        return _render_download_content_en()
+    c = _DOWNLOAD_COPY["en" if lang == "en" else "ko"]
     dl_base = f"{GITHUB_REPO_URL}/releases/latest/download"
     svg_download = ICONS["download"]
     svg_copy = ICONS["copy"]
     svg_external = ICONS["external"]
     svg_arrow_right = ICONS["arrow_right"]
-
-    ps_cmd = "irm https://raw.githubusercontent.com/ZEUN-B174/Lustyx/main/install.ps1 | iex"
-    sh_cmd = "curl -fsSL https://raw.githubusercontent.com/ZEUN-B174/Lustyx/main/install.sh | sh"
     vsix_cmd = "code --install-extension lustyx-vscode.vsix --force"
 
     headings: List[Dict[str, object]] = [
-        {"level": 1, "id": "download-title", "title": "Lustyx (.lx) 다운로드"},
-        {"level": 2, "id": "dl-recommended-title", "title": "Windows 설치 마법사 (GUI)"},
-        {"level": 2, "id": "binaries", "title": "단독 실행 파일 & 타 OS"},
-        {"level": 2, "id": "quick-install", "title": "터미널 한 줄 설치"},
-        {"level": 2, "id": "vscode-extension", "title": "VS Code 확장 (.vsix)"},
-        {"level": 2, "id": "ai-agent-guide", "title": "AI 에이전트 가이드 (AGENTS.md · /llms.txt)"},
+        {"level": 1, "id": "download-title", "title": c["title"]},
+        {"level": 2, "id": "dl-recommended-title", "title": c["h_recommended"]},
+        {"level": 2, "id": "binaries", "title": c["h_binaries_toc"]},
+        {"level": 2, "id": "quick-install", "title": c["h_quick"]},
+        {"level": 2, "id": "vscode-extension", "title": c["h_vscode"]},
+        {"level": 2, "id": "ai-agent-guide", "title": c["h_ai"]},
     ]
 
     article_html = f"""
-<h1 id="download-title">Lustyx (.lx) 다운로드</h1>
-<p>Python 설치 없이 바로 실행되는 네이티브 실행 파일, VS Code 확장, AI 에이전트용 규칙서(<code>AGENTS.md</code>)를 한곳에서 내려받을 수 있습니다.</p>
+<h1 id="download-title">{c["title"]}</h1>
+<p>{c["intro"]}</p>
 
 <section class="dl-hero-card" aria-labelledby="dl-recommended-title">
   <div class="dl-badge-row">
-    <span class="dl-badge is-primary">Windows x64 권장</span>
+    <span class="dl-badge is-primary">{c["badge_rec"]}</span>
     <span class="dl-badge">v{html.escape(LUSTYX_VERSION)}</span>
-    <span class="dl-badge">관리자 권한 불필요</span>
+    <span class="dl-badge">{c["badge_noadmin"]}</span>
   </div>
-  <h2 id="dl-recommended-title" class="dl-hero-title">Windows 설치 마법사 (GUI)</h2>
-  <p class="dl-hero-desc">
-    사용자 범위로 설치되며 <code>PATH</code> 자동 등록, <code>.lx</code> 전용 아이콘(<code>lustyx-file.ico</code>) 및 더블클릭 실행 연결,
-    시작 메뉴(REPL·문서), Windows 앱 제거를 모두 자동으로 설정합니다.
-  </p>
+  <h2 id="dl-recommended-title" class="dl-hero-title">{c["h_recommended"]}</h2>
+  <p class="dl-hero-desc">{c["hero_desc"]}</p>
   <div class="dl-actions">
-    <a class="btn btn-primary" href="{dl_base}/lustyx-setup-windows-x64.exe">{svg_download}<span>lustyx-setup-windows-x64.exe 다운로드</span></a>
-    <a class="btn btn-ghost" href="{dl_base}/lustyx-windows-x64.exe">무설치 단독 .exe</a>
-    <a class="btn btn-ghost" href="{GITHUB_REPO_URL}/releases" target="_blank" rel="noopener"><span>GitHub Releases 전체 보기</span>{svg_external}</a>
+    <a class="btn btn-primary" href="{dl_base}/lustyx-setup-windows-x64.exe">{svg_download}<span>{c["dl_setup"]}</span></a>
+    <a class="btn btn-ghost" href="{dl_base}/lustyx-windows-x64.exe">{c["dl_portable"]}</a>
+    <a class="btn btn-ghost" href="{GITHUB_REPO_URL}/releases" target="_blank" rel="noopener"><span>{c["dl_releases"]}</span>{svg_external}</a>
   </div>
-  <p class="dl-note">
-    코드 서명 인증서가 없는 오픈소스 바이너리이므로 Windows SmartScreen 경고가 뜰 수 있습니다.
-    <em>추가 정보 → 실행</em>을 선택하거나 <a href="{dl_base}/SHA256SUMS.txt">SHA256SUMS.txt</a>로 무결성을 확인하세요.
-  </p>
+  <p class="dl-note">{c["smartscreen"].format(dl_base=dl_base)}</p>
 </section>
 
-<h2 id="binaries">단독 실행 파일 &amp; 타 OS<a class="heading-anchor" href="#binaries" aria-label="섹션 링크">#</a></h2>
-<p>최신 릴리스(<code>releases/latest</code>)에 올라온 플랫폼별 고정 파일명입니다. 무설치 단일 바이너리로 원하는 폴더에 두고 바로 실행할 수 있습니다.</p>
-<div class="table-wrap" tabindex="0" role="region" aria-label="플랫폼별 실행 파일 목록">
+<h2 id="binaries">{c["h_binaries"]}<a class="heading-anchor" href="#binaries" aria-label="{c["sec_link"]}">#</a></h2>
+<p>{c["bin_intro"]}</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="{c["bin_aria"]}">
   <table>
     <thead>
       <tr>
-        <th>플랫폼</th>
-        <th>아키텍처 / 형태</th>
-        <th>파일 다운로드</th>
+        <th>{c["th_platform"]}</th>
+        <th>{c["th_arch"]}</th>
+        <th>{c["th_dl"]}</th>
       </tr>
     </thead>
     <tbody>
       <tr>
-        <td>Windows (권장)</td>
-        <td>x64 GUI 설치 마법사 (<code>PATH</code>·<code>.lx</code> 연결 포함)</td>
+        <td>{c["win_rec_label"]}</td>
+        <td>{c["win_rec_desc"]}</td>
         <td><a href="{dl_base}/lustyx-setup-windows-x64.exe"><code>lustyx-setup-windows-x64.exe</code></a></td>
       </tr>
       <tr>
         <td>Windows</td>
-        <td>x64 무설치 단독 실행 파일 (ARM64 에뮬레이션 호환)</td>
+        <td>{c["win_port_desc"]}</td>
         <td><a href="{dl_base}/lustyx-windows-x64.exe"><code>lustyx-windows-x64.exe</code></a></td>
       </tr>
       <tr>
@@ -211,205 +289,55 @@ def render_download_content(lang: str = "ko") -> Tuple[str, List[Dict[str, objec
         <td><a href="{dl_base}/lustyx-linux-arm64"><code>lustyx-linux-arm64</code></a></td>
       </tr>
       <tr>
-        <td>무결성 검증</td>
-        <td>전체 릴리스 자산 SHA-256 체크섬</td>
+        <td>{c["sum_label"]}</td>
+        <td>{c["sum_desc"]}</td>
         <td><a href="{dl_base}/SHA256SUMS.txt"><code>SHA256SUMS.txt</code></a></td>
       </tr>
     </tbody>
   </table>
 </div>
 
-<h2 id="quick-install">터미널 한 줄 설치<a class="heading-anchor" href="#quick-install" aria-label="섹션 링크">#</a></h2>
-<p>전역 <code>lustyx</code> 명령을 스크립트로 빠르게 설치·업데이트하려면 OS에 맞는 명령을 실행하세요. macOS에서는 <code>com.apple.quarantine</code> 속성도 자동으로 정리합니다.</p>
+<h2 id="quick-install">{c["h_quick"]}<a class="heading-anchor" href="#quick-install" aria-label="{c["sec_link"]}">#</a></h2>
+<p>{c["quick_intro"]}</p>
 <div class="code-block">
   <div class="code-header">
     <span class="code-lang">powershell (Windows)</span>
-    <div class="code-actions"><button class="code-btn" type="button" data-action="copy-code" aria-label="코드 복사">복사</button></div>
+    <div class="code-actions"><button class="code-btn" type="button" data-action="copy-code" aria-label="{c["copy_aria"]}">{c["copy_btn"]}</button></div>
   </div>
-  <pre tabindex="0"><code>{html.escape(ps_cmd)}</code></pre>
+  <pre tabindex="0"><code>{html.escape(c["ps_cmd"])}</code></pre>
 </div>
 <div class="code-block">
   <div class="code-header">
     <span class="code-lang">sh (macOS / Linux)</span>
-    <div class="code-actions"><button class="code-btn" type="button" data-action="copy-code" aria-label="코드 복사">복사</button></div>
+    <div class="code-actions"><button class="code-btn" type="button" data-action="copy-code" aria-label="{c["copy_aria"]}">{c["copy_btn"]}</button></div>
   </div>
-  <pre tabindex="0"><code>{html.escape(sh_cmd)}</code></pre>
+  <pre tabindex="0"><code>{html.escape(c["sh_cmd"])}</code></pre>
 </div>
 
-<h2 id="vscode-extension">VS Code 확장 (.vsix)<a class="heading-anchor" href="#vscode-extension" aria-label="섹션 링크">#</a></h2>
+<h2 id="vscode-extension">{c["h_vscode"]}<a class="heading-anchor" href="#vscode-extension" aria-label="{c["sec_link"]}">#</a></h2>
 <div class="dl-card">
-  <p>문법 강조, IntelliSense 자동 완성, 실시간 파서 진단, Quick Fix, Alili Dark 테마 및 <code>.lx</code> 파일 아이콘을 제공합니다.</p>
+  <p>{c["vscode_desc"]}</p>
   <div class="dl-actions">
-    <a class="btn btn-primary" href="{dl_base}/lustyx-vscode.vsix">{svg_download}<span>lustyx-vscode.vsix 다운로드</span></a>
-    <a class="btn btn-ghost" href="./docs/vscode-extension.html"><span>상세 설치 가이드</span>{svg_arrow_right}</a>
+    <a class="btn btn-primary" href="{dl_base}/lustyx-vscode.vsix">{svg_download}<span>{c["vscode_dl"]}</span></a>
+    <a class="btn btn-ghost" href="./docs/vscode-extension.html"><span>{c["vscode_guide"]}</span>{svg_arrow_right}</a>
   </div>
 </div>
 <div class="code-block">
   <div class="code-header">
-    <span class="code-lang">bash (수동 설치)</span>
-    <div class="code-actions"><button class="code-btn" type="button" data-action="copy-code" aria-label="코드 복사">복사</button></div>
+    <span class="code-lang">{c["vscode_lang"]}</span>
+    <div class="code-actions"><button class="code-btn" type="button" data-action="copy-code" aria-label="{c["copy_aria"]}">{c["copy_btn"]}</button></div>
   </div>
   <pre tabindex="0"><code>{html.escape(vsix_cmd)}</code></pre>
 </div>
 
-<h2 id="ai-agent-guide">AI 에이전트 가이드 (AGENTS.md · /llms.txt)<a class="heading-anchor" href="#ai-agent-guide" aria-label="섹션 링크">#</a></h2>
+<h2 id="ai-agent-guide">{c["h_ai"]}<a class="heading-anchor" href="#ai-agent-guide" aria-label="{c["sec_link"]}">#</a></h2>
 <div class="dl-card">
-  <p>
-    사용자 <code>.lx</code> 프로젝트 루트에 <code>AGENTS.md</code>로 저장하거나, AI 프롬프트에 <code>{SITE_BASE_URL}/llms.txt</code> 링크를 넘기면
-    파이썬/JS 문법 혼동 없이 정확한 Lustyx 코드를 작성·검증할 수 있습니다.
-  </p>
+  <p>{c["ai_desc"].format(site_base=SITE_BASE_URL)}</p>
   <div class="dl-actions">
-    <a class="btn btn-primary" href="./llms.txt" download="AGENTS.md">{svg_download}<span>AGENTS.md 다운로드</span></a>
-    <button class="btn btn-ghost" type="button" data-action="copy-llms" data-llms-url="./llms.txt">{svg_copy}<span>마크다운 원문 복사</span></button>
-    <a class="btn btn-ghost" href="./docs/AGENTS-users.html"><span>문서로 읽기</span>{svg_arrow_right}</a>
-    <a class="btn btn-ghost" href="./llms.txt"><span>/llms.txt 원문</span>{svg_external}</a>
-  </div>
-</div>
-"""
-    return article_html, headings
-
-
-def _render_download_content_en() -> Tuple[str, List[Dict[str, object]]]:
-    dl_base = f"{GITHUB_REPO_URL}/releases/latest/download"
-    svg_download = ICONS["download"]
-    svg_copy = ICONS["copy"]
-    svg_external = ICONS["external"]
-    svg_arrow_right = ICONS["arrow_right"]
-
-    ps_cmd = '$env:LUSTYX_LANG = "en"; irm https://raw.githubusercontent.com/ZEUN-B174/Lustyx/main/install.ps1 | iex'
-    sh_cmd = "curl -fsSL https://raw.githubusercontent.com/ZEUN-B174/Lustyx/main/install.sh | LUSTYX_LANG=en sh"
-    vsix_cmd = "code --install-extension lustyx-vscode.vsix --force"
-
-    headings: List[Dict[str, object]] = [
-        {"level": 1, "id": "download-title", "title": "Download Lustyx (.lx)"},
-        {"level": 2, "id": "dl-recommended-title", "title": "Windows Installer (GUI)"},
-        {"level": 2, "id": "binaries", "title": "Standalone Binaries & Other Platforms"},
-        {"level": 2, "id": "quick-install", "title": "One-Line Terminal Install"},
-        {"level": 2, "id": "vscode-extension", "title": "VS Code Extension (.vsix)"},
-        {"level": 2, "id": "ai-agent-guide", "title": "AI Agent Guide (AGENTS.md · /en/llms.txt)"},
-    ]
-
-    article_html = f"""
-<h1 id="download-title">Download Lustyx (.lx)</h1>
-<p>Download standalone native executables (no Python required), the VS Code extension, and the AI agent ruleset (<code>AGENTS.md</code>) all in one place.</p>
-
-<section class="dl-hero-card" aria-labelledby="dl-recommended-title">
-  <div class="dl-badge-row">
-    <span class="dl-badge is-primary">Windows x64 Recommended</span>
-    <span class="dl-badge">v{html.escape(LUSTYX_VERSION)}</span>
-    <span class="dl-badge">No Admin Required</span>
-  </div>
-  <h2 id="dl-recommended-title" class="dl-hero-title">Windows Installer (GUI)</h2>
-  <p class="dl-hero-desc">
-    Installs per-user and automatically configures <code>PATH</code>, the custom <code>.lx</code> icon (<code>lustyx-file.ico</code>), double-click execution,
-    Start Menu shortcuts (REPL, docs), and standard Windows uninstall support.
-  </p>
-  <div class="dl-actions">
-    <a class="btn btn-primary" href="{dl_base}/lustyx-setup-windows-x64.exe">{svg_download}<span>Download lustyx-setup-windows-x64.exe</span></a>
-    <a class="btn btn-ghost" href="{dl_base}/lustyx-windows-x64.exe">Portable standalone .exe</a>
-    <a class="btn btn-ghost" href="{GITHUB_REPO_URL}/releases" target="_blank" rel="noopener"><span>All GitHub Releases</span>{svg_external}</a>
-  </div>
-  <p class="dl-note">
-    Because this is an unsigned open-source binary, Windows SmartScreen may show a warning.
-    Click <em>More info → Run anyway</em> or verify integrity via <a href="{dl_base}/SHA256SUMS.txt">SHA256SUMS.txt</a>.
-  </p>
-</section>
-
-<h2 id="binaries">Standalone Binaries &amp; Other Platforms<a class="heading-anchor" href="#binaries" aria-label="Section link">#</a></h2>
-<p>Fixed asset names published on the latest release (<code>releases/latest</code>). Drop the binary anywhere and run immediately with zero setup.</p>
-<div class="table-wrap" tabindex="0" role="region" aria-label="Platform binary downloads">
-  <table>
-    <thead>
-      <tr>
-        <th>Platform</th>
-        <th>Architecture / Format</th>
-        <th>Download</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr>
-        <td>Windows (Recommended)</td>
-        <td>x64 GUI Installer (includes <code>PATH</code> &amp; <code>.lx</code> file association)</td>
-        <td><a href="{dl_base}/lustyx-setup-windows-x64.exe"><code>lustyx-setup-windows-x64.exe</code></a></td>
-      </tr>
-      <tr>
-        <td>Windows</td>
-        <td>x64 Portable Executable (ARM64 emulation compatible)</td>
-        <td><a href="{dl_base}/lustyx-windows-x64.exe"><code>lustyx-windows-x64.exe</code></a></td>
-      </tr>
-      <tr>
-        <td>macOS</td>
-        <td>Apple Silicon (ARM64)</td>
-        <td><a href="{dl_base}/lustyx-macos-arm64"><code>lustyx-macos-arm64</code></a></td>
-      </tr>
-      <tr>
-        <td>macOS</td>
-        <td>Intel (x64)</td>
-        <td><a href="{dl_base}/lustyx-macos-x64"><code>lustyx-macos-x64</code></a></td>
-      </tr>
-      <tr>
-        <td>Linux</td>
-        <td>x64 (<code>x86_64</code>, glibc 2.35+)</td>
-        <td><a href="{dl_base}/lustyx-linux-x64"><code>lustyx-linux-x64</code></a></td>
-      </tr>
-      <tr>
-        <td>Linux</td>
-        <td>ARM64 (<code>aarch64</code>, glibc 2.35+)</td>
-        <td><a href="{dl_base}/lustyx-linux-arm64"><code>lustyx-linux-arm64</code></a></td>
-      </tr>
-      <tr>
-        <td>Checksums</td>
-        <td>SHA-256 checksums for all release assets</td>
-        <td><a href="{dl_base}/SHA256SUMS.txt"><code>SHA256SUMS.txt</code></a></td>
-      </tr>
-    </tbody>
-  </table>
-</div>
-
-<h2 id="quick-install">One-Line Terminal Install<a class="heading-anchor" href="#quick-install" aria-label="Section link">#</a></h2>
-<p>Install or update the global <code>lustyx</code> command from your terminal. On macOS, <code>com.apple.quarantine</code> is cleared automatically.</p>
-<div class="code-block">
-  <div class="code-header">
-    <span class="code-lang">powershell (Windows)</span>
-    <div class="code-actions"><button class="code-btn" type="button" data-action="copy-code" aria-label="Copy code">Copy</button></div>
-  </div>
-  <pre tabindex="0"><code>{html.escape(ps_cmd)}</code></pre>
-</div>
-<div class="code-block">
-  <div class="code-header">
-    <span class="code-lang">sh (macOS / Linux)</span>
-    <div class="code-actions"><button class="code-btn" type="button" data-action="copy-code" aria-label="Copy code">Copy</button></div>
-  </div>
-  <pre tabindex="0"><code>{html.escape(sh_cmd)}</code></pre>
-</div>
-
-<h2 id="vscode-extension">VS Code Extension (.vsix)<a class="heading-anchor" href="#vscode-extension" aria-label="Section link">#</a></h2>
-<div class="dl-card">
-  <p>Provides syntax highlighting, IntelliSense, real-time parser diagnostics &amp; Quick Fixes (ko/en), the Alili Dark theme, and custom <code>.lx</code> file icons.</p>
-  <div class="dl-actions">
-    <a class="btn btn-primary" href="{dl_base}/lustyx-vscode.vsix">{svg_download}<span>Download lustyx-vscode.vsix</span></a>
-    <a class="btn btn-ghost" href="./docs/vscode-extension.html"><span>Installation Guide</span>{svg_arrow_right}</a>
-  </div>
-</div>
-<div class="code-block">
-  <div class="code-header">
-    <span class="code-lang">bash (manual install)</span>
-    <div class="code-actions"><button class="code-btn" type="button" data-action="copy-code" aria-label="Copy code">Copy</button></div>
-  </div>
-  <pre tabindex="0"><code>{html.escape(vsix_cmd)}</code></pre>
-</div>
-
-<h2 id="ai-agent-guide">AI Agent Guide (AGENTS.md · /en/llms.txt)<a class="heading-anchor" href="#ai-agent-guide" aria-label="Section link">#</a></h2>
-<div class="dl-card">
-  <p>
-    Save as <code>AGENTS.md</code> in your <code>.lx</code> project root or pass <code>{SITE_BASE_URL}/en/llms.txt</code> to an AI assistant
-    so it writes valid Lustyx code without Python/JS syntax mix-ups.
-  </p>
-  <div class="dl-actions">
-    <a class="btn btn-primary" href="./llms.txt" download="AGENTS.md">{svg_download}<span>Download AGENTS.md</span></a>
-    <button class="btn btn-ghost" type="button" data-action="copy-llms" data-llms-url="./llms.txt">{svg_copy}<span>Copy Markdown</span></button>
-    <a class="btn btn-ghost" href="./docs/AGENTS-users.html"><span>Read Guide</span>{svg_arrow_right}</a>
-    <a class="btn btn-ghost" href="./llms.txt"><span>Raw /en/llms.txt</span>{svg_external}</a>
+    <a class="btn btn-primary" href="./llms.txt" download="AGENTS.md">{svg_download}<span>{c["ai_dl"]}</span></a>
+    <button class="btn btn-ghost" type="button" data-action="copy-llms" data-llms-url="./llms.txt">{svg_copy}<span>{c["ai_copy"]}</span></button>
+    <a class="btn btn-ghost" href="./docs/AGENTS-users.html"><span>{c["ai_read"]}</span>{svg_arrow_right}</a>
+    <a class="btn btn-ghost" href="./llms.txt"><span>{c["ai_raw"]}</span>{svg_external}</a>
   </div>
 </div>
 """
@@ -483,53 +411,37 @@ def render_doc_page(
 
     hero_html = ""
     if doc.is_home:
-        if is_en:
-            hero_html = f"""
+        hero_eyebrow = "Alili Edition · Python Standard Library &amp; Browser WASM" if is_en else "Alili Edition · Python 표준 라이브러리 &amp; 브라우저 WASM"
+        hero_desc = (
+            "A zero-dependency pure-Python interpreter and browser-based Web IDE in one place. Click <strong>Run</strong> on any code block in the docs to execute it immediately in the Web Playground."
+            if is_en
+            else "순수 Python 표준 라이브러리 기반 인터프리터와 브라우저 내장 웹 IDE를 한곳에서 만나보세요. 문서의 모든 예제 코드 블록에서 <strong>실행</strong> 버튼을 누르면 즉시 웹 플레이그라운드에서 실행됩니다."
+        )
+        hero_pg = "Open Web Playground" if is_en else "웹 플레이그라운드 열기"
+        hero_dl = "Download (.exe)" if is_en else "다운로드 (.exe)"
+        hero_start = "Start with Basics" if is_en else "기초 문법 시작하기"
+        hero_kw = "52 Keywords" if is_en else "52 키워드"
+        hero_exc = "27 Custom Exceptions" if is_en else "27 커스텀 예외"
+        hero_feat = "OOP · Concurrency · Modules" if is_en else "OOP · 동시성 · 모듈"
+        hero_wasm = "Serverless WASM" if is_en else "서버 0대 WASM"
+        hero_html = f"""
         <section class="hero-banner">
-          <div class="hero-eyebrow">Alili Edition · Python Standard Library &amp; Browser WASM</div>
+          <div class="hero-eyebrow">{hero_eyebrow}</div>
           <h1 class="hero-title">Lustyx (.lx)</h1>
-          <p class="hero-desc">
-            A zero-dependency pure-Python interpreter and browser-based Web IDE in one place.
-            Click <strong>Run</strong> on any code block in the docs to execute it immediately in the Web Playground.
-          </p>
+          <p class="hero-desc">{hero_desc}</p>
           <div class="hero-actions">
-            <a class="btn btn-primary" href="{pg_href}">{svg_play}<span>Open Web Playground</span></a>
-            <a class="btn btn-ghost" href="./download.html">{svg_download}<span>Download (.exe)</span></a>
-            <a class="btn btn-ghost" href="./docs/01-basics.html"><span>Start with Basics</span>{svg_arrow_right}</a>
+            <a class="btn btn-primary" href="{pg_href}">{svg_play}<span>{hero_pg}</span></a>
+            <a class="btn btn-ghost" href="./download.html">{svg_download}<span>{hero_dl}</span></a>
+            <a class="btn btn-ghost" href="./docs/01-basics.html"><span>{hero_start}</span>{svg_arrow_right}</a>
           </div>
           <div class="hero-meta">
-            <span>52 Keywords</span>
+            <span>{hero_kw}</span>
             <span class="hero-meta-sep">·</span>
-            <span>27 Custom Exceptions</span>
+            <span>{hero_exc}</span>
             <span class="hero-meta-sep">·</span>
-            <span>OOP · Concurrency · Modules</span>
+            <span>{hero_feat}</span>
             <span class="hero-meta-sep">·</span>
-            <span>Serverless WASM</span>
-          </div>
-        </section>
-        """
-        else:
-            hero_html = f"""
-        <section class="hero-banner">
-          <div class="hero-eyebrow">Alili Edition · Python 표준 라이브러리 &amp; 브라우저 WASM</div>
-          <h1 class="hero-title">Lustyx (.lx)</h1>
-          <p class="hero-desc">
-            순수 Python 표준 라이브러리 기반 인터프리터와 브라우저 내장 웹 IDE를 한곳에서 만나보세요.
-            문서의 모든 예제 코드 블록에서 <strong>실행</strong> 버튼을 누르면 즉시 웹 플레이그라운드에서 실행됩니다.
-          </p>
-          <div class="hero-actions">
-            <a class="btn btn-primary" href="{pg_href}">{svg_play}<span>웹 플레이그라운드 열기</span></a>
-            <a class="btn btn-ghost" href="./download.html">{svg_download}<span>다운로드 (.exe)</span></a>
-            <a class="btn btn-ghost" href="./docs/01-basics.html"><span>기초 문법 시작하기</span>{svg_arrow_right}</a>
-          </div>
-          <div class="hero-meta">
-            <span>52 키워드</span>
-            <span class="hero-meta-sep">·</span>
-            <span>27 커스텀 예외</span>
-            <span class="hero-meta-sep">·</span>
-            <span>OOP · 동시성 · 모듈</span>
-            <span class="hero-meta-sep">·</span>
-            <span>서버 0대 WASM</span>
+            <span>{hero_wasm}</span>
           </div>
         </section>
         """
@@ -537,31 +449,22 @@ def render_doc_page(
     agents_bar_html = ""
     if doc.slug == "AGENTS-users":
         llms_href = f"{lang_root}llms.txt"
-        if is_en:
-            agents_bar_html = f"""
-        <section class="agents-action-bar" aria-label="Download and copy AI agent guide">
-          <p class="agents-action-desc">
-            This guide mirrors the raw AI agent ruleset at <code>/en/llms.txt</code>.
-            Save it as <code>AGENTS.md</code> in your project root or pass the link to your AI assistant.
-          </p>
+        agents_aria = "Download and copy AI agent guide" if is_en else "AI 에이전트 가이드 다운로드 및 복사"
+        agents_desc = (
+            "This guide mirrors the raw AI agent ruleset at <code>/en/llms.txt</code>. Save it as <code>AGENTS.md</code> in your project root or pass the link to your AI assistant."
+            if is_en
+            else "이 문서는 AI 에이전트용 원문(<code>/llms.txt</code>)과 동일합니다. 프로젝트 루트에 <code>AGENTS.md</code>로 저장하거나 AI에게 링크를 넘겨 사용하세요."
+        )
+        agents_dl = "Download AGENTS.md" if is_en else "AGENTS.md 다운로드"
+        agents_copy = "Copy Markdown" if is_en else "마크다운 복사"
+        agents_raw = "Raw /en/llms.txt" if is_en else "/llms.txt 원문"
+        agents_bar_html = f"""
+        <section class="agents-action-bar" aria-label="{agents_aria}">
+          <p class="agents-action-desc">{agents_desc}</p>
           <div class="dl-actions">
-            <a class="btn btn-primary" href="{llms_href}" download="AGENTS.md">{svg_download}<span>Download AGENTS.md</span></a>
-            <button class="btn btn-ghost" type="button" data-action="copy-llms" data-llms-url="{llms_href}">{svg_copy}<span>Copy Markdown</span></button>
-            <a class="btn btn-ghost" href="{llms_href}"><span>Raw /en/llms.txt</span>{svg_external}</a>
-          </div>
-        </section>
-        """
-        else:
-            agents_bar_html = f"""
-        <section class="agents-action-bar" aria-label="AI 에이전트 가이드 다운로드 및 복사">
-          <p class="agents-action-desc">
-            이 문서는 AI 에이전트용 원문(<code>/llms.txt</code>)과 동일합니다.
-            프로젝트 루트에 <code>AGENTS.md</code>로 저장하거나 AI에게 링크를 넘겨 사용하세요.
-          </p>
-          <div class="dl-actions">
-            <a class="btn btn-primary" href="{llms_href}" download="AGENTS.md">{svg_download}<span>AGENTS.md 다운로드</span></a>
-            <button class="btn btn-ghost" type="button" data-action="copy-llms" data-llms-url="{llms_href}">{svg_copy}<span>마크다운 복사</span></button>
-            <a class="btn btn-ghost" href="{llms_href}"><span>/llms.txt 원문</span>{svg_external}</a>
+            <a class="btn btn-primary" href="{llms_href}" download="AGENTS.md">{svg_download}<span>{agents_dl}</span></a>
+            <button class="btn btn-ghost" type="button" data-action="copy-llms" data-llms-url="{llms_href}">{svg_copy}<span>{agents_copy}</span></button>
+            <a class="btn btn-ghost" href="{llms_href}"><span>{agents_raw}</span>{svg_external}</a>
           </div>
         </section>
         """
@@ -643,24 +546,19 @@ def render_doc_page(
     search_results_aria = "Search results" if is_en else "검색 결과"
     theme_toggle_label = "Switch to light mode" if is_en else "라이트 모드로 전환"
 
-    if is_en:
-        footer_html = f"""
-      <footer class="docs-footer" aria-label="License and third-party notices">
+    footer_aria = "License and third-party notices" if is_en else "라이선스 및 서드파티 고지"
+    footer_code = "Code &amp; Docs" if is_en else "코드·문서"
+    footer_mascot = "Mascot &amp; Logo" if is_en else "마스코트·로고"
+    footer_fan_anchor = "#license--fan-work-guidelines" if is_en else "#라이선스--2차-창작-가이드라인"
+    footer_fan_label = "Fan-Work Guidelines" if is_en else "2차 창작 가이드라인"
+    footer_tpn = "Third-Party Notices" if is_en else "서드파티 고지"
+    footer_html = f"""
+      <footer class="docs-footer" aria-label="{footer_aria}">
         <p>
-          Code &amp; Docs: <a href="{GITHUB_REPO_URL}/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>
+          {footer_code}: <a href="{GITHUB_REPO_URL}/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>
           (© 2026 ZEUN) ·
-          Mascot &amp; Logo: <a href="{lang_root}docs/mascot.html#license--fan-work-guidelines">Fan-Work Guidelines</a> ·
-          <a href="{GITHUB_REPO_URL}/blob/main/THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener">Third-Party Notices</a>
-        </p>
-      </footer>"""
-    else:
-        footer_html = f"""
-      <footer class="docs-footer" aria-label="라이선스 및 서드파티 고지">
-        <p>
-          코드·문서: <a href="{GITHUB_REPO_URL}/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>
-          (© 2026 ZEUN) ·
-          마스코트·로고: <a href="{lang_root}docs/mascot.html#라이선스--2차-창작-가이드라인">2차 창작 가이드라인</a> ·
-          <a href="{GITHUB_REPO_URL}/blob/main/THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener">서드파티 고지</a>
+          {footer_mascot}: <a href="{lang_root}docs/mascot.html{footer_fan_anchor}">{footer_fan_label}</a> ·
+          <a href="{GITHUB_REPO_URL}/blob/main/THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener">{footer_tpn}</a>
         </p>
       </footer>"""
 

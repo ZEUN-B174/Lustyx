@@ -613,15 +613,7 @@ function tokenize(source, baseOffset = 0, baseLine = 1) {
 
 module.exports = {
   KEYWORD_SET,
-  MULTI_OPS,
-  SINGLE_OPS,
   COMPOUND_OPS,
-  SIMPLE_ESCAPES,
-  isIdentStart,
-  isIdentPart,
-  isDigit,
-  isHexDigit,
   addDiag,
-  scanMoanExprEnd,
   tokenize,
 };
