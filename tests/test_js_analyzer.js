@@ -2834,7 +2834,8 @@ if (fs.existsSync(bundlePath)) {
   assert.strictEqual(scrollCalls.length, 2, 'skip-link must call window.scrollTo on every click');
   assert.strictEqual(scrollCalls[0].top, 0);
   assert.strictEqual(scrollCalls[1].top, 0);
-  assert.strictEqual(scrollCalls[0].behavior, 'smooth');
+  assert.strictEqual(scrollCalls[0].behavior, 'auto');
+  assert.strictEqual(scrollCalls[1].behavior, 'auto');
 }
 
 console.log('test_js_analyzer.js: ALL v0.1.0 CHECKS PASSED');

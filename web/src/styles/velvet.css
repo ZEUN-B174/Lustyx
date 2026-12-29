@@ -162,7 +162,6 @@
 
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: calc(var(--header-h) + 22px);
   background: var(--bg-void);
   color: var(--text);
   font-family: var(--font-sans);
@@ -593,6 +592,10 @@ kbd {
 .docs-main {
   min-width: 0;
   padding: 32px 46px 72px;
+}
+
+.docs-main :is(h1, h2, h3, h4, h5, h6, [id]) {
+  scroll-margin-top: calc(var(--header-h) + 22px);
 }
 
 /* Home Hero Banner */
