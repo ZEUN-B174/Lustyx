@@ -2764,4 +2764,77 @@ if (fs.existsSync(bundlePath)) {
   }
 }
 
+// Verify docs.js .skip-link handler focuses #main-content without scroll jump and scrolls to top: 0 on repeated clicks
+{
+  const docsJsPath = path.join(REPO_ROOT, 'web', 'src', 'docs', 'docs.js');
+  const docsJsCode = fs.readFileSync(docsJsPath, 'utf8');
+  const skipListeners = {};
+  const focusCalls = [];
+  const scrollCalls = [];
+  const mainTarget = {
+    focus(opts) {
+      focusCalls.push(opts);
+    },
+  };
+  const skipLinkEl = {
+    getAttribute(attr) {
+      return attr === 'href' ? '#main-content' : null;
+    },
+    addEventListener(type, fn) {
+      skipListeners[type] = fn;
+    },
+  };
+  const docStub = {
+    documentElement: {
+      dataset: { root: './', langRoot: './' },
+      lang: 'ko',
+      getAttribute: () => null,
+      setAttribute: () => {},
+      removeAttribute: () => {},
+    },
+    body: {
+      classList: {
+        contains: () => false,
+        remove: () => {},
+        toggle: () => false,
+      },
+    },
+    getElementById(id) {
+      return id === 'main-content' ? mainTarget : null;
+    },
+    querySelector(sel) {
+      return sel === '.skip-link' ? skipLinkEl : null;
+    },
+    querySelectorAll: () => [],
+    addEventListener: () => {},
+  };
+  const winStub = {
+    document: docStub,
+    scrollTo(opts) {
+      scrollCalls.push(opts);
+    },
+    matchMedia: () => ({ matches: false }),
+    requestAnimationFrame: (cb) => cb(),
+    localStorage: { getItem: () => null, setItem: () => {} },
+    console,
+  };
+  winStub.window = winStub;
+  winStub.globalThis = winStub;
+  vm.runInNewContext(docsJsCode, winStub, { filename: 'docs.js' });
+
+  assert.strictEqual(typeof skipListeners.click, 'function', 'docs.js must attach click listener to .skip-link');
+  for (let i = 0; i < 2; i++) {
+    let prevented = false;
+    skipListeners.click({ preventDefault() { prevented = true; } });
+    assert.strictEqual(prevented, true, `skip-link click #${i + 1} must call preventDefault()`);
+  }
+  assert.strictEqual(focusCalls.length, 2, 'skip-link must focus #main-content on every click');
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(focusCalls[0])), { preventScroll: true });
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(focusCalls[1])), { preventScroll: true });
+  assert.strictEqual(scrollCalls.length, 2, 'skip-link must call window.scrollTo on every click');
+  assert.strictEqual(scrollCalls[0].top, 0);
+  assert.strictEqual(scrollCalls[1].top, 0);
+  assert.strictEqual(scrollCalls[0].behavior, 'smooth');
+}
+
 console.log('test_js_analyzer.js: ALL v0.1.0 CHECKS PASSED');
