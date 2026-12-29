@@ -324,7 +324,6 @@ jobs:
       - name: Prepare checksums and release notes
         shell: bash
         env:
-          GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
           REPO: ${{ github.repository }}
         run: |
@@ -470,11 +469,6 @@ jobs:
           text = text.replace("__TAG__", os.environ["TAG"]).replace("__REPO__", os.environ["REPO"])
           Path("release_notes.md").write_text(text, encoding="utf-8")
           PY
-
-          AUTO_NOTES="$(gh api "repos/${REPO}/releases/generate-notes" -f tag_name="${TAG}" --jq '.body // ""' 2>/dev/null || true)"
-          if [ -n "$AUTO_NOTES" ]; then
-            printf '\n---\n\n%s\n' "$AUTO_NOTES" >> release_notes.md
-          fi
 
       - name: Create or update GitHub Release
         shell: bash
