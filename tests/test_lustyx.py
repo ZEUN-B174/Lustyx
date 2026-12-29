@@ -1549,6 +1549,83 @@ class TestCLIReplAndExamples(unittest.TestCase):
         self.assertEqual(rc_ml, 0)
         self.assertIn("=> 3 (Number)", buf_out.getvalue())
 
+    def test_repl_interrupt_debounce_and_eof_races(self) -> None:
+        from lustyx import cli as lustyx_cli
+
+        # 1. Buffer cancel followed immediately by bounced KeyboardInterrupt stays in REPL
+        buf_out = io.StringIO()
+        clock = iter([10.0, 10.05, 10.10])
+        with (
+            mock.patch.object(lustyx_cli, "_monotonic", side_effect=lambda: next(clock)),
+            mock.patch("builtins.input", side_effect=["pose tmp() {", KeyboardInterrupt, KeyboardInterrupt, "1 + 2", "exit"]),
+            contextlib.redirect_stdout(buf_out),
+        ):
+            rc = run_repl(debug=False)
+        self.assertEqual(rc, 0)
+        out_text = buf_out.getvalue()
+        self.assertIn("입력 버퍼를 취소했습니다.", out_text)
+        self.assertNotIn("Ctrl+C를 한 번 더", out_text)
+        self.assertNotIn("\nREPL을 종료합니다.", out_text)
+        self.assertIn("애프터케어 완료. REPL을 종료합니다.", out_text)
+        self.assertIn("=> 3 (Number)", out_text)
+
+        # 2. Buffer cancel followed immediately by spurious TTY EOFError stays in REPL
+        buf_out = io.StringIO()
+        clock = iter([20.0, 20.05])
+        with (
+            mock.patch.object(lustyx_cli, "_is_interactive_stdin", return_value=True),
+            mock.patch.object(lustyx_cli, "_monotonic", side_effect=lambda: next(clock)),
+            mock.patch("builtins.input", side_effect=["pose tmp() {", KeyboardInterrupt, EOFError, "2 + 3", "exit"]),
+            contextlib.redirect_stdout(buf_out),
+        ):
+            rc = run_repl(debug=False)
+        self.assertEqual(rc, 0)
+        out_text = buf_out.getvalue()
+        self.assertIn("입력 버퍼를 취소했습니다.", out_text)
+        self.assertIn("=> 5 (Number)", out_text)
+
+        # 3. Windows EOFError-before-SIGINT race during multi-line input cancels buffer and stays in REPL
+        buf_out = io.StringIO()
+        with (
+            mock.patch.object(lustyx_cli.sys, "platform", "win32"),
+            mock.patch.object(lustyx_cli, "_is_interactive_stdin", return_value=True),
+            mock.patch.object(lustyx_cli, "_sleep_brief", side_effect=KeyboardInterrupt),
+            mock.patch("builtins.input", side_effect=["pose tmp() {", EOFError, "3 + 4", "exit"]),
+            contextlib.redirect_stdout(buf_out),
+        ):
+            rc = run_repl(debug=False)
+        self.assertEqual(rc, 0)
+        out_text = buf_out.getvalue()
+        self.assertIn("입력 버퍼를 취소했습니다.", out_text)
+        self.assertIn("=> 7 (Number)", out_text)
+
+        # 4. Empty prompt first Ctrl+C prompts confirmation, normal input disarms it,
+        #    and deliberate second Ctrl+C (>= 0.15s later) exits cleanly
+        buf_out = io.StringIO()
+        clock = iter([30.0, 31.0, 31.5])
+        with (
+            mock.patch.object(lustyx_cli, "_monotonic", side_effect=lambda: next(clock)),
+            mock.patch("builtins.input", side_effect=[KeyboardInterrupt, "4 + 5", KeyboardInterrupt, KeyboardInterrupt]),
+            contextlib.redirect_stdout(buf_out),
+        ):
+            rc = run_repl(debug=False)
+        self.assertEqual(rc, 0)
+        out_text = buf_out.getvalue()
+        self.assertEqual(out_text.count("Ctrl+C를 한 번 더"), 2)
+        self.assertIn("=> 9 (Number)", out_text)
+        self.assertIn("REPL을 종료합니다.", out_text)
+
+        # 5. Non-TTY piped EOFError still exits immediately
+        buf_out = io.StringIO()
+        with (
+            mock.patch.object(lustyx_cli, "_is_interactive_stdin", return_value=False),
+            mock.patch("builtins.input", side_effect=EOFError),
+            contextlib.redirect_stdout(buf_out),
+        ):
+            rc = run_repl(debug=False)
+        self.assertEqual(rc, 0)
+        self.assertIn("REPL을 종료합니다.", buf_out.getvalue())
+
     def test_swallow_swear_and_builtins(self) -> None:
         with mock.patch("builtins.input", return_value="Velvet"):
             _, out, _ = run_code('touch n = swallow("name: "); moan("hi", n)')

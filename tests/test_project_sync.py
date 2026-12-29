@@ -189,8 +189,8 @@ class TestProjectSync(unittest.TestCase):
         nls_refs = set(re.findall(r"%([A-Za-z0-9_.-]+)%", pkg_raw))
         self.assertTrue(nls_refs, "package.json should reference package.nls.json keys")
         self.assertEqual(nls_refs, set(nls_en.keys()))
-        snippets_raw = (VSCODE_DIR / "snippets" / "lustyx.code-snippets").read_text(encoding="utf-8")
-        self.assertFalse(re.search(r"[가-힣]", snippets_raw), "lustyx.code-snippets descriptions should be in English")
+        self.assertEqual(pkg["contributes"].get("snippets", []), [], "static contributes.snippets must be omitted so snippets stay context-aware")
+        self.assertTrue((VSCODE_DIR / "src" / "snippets.js").is_file(), "src/snippets.js must exist")
         self.assertIsInstance(pkg.get("icon"), str)
         self.assertTrue(pkg["icon"].strip())
         pkg_paths = [pkg["main"], pkg["icon"]]
@@ -199,8 +199,6 @@ class TestProjectSync(unittest.TestCase):
             pkg_paths.extend(lang.get("icon", {}).values())
         for g in pkg["contributes"]["grammars"]:
             pkg_paths.append(g["path"])
-        for s in pkg["contributes"]["snippets"]:
-            pkg_paths.append(s["path"])
         for t in pkg["contributes"]["themes"]:
             pkg_paths.append(t["path"])
         themes_by_label = {t["label"]: t for t in pkg["contributes"]["themes"]}
@@ -425,6 +423,7 @@ class TestProjectSync(unittest.TestCase):
                     "extension/runner.js",
                     "extension/src/lexer.js",
                     "extension/src/text.js",
+                    "extension/src/snippets.js",
                     "extension/src/symbols.js",
                     "extension/src/calls.js",
                     "extension/src/state.js",
@@ -433,7 +432,6 @@ class TestProjectSync(unittest.TestCase):
                     "extension/py_launcher.py",
                     "extension/language-configuration.json",
                     "extension/syntaxes/lustyx.tmLanguage.json",
-                    "extension/snippets/lustyx.code-snippets",
                     "extension/themes/alili-color-theme.json",
                     "extension/themes/alili-light-color-theme.json",
                     "extension/icons/lustyx-dark.svg",
@@ -458,7 +456,7 @@ class TestProjectSync(unittest.TestCase):
                     el.attrib["Extension"]: el.attrib["ContentType"]
                     for el in ct_root.findall(f"{{{ct_ns}}}Default")
                 }
-                for ext in ("vsixmanifest", "json", "js", "md", "svg", "png", "code-snippets"):
+                for ext in ("vsixmanifest", "json", "js", "md", "svg", "png"):
                     self.assertIn(ext, ct_exts)
                     self.assertFalse(ext.startswith("."))
                 self.assertNotIn("", ct_exts)

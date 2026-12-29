@@ -112,6 +112,6 @@ python -m lustyx -q --no-limits heavy.lx
 - **내장 REPL 명령 (CLI · 웹 공통)**:
   - `help` 또는 `.help`: v2.0.0 문법 요약 도움말 표시
   - `reset` 또는 `.reset`: 현재 REPL 세션의 변수·함수 상태 초기화
-  - `exit` 또는 `quit`: CLI에서는 REPL 종료(`Ctrl+C` / `Ctrl+D` 지원), 웹에서는 애프터케어 안내 후 세션 초기화 (`session.retreat(code)` / `foreplay { climax n }` 종료 시에도 웹은 세션을 초기화)
+  - `exit` 또는 `quit`: CLI에서는 REPL 종료(`Ctrl+C` 두 번 / `Ctrl+D` 지원), 웹에서는 애프터케어 안내 후 세션 초기화 (`session.retreat(code)` / `foreplay { climax n }` 종료 시에도 웹은 세션을 초기화)
 - **REPL 재선언**: 대화형 REPL 최상위 스코프에서는 실험 편의를 위해 비-상수(`touch`, `pose` 등) 재선언이 허용되지만, 기존 `touch` 변수를 `chastity`로 승격 재선언하거나 내부 블록/함수에서 중복 선언하는 것은 금지됩니다.
 - **인스펙트 모드 (`-i`)**: 스크립트에서 발생한 `LustError`나 종료 후 변수·함수 상태를 그대로 유지한 채 `lx>` 프롬프트로 진입해 디버깅할 수 있습니다.

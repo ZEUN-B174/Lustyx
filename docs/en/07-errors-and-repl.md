@@ -112,6 +112,6 @@ Launching without a file path opens the interactive REPL (`lx> `). For convenien
 - **Built-in Commands (CLI & Web)**:
   - `help` or `.help`: Displays a concise v2.0.0 syntax cheat sheet.
   - `reset` or `.reset`: Resets the current REPL session (variables and functions).
-  - `exit` or `quit`: Exits the CLI REPL (`Ctrl+C` / `Ctrl+D` also supported), or prints the aftercare notice and resets the Web REPL session (same reset behavior on `session.retreat(code)` / `foreplay { climax n }`).
+  - `exit` or `quit`: Exits the CLI REPL (`Ctrl+C` twice / `Ctrl+D` also supported), or prints the aftercare notice and resets the Web REPL session (same reset behavior on `session.retreat(code)` / `foreplay { climax n }`).
 - **REPL Redeclarations**: The REPL root scope allows redeclaring non-constant bindings (`touch`, `pose`, etc.) for experimentation, while still forbidding `touch` → `chastity` promotion and duplicate declarations inside inner blocks/functions.
 - **Inspect Mode (`-i`)**: Preserves variables and functions after a script finishes (or raises a `LustError`) and drops into `lx>` for live debugging.

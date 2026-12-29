@@ -41,7 +41,10 @@ const {
   isOffsetInComment,
   isOffsetInString,
   isDeclarationNamePosition,
+  getEnclosingDelimiter,
+  isParameterNamePosition,
 } = require('./analyzer');
+const { SNIPPETS } = require('./src/snippets');
 
 function buildMarkdownDoc(headerCode, detail, doc, example) {
   const parts = [];
@@ -500,9 +503,10 @@ function computeCompletions(docInfo, offset, linePrefix, afterCursor, opts = {})
     };
   }
 
-  // 5.0c Suppress keyword/symbol noise when naming a new declaration, alias, or pressing spacebar
+  // 5.0c Suppress keyword/symbol noise when naming a new declaration, parameter, alias, or pressing spacebar
   if (
     isDeclarationNamePosition(beforeCursor) ||
+    isParameterNamePosition(docInfo.masked, offset) ||
     /\bas\s+[A-Za-z0-9_]*$/.test(beforeCursor) ||
     opts.isSpaceTrigger
   ) {
@@ -685,7 +689,66 @@ function computeCompletions(docInfo, offset, linePrefix, afterCursor, opts = {})
     });
   }
 
-  // 5h. Keywords
+  // 5h. Context-aware snippets
+  const delim = getEnclosingDelimiter(docInfo.masked, offset);
+  const isTopLevel = delim === null;
+  const inRoleBody = Boolean(enclosingRole && !insideRoleMethodBody);
+  const inContractBody = (docInfo.contracts || []).some(
+    (c) => c.bodyStart !== null && offset > c.bodyStart && offset < c.bodyEnd
+  );
+  const inDictLiteral = Boolean(
+    delim &&
+      delim.kind === '{' &&
+      /(?:[=(\[,:?]|(?:\b(?:climax|spank|and|or|not|in)))$/.test(
+        docInfo.masked.slice(0, delim.index).trimEnd()
+      )
+  );
+  const beforeWord = beforeCursor.replace(/[\p{L}\p{N}_-]*$/u, '').trimEnd();
+  const isAtStatementStart =
+    (!delim || (delim.kind === '{' && !inDictLiteral)) &&
+    (beforeWord === '' || /[;{}]$/.test(beforeWord));
+  const isAfterRoleModifier =
+    inRoleBody &&
+    /(?:^|[;{]\s*|(?:^|\s)(?:exposed|intimate|locked|freeuse|obey))\s*$/.test(beforeWord);
+  const inExecutableBlock = !isTopLevel && !inRoleBody && !inContractBody && !inDictLiteral;
+  const hyphenMatch = beforeCursor.match(/[A-Za-z][A-Za-z0-9_-]*-[A-Za-z0-9_-]*$/);
+  const snippetReplaceLength = hyphenMatch ? hyphenMatch[0].length : 0;
+
+  const allowSnippetScope = (scope) => {
+    if (scope === 'topLevel') return isTopLevel && isAtStatementStart;
+    if (scope === 'declaration') return (isTopLevel || inExecutableBlock) && isAtStatementStart;
+    if (scope === 'memberOrStatement') {
+      return (isAtStatementStart && (isTopLevel || inExecutableBlock || inRoleBody)) || isAfterRoleModifier;
+    }
+    if (scope === 'statement') return inExecutableBlock && isAtStatementStart;
+    if (scope === 'expression') {
+      return !inContractBody && !(isTopLevel && isAtStatementStart) && !(inRoleBody && isAtStatementStart) && !isAfterRoleModifier;
+    }
+    return false;
+  };
+
+  for (const snip of SNIPPETS) {
+    if (!allowSnippetScope(snip.scope)) continue;
+    const prefixes = snip.prefixes || [snip.prefix];
+    const descText = typeof snip.description === 'function' ? snip.description() : snip.description;
+    for (const prefix of prefixes) {
+      const desc = {
+        label: prefix,
+        kind: 'Snippet',
+        detail: `${snip.name} (snippet)`,
+        documentation: buildMarkdownDoc(snip.body, descText, ''),
+        insertText: snip.body,
+        isSnippet: true,
+        sortText: `3_0_${prefix}`,
+      };
+      if (snippetReplaceLength > 0 && prefix.includes('-')) {
+        desc.replaceLength = snippetReplaceLength;
+      }
+      items.push(desc);
+    }
+  }
+
+  // 5i. Keywords
   for (const kw of Object.values(KEYWORDS)) {
     if (kw.deprecated || seen.has(kw.label)) continue;
     seen.add(kw.label);
@@ -697,7 +760,7 @@ function computeCompletions(docInfo, offset, linePrefix, afterCursor, opts = {})
       documentation: buildMarkdownDoc(kw.label, kw.detail, kw.doc, kw.example),
       insertText: kw.label,
       isSnippet: false,
-      sortText: `3_${kw.label}`,
+      sortText: `3_1_${kw.label}`,
     });
   }
 

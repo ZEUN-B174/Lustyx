@@ -42,17 +42,6 @@
         "path": "./syntaxes/lustyx.tmLanguage.json"
       }
     ],
-    "snippets": [
-      {
-        "language": "lustyx",
-        "path": "./snippets/lustyx.code-snippets"
-      }
-    ],
-    "configurationDefaults": {
-      "[lustyx]": {
-        "editor.snippetSuggestions": "top"
-      }
-    },
     "themes": [
       {
         "label": "Alili Dark (Lustyx)",

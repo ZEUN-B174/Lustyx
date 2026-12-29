@@ -24,6 +24,8 @@ const {
   isOffsetInComment,
   isOffsetInString,
   isDeclarationNamePosition,
+  getEnclosingDelimiter,
+  isParameterNamePosition,
   defaultModuleAlias,
   maskCode,
   suggestClosest,
@@ -1762,5 +1764,7 @@ module.exports = {
   isOffsetInComment,
   isOffsetInString,
   isDeclarationNamePosition,
+  getEnclosingDelimiter,
+  isParameterNamePosition,
   defaultModuleAlias,
 };

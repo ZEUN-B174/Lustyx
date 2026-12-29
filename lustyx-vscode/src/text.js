@@ -67,19 +67,94 @@ function isOffsetInString(stringRanges, offset) {
 }
 
 function isDeclarationNamePosition(beforeCursor) {
-  if (/\b(?:touch|chastity|pose|role|contract|caress)\s+[A-Za-z0-9_]*$/.test(beforeCursor)) {
+  if (/(?:^|[^.\p{L}\p{N}_])(?:touch|chastity|pose|role|contract|caress)\s+[\p{L}\p{N}_]*$/u.test(beforeCursor)) {
     return true;
   }
-  if (/\bcaress\s+[A-Za-z_][A-Za-z0-9_]*\s*,\s*[A-Za-z0-9_]*$/.test(beforeCursor)) {
+  if (/(?:^|[^.\p{L}\p{N}_])caress\s+[\p{L}_][\p{L}\p{N}_]*\s*,\s*[\p{L}\p{N}_]*$/u.test(beforeCursor)) {
     return true;
   }
-  if (/\b(?:invite|from)\b.*\bas\s+[A-Za-z0-9_]*$/.test(beforeCursor)) {
+  if (/(?:^|[^.\p{L}\p{N}_])(?:invite|from)\b.*\bas\s+[\p{L}\p{N}_]*$/u.test(beforeCursor)) {
     return true;
   }
-  if (/\bpunish\s*\([^)]*\bas\s+[A-Za-z0-9_]*$/.test(beforeCursor)) {
+  if (/(?:^|[^.\p{L}\p{N}_])punish\s*\([^)]*\bas\s+[\p{L}\p{N}_]*$/u.test(beforeCursor)) {
     return true;
   }
   return false;
+}
+
+function getEnclosingDelimiter(maskedText, offset) {
+  if (!maskedText) return null;
+  let paren = 0;
+  let bracket = 0;
+  let brace = 0;
+  const limit = Math.min(Math.max(0, offset), maskedText.length);
+  for (let i = limit - 1; i >= 0; i--) {
+    const ch = maskedText[i];
+    if (ch === ')') paren++;
+    else if (ch === ']') bracket++;
+    else if (ch === '}') brace++;
+    else if (ch === '(') {
+      if (paren === 0) return { kind: '(', index: i };
+      paren--;
+    } else if (ch === '[') {
+      if (bracket === 0) return { kind: '[', index: i };
+      bracket--;
+    } else if (ch === '{') {
+      if (brace === 0) return { kind: '{', index: i };
+      brace--;
+    }
+  }
+  return null;
+}
+
+function isParameterNamePosition(maskedText, offset) {
+  if (!maskedText) return false;
+  const delim = getEnclosingDelimiter(maskedText, offset);
+  if (!delim || delim.kind !== '(') return false;
+
+  const beforeParen = maskedText.slice(0, delim.index).trimEnd();
+  let isParamList = /(?:^|[^.\p{L}\p{N}_])pose\s+[\p{L}_][\p{L}\p{N}_]*$/u.test(beforeParen);
+
+  if (!isParamList) {
+    let depth = 1;
+    let closeIdx = -1;
+    for (let i = delim.index + 1; i < maskedText.length; i++) {
+      const ch = maskedText[i];
+      if (ch === '(') depth++;
+      else if (ch === ')') {
+        depth--;
+        if (depth === 0) {
+          closeIdx = i;
+          break;
+        }
+      }
+    }
+    if (closeIdx !== -1 && /^\s*->/.test(maskedText.slice(closeIdx + 1))) {
+      isParamList = true;
+    }
+  }
+
+  if (!isParamList) return false;
+
+  const inside = maskedText.slice(delim.index + 1, Math.min(Math.max(0, offset), maskedText.length));
+  let p = 0;
+  let b = 0;
+  let c = 0;
+  let segStart = 0;
+  for (let i = 0; i < inside.length; i++) {
+    const ch = inside[i];
+    if (ch === '(') p++;
+    else if (ch === ')' && p > 0) p--;
+    else if (ch === '[') b++;
+    else if (ch === ']' && b > 0) b--;
+    else if (ch === '{') c++;
+    else if (ch === '}' && c > 0) c--;
+    else if (p === 0 && b === 0 && c === 0) {
+      if (ch === ';') return false;
+      if (ch === ',') segStart = i + 1;
+    }
+  }
+  return /^\s*[\p{L}\p{N}_]*$/u.test(inside.slice(segStart));
 }
 
 function defaultModuleAlias(modulePath) {
@@ -366,6 +441,8 @@ module.exports = {
   isOffsetInComment,
   isOffsetInString,
   isDeclarationNamePosition,
+  getEnclosingDelimiter,
+  isParameterNamePosition,
   defaultModuleAlias,
   maskCode,
   suggestClosest,

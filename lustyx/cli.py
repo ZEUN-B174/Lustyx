@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 import sys
+import time
 from typing import Optional
 
 from . import __version__
@@ -24,7 +25,7 @@ Lustyx (.lx) v2.0 REPL 도움말
 REPL 명령어:
   help, .help     이 도움말 표시
   reset, .reset   REPL 세션(변수·함수) 초기화
-  exit, quit      REPL 종료 (웹: 세션 초기화, CLI: Ctrl+C / Ctrl+D 가능)
+  exit, quit      REPL 종료 (웹: 세션 초기화, CLI: Ctrl+C 두 번 / Ctrl+D 가능)
 
 자주 쓰는 문법 요약:
   touch x = 10            변수 선언      chastity C = 3.14       상수 선언
@@ -50,7 +51,7 @@ Lustyx (.lx) v2.0 REPL Help
 REPL commands:
   help, .help     Show this help message
   reset, .reset   Reset REPL session (variables & functions)
-  exit, quit      Exit REPL (Web: resets session, CLI: Ctrl+C / Ctrl+D supported)
+  exit, quit      Exit REPL (Web: resets session, CLI: Ctrl+C twice / Ctrl+D supported)
 
 Quick syntax reference:
   touch x = 10            Variable       chastity C = 3.14       Constant
@@ -151,6 +152,24 @@ def _fresh_repl_interpreter(prev: Interpreter) -> Interpreter:
     )
 
 
+_REPL_INTERRUPT_DEBOUNCE_SEC = 0.35
+_REPL_EXIT_CONFIRM_MIN_SEC = 0.15
+_REPL_WIN_EOF_GRACE_SEC = 0.02
+
+
+def _is_interactive_stdin() -> bool:
+    isatty = getattr(sys.stdin, "isatty", None)
+    return bool(callable(isatty) and isatty())
+
+
+def _monotonic() -> float:
+    return time.monotonic()
+
+
+def _sleep_brief(secs: float) -> None:
+    time.sleep(secs)
+
+
 def run_repl(debug: bool = True, interp: Optional[Interpreter] = None) -> int:
     """대화형 Lustyx REPL을 실행합니다."""
     if interp is None:
@@ -164,28 +183,77 @@ def run_repl(debug: bool = True, interp: Optional[Interpreter] = None) -> int:
     )
 
     buffer: list[str] = []
+    last_cancel_at: Optional[float] = None
+    last_interrupt_at: Optional[float] = None
+    exit_armed = False
+    exit_armed_at = 0.0
+
+    def _handle_interrupt() -> bool:
+        nonlocal last_cancel_at, last_interrupt_at, exit_armed, exit_armed_at
+        now = _monotonic()
+        last_interrupt_at = now
+        if buffer:
+            buffer.clear()
+            exit_armed = False
+            last_cancel_at = now
+            print(msg("\n입력 버퍼를 취소했습니다.", "\nInput cancelled."))
+            return False
+        if last_cancel_at is not None and (now - last_cancel_at) < _REPL_INTERRUPT_DEBOUNCE_SEC:
+            return False
+        if exit_armed:
+            if (now - exit_armed_at) < _REPL_EXIT_CONFIRM_MIN_SEC:
+                return False
+            print(msg("\nREPL을 종료합니다.", "\nExiting REPL."))
+            return True
+        exit_armed = True
+        exit_armed_at = now
+        print(
+            msg(
+                "\n종료하려면 Ctrl+C를 한 번 더 누르거나 'exit'를 입력하세요.",
+                "\nPress Ctrl+C again or type 'exit' to exit REPL.",
+            )
+        )
+        return False
+
     while True:
         try:
-            line = input("... " if buffer else "lx> ")
-        except KeyboardInterrupt:
-            if buffer:
-                buffer.clear()
-                print(msg("\n입력 버퍼를 취소했습니다.", "\nInput cancelled."))
+            try:
+                line = input("... " if buffer else "lx> ")
+            except KeyboardInterrupt:
+                if _handle_interrupt():
+                    return 0
                 continue
-            print(msg("\nREPL을 종료합니다.", "\nExiting REPL."))
-            return 0
-        except EOFError:
-            print(msg("\nREPL을 종료합니다.", "\nExiting REPL."))
-            return 0
-        except UnicodeDecodeError:
-            _safe_print(
-                msg(
-                    "표준 입력을 읽을 수 없습니다 (유효하지 않은 UTF-8).",
-                    "Failed to read stdin (invalid UTF-8).",
-                ),
-                file=sys.stderr,
-            )
-            return 1
+            except EOFError:
+                if _is_interactive_stdin():
+                    if last_interrupt_at is not None and (_monotonic() - last_interrupt_at) < _REPL_INTERRUPT_DEBOUNCE_SEC:
+                        last_interrupt_at = None
+                        continue
+                    if sys.platform == "win32":
+                        try:
+                            _sleep_brief(_REPL_WIN_EOF_GRACE_SEC)
+                        except KeyboardInterrupt:
+                            if _handle_interrupt():
+                                return 0
+                            continue
+                print(msg("\nREPL을 종료합니다.", "\nExiting REPL."))
+                return 0
+            except UnicodeDecodeError:
+                _safe_print(
+                    msg(
+                        "표준 입력을 읽을 수 없습니다 (유효하지 않은 UTF-8).",
+                        "Failed to read stdin (invalid UTF-8).",
+                    ),
+                    file=sys.stderr,
+                )
+                return 1
+        except KeyboardInterrupt:
+            if _handle_interrupt():
+                return 0
+            continue
+
+        exit_armed = False
+        last_cancel_at = None
+        last_interrupt_at = None
 
         if not buffer:
             cmd = line.strip()
@@ -212,6 +280,10 @@ def run_repl(debug: bool = True, interp: Optional[Interpreter] = None) -> int:
                     val_str, val_type = evaluated
                     _safe_print(f"=> {val_str} ({val_type})")
             except KeyboardInterrupt:
+                now = _monotonic()
+                exit_armed = False
+                last_cancel_at = now
+                last_interrupt_at = now
                 print(
                     msg("\n[중단] 실행이 취소되었습니다.", "\n[Interrupted] Execution cancelled."),
                     file=sys.stderr,

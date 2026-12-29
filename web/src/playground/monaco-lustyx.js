@@ -395,6 +395,7 @@
       Function: monaco.languages.CompletionItemKind.Function,
       Variable: monaco.languages.CompletionItemKind.Variable,
       Constant: monaco.languages.CompletionItemKind.Constant,
+      Snippet: monaco.languages.CompletionItemKind.Snippet,
       Keyword: monaco.languages.CompletionItemKind.Keyword,
     };
 
@@ -431,12 +432,23 @@
 
         return {
           suggestions: result.items.map((desc) => {
+            const itemRange =
+              result.replaceMode === 'modulePath'
+                ? range
+                : desc.replaceLength > 0
+                  ? {
+                      startLineNumber: position.lineNumber,
+                      endLineNumber: position.lineNumber,
+                      startColumn: Math.max(1, position.column - desc.replaceLength),
+                      endColumn: position.column,
+                    }
+                  : wordRange;
             const item = {
               label: desc.label,
               kind: MONACO_KIND_MAP[desc.kind] || monaco.languages.CompletionItemKind.Text,
               detail: desc.detail || '',
               insertText: desc.insertText || desc.label,
-              range,
+              range: itemRange,
             };
             if (desc.documentation) {
               item.documentation = { value: desc.documentation };

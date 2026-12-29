@@ -59,6 +59,7 @@ const VSCODE_COMPLETION_KIND_MAP = {
   Function: vscode.CompletionItemKind.Function,
   Variable: vscode.CompletionItemKind.Variable,
   Constant: vscode.CompletionItemKind.Constant,
+  Snippet: vscode.CompletionItemKind.Snippet,
   Keyword: vscode.CompletionItemKind.Keyword,
 };
 
@@ -124,7 +125,16 @@ function createCompletionProvider() {
         return result.items.map((desc) => {
           const kind = VSCODE_COMPLETION_KIND_MAP[desc.kind] ?? vscode.CompletionItemKind.Text;
           const item = new vscode.CompletionItem(desc.label, kind);
-          if (modulePathRange) item.range = modulePathRange;
+          if (modulePathRange) {
+            item.range = modulePathRange;
+          } else if (desc.replaceLength > 0) {
+            item.range = new vscode.Range(
+              position.line,
+              Math.max(0, position.character - desc.replaceLength),
+              position.line,
+              position.character
+            );
+          }
           if (desc.detail) item.detail = desc.detail;
           if (desc.documentation) item.documentation = makeMarkdown(desc.documentation);
           if (desc.sortText) item.sortText = desc.sortText;

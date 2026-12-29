@@ -2298,4 +2298,109 @@ if (fs.existsSync(bundlePath)) {
   }
 }
 
+// R2: Issue #45 — parameter-name completion suppression & context-aware snippets (including plain `role`)
+{
+  const vm = require('vm');
+  const intellisense = require(path.join(VSCODE_DIR, 'intellisense'));
+
+  function completeAtMarker(source, opts = {}) {
+    const marker = '|';
+    const offset = source.indexOf(marker);
+    assert.ok(offset !== -1, `Missing marker in: ${source}`);
+    const clean = source.slice(0, offset) + source.slice(offset + marker.length);
+    const lineStart = clean.lastIndexOf('\n', offset - 1) + 1;
+    const lineEndRaw = clean.indexOf('\n', offset);
+    const lineEnd = lineEndRaw === -1 ? clean.length : lineEndRaw;
+    const beforeCursor = clean.slice(lineStart, offset);
+    const afterCursor = clean.slice(offset, lineEnd);
+    const info = analyzer.analyzeDocument(clean);
+    return intellisense.computeCompletions(info, offset, beforeCursor, afterCursor, opts);
+  }
+
+  // 1. Parameter name positions must suppress ALL completions (including dom-role)
+  const suppressedParamCases = [
+    ['pose init param', 'dom role Circle {\n  pose init(di|)\n}'],
+    ['pose second param', 'pose fn(a, di|) {}'],
+    ['multiline pose param after default list', 'exposed pose fn(\n  a = [1, 2],\n  di|\n) {}'],
+    ['contract method param', 'contract Shape {\n  exposed pose area(di|)\n}'],
+    ['arrow lambda param', 'foreplay {\n  touch f = (a, di|) -> a\n} aftercare'],
+    ['role field decl name', 'dom role Circle {\n  intimate touch di|\n}'],
+  ];
+  for (const [label, src] of suppressedParamCases) {
+    const res = completeAtMarker(src);
+    assert.strictEqual(res, null, `Expected null completions for ${label}, got ${JSON.stringify(res && res.items && res.items.slice(0, 5).map((x) => x.label))}`);
+  }
+
+  // 2. Default-value expression after `=` still completes values, NOT declaration/statement snippets
+  const defaultValRes = completeAtMarker('dom role Circle {\n  pose init(diameter = dr|) {}\n}');
+  assert.ok(defaultValRes && defaultValRes.items.length > 0, 'Default value position must still offer completions');
+  const defaultValLabels = new Set(defaultValRes.items.map((x) => x.label));
+  assert.ok(defaultValLabels.has('dry'), 'Default value position must include dry');
+  assert.ok(!defaultValRes.items.some((x) => x.kind === 'Snippet' && ['dom-role', 'role', 'foreplay', 'probe'].includes(x.label)), 'Default value position must not offer declaration/statement snippets');
+
+  // 3. Call argument position offers variables like `diameter`, NOT declaration/statement snippets
+  const callArgRes = completeAtMarker('foreplay {\n  touch diameter = 10\n  moan(di|)\n} aftercare');
+  assert.ok(callArgRes && callArgRes.items.some((x) => x.label === 'diameter' && x.kind === 'Variable'), 'Call arg must offer diameter variable');
+  assert.ok(!callArgRes.items.some((x) => x.kind === 'Snippet' && ['dom-role', 'role', 'foreplay', 'probe'].includes(x.label)), 'Call arg must not offer declaration/statement snippets');
+
+  // 4. Top-level start of line offers plain `role` snippet, `dom-role`, `role-sub`, `foreplay`, and bare `role` keyword
+  const topRes = completeAtMarker('|');
+  assert.ok(topRes && topRes.items.length > 0);
+  const roleSnip = topRes.items.find((x) => x.label === 'role' && x.kind === 'Snippet');
+  assert.ok(roleSnip, 'Top-level completions must include plain role snippet');
+  assert.ok(roleSnip.insertText.includes('role ${1:RoleName}'), `Unexpected role snippet body: ${roleSnip.insertText}`);
+  assert.ok(topRes.items.some((x) => x.label === 'role' && x.kind === 'Keyword'), 'Bare role keyword must remain available');
+  for (const expected of ['dom-role', 'role-sub', 'foreplay']) {
+    assert.ok(topRes.items.some((x) => x.label === expected && x.kind === 'Snippet'), `Top-level must include snippet ${expected}`);
+  }
+
+  // 5. Inside foreplay { | } offers role, probe, caress snippets, NOT foreplay or invite-pleasure
+  const fpBodyRes = completeAtMarker('foreplay {\n  |\n} aftercare');
+  assert.ok(fpBodyRes);
+  for (const expected of ['role', 'probe', 'caress']) {
+    assert.ok(fpBodyRes.items.some((x) => x.label === expected && x.kind === 'Snippet'), `foreplay body must include snippet ${expected}`);
+  }
+  for (const forbidden of ['foreplay', 'invite-pleasure']) {
+    assert.ok(!fpBodyRes.items.some((x) => x.label === forbidden && x.kind === 'Snippet'), `foreplay body must not include snippet ${forbidden}`);
+  }
+
+  // 6. Inside role body offers `pose` snippet and `init`/`moan_as`, NOT dom-role/role/foreplay/probe
+  const roleBodyRes = completeAtMarker('dom role Circle {\n  |\n}');
+  assert.ok(roleBodyRes);
+  assert.ok(roleBodyRes.items.some((x) => x.label === 'pose' && x.kind === 'Snippet'), 'role body must include pose snippet');
+  assert.ok(roleBodyRes.items.some((x) => x.label === 'init'), 'role body must include init');
+  assert.ok(roleBodyRes.items.some((x) => x.label === 'moan_as'), 'role body must include moan_as');
+  for (const forbidden of ['dom-role', 'role', 'foreplay', 'probe']) {
+    assert.ok(!roleBodyRes.items.some((x) => x.label === forbidden && x.kind === 'Snippet'), `role body must not include snippet ${forbidden}`);
+  }
+
+  // 7. Hyphenated snippet prefix sets replaceLength cleanly
+  const hyphenRes = completeAtMarker('dom-r|');
+  const domRoleSnip = hyphenRes && hyphenRes.items.find((x) => x.label === 'dom-role' && x.kind === 'Snippet');
+  assert.ok(domRoleSnip, 'dom-r| must match dom-role snippet');
+  assert.strictEqual(domRoleSnip.replaceLength, 5, 'dom-r| must set replaceLength=5 on dom-role');
+
+  // 8. Browser bundle exposes the updated computeCompletions behavior
+  const bundlePath = path.join(REPO_ROOT, 'web', 'dist', 'playground', 'vendor', 'lustyx-lang.js');
+  if (fs.existsSync(bundlePath)) {
+    const sandbox = { console };
+    sandbox.window = sandbox;
+    sandbox.globalThis = sandbox;
+    vm.createContext(sandbox);
+    vm.runInContext(fs.readFileSync(bundlePath, 'utf8'), sandbox, { filename: 'lustyx-lang.js' });
+    const paramSrc = 'dom role Circle {\n  pose init(di)\n}';
+    const paramOff = paramSrc.indexOf('di)') + 2;
+    assert.strictEqual(
+      sandbox.LustyxLang.computeCompletions(sandbox.LustyxLang.analyzeDocument(paramSrc), paramOff, '  pose init(di', ')', {}),
+      null,
+      'Bundled lustyx-lang.js must suppress completions in parameter names'
+    );
+    const bTop = sandbox.LustyxLang.computeCompletions(sandbox.LustyxLang.analyzeDocument(''), 0, '', '', {});
+    assert.ok(
+      bTop && bTop.items.some((x) => x.label === 'role' && x.kind === 'Snippet'),
+      'Bundled lustyx-lang.js must include plain role snippet at top level'
+    );
+  }
+}
+
 console.log('test_js_analyzer.js: ALL v2.0.0 CHECKS PASSED');
