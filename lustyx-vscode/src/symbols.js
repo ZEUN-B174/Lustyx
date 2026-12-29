@@ -527,9 +527,9 @@ function findRoleInit(docInfo, roleOrName) {
   return null;
 }
 
-function getAutoConstructorParams(docInfo, roleOrName) {
+function getAutoConstructorInfo(docInfo, roleOrName) {
   const target = typeof roleOrName === 'string' ? docInfo.rolesByName.get(roleOrName) : roleOrName;
-  if (!target) return [];
+  if (!target) return { params: [], ambiguousNames: [] };
   const lineage = [];
   const visited = new Set();
   let cur = target;
@@ -540,21 +540,51 @@ function getAutoConstructorParams(docInfo, roleOrName) {
   }
   lineage.reverse();
 
-  const slots = [];
+  const entries = [];
   for (const cls of lineage) {
     for (const f of cls.fields) {
       if (f.isStatic) continue;
-      const idx = slots.findIndex((s) => s.name === f.name);
-      if (f.isConst) {
-        if (idx !== -1) slots.splice(idx, 1);
-      } else if (idx !== -1) {
-        slots[idx] = f;
+      const isLocked = f.visibility === 'locked';
+      if (isLocked) {
+        if (f.isConst) continue;
+        const sameClsIdx = entries.findIndex(
+          (e) => e.isLocked && e.owner === cls.name && e.field.name === f.name
+        );
+        if (sameClsIdx !== -1) {
+          entries[sameClsIdx] = { field: f, isLocked: true, owner: cls.name };
+        } else {
+          entries.push({ field: f, isLocked: true, owner: cls.name });
+        }
       } else {
-        slots.push(f);
+        const idx = entries.findIndex((e) => !e.isLocked && e.field.name === f.name);
+        if (f.isConst) {
+          if (idx !== -1) entries.splice(idx, 1);
+        } else if (idx !== -1) {
+          entries[idx] = { field: f, isLocked: false, owner: cls.name };
+        } else {
+          entries.push({ field: f, isLocked: false, owner: cls.name });
+        }
       }
     }
   }
-  return slots;
+
+  const counts = new Map();
+  for (const e of entries) {
+    counts.set(e.field.name, (counts.get(e.field.name) || 0) + 1);
+  }
+  const ambiguousNames = [];
+  for (const [name, count] of counts.entries()) {
+    if (count > 1) ambiguousNames.push(name);
+  }
+
+  return {
+    params: ambiguousNames.length > 0 ? [] : entries.map((e) => e.field),
+    ambiguousNames,
+  };
+}
+
+function getAutoConstructorParams(docInfo, roleOrName) {
+  return getAutoConstructorInfo(docInfo, roleOrName).params;
 }
 
 function _mapResolvedToLookup(res) {
@@ -698,6 +728,7 @@ module.exports = {
   resolveSymbolAt,
   getRoleMembers,
   findRoleInit,
+  getAutoConstructorInfo,
   getAutoConstructorParams,
   inferExpressionType,
   getCallContext,

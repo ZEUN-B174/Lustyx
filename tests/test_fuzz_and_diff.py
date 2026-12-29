@@ -27,11 +27,17 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from lustyx import (  # noqa: E402
+    BoundaryViolationError,
+    CircularInviteError,
     Interpreter,
     LustError,
     LustExit,
     LustSyntaxError,
+    LustTypeError,
+    ModuleInviteError,
     OverstimulatedError,
+    SpankError,
+    TangledBondageError,
     check_syntax,
     is_repl_input_complete,
 )
@@ -835,6 +841,437 @@ touch _vals = [
             self.assertTrue(reset_data.get("ok"), f"repl_reset failed: {reset_data}")
             eval_data = json.loads(rt.repl_eval("1 + 1", debug=False, lang="ko"))
             self.assertTrue(eval_data.get("ok"), f"post-reset repl_eval failed: {eval_data}")
+
+    def test_multifile_invite_graph_fuzz(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = pathlib.Path(tmpdir)
+            files: dict[str, str] = {}
+
+            # 1) Diamond shared DAG: main -> a, b -> shared (shared initialized once, foreplay skipped without warning)
+            files["shared.lx"] = (
+                'touch init_log = ["loaded"]\n'
+                "pose count() { climax init_log.depth() }\n"
+                "foreplay {\n"
+                '    moan("SHOULD_NOT_RUN")\n'
+                "}\n"
+            )
+            files["mod_a.lx"] = (
+                'invite "./shared" as sh\n'
+                "pose bump_a() {\n"
+                '    sh.init_log.slide_in("a")\n'
+                "    climax sh.init_log.depth()\n"
+                "}\n"
+            )
+            files["mod_b.lx"] = (
+                'invite "./shared" as sh\n'
+                "pose bump_b() {\n"
+                '    sh.init_log.slide_in("b")\n'
+                "    climax sh.init_log.depth()\n"
+                "}\n"
+            )
+            files["main_diamond.lx"] = (
+                'invite "./mod_a" as a\n'
+                'invite "./mod_b" as b\n'
+                'invite "./shared" as sh\n'
+                "foreplay {\n"
+                "    touch ra = a.bump_a()\n"
+                "    touch rb = b.bump_b()\n"
+                "    swear(ra == 2 and rb == 3)\n"
+                "    swear(sh.count() == 3)\n"
+                '    moan("DIAMOND_OK")\n'
+                "} aftercare\n"
+            )
+
+            # 2) Cross-module dom role / contract / multiline from ... invite / locked isolation
+            files["base_mod.lx"] = (
+                'locked touch SECRET = "top_secret"\n'
+                "locked pose secret_fn() { climax 99 }\n"
+                "locked role HiddenRole { exposed touch x = 1 }\n"
+                "contract Spec {\n"
+                "    exposed pose greet(who)\n"
+                "}\n"
+                "dom role Base {\n"
+                "    exposed touch name = \"base\"\n"
+                "    intimate touch power = 10\n"
+                "    locked touch token = 77\n"
+                "    exposed pose get_token() { climax self.token }\n"
+                "    exposed pose greet(who) { climax m\"{self.name}:{who}\" }\n"
+                "}\n"
+            )
+            files["main_oop.lx"] = (
+                'invite "./base_mod" as bm\n'
+                "from \"./base_mod\" invite (\n"
+                "    Base,\n"
+                "    Spec as S,\n"
+                ")\n"
+                "role Child sub bm.Base submits_to S {\n"
+                "    obey exposed pose greet(who) {\n"
+                '        climax master.greet(who) + m"+{self.power}"\n'
+                "    }\n"
+                "}\n"
+                "foreplay {\n"
+                '    touch c = Child("kid", 5, 11)\n'
+                '    swear(c.greet("hi") == "kid:hi+5")\n'
+                "    swear(c.get_token() == 11)\n"
+                "    swear(c fits S and c fits bm.Base and c fits Base)\n"
+                "} aftercare\n"
+            )
+
+            # Write all base files
+            for name, src in files.items():
+                (root / name).write_text(src, encoding="utf-8")
+
+            # Run diamond DAG
+            out_buf = io.StringIO()
+            err_buf = io.StringIO()
+            interp = Interpreter(fs_root=root)
+            with contextlib.redirect_stdout(out_buf), contextlib.redirect_stderr(err_buf):
+                interp.run_file(root / "main_diamond.lx")
+            self.assertEqual(out_buf.getvalue().strip(), "DIAMOND_OK")
+            self.assertNotIn("SHOULD_NOT_RUN", out_buf.getvalue())
+            self.assertNotIn("NoAftercareWarning", err_buf.getvalue())
+
+            # Run cross-module OOP
+            interp2 = Interpreter(fs_root=root)
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                interp2.run_file(root / "main_oop.lx")
+
+            # 3) Locked symbol access must raise BoundaryViolationError
+            locked_cases = [
+                'from "./base_mod" invite SECRET\nforeplay {} aftercare\n',
+                'invite "./base_mod" as bm\nforeplay { moan(bm.SECRET) } aftercare\n',
+                'invite "./base_mod" as bm\nforeplay { bm.secret_fn() } aftercare\n',
+                'invite "./base_mod" as bm\nforeplay { touch h = bm.HiddenRole() } aftercare\n',
+            ]
+            for idx, bad_code in enumerate(locked_cases):
+                bad_path = root / f"locked_{idx}.lx"
+                bad_path.write_text(bad_code, encoding="utf-8")
+                with self.assertRaises(BoundaryViolationError, msg=bad_code):
+                    it = Interpreter(fs_root=root)
+                    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                        it.run_file(bad_path)
+
+            # 4) Cycle graphs (2, 3, 4 nodes) must raise CircularInviteError (never raw RecursionError)
+            rng = random.Random(self.seed + 202)
+            for cycle_len in (2, 3, 4):
+                prefix = f"cyc{cycle_len}_"
+                names = [f"{prefix}{i}" for i in range(cycle_len)]
+                for i in range(cycle_len):
+                    nxt = names[(i + 1) % cycle_len]
+                    extra = ""
+                    if cycle_len >= 3 and rng.random() < 0.5:
+                        extra = f'invite "./shared" as sh_{i}\n'
+                    src = extra + f'invite "./{nxt}" as nxt\nforeplay {{}} aftercare\n'
+                    (root / f"{names[i]}.lx").write_text(src, encoding="utf-8")
+                    files[f"{names[i]}.lx"] = src
+                with self.assertRaises(CircularInviteError, msg=f"cycle_len={cycle_len}"):
+                    it = Interpreter(fs_root=root)
+                    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                        it.run_file(root / f"{names[0]}.lx")
+
+            # 5) Missing module / missing member must raise ModuleInviteError
+            missing_cases = [
+                'invite "./does_not_exist"\nforeplay {} aftercare\n',
+                'from "./base_mod" invite nope\nforeplay {} aftercare\n',
+            ]
+            for idx, miss_code in enumerate(missing_cases):
+                miss_path = root / f"miss_{idx}.lx"
+                miss_path.write_text(miss_code, encoding="utf-8")
+                with self.assertRaises(ModuleInviteError, msg=miss_code):
+                    it = Interpreter(fs_root=root)
+                    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                        it.run_file(miss_path)
+
+            # 6) JS analyzeDocument must never crash on any generated module file
+            if self.node is not None:
+                js_driver = r"""
+const fs = require("fs");
+const { analyzeDocument } = require("./lustyx-vscode/analyzer.js");
+const items = JSON.parse(fs.readFileSync(0, "utf8"));
+const crashes = [];
+for (const [name, code] of items) {
+  try {
+    analyzeDocument(code);
+  } catch (e) {
+    crashes.push({ name, err: String(e) });
+  }
+}
+process.stdout.write(JSON.stringify(crashes));
+"""
+                proc = subprocess.run(
+                    [self.node, "-e", js_driver],
+                    input=json.dumps(list(files.items())),
+                    capture_output=True,
+                    text=True,
+                    encoding="utf-8",
+                    cwd=str(REPO_ROOT),
+                )
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+                self.assertEqual(json.loads(proc.stdout), [])
+
+    def test_oop_multilevel_inheritance_matrix_fuzz(self) -> None:
+        rng = random.Random(self.seed + 303)
+        case_count = 24
+        js_checks: list[dict[str, object]] = []
+
+        for i in range(case_count):
+            g_sec_val = 100 + i
+            p_sec_val = 200 + i
+            c_sec_val = 300 + i
+            g_int_val = 10 + i
+            p_int_val = 20 + i
+            g_static_sec = 700 + i
+            p_vis = rng.choice(["intimate", "exposed"])
+            c_sec_vis = rng.choice(["locked", "exposed"])
+            init_mode = rng.choice(["auto", "g_init", "p_init", "p_locked_init_skip_to_g", "p_locked_init_auto"])
+
+            g_init_block = ""
+            p_init_block = ""
+            ctor_call = "C()"
+            expect_g_sec = g_sec_val
+            expect_p_sec = p_sec_val
+            expect_c_sec = c_sec_val
+
+            if init_mode == "auto":
+                # 1b spec: duplicate isolated `locked touch sec` allows zero-arg C() only (defaults preserved)
+                ctor_call = "C()"
+                expect_g_sec = g_sec_val
+                expect_p_sec = p_sec_val
+                expect_c_sec = c_sec_val
+            elif init_mode == "g_init":
+                g_init_block = f"    exposed pose init(v) {{ self.sec = v }}\n"
+                ctor_call = f"C({g_sec_val + 5})"
+                expect_g_sec = g_sec_val + 5
+            elif init_mode == "p_init":
+                p_init_block = f"    exposed pose init(v) {{ self.sec = v }}\n"
+                ctor_call = f"C({p_sec_val + 6})"
+                expect_p_sec = p_sec_val + 6
+            elif init_mode == "p_locked_init_skip_to_g":
+                g_init_block = f"    exposed pose init(v) {{ self.sec = v }}\n"
+                p_init_block = f"    locked pose init(v) {{ self.sec = 9999 }}\n"
+                ctor_call = f"C({g_sec_val + 7})"
+                expect_g_sec = g_sec_val + 7
+            else:
+                # p has locked init only, G has no init -> auto constructor rejects args on duplicate `sec`
+                p_init_block = f"    locked pose init(v) {{ self.sec = 9999 }}\n"
+                ctor_call = "C()"
+                expect_g_sec = g_sec_val
+                expect_p_sec = p_sec_val
+                expect_c_sec = c_sec_val
+
+            extra_auto_assertions = ""
+            if init_mode in ("auto", "p_locked_init_auto"):
+                extra_auto_assertions = (
+                    "    beg { touch _bad = C(1); swear(soft) } punish (LustTypeError as _ae) {}\n"
+                )
+
+            code = (
+                "contract K {\n"
+                "    exposed pose chain()\n"
+                "}\n"
+                "dom role G {\n"
+                f"    locked touch sec = {g_sec_val}\n"
+                f"    intimate touch g_int = {g_int_val}\n"
+                f"    freeuse locked chastity g_st_sec = {g_static_sec}\n"
+                "    freeuse exposed pose get_g_st_sec() { climax G.g_st_sec }\n"
+                + g_init_block
+                + "    exposed pose get_g_sec() { climax self.sec }\n"
+                '    exposed pose chain() { climax "G" }\n'
+                "}\n"
+                "dom role P sub G {\n"
+                f"    locked touch sec = {p_sec_val}\n"
+                f"    {p_vis} touch p_int = {p_int_val}\n"
+                + p_init_block
+                + "    exposed pose get_p_sec() { climax self.sec }\n"
+                '    obey exposed pose chain() { climax master.chain() + "->P" }\n'
+                "}\n"
+                "role C sub P submits_to K {\n"
+                f"    {c_sec_vis} touch sec = {c_sec_val}\n"
+                "    exposed pose get_c_sec() { climax self.sec }\n"
+                "    exposed pose read_ints() { climax [self.g_int, self.p_int] }\n"
+                '    obey exposed pose chain() { climax master.chain() + "->C" }\n'
+                "}\n"
+                "foreplay {\n"
+                f"    touch obj = {ctor_call}\n"
+                f"    swear(obj.get_g_sec() == {expect_g_sec})\n"
+                f"    swear(obj.get_p_sec() == {expect_p_sec})\n"
+                f"    swear(obj.get_c_sec() == {expect_c_sec})\n"
+                '    swear(obj.chain() == "G->P->C")\n'
+                f"    swear(G.get_g_st_sec() == {g_static_sec})\n"
+                "    touch ints = obj.read_ints()\n"
+                "    swear(ints.depth() == 2)\n"
+                + extra_auto_assertions
+                + "    beg { touch _x = obj.g_int; swear(soft) } punish (BoundaryViolationError as _e) {}\n"
+                "    beg { touch _y = G.g_st_sec; swear(soft) } punish (BoundaryViolationError as _e2) {}\n"
+                "} aftercare\n"
+            )
+
+            interp = Interpreter()
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                interp.run_source(code, interactive=False)
+
+            js_checks.append(
+                {
+                    "name": f"oop_matrix_{i}_{init_mode}_{p_vis}_{c_sec_vis}",
+                    "code": code,
+                    "pVis": p_vis,
+                    "cSecVis": c_sec_vis,
+                    "expectAmbiguous": init_mode in ("auto", "p_locked_init_auto"),
+                }
+            )
+
+        if self.node is not None:
+            js_driver = r"""
+const fs = require("fs");
+const { analyzeDocument, getRoleMembers } = require("./lustyx-vscode/analyzer.js");
+const cases = JSON.parse(fs.readFileSync(0, "utf8"));
+const issues = [];
+for (const c of cases) {
+  const doc = analyzeDocument(c.code);
+  const errs = (doc.diagnostics || []).filter(d => d.severity === "error");
+  if (c.expectAmbiguous) {
+    if (errs.length !== 1 || errs[0].code !== "ambiguous-auto-ctor") {
+      issues.push({ name: c.name, kind: "expected-ambiguous-auto-ctor", errs: errs.map(e => ({ code: e.code, msg: e.message })) });
+      continue;
+    }
+  } else if (errs.length > 0) {
+    issues.push({ name: c.name, kind: "false-positive", errs: errs.map(e => ({ code: e.code, msg: e.message })) });
+    continue;
+  }
+  const extMembers = getRoleMembers(doc, "C", "external", null);
+  const extFieldNames = new Set(extMembers.fields.map(f => f.name));
+  if (extFieldNames.has("g_int")) issues.push({ name: c.name, kind: "ext-leaked-g_int" });
+  if (c.pVis !== "exposed" && extFieldNames.has("p_int")) issues.push({ name: c.name, kind: "ext-leaked-p_int" });
+  if (c.cSecVis !== "exposed" && extFieldNames.has("sec")) issues.push({ name: c.name, kind: "ext-leaked-sec" });
+
+  const selfMembers = getRoleMembers(doc, "C", "self", "C");
+  const selfFieldNames = new Set(selfMembers.fields.map(f => f.name));
+  if (!selfFieldNames.has("g_int")) issues.push({ name: c.name, kind: "self-missing-g_int" });
+  if (!selfFieldNames.has("p_int")) issues.push({ name: c.name, kind: "self-missing-p_int" });
+  if (selfMembers.fields.some(f => f.visibility === "locked" && f.declaredIn !== "C")) {
+    issues.push({ name: c.name, kind: "self-leaked-ancestor-locked" });
+  }
+}
+process.stdout.write(JSON.stringify(issues));
+"""
+            proc = subprocess.run(
+                [self.node, "-e", js_driver],
+                input=json.dumps(js_checks),
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                cwd=str(REPO_ROOT),
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertEqual(json.loads(proc.stdout), [])
+
+    def test_concurrency_multithread_stress(self) -> None:
+        # 1) cuffs mutex protecting shared list state across 4 orgy workers (8 x 25 = 200)
+        code_mutex = """
+        touch lock = cuffs()
+        touch box = [0]
+        pose worker(steps) {
+            caress _ in 0 edging steps {
+                lock.tie_up(2.0)
+                beg {
+                    box[0] = box[0] + 1
+                } soothe {
+                    lock.untie()
+                }
+            }
+            climax hard
+        }
+        touch pool = orgy(4)
+        caress _ in 0 edging 8 {
+            pool.dispatch(worker, 25)
+        }
+        touch results = pool.finish(5.0)
+        swear(results.depth() == 8)
+        swear(box[0] == 200)
+        """
+        interp = Interpreter()
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            interp.run_source(code_mutex, interactive=True)
+
+        # 2) Mixed succeeding and failing partners: status transitions and exception propagation
+        code_mixed = """
+        touch ok1 = partner(() -> 10 + 1)
+        touch ok2 = partner(() -> 10 + 2)
+        touch ok3 = partner(() -> 10 + 3)
+        touch ok4 = partner(() -> 10 + 4)
+        touch bad1 = partner(() -> { spank "boom" })
+        touch bad2 = partner(() -> { 1 + "oops" })
+        swear(ok1.finish(5.0) == 11 and ok1.status == "satisfied" and ok1.is_satisfied() == hard)
+        swear(ok2.finish(5.0) == 12 and ok2.is_satisfied() == hard)
+        swear(ok3.finish(5.0) == 13 and ok3.is_satisfied() == hard)
+        swear(ok4.finish(5.0) == 14 and ok4.is_satisfied() == hard)
+        touch caught1 = soft
+        beg { bad1.finish(5.0) } punish (SpankError as e) { caught1 = hard }
+        swear(caught1 and bad1.status == "ruined" and bad1.is_ruined() == hard)
+        touch caught2 = soft
+        beg { bad2.finish(5.0) } punish (LustTypeError as e) { caught2 = hard }
+        swear(caught2 and bad2.status == "ruined" and bad2.is_ruined() == hard)
+        """
+        interp2 = Interpreter()
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            interp2.run_source(code_mixed, interactive=True)
+
+        # 3) @gag propagation into partner and orgy workers
+        code_gag = """
+        @gag
+        pose quiet_parent() {
+            touch p = partner(() -> {
+                moan("MUTED_PARTNER")
+                climax 1
+            })
+            touch pool = orgy(2)
+            pool.dispatch(() -> {
+                moan("MUTED_ORGY_1")
+                climax 2
+            })
+            pool.dispatch(() -> {
+                moan("MUTED_ORGY_2")
+                climax 3
+            })
+            swear(p.finish(5.0) == 1)
+            swear(pool.finish(5.0) == [2, 3])
+        }
+        foreplay {
+            quiet_parent()
+        } aftercare
+        """
+        out_gag = io.StringIO()
+        interp3 = Interpreter()
+        with contextlib.redirect_stdout(out_gag), contextlib.redirect_stderr(io.StringIO()):
+            interp3.run_source(code_gag, interactive=False)
+        self.assertEqual(out_gag.getvalue(), "")
+
+        # 4) Self-deadlock and non-owner untie must raise TangledBondageError (never raw RuntimeError)
+        with self.assertRaises(TangledBondageError):
+            it = Interpreter()
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                it.run_source("touch c = cuffs()\nc.tie_up(0.05)\nc.tie_up(0.05)\n", interactive=True)
+
+        with self.assertRaises(TangledBondageError):
+            it = Interpreter()
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                it.run_source(
+                    "touch c = cuffs()\n"
+                    "touch p = partner(() -> {\n"
+                    "    c.tie_up(1.0)\n"
+                    "    refractory(120)\n"
+                    "    c.untie()\n"
+                    "})\n"
+                    "refractory(30)\n"
+                    "beg {\n"
+                    "    c.untie()\n"
+                    "} punish (TangledBondageError as e) {\n"
+                    "    p.finish(5.0)\n"
+                    "    spank\n"
+                    "}\n"
+                    "p.finish(5.0)\n",
+                    interactive=True,
+                )
 
     def test_js_fuzz_suite_passes(self) -> None:
         if self.node is None:

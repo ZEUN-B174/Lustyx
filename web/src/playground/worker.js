@@ -19,6 +19,7 @@ const LUSTYX_FILES = [
   'oop.py',
   'oop_exec.py',
   'parser.py',
+  'spec.py',
   'stdlib.py',
   'values.py',
 ];

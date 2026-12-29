@@ -976,18 +976,18 @@ class TestOOP(unittest.TestCase):
         dom role Base {
             exposed touch name
             intimate touch secret_note = "family"
-            locked touch pin = 111
+            locked touch base_pin = 111
             chastity kind = "base"
 
-            exposed pose base_pin() { climax self.pin }
+            exposed pose get_base_pin() { climax self.base_pin }
         }
 
         role Child sub Base {
             exposed touch level = 1
-            locked touch pin = 999
+            locked touch child_pin = 999
 
             exposed pose info() {
-                climax m"{self.name}:{self.level}:{self.secret_note}:{self.pin}:{self.base_pin()}"
+                climax m"{self.name}:{self.level}:{self.secret_note}:{self.child_pin}:{self.get_base_pin()}"
             }
 
             exposed pose moan_as() {
@@ -1033,26 +1033,68 @@ class TestOOP(unittest.TestCase):
         swear(b1.dump() == "alpha|hidden-pos|77")
         swear(b2.dump() == "beta|hidden-kw|99")
 
-        dom role Parent {
+        // Distinct locked touch names across inheritance are both auto-constructor parameters
+        dom role DistinctParent {
             intimate touch secret_note = "p"
-            locked touch pin = 11
+            locked touch parent_pin = 11
             exposed pose parent_dump() {
-                climax m"{self.secret_note}:{self.pin}"
+                climax m"{self.secret_note}:{self.parent_pin}"
             }
         }
 
-        role Child sub Parent {
+        role DistinctChild sub DistinctParent {
             exposed touch name = "c"
-            locked touch pin = 22
+            locked touch child_pin = 22
             exposed pose full_dump() {
-                climax m"{self.name}|{self.parent_dump()}|{self.pin}"
+                climax m"{self.name}|{self.parent_dump()}|{self.child_pin}"
             }
         }
 
-        touch ch = Child("sub-note", 44, "Aria")
-        swear(ch.full_dump() == "Aria|sub-note:11|44")
+        touch ch = DistinctChild("sub-note", 33, "Aria", 44)
+        swear(ch.full_dump() == "Aria|sub-note:33|44")
+
+        // Duplicate locked touch names: zero-arg construction uses defaults cleanly
+        dom role DupParent {
+            locked touch pin = 11
+            exposed pose p_pin() { climax self.pin }
+        }
+        role DupChild sub DupParent {
+            locked touch pin = 22
+            exposed pose c_pin() { climax self.pin }
+        }
+        touch dup_zero = DupChild()
+        swear(dup_zero.p_pin() == 11 and dup_zero.c_pin() == 22)
+
+        // Child locked chastity must NOT remove Parent exposed touch auto-constructor slot
+        dom role OpenParent {
+            exposed touch x = 1
+        }
+        role LockedConstChild sub OpenParent {
+            locked chastity x = 99
+            exposed pose internal_x() { climax self.x }
+        }
+        touch lc1 = LockedConstChild(10)
+        touch lc2 = LockedConstChild(x=20)
+        swear(lc1.x == 10 and lc1.internal_x() == 99)
+        swear(lc2.x == 20 and lc2.internal_x() == 99)
         """
         run_code(code)
+
+        # Duplicate isolated locked mutable field names reject any auto-constructor arguments
+        for bad_call in ("DupChild(1)", "DupChild(pin=1)"):
+            with self.assertRaises(LustTypeError, msg=bad_call):
+                run_code(
+                    "dom role DupParent { locked touch pin = 11 }\n"
+                    "role DupChild sub DupParent { locked touch pin = 22 }\n"
+                    f"touch _d = {bad_call}\n"
+                )
+        for bad_call in ("MixChild(10)", "MixChild(x=10)"):
+            with self.assertRaises(LustTypeError, msg=bad_call):
+                run_code(
+                    "dom role MixParent { exposed touch x = 1 }\n"
+                    "role MixChild sub MixParent { locked touch x = 2 }\n"
+                    f"touch _m = {bad_call}\n"
+                )
 
         # Post-construction external access control still applies
         with self.assertRaises(BoundaryViolationError):

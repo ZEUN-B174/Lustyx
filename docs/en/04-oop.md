@@ -31,7 +31,8 @@ Only **fields (`touch`/`chastity`)** and **methods (`pose`)** may be declared in
 - **Explicit Constructor (`init`)**: Defining `pose init(...) { ... }` runs automatically on `RoleName(...)` (supports positional, keyword, and default arguments). Returning any non-`dry` value via `climax expr` raises **`LustTypeError`** (bare `climax` is permitted).
 - **Auto-Constructor**: Only when neither the `role` nor any ancestor `dom role` defines an inheritable (non-`locked`) `init`, Lustyx generates an auto-constructor accepting arguments in declaration order for **all instance mutable (`touch`) fields regardless of visibility (`exposed`, `intimate`, `locked`)** from the top `dom role` down. (Otherwise the ancestor's non-`locked` `init` is inherited; `locked pose init` is skipped. Post-construction external access to `intimate`/`locked` fields still raises `BoundaryViolationError`.)
   - `chastity` (constant) and `freeuse` (static) fields are excluded from auto-constructor parameters.
-  - When a subclass redeclares a field with the same name as an ancestor field, that parameter slot updates in place to the subclass field without duplication.
+  - When a subclass redeclares a non-`locked` (`exposed`/`intimate`) field with the same name as an ancestor field, that parameter slot updates in place (or is removed if redeclared as `chastity`).
+  - `locked` fields are fully isolated per class and never overwrite or remove another class's slot. If the inheritance chain ends up with **duplicate mutable field names involving a `locked` field**, only zero-arg `Role()` is allowed; passing arguments raises **`LustTypeError`** (define `pose init(...)` explicitly).
   - Omitted fields retain their declared defaults (or `dry`), and keyword arguments (`Servant(devotion=80, name="Aria")`) are supported.
 
 ```lustyx

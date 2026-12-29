@@ -25,6 +25,7 @@ const {
   resolveExportedFunction,
   resolveExportedRole,
   findRoleInit,
+  getAutoConstructorInfo,
   getAutoConstructorParams,
 } = require('./symbols');
 
@@ -315,7 +316,7 @@ function buildRoleCallSpec(rolesByName, roleName, callerRoleName) {
   }
   if (!isRoleLineageComplete(rolesByName, roleName)) return null;
 
-  const autoParams = getAutoConstructorParams({ rolesByName }, roleName);
+  const { params: autoParams, ambiguousNames } = getAutoConstructorInfo({ rolesByName }, roleName);
   const autoNames = new Set(autoParams.map((f) => f.name));
   const nonAutoFields = new Map();
   for (const cls of getRoleLineage(rolesByName, roleName)) {
@@ -339,6 +340,7 @@ function buildRoleCallSpec(rolesByName, roleName, callerRoleName) {
     allowKw: true,
     allowAnyKw: false,
     nonAutoFields,
+    ambiguousFields: ambiguousNames,
   };
 }
 
@@ -807,6 +809,24 @@ function validateCallExpr(expr, ctx, lookupSymbol, getImplicitRoleMembers, addLo
   }
 
   if (spec.kind === 'auto-ctor') {
+    if (Array.isArray(spec.ambiguousFields) && spec.ambiguousFields.length > 0) {
+      if (posArgs.length > 0 || kwArgs.length > 0) {
+        const namesStr = spec.ambiguousFields.map((n) => `'${n}'`).join(', ');
+        const firstArg = posArgs[0] || kwArgs[0];
+        const lastArg = (expr.args && expr.args[expr.args.length - 1]) || firstArg;
+        addLocalDiag(
+          firstArg.start,
+          lastArg.end,
+          tr(
+            `LustTypeError: role '${spec.label}'에 동명의 격리된(locked) 가변 필드(${namesStr})가 중복되어 자동 생성자에 인자를 전달할 수 없습니다. 'pose init(...)' 생성자를 직접 정의하세요.`,
+            `LustTypeError: Role '${spec.label}' has duplicate isolated (locked) mutable field names (${namesStr}), so arguments cannot be passed to the auto-constructor. Define an explicit 'pose init(...)' constructor.`
+          ),
+          'ambiguous-auto-ctor',
+          'error'
+        );
+      }
+      return;
+    }
     if (posArgs.length > spec.params.length) {
       const extraStart = posArgs[spec.params.length].start;
       const extraEnd = posArgs[posArgs.length - 1].end;

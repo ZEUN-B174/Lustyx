@@ -7,40 +7,36 @@ import re
 from typing import List
 
 from .config import REPO_ROOT  # noqa: F401 - ensures REPO_ROOT is on sys.path
-from lustyx.errors import BUILTIN_TYPE_NAMES, RUNTIME_ERROR_TYPES
 from lustyx.lexer import _scan_moan_expr_end
+from lustyx.spec import (
+    ALL_ERROR_NAMES,
+    BUILTIN_TYPE_NAMES,
+    CONCURRENCY_BUILTINS,
+    IO_BUILTINS,
+    KNOWN_METHODS,
+    KW_CONSTANTS,
+    KW_DECL,
+    KW_FLOW,
+    KW_MOD,
+    KW_OP,
+    KW_SELF_VARS,
+    KW_STRUCT,
+    MAGIC_METHODS,
+)
 
 
-_KW_STRUCT = frozenset({"foreplay", "aftercare", "from", "invite"})
-_KW_FLOW = frozenset(
-    {
-        "probe", "deny", "fantasy", "scene", "thrust", "caress", "in",
-        "edging", "till", "pace", "deeper", "safeword", "climax",
-        "beg", "punish", "soothe", "spank", "as",
-    }
-)
-_KW_DECL = frozenset({"touch", "chastity", "pose", "role", "contract"})
-_KW_MOD = frozenset({"dom", "sub", "submits_to", "obey", "freeuse", "exposed", "intimate", "locked"})
-_KW_OP = frozenset({"and", "or", "not", "fits", "harder", "gentler"})
-_CONSTANTS = frozenset({"hard", "soft", "dry"})
-_SELF_VARS = frozenset({"self", "master"})
-_IO_BUILTINS = frozenset({"moan", "whimper", "whisper", "swallow", "refractory", "taste", "harem", "swear"})
-_CONC_BUILTINS = frozenset({"cuffs", "partner", "orgy"})
-_TYPES = frozenset(BUILTIN_TYPE_NAMES) | frozenset(RUNTIME_ERROR_TYPES) | frozenset({"LustError", "LustSyntaxError"})
-_MAGIC = frozenset({"init", "moan_as"})
-_METHODS = frozenset(
-    {
-        "slide_in", "slip_in", "pull_out", "banish", "cleanse", "tame", "flip",
-        "dress_up", "seduce", "melt_into", "stroke", "holds", "spot", "lace",
-        "peel", "hold_back", "depth", "collar", "uncollar", "is_collared", "mirror",
-        "unfasten", "kinks", "desires", "pairs", "peek", "entangle", "absorb",
-        "claim", "release", "lineup", "overlap", "exclude", "clash", "bows_to", "dominates",
-        "scream", "purr", "undress", "tear", "swap",
-        "leads_with", "trails_with", "muffle", "pant",
-        "is_active", "is_satisfied", "is_ruined",
-        "tie_up", "untie", "dispatch", "finish",
-    }
-)
+_KW_STRUCT = frozenset(KW_STRUCT)
+_KW_FLOW = frozenset(KW_FLOW)
+_KW_DECL = frozenset(KW_DECL)
+_KW_MOD = frozenset(KW_MOD)
+_KW_OP = frozenset(KW_OP)
+_CONSTANTS = frozenset(KW_CONSTANTS)
+_SELF_VARS = frozenset(KW_SELF_VARS)
+_IO_BUILTINS = frozenset(IO_BUILTINS)
+_CONC_BUILTINS = frozenset(CONCURRENCY_BUILTINS)
+_TYPES = frozenset(BUILTIN_TYPE_NAMES) | frozenset(ALL_ERROR_NAMES)
+_MAGIC = frozenset(MAGIC_METHODS)
+_METHODS = frozenset(KNOWN_METHODS)
 
 _NUM_RE = re.compile(
     r"0[xX][0-9a-fA-F_]+|0[bB][01_]+|0[oO][0-7_]+|\d[\d_]*(?:\.\d[\d_]*)?(?:[eE][+-]?\d[\d_]*)?"

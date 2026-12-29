@@ -98,6 +98,8 @@ class BlindfoldedError(LustRuntimeError):
         self._is_blindfolded = True
 
 
+from .spec import BUILTIN_TYPE_NAMES, RUNTIME_ERROR_NAMES
+
 RUNTIME_ERROR_TYPES: dict[str, type[LustRuntimeError]] = {
     cls.__name__: cls
     for cls in (
@@ -109,11 +111,7 @@ RUNTIME_ERROR_TYPES: dict[str, type[LustRuntimeError]] = {
         BlindfoldedError, PillowtalkError, SmutError, SwearError,
     )
 }
-
-BUILTIN_TYPE_NAMES: tuple[str, ...] = (
-    "Dry", "Bool", "Number", "String", "List", "Dict", "Harem", "Position",
-    "Role", "Contract", "Scar", "Module", "Cuffs", "Partner", "Orgy", "Type", "ErrorType",
-)
+assert tuple(RUNTIME_ERROR_TYPES.keys()) == RUNTIME_ERROR_NAMES, "RUNTIME_ERROR_TYPES out of sync with lustyx.spec"
 
 RESERVED_GLOBAL_TYPE_NAMES: frozenset[str] = frozenset(BUILTIN_TYPE_NAMES) | frozenset(RUNTIME_ERROR_TYPES)
 

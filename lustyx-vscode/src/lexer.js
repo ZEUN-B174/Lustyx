@@ -5,9 +5,10 @@
  * Extracted from parser.js — matches lustyx/lexer.py 1:1.
  */
 
-const { KEYWORDS, tr } = require('../languageData');
+const { tr } = require('../languageData');
+const { ALL_KEYWORDS } = require('./spec');
 
-const KEYWORD_SET = new Set(Object.keys(KEYWORDS));
+const KEYWORD_SET = new Set(ALL_KEYWORDS);
 
 const MULTI_OPS = [
   ['~/=', 'FLOORDIV_ASSIGN'],

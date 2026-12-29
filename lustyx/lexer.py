@@ -5,6 +5,7 @@ from typing import Any, Optional
 
 from .errors import LustSyntaxError
 from .i18n import msg
+from .spec import ALL_KEYWORDS
 
 
 # =============================================================================
@@ -20,18 +21,7 @@ class Token:
     end_line: int
 
 
-KEYWORDS: dict[str, str] = {
-    w: w.upper()
-    for w in (
-        "foreplay", "aftercare", "touch", "chastity", "hard", "soft", "dry",
-        "or", "and", "not", "in", "fits", "edging", "till", "pace",
-        "probe", "deny", "fantasy", "scene", "thrust", "caress",
-        "deeper", "safeword", "pose", "climax", "beg", "punish",
-        "soothe", "as", "spank", "harder", "gentler",
-        "dom", "role", "sub", "submits_to", "contract", "exposed", "intimate",
-        "locked", "obey", "freeuse", "self", "master", "invite", "from",
-    )
-}
+KEYWORDS: dict[str, str] = {w: w.upper() for w in ALL_KEYWORDS}
 
 MULTI_OPS: tuple[tuple[str, str], ...] = (
     ("~/=", "FLOORDIV_ASSIGN"), ("**=", "POW_ASSIGN"), ("<<=", "LSHIFT_ASSIGN"),

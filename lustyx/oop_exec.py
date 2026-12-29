@@ -197,7 +197,7 @@ def instantiate_role(
     caller_frame, prev_caller_line = interp._push_frame(f"{role_cls.name}()", interp._current_exec_file(), None, line)
     try:
         inst = LustInstance(role_cls, interpreter=interp)
-        auto_slots: list[tuple[str, FieldSlot]] = []
+        auto_entries: list[tuple[str, FieldSlot, bool, LustRole]] = []
         for cls in role_cls.lineage():
             interp._tls.class_stack.append(cls)
             interp._tls.file_stack.append(cls.source_path if cls.source_path is not None else cls.source_file)
@@ -213,25 +213,45 @@ def instantiate_role(
                         val = interp.eval_expr(fd.init, init_env) if fd.init is not None else None
                     except LustRuntimeError as exc:
                         raise interp._attach_error_context(exc, exc.line if exc.line is not None else getattr(fd.init, "line", fd.line or line))
-                    prev = None if fd.visibility == "locked" else inst.fields.get(fd.name)
+                    is_locked = fd.visibility == "locked"
+                    prev = None if is_locked else inst.fields.get(fd.name)
                     acc_owner = (prev.access_owner or prev.owner) if prev is not None else cls
                     slot = FieldSlot(VariableCell(val, fd.is_const), fd.visibility, cls, acc_owner)
-                    if fd.visibility == "locked":
+                    if is_locked:
                         inst.locked_fields[(cls, fd.name)] = slot
+                        if fd.is_const:
+                            continue
+                        same_cls_idx = next(
+                            (i for i, (n, _, lk, owner) in enumerate(auto_entries) if lk and owner is cls and n == fd.name),
+                            None,
+                        )
+                        if same_cls_idx is not None:
+                            auto_entries[same_cls_idx] = (fd.name, slot, True, cls)
+                        else:
+                            auto_entries.append((fd.name, slot, True, cls))
                     else:
                         inst.fields[fd.name] = slot
-                    idx = next((i for i, (n, _) in enumerate(auto_slots) if n == fd.name), None)
-                    if fd.is_const:
-                        if idx is not None:
-                            auto_slots.pop(idx)
-                    elif idx is not None:
-                        auto_slots[idx] = (fd.name, slot)
-                    else:
-                        auto_slots.append((fd.name, slot))
+                        idx = next(
+                            (i for i, (n, _, lk, _) in enumerate(auto_entries) if not lk and n == fd.name),
+                            None,
+                        )
+                        if fd.is_const:
+                            if idx is not None:
+                                auto_entries.pop(idx)
+                        elif idx is not None:
+                            auto_entries[idx] = (fd.name, slot, False, cls)
+                        else:
+                            auto_entries.append((fd.name, slot, False, cls))
             finally:
                 top_frame.file = prev_frame_file
                 interp._tls.file_stack.pop()
                 interp._tls.class_stack.pop()
+
+        auto_slots: list[tuple[str, FieldSlot]] = [(n, s) for n, s, _, _ in auto_entries]
+        name_counts: dict[str, int] = {}
+        for n, _, _, _ in auto_entries:
+            name_counts[n] = name_counts.get(n, 0) + 1
+        ambiguous_names = [n for n, c in name_counts.items() if c > 1]
 
         caller = interp._current_class()
         init_m = role_cls.lookup_init_method(caller, line)
@@ -243,6 +263,15 @@ def instantiate_role(
                     line,
                 )
         elif args or kw:
+            if ambiguous_names:
+                names_str = ", ".join(f"'{n}'" for n in ambiguous_names)
+                raise LustTypeError(
+                    msg(
+                        f"role '{role_cls.name}'에 동명의 격리된(locked) 가변 필드({names_str})가 중복되어 자동 생성자에 인자를 전달할 수 없습니다. 'pose init(...)' 생성자를 직접 정의하세요.",
+                        f"Role '{role_cls.name}' has duplicate isolated (locked) mutable field names ({names_str}), so arguments cannot be passed to the auto-constructor. Define an explicit 'pose init(...)' constructor.",
+                    ),
+                    line,
+                )
             if len(args) > len(auto_slots):
                 raise LustTypeError(
                     msg(f"role '{role_cls.name}' 자동 생성자는 최대 {len(auto_slots)}개의 인자만 받을 수 있습니다 (전달: {len(args)}개).", f"Auto-constructor for role '{role_cls.name}' accepts at most {len(auto_slots)} {'argument' if len(auto_slots) == 1 else 'arguments'} (got {len(args)})."),

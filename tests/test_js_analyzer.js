@@ -8,6 +8,7 @@ const vm = require('vm');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
 const VSCODE_DIR = path.join(REPO_ROOT, 'lustyx-vscode');
+const spec = require(path.join(VSCODE_DIR, 'src', 'spec.js'));
 const lang = require(path.join(VSCODE_DIR, 'languageData.js'));
 const parser = require(path.join(VSCODE_DIR, 'parser.js'));
 const analyzer = require(path.join(VSCODE_DIR, 'analyzer.js'));
@@ -15,6 +16,11 @@ const runner = require(path.join(VSCODE_DIR, 'runner.js'));
 
 // 1. Language spec counts & metadata sync (v0.1.0)
 assert.strictEqual(Object.keys(lang.KEYWORDS).length, 46, 'Expected 46 keywords');
+assert.deepStrictEqual(lang.TOKEN_GROUPS, spec.TOKEN_GROUPS, 'languageData.TOKEN_GROUPS must match src/spec.js');
+assert.deepStrictEqual(new Set(Object.keys(lang.KEYWORDS)), new Set(spec.ALL_KEYWORDS), 'KEYWORDS must match src/spec.js');
+assert.deepStrictEqual(new Set(Object.keys(lang.BUILTINS)), new Set(spec.ALL_BUILTINS), 'BUILTINS must match src/spec.js');
+assert.deepStrictEqual(new Set(Object.keys(lang.FITS_TYPES)), new Set(spec.ALL_TYPES), 'FITS_TYPES must match src/spec.js');
+assert.deepStrictEqual(new Set(Object.keys(lang.ERROR_TYPES)), new Set(spec.ALL_ERROR_TYPES), 'ERROR_TYPES must match src/spec.js');
 assert.strictEqual(Object.keys(lang.BUILTINS).length, 11, 'Expected 11 global builtins');
 assert.strictEqual(Object.keys(lang.CAST_TYPES).length, 5, 'Expected 5 callable cast types');
 assert.strictEqual(Object.keys(lang.FITS_TYPES).length, 17, 'Expected 17 fits types');
@@ -2673,10 +2679,88 @@ if (fs.existsSync(bundlePath)) {
     vm.createContext(sandbox);
     vm.runInContext(fs.readFileSync(bundlePath, 'utf8'), sandbox, { filename: 'lustyx-lang.js' });
     assert.strictEqual(typeof sandbox.LustyxLang.resolveSymbolAt, 'function', 'Bundled LustyxLang must export resolveSymbolAt');
+    assert.deepStrictEqual(
+      JSON.parse(JSON.stringify(sandbox.LustyxLang.TOKEN_GROUPS)),
+      spec.TOKEN_GROUPS,
+      'Bundled LustyxLang.TOKEN_GROUPS must match src/spec.js'
+    );
     const bSrc = 'dom role Parent {}\nrole Sub sub Parent {\n  exposed touch Parent = 1\n}\nforeplay {} aftercare';
     const bInfo = sandbox.LustyxLang.analyzeDocument(bSrc);
     const bRes = sandbox.LustyxLang.resolveSymbolAt(bInfo, 'Parent', bSrc.indexOf('sub Parent') + 4);
     assert.strictEqual(bRes && bRes.kind, 'role');
+  }
+}
+
+// R5. Auto-constructor locked field isolation & duplicate-name rejection (1b spec)
+{
+  const intelli = require(path.join(VSCODE_DIR, 'intellisense.js'));
+
+  // 1) Distinct locked touch names across inheritance are both included
+  const distinctSrc = [
+    'dom role Parent { intimate touch note = "p"\n locked touch parent_pin = 11 }',
+    'role Child sub Parent { exposed touch name = "c"\n locked touch child_pin = 22 }',
+    'foreplay { touch ch = Child("a", 1, "b", 2) } aftercare',
+  ].join('\n');
+  const distinctDoc = analyzer.analyzeDocument(distinctSrc);
+  assert.strictEqual(distinctDoc.diagnostics.filter((d) => d.severity === 'error').length, 0);
+  const distinctInfo = analyzer.getAutoConstructorInfo(distinctDoc, 'Child');
+  assert.deepStrictEqual(
+    distinctInfo.params.map((f) => f.name),
+    ['note', 'parent_pin', 'name', 'child_pin']
+  );
+  assert.deepStrictEqual(distinctInfo.ambiguousNames, []);
+
+  // 2) Duplicate locked touch names: 0-arg allowed, any arg emits ambiguous-auto-ctor
+  const dupZeroSrc = [
+    'dom role DupParent { locked touch pin = 11 }',
+    'role DupChild sub DupParent { locked touch pin = 22 }',
+    'foreplay { touch d = DupChild() } aftercare',
+  ].join('\n');
+  const dupZeroDoc = analyzer.analyzeDocument(dupZeroSrc);
+  assert.strictEqual(dupZeroDoc.diagnostics.filter((d) => d.severity === 'error').length, 0);
+  const dupInfo = analyzer.getAutoConstructorInfo(dupZeroDoc, 'DupChild');
+  assert.deepStrictEqual(dupInfo.params, []);
+  assert.deepStrictEqual(dupInfo.ambiguousNames, ['pin']);
+  const dupHover = intelli.computeHover(dupZeroDoc, dupZeroSrc.indexOf('DupChild()'), 'DupChild', dupZeroSrc.indexOf('DupChild()'));
+  assert.ok(dupHover && dupHover.markdown.includes('pose init'), 'Hover on ambiguous role must mention pose init');
+  const dupSig = intelli.computeSignatureHelp(dupZeroDoc, dupZeroSrc.indexOf('DupChild()') + 'DupChild('.length);
+  assert.ok(dupSig && dupSig.signatures[0].label === 'DupChild() -> DupChild');
+
+  for (const call of ['DupChild(1)', 'DupChild(pin=1)']) {
+    const src = `dom role DupParent { locked touch pin = 11 }\nrole DupChild sub DupParent { locked touch pin = 22 }\nforeplay { touch d = ${call} } aftercare`;
+    const errs = analyzer.analyzeDocument(src).diagnostics.filter((d) => d.severity === 'error');
+    assert.strictEqual(errs.length, 1, `Expected 1 error for ${call}, got: ${JSON.stringify(errs)}`);
+    assert.strictEqual(errs[0].code, 'ambiguous-auto-ctor');
+  }
+
+  // 3) Parent exposed touch + Child locked touch: ambiguous-auto-ctor
+  const mixSrc = 'dom role MixP { exposed touch x = 1 }\nrole MixC sub MixP { locked touch x = 2 }\nforeplay { touch m = MixC(10) } aftercare';
+  const mixErrs = analyzer.analyzeDocument(mixSrc).diagnostics.filter((d) => d.severity === 'error');
+  assert.strictEqual(mixErrs.length, 1);
+  assert.strictEqual(mixErrs[0].code, 'ambiguous-auto-ctor');
+
+  // 4) Child locked chastity must NOT remove Parent exposed touch slot
+  const lcSrc = 'dom role OpenP { exposed touch x = 1 }\nrole LockedCC sub OpenP { locked chastity x = 99 }\nforeplay { touch a = LockedCC(10)\n touch b = LockedCC(x=20) } aftercare';
+  const lcDoc = analyzer.analyzeDocument(lcSrc);
+  assert.strictEqual(lcDoc.diagnostics.filter((d) => d.severity === 'error').length, 0);
+  const lcInfo = analyzer.getAutoConstructorInfo(lcDoc, 'LockedCC');
+  assert.deepStrictEqual(lcInfo.params.map((f) => f.name), ['x']);
+  assert.deepStrictEqual(lcInfo.ambiguousNames, []);
+
+  // 5) Browser bundle exports getAutoConstructorInfo
+  const bundlePath = path.join(REPO_ROOT, 'web', 'dist', 'playground', 'vendor', 'lustyx-lang.js');
+  if (fs.existsSync(bundlePath)) {
+    const sandbox = { console };
+    sandbox.window = sandbox;
+    sandbox.globalThis = sandbox;
+    vm.createContext(sandbox);
+    vm.runInContext(fs.readFileSync(bundlePath, 'utf8'), sandbox, { filename: 'lustyx-lang.js' });
+    assert.strictEqual(typeof sandbox.LustyxLang.getAutoConstructorInfo, 'function');
+    const bInfo = sandbox.LustyxLang.getAutoConstructorInfo(
+      sandbox.LustyxLang.analyzeDocument(dupZeroSrc),
+      'DupChild'
+    );
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(bInfo.ambiguousNames)), ['pin']);
   }
 }
 

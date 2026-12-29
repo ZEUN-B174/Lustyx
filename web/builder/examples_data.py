@@ -207,7 +207,7 @@ contract VaultSpec {
 dom role DomVault {
     freeuse chastity TAG = "Velvet Vault"
     freeuse touch opened = 0
-    locked touch secret = "Parent Dom's private secret"
+    locked chastity secret = "Parent Dom's private secret"
 
     freeuse exposed pose bump(step = 1) {
         DomVault.opened += step
@@ -225,7 +225,7 @@ dom role DomVault {
 
 role SubVault sub DomVault submits_to VaultSpec {
     exposed touch label = "alpha"
-    locked touch secret = "Child Sub's isolated secret"
+    locked chastity secret = "Child Sub's isolated secret"
 
     exposed pose read_sub_secret() {
         climax self.secret

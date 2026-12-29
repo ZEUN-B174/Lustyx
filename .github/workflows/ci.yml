@@ -62,6 +62,9 @@ jobs:
         with:
           node-version: "22"
 
+      - name: Verify SSOT language spec sync
+        run: python tools/sync_spec.py --check
+
       - name: Build static site and playground bundle
         run: python web/build.py
 
@@ -74,6 +77,7 @@ jobs:
           node --check lustyx-vscode/runner.js
           node --check lustyx-vscode/extension.js
           node --check lustyx-vscode/src/lexer.js
+          node --check lustyx-vscode/src/spec.js
           node --check lustyx-vscode/src/text.js
           node --check lustyx-vscode/src/symbols.js
           node --check lustyx-vscode/src/calls.js
@@ -91,6 +95,9 @@ jobs:
 
       - name: Run JS analyzer & bundle regression tests
         run: node tests/test_js_analyzer.js
+
+      - name: Run JS fuzz & intellisense sweep tests
+        run: node tests/test_js_fuzz.js
 
       - name: Shell syntax-check installers
         run: sh -n install.sh lustyx-vscode/install.sh

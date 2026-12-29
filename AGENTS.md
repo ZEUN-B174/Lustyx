@@ -19,6 +19,7 @@ lustyx/                # Lustyx v0.1.0 패키지 (외부 의존성 0개, 표준 
   concurrency.py       # 동시성 런타임(LustCuffs/Partner/Orgy 및 타임아웃 검증)
   values.py            # 하위 호환 런타임 값 재익스포트 파사드
   lexer.py             # 토크나이저, 46개 키워드, r"..." raw string 및 m"..." moan-string 스캔
+  spec.py              # 언어 토큰·메타데이터 단일 진실 공급원(SSOT)
   ast_nodes.py         # AST 노드 정의
   parser.py            # 재귀 하강 파서 및 check_syntax()
   environment.py       # 렉시컬 스코프 및 스레드 안전 VariableCell
@@ -35,6 +36,7 @@ assets/                # 프로젝트 아이콘·마스코트 자산 (lustyx.ico
 installer/windows/     # Windows Inno Setup 설치 마법사 (lustyx.iss, lustyx-run.cmd)
 lustyx-vscode/         # VS Code 확장 (문법 강조, 스니펫, 테마, build_vsix.py, install.ps1/.sh)
 web/                   # 공식 문서 정적 사이트 빌더 및 Pyodide 웹 플레이그라운드
+tools/                 # 언어 스펙 동기화 유틸리티 (sync_spec.py)
 tests/                 # 회귀 테스트 스위트
 logo.png               # 공식 마스코트 에르헤 알릴리(Erxe Alili) 원본 이미지 (4096x4096)
 install.ps1 / .sh      # 전역 실행 파일(lustyx) 설치·제거 스크립트
@@ -65,7 +67,7 @@ python -m unittest discover -s tests -v    # 전체 회귀 테스트 스위트 �
 - `lustyx/`를 수정했다면:
   1. 외부 의존성 0개 원칙과 파이썬 내장 메서드 누수 차단 원칙을 유지하세요.
   2. `python -m unittest discover -s tests -v` 및 주요 `.lx` 예제를 모두 실행해 회귀가 없는지 확인하세요.
-  3. 문법·메서드·예외·표준 모듈이 바뀌면 `README.md`, `docs/`(`docs/AGENTS-users.md` 포함), `AGENTS.md`, `lustyx-vscode/`, `web/`을 함께 동기화하세요.
+  3. 문법·메서드·예외·표준 모듈이 바뀌면 `lustyx/spec.py`를 갱신하고 `python tools/sync_spec.py`로 `lustyx-vscode/src/spec.js` 및 `lustyx.tmLanguage.json`을 재생성한 뒤, `README.md`, `docs/`(`docs/AGENTS-users.md` 포함), `AGENTS.md`, `lustyx-vscode/`, `web/`을 함께 동기화하세요.
 - 다중 영역 변경은 한 번에 크게 묶지 말고 영역별(`lustyx/` · `lustyx-vscode/` · `web/`)로 작게 끊어 단계별로 검증하세요.
 - 버그 수정 시 `tests/test_project_sync.py`의 문자열 존재 검사(`assertIn`)로 대체하지 말고, 수정 전 코드에서 실제로 실패하는 **실행 테스트**(`test_lustyx.py`, `test_js_analyzer.js`의 `app.js` Node `vm` 실행, `test_web_runtime.py`)를 추가하세요(`test_project_sync.py`는 메타데이터·버전·BOM/EOL·파일 목록 동기화 전용).
 - 버그 수정 후 같은 성격의 **형제 경로**(`run_workspace`↔`repl_eval`, `Definition`↔`Hover`↔`SignatureHelp`, `punish` 양쪽 분기 등)를 함께 확인하고, 커밋 전 `python web/build.py; node tests/test_js_analyzer.js; python -m unittest discover -s tests` 3종 세트를 통과시키세요.
@@ -165,7 +167,7 @@ python -m unittest discover -s tests -v    # 전체 회귀 테스트 스위트 �
 
 ### OOP (`dom role`, `role`, `contract`, `freeuse`, `moan_as`)
 - 선언: `dom role DomRole { ... }` (dominant role, 주인 클래스), `role SubRole sub DomRole submits_to C1, C2 { ... }` (`sub` = submissive, 하인 클래스; `sub`·`submits_to`에 `mod.Name` 점 표기 허용; 일반 `role` 상속 시 `LustTypeError`)
-- 생성자/자동 생성자/문자열화: `pose init(...) { ... }` 정의 시 인스턴스 생성 시 호출(비-`dry` 반환 금지 → `LustTypeError`, 단독 `climax` 허용). **본인·상위 `dom role` 체인에 상속 가능한(비-`locked`) `init`이 없을 때만** 가장 위 주인 `dom role`부터 접근 제어(`exposed`/`intimate`/`locked`)와 무관하게 선언된 모든 인스턴스 가변(`touch`) 필드 순서대로 값을 채우는 자동 생성자가 동작합니다(상위 비-`locked` `init`은 상속, `locked pose init`은 건너뜀; `chastity`/`freeuse` 필드 제외, 키워드 인자 지원, 생성 후 외부 접근 제어는 그대로 유지). `exposed pose moan_as() { climax "..." }` 정의 시 `moan`/`m"..."`/`String(x)`에서 자동 호출됩니다(문자열 반환 필수).
+- 생성자/자동 생성자/문자열화: `pose init(...) { ... }` 정의 시 인스턴스 생성 시 호출(비-`dry` 반환 금지 → `LustTypeError`, 단독 `climax` 허용). **본인·상위 `dom role` 체인에 상속 가능한(비-`locked`) `init`이 없을 때만** 가장 위 주인 `dom role`부터 접근 제어(`exposed`/`intimate`/`locked`)와 무관하게 선언된 모든 인스턴스 가변(`touch`) 필드 순서대로 값을 채우는 자동 생성자가 동작합니다(상위 비-`locked` `init`은 상속, `locked pose init`은 건너뜀; `chastity`/`freeuse` 필드 제외, `locked` 필드는 타 클래스 슬롯을 덮어쓰거나 제거하지 않으며 동명 `locked` 가변 필드 충돌 시 `Role()` 0인자만 허용되고 인자 전달 시 `LustTypeError`, 키워드 인자 지원, 생성 후 외부 접근 제어는 그대로 유지). `exposed pose moan_as() { climax "..." }` 정의 시 `moan`/`m"..."`/`String(x)`에서 자동 호출됩니다(문자열 반환 필수).
 - 정적 멤버(`freeuse`): `freeuse touch/chastity`, `freeuse pose`으로 클래스 레벨 필드·메서드 선언(`Role.attr` 및 인스턴스 폴백 접근 가능, `obey`·`init`·`moan_as`와 병용 불가, 인스턴스 메서드와 동명 혼용 불가).
 - 접근 제어(기본 `exposed`, 멤버당 최대 1개): `exposed`(공개), `intimate`(상속 내부), `locked`(본 클래스 전용, 인스턴스·`freeuse` 멤버 모두 **주인·하인 클래스 간 완전 격리**). 위반 시 `BoundaryViolationError`.
 - `obey`: 주인 `dom role`에 오버라이드 가능한(비-`locked`) 메서드가 없으면 `DisobedienceError`. 주인 메서드 호출은 `master.method(...)`.

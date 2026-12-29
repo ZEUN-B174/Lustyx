@@ -5,6 +5,10 @@
  * Aligned with lustyx/ (errors.py, lexer.py, values.py, interpreter.py).
  */
 
+const {
+  TOKEN_GROUPS,
+} = require('./src/spec');
+
 const kw = (label, category, detail, doc, example = '', deprecated = false) => ({
   label,
   category,
@@ -1003,6 +1007,7 @@ for (const tbl of [
 }
 
 module.exports = {
+  TOKEN_GROUPS,
   KEYWORDS,
   SPECIAL_VARS,
   SPECIAL_METHODS,

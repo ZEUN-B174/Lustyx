@@ -31,7 +31,8 @@ Lustyx의 객체지향은 주종(Dom/Sub) 관계에 빗댄 용어를 사용합�
 - **명시적 생성자 (`init`)**: `pose init(...) { ... }`를 정의하면 `RoleName(...)` 호출 시 실행됩니다(위치·키워드 인자·기본값 모두 지원). `init()`은 값을 반환할 수 없으며, `dry` 이외의 값을 `climax expr`로 반환하면 **`LustTypeError`**가 발생합니다(단독 `climax`는 허용).
 - **자동 생성자**: 본인 `role`과 상위 `dom role` 체인 어디에도 상속 가능한(비-`locked`) `init`이 없을 때만 가장 위 주인 `dom role`부터 접근 제어(`exposed`, `intimate`, `locked`)와 무관하게 선언된 모든 **인스턴스 가변(`touch`) 필드** 순서대로 인자를 받아 자동 초기화합니다. (상위에 비-`locked` `init`이 있으면 그 `init`을 상속하며, `locked pose init`은 상속되지 않고 건너뜁니다. 생성 후 외부에서 `intimate`/`locked` 필드에 접근하면 그대로 `BoundaryViolationError`가 발생합니다.)
   - `chastity`(상수)와 `freeuse`(정적) 필드는 자동 생성자 매개변수에서 제외됩니다.
-  - 하위 `role`이 상위와 같은 이름의 필드를 다시 선언하면 중복 매개변수 없이 해당 슬롯이 하위 필드로 갱신됩니다.
+  - 비-`locked`(`exposed`/`intimate`) 필드를 하위 `role`이 같은 이름으로 다시 선언하면 중복 매개변수 없이 해당 슬롯이 갱신(또는 `chastity`로 재선언 시 제외)됩니다.
+  - `locked` 필드는 타 클래스의 슬롯과 완전히 격리되므로 상위/하위의 비-`locked` 슬롯을 덮어쓰거나 제거하지 않습니다. 다만 상속 계층에 **동명의 격리(`locked`) 가변 필드가 중복**되면 인자 전달이 모호하므로 기본 호출 `Role()`만 허용되며, 인자를 전달하면 **`LustTypeError`**가 발생합니다(`pose init(...)` 직접 정의 필요).
   - 생략한 필드는 선언 시 지정한 기본값(미지정 시 `dry`)을 유지하며, 키워드 인자(`Servant(devotion=80, name="Aria")`)도 지원합니다.
 
 ```lustyx

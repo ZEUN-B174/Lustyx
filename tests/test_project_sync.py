@@ -70,6 +70,37 @@ class TestProjectSync(unittest.TestCase):
             if name.startswith("std/")
         }
 
+        # 0. lustyx/spec.py SSOT matches Python runtime
+        from lustyx import spec as ls_spec
+
+        self.assertEqual(set(ls_spec.ALL_KEYWORDS), py_keywords)
+        self.assertEqual(set(ls_spec.ALL_BUILTINS), py_builtins)
+        self.assertEqual(set(ls_spec.BUILTIN_TYPE_NAMES) | set(ls_spec.ALL_ERROR_NAMES), py_types_and_errors)
+
+        # 0b. Generated JS spec.js and TextMate tmLanguage.json match lustyx/spec.py
+        tools_dir = str(REPO_ROOT / "tools")
+        if tools_dir not in sys.path:
+            sys.path.insert(0, tools_dir)
+        import sync_spec
+
+        self.assertEqual(sync_spec.check_sync(), [], "Run `python tools/sync_spec.py` to fix spec drift")
+
+        import shutil
+        import subprocess
+
+        node = shutil.which("node")
+        if node is not None:
+            proc = subprocess.run(
+                [node, "-e", "console.log(JSON.stringify(require('./lustyx-vscode/src/spec.js').TOKEN_GROUPS))"],
+                cwd=REPO_ROOT,
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            js_tg = json.loads(proc.stdout)
+            expected_tg = {k: list(v) for k, v in ls_spec.TOKEN_GROUPS.items()}
+            self.assertEqual(js_tg, expected_tg)
+
         # 1. web/build.py static highlighter
         web_kw = (
             web_build._KW_STRUCT
@@ -85,9 +116,9 @@ class TestProjectSync(unittest.TestCase):
         self.assertEqual(web_bi, py_builtins)
         self.assertEqual(set(web_build._TYPES), py_types_and_errors)
 
-        # 2. web/src/playground/monaco-lustyx.js Monarch tokenizer
+        # 2. web/src/playground/monaco-lustyx.js consumes Lang.TOKEN_GROUPS (no hardcoded token arrays)
         monaco_src = (WEB_DIR / "src" / "playground" / "monaco-lustyx.js").read_text(encoding="utf-8")
-        m_kw: set[str] = set()
+        self.assertIn("Lang.TOKEN_GROUPS", monaco_src)
         for key in (
             "structKeywords",
             "flowKeywords",
@@ -96,17 +127,13 @@ class TestProjectSync(unittest.TestCase):
             "opKeywords",
             "constants",
             "selfVars",
+            "ioBuiltins",
+            "concurrencyBuiltins",
+            "magicMethods",
+            "knownMethods",
         ):
-            m_kw |= _parse_js_word_set(monaco_src, rf"{key}\s*:\s*\[([^\]]+)\]")
-        m_bi = _parse_js_word_set(monaco_src, r"ioBuiltins\s*:\s*\[([^\]]+)\]") | _parse_js_word_set(
-            monaco_src, r"concurrencyBuiltins\s*:\s*\[([^\]]+)\]"
-        )
-        m_types = _parse_js_word_set(monaco_src, r"types\s*:\s*\[([^\]]+)\]")
-        m_methods = _parse_js_word_set(monaco_src, r"knownMethods\s*:\s*\[([^\]]+)\]")
-        self.assertEqual(m_kw, py_keywords)
-        self.assertEqual(m_bi, py_builtins)
-        self.assertEqual(m_types, py_types_and_errors)
-        self.assertEqual(m_methods, set(web_build._METHODS))
+            self.assertRegex(monaco_src, rf"{key}\s*:\s*\[\.\.\.\(tg\.{key}\s*\|\|\s*\[\]\)\]")
+        self.assertRegex(monaco_src, r"types\s*:\s*\[\.\.\.\(tg\.types\s*\|\|\s*\[\]\),\s*\.\.\.\(tg\.errorTypes\s*\|\|\s*\[\]\)\]")
 
         # 3. lustyx-vscode/syntaxes/lustyx.tmLanguage.json
         tm = json.loads((VSCODE_DIR / "syntaxes" / "lustyx.tmLanguage.json").read_text(encoding="utf-8"))
@@ -422,6 +449,7 @@ class TestProjectSync(unittest.TestCase):
                     "extension/languageData.js",
                     "extension/runner.js",
                     "extension/src/lexer.js",
+                    "extension/src/spec.js",
                     "extension/src/text.js",
                     "extension/src/snippets.js",
                     "extension/src/symbols.js",
@@ -624,7 +652,10 @@ class TestProjectSync(unittest.TestCase):
 
         ci_raw = (REPO_ROOT / ".github" / "workflows" / "ci.yml").read_bytes()
         self.assertNotIn(b"\r\n", ci_raw, "ci.yml must use LF line endings")
-        self.assertIn("node --check lustyx-vscode/src/calls.js", ci_raw.decode("utf-8"))
+        ci_text = ci_raw.decode("utf-8")
+        self.assertIn("node --check lustyx-vscode/src/calls.js", ci_text)
+        self.assertIn("node --check lustyx-vscode/src/spec.js", ci_text)
+        self.assertIn("python tools/sync_spec.py --check", ci_text)
 
     def test_executable_and_mascot_icon_assets(self) -> None:
         import struct

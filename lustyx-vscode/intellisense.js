@@ -36,6 +36,7 @@ const {
   resolveSymbolAt,
   getRoleMembers,
   findRoleInit,
+  getAutoConstructorInfo,
   getAutoConstructorParams,
   getCallContext,
   isInRanges,
@@ -566,19 +567,24 @@ function computeCompletions(docInfo, offset, linePrefix, afterCursor, opts = {})
     if (seen.has(r.name)) return;
     seen.add(r.name);
     const initMethod = findRoleInit(docInfo, r);
-    const autoParams = initMethod ? [] : getAutoConstructorParams(docInfo, r);
+    const autoInfo = initMethod ? { params: [], ambiguousNames: [] } : getAutoConstructorInfo(docInfo, r);
     const sig = `${r.isDom ? 'dom ' : ''}role ${r.name}${r.parentName ? ` sub ${r.parentName}` : ''}`;
     const ctorSummary = initMethod
       ? tr(
           `생성자: ${r.name}(${initMethod.params.join(', ')})`,
           `Constructor: ${r.name}(${initMethod.params.join(', ')})`
         )
-      : autoParams.length > 0
+      : autoInfo.ambiguousNames.length > 0
         ? tr(
-            `자동 생성자: ${r.name}(${autoParams.map((p) => `${p.name}?`).join(', ')})`,
-            `Auto-constructor: ${r.name}(${autoParams.map((p) => `${p.name}?`).join(', ')})`
+            `기본 생성자: ${r.name}() (동명 locked 필드 ${autoInfo.ambiguousNames.join(', ')} 중복 — 인자 전달 시 pose init(...) 필요)`,
+            `Default constructor: ${r.name}() (duplicate locked fields ${autoInfo.ambiguousNames.join(', ')} — define pose init(...) to pass args)`
           )
-        : tr(`기본 생성자: ${r.name}()`, `Default constructor: ${r.name}()`);
+        : autoInfo.params.length > 0
+          ? tr(
+              `자동 생성자: ${r.name}(${autoInfo.params.map((p) => `${p.name}?`).join(', ')})`,
+              `Auto-constructor: ${r.name}(${autoInfo.params.map((p) => `${p.name}?`).join(', ')})`
+            )
+          : tr(`기본 생성자: ${r.name}()`, `Default constructor: ${r.name}()`);
     items.push({
       label: r.name,
       kind: 'Class',
@@ -1070,7 +1076,7 @@ function computeHover(docInfo, offset, word, wordStartOffset, opts = {}) {
       (r.parentName ? ` sub ${r.parentName}` : '') +
       (r.contracts.length > 0 ? ` submits_to ${r.contracts.join(', ')}` : '');
     const initM = findRoleInit(docInfo, r);
-    const autoParams = initM ? [] : getAutoConstructorParams(docInfo, r);
+    const autoInfo = initM ? { params: [], ambiguousNames: [] } : getAutoConstructorInfo(docInfo, r);
     const details = [];
     if (initM) {
       const inheritedTag =
@@ -1083,11 +1089,18 @@ function computeHover(docInfo, offset, word, wordStartOffset, opts = {}) {
           `Constructor: \`${r.name}(${initM.params.join(', ')})\`${inheritedTag}`
         )
       );
+    } else if (autoInfo.ambiguousNames.length > 0) {
+      details.push(
+        tr(
+          `기본 생성자: \`${r.name}()\` — 동명의 격리(\`locked\`) 가변 필드(${autoInfo.ambiguousNames.map((n) => `\`${n}\``).join(', ')})가 중복되어 인자를 전달할 수 없습니다. \`pose init(...)\`을 직접 정의하세요.`,
+          `Default constructor: \`${r.name}()\` — duplicate isolated (\`locked\`) mutable fields (${autoInfo.ambiguousNames.map((n) => `\`${n}\``).join(', ')}) prevent passing arguments. Define \`pose init(...)\`.`
+        )
+      );
     } else {
       details.push(
         tr(
-          `자동 생성자: \`${r.name}(${autoParams.map((p) => `${p.name}?`).join(', ')})\``,
-          `Auto-constructor: \`${r.name}(${autoParams.map((p) => `${p.name}?`).join(', ')})\``
+          `자동 생성자: \`${r.name}(${autoInfo.params.map((p) => `${p.name}?`).join(', ')})\``,
+          `Auto-constructor: \`${r.name}(${autoInfo.params.map((p) => `${p.name}?`).join(', ')})\``
         )
       );
     }
@@ -1352,26 +1365,40 @@ function computeSignatureHelp(docInfo, offset, opts = {}) {
               )
             );
           } else {
-            const autoParams = getAutoConstructorParams(docInfo, role);
-            const paramInfos = autoParams.map((p) => ({
-              label: `${p.name}?`,
-              doc: tr(
-                `${p.declaredIn}의 ${p.visibility} touch 필드 (기본값: ${p.initExpr || 'dry'})`,
-                `${p.visibility} touch field of ${p.declaredIn} (default: ${p.initExpr || 'dry'})`
-              ),
-            }));
-            signatures.push(
-              toSignatureDescriptor(
-                `${role.name}(${autoParams.map((p) => `${p.name}?`).join(', ')}) -> ${role.name}`,
-                autoParams.length > 0
-                  ? tr(
-                      `${role.name} 자동 생성자 (선언된 인스턴스 touch 필드 순서대로 초기화)`,
-                      `${role.name} auto-constructor (initializes instance touch fields in order)`
-                    )
-                  : tr(`${role.name} 기본 생성자`, `${role.name} default constructor`),
-                paramInfos
-              )
-            );
+            const autoInfo = getAutoConstructorInfo(docInfo, role);
+            if (autoInfo.ambiguousNames.length > 0) {
+              signatures.push(
+                toSignatureDescriptor(
+                  `${role.name}() -> ${role.name}`,
+                  tr(
+                    `${role.name} 기본 생성자 (동명 locked 필드 ${autoInfo.ambiguousNames.join(', ')} 중복 — 인자 전달 시 pose init(...) 정의 필요)`,
+                    `${role.name} default constructor (duplicate locked fields ${autoInfo.ambiguousNames.join(', ')} — define pose init(...) to pass arguments)`
+                  ),
+                  []
+                )
+              );
+            } else {
+              const autoParams = autoInfo.params;
+              const paramInfos = autoParams.map((p) => ({
+                label: `${p.name}?`,
+                doc: tr(
+                  `${p.declaredIn}의 ${p.visibility} touch 필드 (기본값: ${p.initExpr || 'dry'})`,
+                  `${p.visibility} touch field of ${p.declaredIn} (default: ${p.initExpr || 'dry'})`
+                ),
+              }));
+              signatures.push(
+                toSignatureDescriptor(
+                  `${role.name}(${autoParams.map((p) => `${p.name}?`).join(', ')}) -> ${role.name}`,
+                  autoParams.length > 0
+                    ? tr(
+                        `${role.name} 자동 생성자 (선언된 인스턴스 touch 필드 순서대로 초기화)`,
+                        `${role.name} auto-constructor (initializes instance touch fields in order)`
+                      )
+                    : tr(`${role.name} 기본 생성자`, `${role.name} default constructor`),
+                  paramInfos
+                )
+              );
+            }
           }
           break;
         }
