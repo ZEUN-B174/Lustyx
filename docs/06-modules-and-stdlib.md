@@ -24,7 +24,7 @@ Lustyx v0.1.0은 파일 기반 모듈 로딩(`invite` / `from ... invite`), 최�
 ### 최상위 비공개(`locked`), 모듈 `foreplay` 건너뛰기 & 호스트 가드
 - 모듈 파일의 `foreplay` 바깥 최상위 레벨에서 `touch`, `chastity`, `pose`, `@gag`/`@blindfold pose`, `dom`/`role`, `contract` 앞에 `locked`를 붙이면 외부에서 `mod.이름` 또는 `from ... invite 이름`으로 접근할 수 없습니다(**`BoundaryViolationError`**). (`foreplay` 내부에서 `locked`를 쓰면 `LustSyntaxError`가 발생합니다.)
 - 모듈 파일에는 `foreplay` 블록이 없어도 되며, 자가 테스트·데모용으로 `foreplay { ... } aftercare`가 들어 있더라도 `invite`로 불러올 때는 실행하지 않고(`NoAftercareWarning` 경고도 없이) 자동으로 건너뜁니다.
-- `session.is_host()`는 **정의 파일 기준**(Python `__name__ == "__main__"` 방식)으로, 진입 스크립트 파일에 정의된 코드가 실행 중이면 `hard`, `invite`된 모듈 파일에 정의된 코드가 실행 중이면(메인에서 호출되어도) `soft`를 반환합니다.
+- `session.ishost()`는 **정의 파일 기준**(Python `__name__ == "__main__"` 방식)으로, 진입 스크립트 파일에 정의된 코드가 실행 중이면 `hard`, `invite`된 모듈 파일에 정의된 코드가 실행 중이면(메인에서 호출되어도) `soft`를 반환합니다.
 - 모듈 최상위 `pose` 선언(및 `locked pose`)도 호이스팅되어 상호 재귀 및 앞선 최상위 초기화 식에서 호출할 수 있습니다.
 
 ```lustyx
@@ -32,7 +32,7 @@ foreplay {
     from "std/pleasure" invite (PI, smooth)
     invite "std/session" as s
 
-    probe s.is_host() {
+    probe s.ishost() {
         moan("직접 실행 중! PI =", smooth(PI, 3))
     }
 } aftercare
@@ -47,7 +47,7 @@ foreplay {
 ### 상수
 - `PI`: 원주율 $\pi$
 - `E`: 자연상수 $e$
-- `GOLDEN_RATIO`: 황금비 $\frac{1 + \sqrt{5}}{2}$
+- `PHI`: 황금비 $\frac{1 + \sqrt{5}}{2}$
 
 ### 함수
 | 함수 | 설명 | 비고 |
@@ -83,24 +83,24 @@ foreplay {
 | 함수 | 반환 타입 | 설명 |
 | --- | --- | --- |
 | `pulse()` | `Number` | 현재 Unix Epoch 초(float) |
-| `pulse_ms()` | `Number` | 현재 Unix Epoch 밀리초(int) |
+| `millis()` | `Number` | 현재 Unix Epoch 밀리초(int) |
 | `stamp()` | `String` | 현재 로컬 시각 ISO-8601 문자열 (`YYYY-MM-DDTHH:MM:SS`) |
-| `is_after_hours()` | `Bool` | 현재 로컬 시각이 22시 이상이거나 5시 미만이면 `hard` |
-| `lingered_ms(start_ms)` | `Number` | 현재 `pulse_ms()`와 `start_ms`의 경과 밀리초 차이 |
+| `isnight()` | `Bool` | 현재 로컬 시각이 22시 이상이거나 5시 미만이면 `hard` |
+| `lingered(start_ms)` | `Number` | 현재 `millis()`와 `start_ms`의 경과 밀리초 차이 |
 | `moment()` | `Dict` | 현재 로컬 날짜·시각 딕셔너리 (`year`, `month`, `day`, `hour`, `minute`, `second`, `weekday`, `iso`, `epoch`) |
-| `world_moment()` | `String` | 현재 UTC ISO-8601 문자열 (끝에 `"Z"`) |
-| `dress_time(val, fmt="%Y-%m-%d %H:%M:%S")` | `String` | epoch 숫자, ISO 문자열 또는 `moment()` 딕셔너리를 `strftime` 서식으로 포맷 |
-| `read_time(text, fmt=dry)` | `Dict` | ISO 문자열(또는 `fmt` 지정 시 `strptime` 파싱)을 `moment()` 형식 딕셔너리로 변환 |
+| `utc()` | `String` | 현재 UTC ISO-8601 문자열 (끝에 `"Z"`) |
+| `dresstime(val, fmt="%Y-%m-%d %H:%M:%S")` | `String` | epoch 숫자, ISO 문자열 또는 `moment()` 딕셔너리를 `strftime` 서식으로 포맷 |
+| `readtime(text, fmt=dry)` | `Dict` | ISO 문자열(또는 `fmt` 지정 시 `strptime` 파싱)을 `moment()` 형식 딕셔너리로 변환 |
 | `drift(val, delta)` | `String` | `delta` 딕셔너리(`weeks`, `days`, `hours`, `minutes`, `seconds`, `milliseconds`)만큼 더하거나 뺀 ISO 문자열 |
 | `gap(a, b)` | `Dict` | 두 시각 `a - b`의 차이를 `{"seconds", "minutes", "hours", "days"}` 딕셔너리로 반환 |
-| `mark_date(year, month, day, hour=0, minute=0, second=0)` | `Dict` | 지정한 정수 날짜·시각의 딕셔너리 생성 |
+| `markdate(year, month, day, hour=0, minute=0, second=0)` | `Dict` | 지정한 정수 날짜·시각의 딕셔너리 생성 |
 
 ```lustyx
 foreplay {
     invite "std/afterglow" as ag
-    touch d = ag.mark_date(2026, 12, 25, 21, 30, 0)
+    touch d = ag.markdate(2026, 12, 25, 21, 30, 0)
     touch next_day = ag.drift(d, {"days": 1, "hours": 2})
-    moan("포맷:", ag.dress_time(next_day, "%Y/%m/%d %H:%M"))
+    moan("포맷:", ag.dresstime(next_day, "%Y/%m/%d %H:%M"))
     moan("차이(시간):", ag.gap(next_day, d)["hours"])
 } aftercare
 ```
@@ -137,11 +137,11 @@ foreplay {
 | 함수 | 반환 타입 | 설명 |
 | --- | --- | --- |
 | `devour(path)` | `String` | 파일 전체 텍스트를 UTF-8로 읽습니다(기본 10MB 상한). |
-| `read_pages(path)` | `List` | `\r\n`/`\n`을 제거한 줄 리스트 `List[String]`을 반환합니다(기본 10MB 상한). |
+| `readpages(path)` | `List` | `\r\n`/`\n`을 제거한 줄 리스트 `List[String]`을 반환합니다(기본 10MB 상한). |
 | `skim(path, fn, limit=dry)` | `Dry` | 한 줄씩 $O(1)$ 메모리로 스트리밍하며 `fn(line)`을 호출합니다(`fn` 반환값 무시, `limit`은 `1` 이상 정수/`dry`, 단일 줄 10MB 초과 시 `SmutError`, `max_thrust` 초과 시 `IgnoredSafewordError`). |
 | `inscribe(path, text)` | `Dry` | UTF-8 텍스트를 덮어씁니다(부모 폴더가 없으면 `SmutError`). |
 | `scribble(path, text)` | `Dry` | UTF-8 텍스트를 파일 끝에 이어씁니다(파일이 없으면 생성, 부모 폴더가 없으면 `SmutError`). |
-| `write_pages(path, lines)` | `Dry` | `List[String]`을 줄 단위로 덮어씁니다(빈 리스트면 `""`, 아니면 각 줄 끝 `\n` 포함). |
+| `writepages(path, lines)` | `Dry` | `List[String]`을 줄 단위로 덮어씁니다(빈 리스트면 `""`, 아니면 각 줄 끝 `\n` 포함). |
 | `exists(path)` | `Bool` | 파일/디렉터리가 존재하면 `hard`, 없거나 빈 경로/`\0`이면 `soft`(웹 `/workspace` 탈출은 `SmutError`). |
 | `size(path)` | `Number` | 일반 파일의 크기(바이트). 없거나 디렉터리면 `SmutError`. |
 | `burn(path)` | `Dry` | 일반 파일을 삭제합니다(디렉터리 삭제 거부 → `SmutError`). |
@@ -152,9 +152,9 @@ foreplay {
 ```lustyx
 foreplay {
     invite "std/smut" as smut
-    smut.write_pages("diary.txt", ["첫 줄", "둘째 줄"])
+    smut.writepages("diary.txt", ["첫 줄", "둘째 줄"])
     smut.scribble("diary.txt", "셋째 줄\n")
-    moan("크기:", smut.size("diary.txt"), "| 줄:", smut.read_pages("diary.txt"))
+    moan("크기:", smut.size("diary.txt"), "| 줄:", smut.readpages("diary.txt"))
     smut.burn("diary.txt")
 } aftercare
 ```
@@ -168,9 +168,9 @@ foreplay {
 | 함수 | 반환/동작 | 설명 |
 | --- | --- | --- |
 | `safewords()` | `Dict` | 현재 실행 상한 `{"max_thrust", "max_depth", "max_range"}` 반환 |
-| `set_safewords(cfg)` | `Dict` | `{"max_thrust": N\|dry, "max_depth": 1..500, "max_range": N\|dry}` 갱신 후 새 상한 반환 |
+| `limit(cfg)` | `Dict` | `{"max_thrust": N\|dry, "max_depth": 1..500, "max_range": N\|dry}` 갱신 후 새 상한 반환 |
 | `retreat(code=0)` | 즉시 종료 | `0~255` 종료 코드로 `LustExit` 발생 (`punish`로 포착 불가) |
-| `is_host()` | `Bool` | 정의 파일이 진입 스크립트면 `hard`, `invite`된 모듈 파일이면 `soft` |
+| `ishost()` | `Bool` | 정의 파일이 진입 스크립트면 `hard`, `invite`된 모듈 파일이면 `soft` |
 | `args()` | `List` | 스크립트에 전달된 CLI 인자 리스트의 복사본 |
 | `edition()` | `String` | 인터프리터 버전 (`"0.1.0"`) |
 | `platform()` | `String` | 실행 플랫폼 (`"windows"`, `"linux"`, `"macos"`, Pyodide에서는 `"web"`) |
@@ -179,7 +179,7 @@ foreplay {
 ```lustyx
 foreplay {
     invite "std/session" as s
-    moan("버전:", s.edition(), "| 플랫폼:", s.platform(), "| 호스트:", s.is_host())
+    moan("버전:", s.edition(), "| 플랫폼:", s.platform(), "| 호스트:", s.ishost())
     moan("CLI 인자:", s.args())
 } aftercare
 ```

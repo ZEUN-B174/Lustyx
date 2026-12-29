@@ -54,9 +54,9 @@ foreplay {
 
 ---
 
-## 3. 문자열화 훅 (`moan_as`)
+## 3. 문자열화 훅 (`voice`)
 
-`exposed pose moan_as() { climax "..." }`를 정의하면 `moan(inst)`, `m"{inst}"`, `String(inst)` 호출 시 자동으로 실행됩니다.
+`exposed pose voice() { climax "..." }`를 정의하면 `moan(inst)`, `m"{inst}"`, `String(inst)` 호출 시 자동으로 실행됩니다.
 
 - 반드시 `exposed`여야 하며 필수 매개변수 없이 호출 가능해야 합니다(`LustTypeError`).
 - 반환값은 반드시 `String`이어야 합니다(`LustTypeError`).
@@ -67,7 +67,7 @@ foreplay {
         exposed touch suit
         exposed touch rank
 
-        exposed pose moan_as() {
+        exposed pose voice() {
             climax m"[{self.suit} {self.rank}]"
         }
     }
@@ -121,7 +121,7 @@ foreplay {
 - `freeuse touch` / `freeuse chastity` / `freeuse pose`으로 클래스 레벨 정적 필드·메서드를 선언합니다.
 - `RoleName.attr` 또는 `inst.attr`로 접근할 수 있습니다.
 - `freeuse` 메서드 내부에는 `self`와 `master`가 바인딩되지 않으며, 같은 `role`의 다른 정적 멤버는 이름만으로 바로 참조할 수 있습니다.
-- 제약: `freeuse`는 `obey`, `init`, `moan_as`와 함께 쓸 수 없으며(`LustSyntaxError`), 상속 계층을 포함해 인스턴스 메서드와 정적 메서드의 이름을 겹쳐 선언할 수 없습니다(`DisobedienceError`).
+- 제약: `freeuse`는 `obey`, `init`, `voice`와 함께 쓸 수 없으며(`LustSyntaxError`), 상속 계층을 포함해 인스턴스 메서드와 정적 메서드의 이름을 겹쳐 선언할 수 없습니다(`DisobedienceError`).
 
 ### 오버라이드 (`obey`)와 주인 호출 (`master`)
 - 하인 `role`에서 주인 `dom role`의 비-`locked` 메서드를 재정의할 때 `obey` 수식어를 명시할 수 있습니다.

@@ -14,7 +14,7 @@ Lustyx는 **완전한 몰입(Full-Immersion)**을 위해 Python/JS 내장 메서
   - `mirror()`: `collar` 잠금이 풀린 상태의 얕은 복제본을 반환합니다.
   - `collar([key])`: 컬렉션을 잠급니다. 인자를 생략하면 **절대 풀 수 없는 영구 잠금**이 되며, 열쇠를 주면 해당 열쇠로만 풀 수 있습니다.
   - `uncollar(key)`: `collar(key)`와 일치하는 열쇠를 넘겨 잠금을 해제합니다.
-  - `is_collared()`: 잠금 상태 여부를 `Bool`(`hard`/`soft`)로 반환합니다.
+  - `iscollared()`: 잠금 상태 여부를 `Bool`(`hard`/`soft`)로 반환합니다.
 
 ---
 
@@ -48,36 +48,36 @@ foreplay {
 
 | 분류 | 메서드 | 반환값 | 설명 |
 | --- | --- | --- | --- |
-| 변이 | `slide_in(*items)` | 새 길이 (`Number`) | 리스트 끝에 하나 이상의 요소를 추가 |
-| 변이 | `slip_in(idx, item)` | 새 길이 (`Number`) | 지정 인덱스에 요소 삽입 (음수 `[-n, -1]`은 끝 기준, `< -n` / `> n`만 양 끝으로 클램프) |
-| 변이 | `pull_out([idx])` | 꺼낸 값 | 끝 요소(또는 `idx` 위치 요소)를 제거 후 반환. 빈 리스트면 **`DryPullOutError`**, 범위 밖이면 **`TooDeepError`** |
+| 변이 | `slidein(*items)` | 새 길이 (`Number`) | 리스트 끝에 하나 이상의 요소를 추가 |
+| 변이 | `slipin(idx, item)` | 새 길이 (`Number`) | 지정 인덱스에 요소 삽입 (음수 `[-n, -1]`은 끝 기준, `< -n` / `> n`만 양 끝으로 클램프) |
+| 변이 | `pullout([idx])` | 꺼낸 값 | 끝 요소(또는 `idx` 위치 요소)를 제거 후 반환. 빈 리스트면 **`DryPullOutError`**, 범위 밖이면 **`TooDeepError`** |
 | 변이 | `banish(item)` | 제거된 값 | 첫 번째 일치 요소(`==`)를 제거 후 반환. 없으면 `LustRuntimeError` |
 | 변이 | `flip()` | `self` | 리스트 순서를 제자리에서 뒤집기 |
 | 변이 | `tame(key_fn=dry, reverse=soft)` | `self` | 제자리 정렬. `key_fn`은 호출 가능한 객체(`Pose`, `Type`, `Role` 등) 또는 `dry`, `reverse`는 `Bool`이어야 하며 키는 모두 숫자(NaN 제외) 또는 모두 문자열이어야 함. 정렬 콜백/동시성으로 원본 리스트가 수정되면 `LustRuntimeError` |
 | 변이 | `cleanse()` | `self` | 모든 요소 제거 |
-| 조회/변환 | `dress_up(f)` | 새 `List` | 각 요소에 `f(x)`를 적용한 새 리스트 반환 (map) |
+| 조회/변환 | `dressup(f)` | 새 `List` | 각 요소에 `f(x)`를 적용한 새 리스트 반환 (map) |
 | 조회/변환 | `seduce(f)` | 새 `List` | `f(x)`가 Truthy인 요소만 모은 새 리스트 반환 (filter) |
-| 조회/변환 | `melt_into(f, initial)` | 누적값 | `acc = f(acc, x)` 순서로 축약 (reduce) |
+| 조회/변환 | `melt(f, initial)` | 누적값 | `acc = f(acc, x)` 순서로 축약 (reduce) |
 | 조회/변환 | `stroke(f)` | `dry` | 각 요소마다 `f(x)` 실행 (forEach) |
 | 조회/변환 | `holds(item)` | `Bool` | 요소 포함 여부 (`item in list`와 동일) |
 | 조회/변환 | `spot(item)` | `Number` | 첫 번째 일치 인덱스 반환, 없으면 `-1` |
 | 조회/변환 | `lace(sep=", ")` | `String` | 요소를 문자열로 변환해 `sep`로 연결 (join) |
 | 조회/변환 | `peel(start=0, end=dry)` | 새 `List` | 부분 슬라이싱 `[start:end]` |
-| 조회/변환 | `hold_back(count=1)` | 새 `List` | 끝에서 `count`개를 제외한 새 리스트 (`count >= depth()`이거나 빈 리스트면 `[]`) |
+| 조회/변환 | `holdback(count=1)` | 새 `List` | 끝에서 `count`개를 제외한 새 리스트 (`count >= depth()`이거나 빈 리스트면 `[]`) |
 | 조회/변환 | `depth()` | `Number` | 길이 반환 |
 | 잠금/복제 | `collar([key])` | `self` | 쓰기 잠금 |
 | 잠금/복제 | `uncollar(key)` | `self` | 열쇠로 잠금 해제 |
-| 잠금/복제 | `is_collared()` | `Bool` | 잠금 여부 |
+| 잠금/복제 | `iscollared()` | `Bool` | 잠금 여부 |
 | 잠금/복제 | `mirror()` | 새 `List` | 잠금 없는 얕은 복사본 |
 
 ```lustyx
 foreplay {
     touch nums = [3, 1, 4, 1]
-    nums.slide_in(5, 9)
+    nums.slidein(5, 9)
     nums.tame()
     moan(nums.lace(" -> "))                    // 1 -> 1 -> 3 -> 4 -> 5 -> 9
     moan(nums.seduce(x -> x >= 4))              // [4, 5, 9]
-    moan(nums.melt_into((a, b) -> a + b, 0))    // 23
+    moan(nums.melt((a, b) -> a + b, 0))    // 23
 } aftercare
 ```
 
@@ -125,7 +125,7 @@ foreplay {
 | 조회/변환 | `depth()` | `Number` | 항목 개수 |
 | 잠금/복제 | `collar([key])` | `self` | 쓰기 잠금 |
 | 잠금/복제 | `uncollar(key)` | `self` | 열쇠로 잠금 해제 |
-| 잠금/복제 | `is_collared()` | `Bool` | 잠금 여부 |
+| 잠금/복제 | `iscollared()` | `Bool` | 잠금 여부 |
 | 잠금/복제 | `mirror()` | 새 `Dict` | 잠금 없는 얕은 복사본 |
 
 ```lustyx
@@ -157,18 +157,18 @@ foreplay {
 | 조회/변환 | `holds(item)` | `Bool` | 포함 여부 |
 | 조회/변환 | `lineup()` | 새 `List` | 삽입 순서대로 리스트 변환 |
 | 조회/변환 | `seduce(f)` | 새 `Harem` | `f(x)`가 Truthy인 요소만 필터링 |
-| 조회/변환 | `dress_up(f)` | 새 `Harem` | 각 요소에 `f(x)`를 매핑한 새 하렘 |
+| 조회/변환 | `dressup(f)` | 새 `Harem` | 각 요소에 `f(x)`를 매핑한 새 하렘 |
 | 조회/변환 | `stroke(f)` | `dry` | 각 요소마다 `f(x)` 실행 |
 | 조회/변환 | `depth()` | `Number` | 원소 개수 |
 | 집합 연산 | `entangle(other)` | 새 `Harem` | 합집합 ($A \cup B$) |
 | 집합 연산 | `overlap(other)` | 새 `Harem` | 교집합 ($A \cap B$) |
 | 집합 연산 | `exclude(other)` | 새 `Harem` | 차집합 ($A \setminus B$) |
 | 집합 연산 | `clash(other)` | 새 `Harem` | 대칭차집합 ($A \triangle B$) |
-| 집합 연산 | `bows_to(other)` | `Bool` | 부분집합 여부 ($A \subseteq B$) |
+| 집합 연산 | `submits(other)` | `Bool` | 부분집합 여부 ($A \subseteq B$) |
 | 집합 연산 | `dominates(other)` | `Bool` | 상위집합 여부 ($A \supseteq B$) |
 | 잠금/복제 | `collar([key])` | `self` | 쓰기 잠금 |
 | 잠금/복제 | `uncollar(key)` | `self` | 열쇠로 잠금 해제 |
-| 잠금/복제 | `is_collared()` | `Bool` | 잠금 여부 |
+| 잠금/복제 | `iscollared()` | `Bool` | 잠금 여부 |
 | 잠금/복제 | `mirror()` | 새 `Harem` | 잠금 없는 얕은 복사본 |
 
 ```lustyx
@@ -211,8 +211,8 @@ foreplay {
 | `tear(sep=dry)` | `sep` 기준으로 분할해 `List` 반환 (`sep == ""` 시 `LustRuntimeError`) |
 | `swap(old, new)` | 부분 문자열 치환 |
 | `holds(sub)` | 부분 문자열 포함 여부 (`Bool`) |
-| `leads_with(prefix)` | 접두사 일치 여부 (`Bool`) |
-| `trails_with(suffix)` | 접미사 일치 여부 (`Bool`) |
+| `leadswith(prefix)` | 접두사 일치 여부 (`Bool`) |
+| `trailswith(suffix)` | 접미사 일치 여부 (`Bool`) |
 | `peel(start=0, end=dry)` | 부분 문자열 슬라이싱 `[start:end]` |
 | `muffle(mask="*")` | 공백을 제외한 모든 문자를 `mask`로 치환 |
 | `pant(n)` | 문자열을 `n`번 반복 (결과 길이 최대 10,000,000자 제한) |
@@ -232,7 +232,7 @@ foreplay {
 
 ## 6. 칼라 (`collar`, 컬렉션 쓰기 잠금) 메커니즘
 
-`collar`는 `List`, `Dict`, `Harem`의 모든 변이 연산(인덱스/키 대입, `slide_in`, `pull_out`, `unfasten`, `claim`, `cleanse` 등)을 차단하는 런타임 잠금입니다.
+`collar`는 `List`, `Dict`, `Harem`의 모든 변이 연산(인덱스/키 대입, `slidein`, `pullout`, `unfasten`, `claim`, `cleanse` 등)을 차단하는 런타임 잠금입니다.
 
 - **열쇠 있는 잠금**: `col.collar("secret")`으로 잠그고, `col.uncollar("secret")`으로 해제합니다. 열쇠는 `hard`와 `1`을 엄격히 구분하며, `NaN`은 열쇠로 사용할 수 없습니다(`TabooKeyError`). 틀린 열쇠나 이미 잠긴 상태에서 재잠금 시 **`CollarViolationError`**가 발생합니다.
 - **영구 잠금**: `col.collar()`처럼 인자 없이 호출하면 **어떠한 열쇠로도 해제할 수 없는 영구 잠금**이 됩니다. 수정 가능한 사본이 필요하면 `col.mirror()`를 사용하세요.

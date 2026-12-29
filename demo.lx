@@ -79,7 +79,7 @@ role SubVault sub DomVault binds VaultSpec {
         climax m"{self.describe()} | dom={self.read_dom_secret()} | sub={self.read_sub_secret()}"
     }
 
-    exposed pose moan_as() {
+    exposed pose voice() {
         climax m"<SubVault:{self.label}>"
     }
 }
@@ -113,13 +113,13 @@ foreplay {
     touch countdown = 3
     touch ticks = []
     thrust countdown > 0 {
-        ticks.slide_in(countdown)
+        ticks.slidein(countdown)
         countdown gentler
     }
     touch odds = []
     caress _, n in 1 till 9 pace 2 {
         probe n == 5 { deeper }
-        odds.slide_in(n)
+        odds.slidein(n)
     }
     moan("countdown:", ticks, "| odds(5 제외):", odds)
 
@@ -137,8 +137,8 @@ foreplay {
     moan("\n=== [4] 컬렉션(List/Dict/Harem/String) & collar ===")
     touch lst = [4, 1, 3, 2]
     lst.tame().flip()
-    touch picked = lst.pull_out()
-    moan("정렬+뒤집기+pull_out:", picked, "| 남은:", lst.lace("-"))
+    touch picked = lst.pullout()
+    moan("정렬+뒤집기+pullout:", picked, "| 남은:", lst.lace("-"))
 
     touch cfg = {"host": "127.0.0.1", "port": 8080}
     touch cfg2 = cfg.entangle({"port": 9000, "tls": hard})
@@ -150,15 +150,15 @@ foreplay {
 
     touch locked_box = ["secret"].collar("k1")
     beg {
-        locked_box.slide_in("x")
+        locked_box.slidein("x")
     } punish (CollarViolationError as err) {
         moan("collar 보호:", err.kind)
     }
     touch unlocked_copy = locked_box.mirror()
-    unlocked_copy.slide_in("copied")
-    moan("mirror 사본:", unlocked_copy, "| 원본 잠금:", locked_box.is_collared())
+    unlocked_copy.slidein("copied")
+    moan("mirror 사본:", unlocked_copy, "| 원본 잠금:", locked_box.iscollared())
 
-    moan("\n=== [5] OOP: 자동 생성자, moan_as, locked 격리, fits ===")
+    moan("\n=== [5] OOP: 자동 생성자, voice, locked 격리, fits ===")
     touch vault = SubVault(label="main-wing")
     DomVault.bump(3)
     moan("인스턴스:", vault, "| fits Contract:", vault fits VaultSpec)
@@ -167,9 +167,9 @@ foreplay {
     moan("\n=== [6] 구조화 예외 (beg / punish / soothe / spank) ===")
     beg {
         touch empty = []
-        empty.pull_out()
+        empty.pullout()
     } punish (DryPullOutError as scar) {
-        moan("포착:", scar.kind, "| msg holds pull_out:", scar.holds("pull_out"))
+        moan("포착:", scar.kind, "| msg holds pullout:", scar.holds("pullout"))
     } soothe {
         moan("soothe 정리 블록 실행 완료")
     }
@@ -180,7 +180,7 @@ foreplay {
     touch pool = orgy(["Luna", "Aria"])
     caress x in 1 till 4 {
         pool.dispatch((v) -> {
-            lock.tie_up(2.0)
+            lock.tieup(2.0)
             beg {
                 counter[0] += v
             } soothe {
@@ -194,20 +194,20 @@ foreplay {
 
     moan("\n=== [8] 표준 모듈 5종 ===")
     moan("pleasure:", smooth(CIRCLE_PI, 4), pleasure.restrain(120, 0, 100))
-    touch dt = glow.mark_date(2026, 12, 25, 20, 0, 0)
-    moan("afterglow:", glow.dress_time(glow.drift(dt, {"days": 1}), "%Y-%m-%d %H:%M"))
+    touch dt = glow.markdate(2026, 12, 25, 20, 0, 0)
+    moan("afterglow:", glow.dresstime(glow.drift(dt, {"days": 1}), "%Y-%m-%d %H:%M"))
     touch js = pillowtalk.murmur({"manor": MANOR_NAME, "ok": hard})
     moan("pillowtalk:", pillowtalk.decipher(js)["manor"])
     touch note_file = "_lustyx_demo_note.txt"
     beg {
         smut.inscribe(note_file, m"manor={MANOR_NAME}\n")
         smut.scribble(note_file, "status=aftercare_ok\n")
-        touch pages = smut.read_pages(note_file)
+        touch pages = smut.readpages(note_file)
         moan("smut:", pages, "| bytes:", smut.size(note_file))
     } soothe {
         probe smut.exists(note_file) {
             smut.burn(note_file)
         }
     }
-    moan("session:", session.edition(), session.platform(), "is_host=", session.is_host())
+    moan("session:", session.edition(), session.platform(), "ishost=", session.ishost())
 } aftercare

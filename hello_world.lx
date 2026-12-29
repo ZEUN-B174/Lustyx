@@ -56,17 +56,17 @@ foreplay {
     touch parts = [p_hello.finish(), p_world.finish().swap("world", "World")]
 
     // 3) collar + 컬렉션 메서드로 "Hello, World" 조립
-    parts.slide_in("불청객")
+    parts.slidein("불청객")
     parts.collar("hello_key")
 
     beg {
-        parts.slide_in("침입자")
+        parts.slidein("침입자")
     } punish (CollarViolationError as err) {
         whimper("컬렉션 collar 차단 ->", err.message)
     }
 
     parts.uncollar("hello_key")
-    touch greeting = parts.hold_back().lace(", ") + greeter.get_bang()
+    touch greeting = parts.holdback().lace(", ") + greeter.get_bang()
 
     // 4) 최종 출력 (stderr 경고를 남기지 않고 -q 실행 시 "Hello, World!" 출력)
     greeter.deliver(greeting)

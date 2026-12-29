@@ -24,7 +24,7 @@ Lustyx v0.1.0 provides file-based module loading (`invite` / `from ... invite`),
 ### Module-Private `locked`, Skipped `foreplay`, and Host Guard
 - Prefixing a top-level declaration outside `foreplay` (`touch`, `chastity`, `pose`, `@gag`/`@blindfold pose`, `dom`/`role`, `contract`) with `locked` hides it from external `mod.name` and `from ... invite name` access (**`BoundaryViolationError`**). Using `locked` inside `foreplay` raises `LustSyntaxError`.
 - Modules do not need a `foreplay` block; if one is present for standalone testing, `invite` skips it automatically without running it or emitting `NoAftercareWarning`.
-- `session.is_host()` checks the **defining file** (like Python's `__name__ == "__main__"`): returns `hard` for code defined in the main entry script and `soft` for code defined in an imported module (even when called from main).
+- `session.ishost()` checks the **defining file** (like Python's `__name__ == "__main__"`): returns `hard` for code defined in the main entry script and `soft` for code defined in an imported module (even when called from main).
 - Top-level `pose` (and `locked pose`) declarations inside modules are hoisted just like in entry scripts.
 
 ```lustyx
@@ -32,7 +32,7 @@ foreplay {
     from "std/pleasure" invite (PI, smooth)
     invite "std/session" as s
 
-    probe s.is_host() {
+    probe s.ishost() {
         moan("Running as host! PI =", smooth(PI, 3))
     }
 } aftercare
@@ -47,7 +47,7 @@ Provides 3 mathematical constants and 13 functions.
 ### Constants
 - `PI`: $\pi$
 - `E`: Euler's number $e$
-- `GOLDEN_RATIO`: Golden ratio $\frac{1 + \sqrt{5}}{2}$
+- `PHI`: Golden ratio $\frac{1 + \sqrt{5}}{2}$
 
 ### Functions
 | Function | Description | Notes |
@@ -83,24 +83,24 @@ Provides 12 date and time utility functions.
 | Function | Return Type | Description |
 | --- | --- | --- |
 | `pulse()` | `Number` | Current Unix epoch seconds (float) |
-| `pulse_ms()` | `Number` | Current Unix epoch milliseconds (int) |
+| `millis()` | `Number` | Current Unix epoch milliseconds (int) |
 | `stamp()` | `String` | Current local ISO-8601 string (`YYYY-MM-DDTHH:MM:SS`) |
-| `is_after_hours()` | `Bool` | Returns `hard` if local hour is `>= 22` or `< 5` |
-| `lingered_ms(start_ms)` | `Number` | Elapsed milliseconds (`pulse_ms() - start_ms`) |
+| `isnight()` | `Bool` | Returns `hard` if local hour is `>= 22` or `< 5` |
+| `lingered(start_ms)` | `Number` | Elapsed milliseconds (`millis() - start_ms`) |
 | `moment()` | `Dict` | Local date/time Dict (`year`, `month`, `day`, `hour`, `minute`, `second`, `weekday`, `iso`, `epoch`) |
-| `world_moment()` | `String` | Current UTC ISO-8601 string ending in `"Z"` |
-| `dress_time(val, fmt="%Y-%m-%d %H:%M:%S")` | `String` | Formats an epoch number, ISO string, or `moment()` Dict via `strftime` |
-| `read_time(text, fmt=dry)` | `Dict` | Parses an ISO string (or custom `fmt` via `strptime`) into a `moment()` Dict |
+| `utc()` | `String` | Current UTC ISO-8601 string ending in `"Z"` |
+| `dresstime(val, fmt="%Y-%m-%d %H:%M:%S")` | `String` | Formats an epoch number, ISO string, or `moment()` Dict via `strftime` |
+| `readtime(text, fmt=dry)` | `Dict` | Parses an ISO string (or custom `fmt` via `strptime`) into a `moment()` Dict |
 | `drift(val, delta)` | `String` | Shifts a timestamp by a `delta` Dict (`weeks`, `days`, `hours`, `minutes`, `seconds`, `milliseconds`) and returns an ISO string |
 | `gap(a, b)` | `Dict` | Returns difference `a - b` as `{"seconds", "minutes", "hours", "days"}` |
-| `mark_date(year, month, day, hour=0, minute=0, second=0)` | `Dict` | Constructs a date Dict from integer components |
+| `markdate(year, month, day, hour=0, minute=0, second=0)` | `Dict` | Constructs a date Dict from integer components |
 
 ```lustyx
 foreplay {
     invite "std/afterglow" as ag
-    touch d = ag.mark_date(2026, 12, 25, 21, 30, 0)
+    touch d = ag.markdate(2026, 12, 25, 21, 30, 0)
     touch next_day = ag.drift(d, {"days": 1, "hours": 2})
-    moan("Formatted:", ag.dress_time(next_day, "%Y/%m/%d %H:%M"))
+    moan("Formatted:", ag.dresstime(next_day, "%Y/%m/%d %H:%M"))
     moan("Diff (hours):", ag.gap(next_day, d)["hours"])
 } aftercare
 ```
@@ -137,11 +137,11 @@ A handle-free, pure UTF-8 text file I/O module with automatic open/close. File a
 | Function | Return Type | Description |
 | --- | --- | --- |
 | `devour(path)` | `String` | Reads the entire UTF-8 file as a String (10MB limit). |
-| `read_pages(path)` | `List` | Returns all lines with `\r\n`/`\n` stripped as `List[String]` (10MB limit). |
+| `readpages(path)` | `List` | Returns all lines with `\r\n`/`\n` stripped as `List[String]` (10MB limit). |
 | `skim(path, fn, limit=dry)` | `Dry` | Streams line-by-line in $O(1)$ memory calling `fn(line)` (return value ignored; `limit` must be an integer `>= 1` or `dry`; 10MB line limit raises `SmutError`; `max_thrust` raises `IgnoredSafewordError`). |
 | `inscribe(path, text)` | `Dry` | Overwrites the file with UTF-8 text (raises `SmutError` if parent directory is missing). |
 | `scribble(path, text)` | `Dry` | Appends UTF-8 text to the file (creates if missing; raises `SmutError` if parent directory is missing). |
-| `write_pages(path, lines)` | `Dry` | Overwrites the file with `List[String]` (`""` if empty, otherwise trailing `\n` on each line). |
+| `writepages(path, lines)` | `Dry` | Overwrites the file with `List[String]` (`""` if empty, otherwise trailing `\n` on each line). |
 | `exists(path)` | `Bool` | Returns `hard` if a file or directory exists, `soft` if missing or empty/`\0` (web `/workspace` escape raises `SmutError`). |
 | `size(path)` | `Number` | Returns the size of a regular file in bytes (missing or directory raises `SmutError`). |
 | `burn(path)` | `Dry` | Deletes a regular file (refuses directories and raises `SmutError`). |
@@ -152,9 +152,9 @@ A handle-free, pure UTF-8 text file I/O module with automatic open/close. File a
 ```lustyx
 foreplay {
     invite "std/smut" as smut
-    smut.write_pages("diary.txt", ["first line", "second line"])
+    smut.writepages("diary.txt", ["first line", "second line"])
     smut.scribble("diary.txt", "third line\n")
-    moan("Size:", smut.size("diary.txt"), "| Lines:", smut.read_pages("diary.txt"))
+    moan("Size:", smut.size("diary.txt"), "| Lines:", smut.readpages("diary.txt"))
     smut.burn("diary.txt")
 } aftercare
 ```
@@ -168,9 +168,9 @@ Provides 8 session control and read-only environment utilities.
 | Function | Returns / Behavior | Description |
 | --- | --- | --- |
 | `safewords()` | `Dict` | Current limits `{"max_thrust", "max_depth", "max_range"}` |
-| `set_safewords(cfg)` | `Dict` | Updates `{"max_thrust": N\|dry, "max_depth": 1..500, "max_range": N\|dry}` and returns the updated Dict |
+| `limit(cfg)` | `Dict` | Updates `{"max_thrust": N\|dry, "max_depth": 1..500, "max_range": N\|dry}` and returns the updated Dict |
 | `retreat(code=0)` | Exits immediately | Raises `LustExit` with code `0`-`255` (uncatchable by `punish`) |
-| `is_host()` | `Bool` | `hard` if the calling code is defined in the entry script, `soft` if in an imported module |
+| `ishost()` | `Bool` | `hard` if the calling code is defined in the entry script, `soft` if in an imported module |
 | `args()` | `List` | Fresh copy of CLI arguments passed to the script |
 | `edition()` | `String` | Interpreter version (`"0.1.0"`) |
 | `platform()` | `String` | Runtime platform (`"windows"`, `"linux"`, `"macos"`, or `"web"` on Pyodide) |
@@ -179,7 +179,7 @@ Provides 8 session control and read-only environment utilities.
 ```lustyx
 foreplay {
     invite "std/session" as s
-    moan("Version:", s.edition(), "| Platform:", s.platform(), "| Host:", s.is_host())
+    moan("Version:", s.edition(), "| Platform:", s.platform(), "| Host:", s.ishost())
     moan("CLI args:", s.args())
 } aftercare
 ```

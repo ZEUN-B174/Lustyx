@@ -117,7 +117,7 @@ def _build_pleasure_module() -> LustModule:
     return LustModule(
         "pleasure",
         {
-            "PI": math.pi, "E": math.e, "GOLDEN_RATIO": (1.0 + math.sqrt(5.0)) / 2.0,
+            "PI": math.pi, "E": math.e, "PHI": (1.0 + math.sqrt(5.0)) / 2.0,
             "bare": LustBuiltin("pleasure.bare", _math_unary(abs, "bare()")),
             "root": LustBuiltin("pleasure.root", p_root),
             "sink": LustBuiltin("pleasure.sink", _math_unary(math.floor, "sink()")),
@@ -173,20 +173,20 @@ def _build_afterglow_module() -> LustModule:
         raise LustTypeError(msg(f"{fn_name}에는 epoch 숫자, ISO 문자열 또는 날짜 딕셔너리가 필요합니다.", f"{fn_name} requires an epoch Number, ISO String, or date Dict."))
 
     def a_lingered(start_ms: Any) -> int:
-        if not _is_number(start_ms): raise LustTypeError(msg("afterglow.lingered_ms(start_ms)에는 숫자가 필요합니다.", "afterglow.lingered_ms(start_ms) requires a Number."))
+        if not _is_number(start_ms): raise LustTypeError(msg("afterglow.lingered(start_ms)에는 숫자가 필요합니다.", "afterglow.lingered(start_ms) requires a Number."))
         return int(time.time() * 1000) - start_ms
 
     def a_dress_time(val: Any, fmt: Any = "%Y-%m-%d %H:%M:%S") -> str:
-        if not isinstance(fmt, str): raise LustTypeError(msg("afterglow.dress_time()의 서식(fmt)은 문자열이어야 합니다.", "afterglow.dress_time() format (fmt) must be a String."))
-        try: return _parse_dt(val, "afterglow.dress_time()").strftime(fmt)
-        except ValueError as err: raise LustRuntimeError(msg(f"afterglow.dress_time(): 잘못된 날짜 서식입니다 ({err}).", f"afterglow.dress_time(): invalid date format ({err})."))
+        if not isinstance(fmt, str): raise LustTypeError(msg("afterglow.dresstime()의 서식(fmt)은 문자열이어야 합니다.", "afterglow.dresstime() format (fmt) must be a String."))
+        try: return _parse_dt(val, "afterglow.dresstime()").strftime(fmt)
+        except ValueError as err: raise LustRuntimeError(msg(f"afterglow.dresstime(): 잘못된 날짜 서식입니다 ({err}).", f"afterglow.dresstime(): invalid date format ({err})."))
 
     def a_read_time(text: Any, fmt: Any = None) -> LustDict:
-        if not isinstance(text, str): raise LustTypeError(msg("afterglow.read_time()의 첫 번째 인자는 문자열이어야 합니다.", "First argument to afterglow.read_time() must be a String."))
-        if fmt is None: return _dt_to_dict(_parse_dt(text, "afterglow.read_time()"))
-        if not isinstance(fmt, str): raise LustTypeError(msg("afterglow.read_time()의 서식(fmt)은 문자열이거나 dry여야 합니다.", "afterglow.read_time() format (fmt) must be a String or dry."))
+        if not isinstance(text, str): raise LustTypeError(msg("afterglow.readtime()의 첫 번째 인자는 문자열이어야 합니다.", "First argument to afterglow.readtime() must be a String."))
+        if fmt is None: return _dt_to_dict(_parse_dt(text, "afterglow.readtime()"))
+        if not isinstance(fmt, str): raise LustTypeError(msg("afterglow.readtime()의 서식(fmt)은 문자열이거나 dry여야 합니다.", "afterglow.readtime() format (fmt) must be a String or dry."))
         try: return _dt_to_dict(datetime.datetime.strptime(text, fmt))
-        except ValueError as err: raise LustRuntimeError(msg(f"afterglow.read_time(): 날짜 파싱 실패 ({err}).", f"afterglow.read_time(): failed to parse date ({err})."))
+        except ValueError as err: raise LustRuntimeError(msg(f"afterglow.readtime(): 날짜 파싱 실패 ({err}).", f"afterglow.readtime(): failed to parse date ({err})."))
 
     def a_drift(val: Any, delta: Any) -> str:
         dt = _parse_dt(val, "afterglow.drift()")
@@ -219,25 +219,25 @@ def _build_afterglow_module() -> LustModule:
 
     def a_mark_date(year: Any, month: Any, day: Any, hour: Any = 0, minute: Any = 0, second: Any = 0) -> LustDict:
         for label, v in (("year", year), ("month", month), ("day", day), ("hour", hour), ("minute", minute), ("second", second)):
-            if not _is_int(v): raise LustTypeError(msg(f"afterglow.mark_date(): '{label}'은(는) 정수여야 합니다.", f"afterglow.mark_date(): '{label}' must be an integer."))
+            if not _is_int(v): raise LustTypeError(msg(f"afterglow.markdate(): '{label}'은(는) 정수여야 합니다.", f"afterglow.markdate(): '{label}' must be an integer."))
         try: return _dt_to_dict(datetime.datetime(year, month, day, hour, minute, second))
-        except (ValueError, OverflowError) as err: raise LustRuntimeError(msg(f"afterglow.mark_date(): 유효하지 않은 날짜입니다 ({err}).", f"afterglow.mark_date(): invalid date ({err})."))
+        except (ValueError, OverflowError) as err: raise LustRuntimeError(msg(f"afterglow.markdate(): 유효하지 않은 날짜입니다 ({err}).", f"afterglow.markdate(): invalid date ({err})."))
 
     return LustModule(
         "afterglow",
         {
             "pulse": LustBuiltin("afterglow.pulse", time.time),
-            "pulse_ms": LustBuiltin("afterglow.pulse_ms", lambda: int(time.time() * 1000)),
+            "millis": LustBuiltin("afterglow.millis", lambda: int(time.time() * 1000)),
             "stamp": LustBuiltin("afterglow.stamp", lambda: datetime.datetime.now().isoformat(timespec="seconds")),
-            "is_after_hours": LustBuiltin("afterglow.is_after_hours", lambda: (h := datetime.datetime.now().hour) >= 22 or h < 5),
-            "lingered_ms": LustBuiltin("afterglow.lingered_ms", a_lingered),
+            "isnight": LustBuiltin("afterglow.isnight", lambda: (h := datetime.datetime.now().hour) >= 22 or h < 5),
+            "lingered": LustBuiltin("afterglow.lingered", a_lingered),
             "moment": LustBuiltin("afterglow.moment", lambda: _dt_to_dict(datetime.datetime.now())),
-            "world_moment": LustBuiltin("afterglow.world_moment", lambda: datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")),
-            "dress_time": LustBuiltin("afterglow.dress_time", a_dress_time),
-            "read_time": LustBuiltin("afterglow.read_time", a_read_time),
+            "utc": LustBuiltin("afterglow.utc", lambda: datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")),
+            "dresstime": LustBuiltin("afterglow.dresstime", a_dress_time),
+            "readtime": LustBuiltin("afterglow.readtime", a_read_time),
             "drift": LustBuiltin("afterglow.drift", a_drift),
             "gap": LustBuiltin("afterglow.gap", a_gap),
-            "mark_date": LustBuiltin("afterglow.mark_date", a_mark_date),
+            "markdate": LustBuiltin("afterglow.markdate", a_mark_date),
         },
         source="<std/afterglow>",
     )
@@ -394,9 +394,9 @@ def _build_smut_module(interp: Interpreter) -> LustModule:
         return _read_bounded_utf8(p, "devour")
 
     def s_read_pages(path: Any) -> LustList:
-        p = _resolve_path(path, "read_pages")
+        p = _resolve_path(path, "readpages")
         assert p is not None
-        text = _read_bounded_utf8(p, "read_pages")
+        text = _read_bounded_utf8(p, "readpages")
         if not text:
             return LustList([])
         lines: list[str] = []
@@ -474,16 +474,16 @@ def _build_smut_module(interp: Interpreter) -> LustModule:
         return None
 
     def s_write_pages(path: Any, lines: Any) -> None:
-        p = _resolve_path(path, "write_pages")
+        p = _resolve_path(path, "writepages")
         assert p is not None
         if not isinstance(lines, list):
-            raise LustTypeError(msg("smut.write_pages()의 lines는 리스트(List)여야 합니다.", "smut.write_pages() lines must be a List."))
+            raise LustTypeError(msg("smut.writepages()의 lines는 리스트(List)여야 합니다.", "smut.writepages() lines must be a List."))
         snap = list(lines)
         for item in snap:
             if not isinstance(item, str):
-                raise LustTypeError(msg("smut.write_pages()의 lines 요소는 모두 문자열(String)이어야 합니다.", "All elements of smut.write_pages() lines must be Strings."))
+                raise LustTypeError(msg("smut.writepages()의 lines 요소는 모두 문자열(String)이어야 합니다.", "All elements of smut.writepages() lines must be Strings."))
         content = "" if not snap else ("\n".join(snap) + "\n")
-        _write_utf8(p, content, "w", "write_pages")
+        _write_utf8(p, content, "w", "writepages")
         return None
 
     def s_exists(path: Any) -> bool:
@@ -524,11 +524,11 @@ def _build_smut_module(interp: Interpreter) -> LustModule:
         "smut",
         {
             "devour": LustBuiltin("smut.devour", s_devour),
-            "read_pages": LustBuiltin("smut.read_pages", s_read_pages),
+            "readpages": LustBuiltin("smut.readpages", s_read_pages),
             "skim": LustBuiltin("smut.skim", s_skim),
             "inscribe": LustBuiltin("smut.inscribe", s_inscribe),
             "scribble": LustBuiltin("smut.scribble", s_scribble),
-            "write_pages": LustBuiltin("smut.write_pages", s_write_pages),
+            "writepages": LustBuiltin("smut.writepages", s_write_pages),
             "exists": LustBuiltin("smut.exists", s_exists),
             "size": LustBuiltin("smut.size", s_size),
             "burn": LustBuiltin("smut.burn", s_burn),
@@ -561,7 +561,7 @@ def _build_session_module(interp: Interpreter) -> LustModule:
 
     def s_set_safewords(cfg: Any) -> LustDict:
         if not isinstance(cfg, LustDict):
-            raise LustTypeError(msg("session.set_safewords()에는 딕셔너리({max_thrust, max_depth, max_range})가 필요합니다.", "session.set_safewords() requires a Dict ({max_thrust, max_depth, max_range})."))
+            raise LustTypeError(msg("session.limit()에는 딕셔너리({max_thrust, max_depth, max_range})가 필요합니다.", "session.limit() requires a Dict ({max_thrust, max_depth, max_range})."))
         nt = nr = nd = None
         for k, v in cfg.items():
             if k == "max_thrust":
@@ -588,9 +588,9 @@ def _build_session_module(interp: Interpreter) -> LustModule:
         "session",
         {
             "safewords": LustBuiltin("session.safewords", s_safewords),
-            "set_safewords": LustBuiltin("session.set_safewords", s_set_safewords),
+            "limit": LustBuiltin("session.limit", s_set_safewords),
             "retreat": LustBuiltin("session.retreat", s_retreat),
-            "is_host": LustBuiltin("session.is_host", lambda: interp._is_host()),
+            "ishost": LustBuiltin("session.ishost", lambda: interp._is_host()),
             "args": LustBuiltin("session.args", lambda: LustList(interp.script_args)),
             "edition": LustBuiltin("session.edition", lambda: __version__),
             "platform": LustBuiltin("session.platform", s_platform),

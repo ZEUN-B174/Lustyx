@@ -101,7 +101,7 @@ def _lust_equal(a: Any, b: Any, _seen: Optional[set[tuple[int, int]]] = None) ->
 
 
 class _CollarMixin:
-    """collar / uncollar / is_collared 잠금 상태 관리 믹스인."""
+    """collar / uncollar / iscollared 잠금 상태 관리 믹스인."""
 
     def _init_collar(self) -> None:
         self._lock = threading.RLock()
@@ -424,7 +424,7 @@ class LustScar:
         return LustList(LustDict({"name": f.name, "file": f.file, "line": f.line}) for f in self._exc.trace)
 
     @property
-    def trace_text(self) -> str: return self._exc.format_full()
+    def traceback(self) -> str: return self._exc.format_full()
 
     @property
     def summary(self) -> str: return self._exc.format_summary()
@@ -552,33 +552,33 @@ def format_lust_value(
     *,
     _in_container: bool = False,
     _line: Optional[int] = None,
-    _allow_moan_as: bool = True,
+    _allow_voice: bool = True,
 ) -> str:
     if _in_container and isinstance(value, str):
         return json.dumps(value, ensure_ascii=False)
     if value is True: return "hard"
     if value is False: return "soft"
     if value is None: return "dry"
-    if _allow_moan_as and isinstance(value, LustInstance) and value._interpreter is not None:
+    if _allow_voice and isinstance(value, LustInstance) and value._interpreter is not None:
         moan_m = None
         for cls in reversed(value.role.lineage()):
-            if "moan_as" in cls._own_inst_field_names:
+            if "voice" in cls._own_inst_field_names:
                 moan_m = None
                 break
-            cand = cls.methods.get("moan_as")
+            cand = cls.methods.get("voice")
             if cand is not None and cand.visibility != "locked":
                 moan_m = cand
                 break
         if moan_m is not None and moan_m.visibility == "exposed":
             rendered = value._interpreter.call_function(BoundMethod(value, moan_m), [], _line)
             if not isinstance(rendered, str):
-                raise LustTypeError(msg(f"'{value.role.name}.moan_as()'는 문자열(String)을 반환해야 합니다.", f"'{value.role.name}.moan_as()' must return a String."), _line)
+                raise LustTypeError(msg(f"'{value.role.name}.voice()'는 문자열(String)을 반환해야 합니다.", f"'{value.role.name}.voice()' must return a String."), _line)
             return rendered
     if isinstance(value, LustScar): return value.summary
     if isinstance(value, LustType): return f"<Type {value.name}>"
     if isinstance(value, LustErrorType): return f"<ErrorType {value.name}>"
     if isinstance(value, LustHarem):
-        return "harem([" + ", ".join(format_lust_value(v, _in_container=True, _line=_line, _allow_moan_as=_allow_moan_as) for v in value.to_list()) + "])"
+        return "harem([" + ", ".join(format_lust_value(v, _in_container=True, _line=_line, _allow_voice=_allow_voice) for v in value.to_list()) + "])"
     if isinstance(value, (list, LustDict)):
         seen = set() if _seen is None else _seen
         obj_id = id(value)
@@ -587,8 +587,8 @@ def format_lust_value(
         seen.add(obj_id)
         try:
             if isinstance(value, list):
-                return "[" + ", ".join(format_lust_value(v, seen, _in_container=True, _line=_line, _allow_moan_as=_allow_moan_as) for v in list(value)) + "]"
-            items = [f"{format_lust_value(k, seen, _in_container=True, _line=_line, _allow_moan_as=_allow_moan_as)}: {format_lust_value(v, seen, _in_container=True, _line=_line, _allow_moan_as=_allow_moan_as)}" for k, v in value.items()]
+                return "[" + ", ".join(format_lust_value(v, seen, _in_container=True, _line=_line, _allow_voice=_allow_voice) for v in list(value)) + "]"
+            items = [f"{format_lust_value(k, seen, _in_container=True, _line=_line, _allow_voice=_allow_voice)}: {format_lust_value(v, seen, _in_container=True, _line=_line, _allow_voice=_allow_voice)}" for k, v in value.items()]
             return "{" + ", ".join(items) + "}"
         except RecursionError:
             raise OverstimulatedError(msg("문자열 변환 중첩 깊이가 허용 한도를 초과했습니다.", "String conversion nesting depth exceeded the allowed limit."), _line) from None
@@ -610,6 +610,6 @@ def _safe_error_repr(val: Any) -> str:
     if isinstance(val, str):
         return val
     try:
-        return format_lust_value(val, _allow_moan_as=False)
+        return format_lust_value(val, _allow_voice=False)
     except Exception:
         return f"<{lust_type_name(val)}>"

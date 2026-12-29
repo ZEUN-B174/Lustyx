@@ -1081,15 +1081,15 @@ class Interpreter:
         if isinstance(obj, LustModule):
             return obj.get_attr(attr, line)
         if isinstance(obj, LustCuffs):
-            if attr == "tie_up": return LustBuiltin("Cuffs.tie_up", obj.tie_up)
+            if attr == "tieup": return LustBuiltin("Cuffs.tieup", obj.tieup)
             if attr == "untie": return LustBuiltin("Cuffs.untie", obj.untie)
             raise LustRuntimeError(msg(f"Cuffs 객체에 메서드 '{attr}'가 없습니다.", f"Cuffs object has no method '{attr}'."), line)
         if isinstance(obj, LustPartner):
             if attr == "name": return obj.name
             if attr == "status": return obj.status
-            if attr == "is_active": return LustBuiltin("Partner.is_active", obj.is_active)
-            if attr == "is_satisfied": return LustBuiltin("Partner.is_satisfied", obj.is_satisfied)
-            if attr == "is_ruined": return LustBuiltin("Partner.is_ruined", obj.is_ruined)
+            if attr == "isactive": return LustBuiltin("Partner.isactive", obj.isactive)
+            if attr == "ispleased": return LustBuiltin("Partner.ispleased", obj.ispleased)
+            if attr == "isruined": return LustBuiltin("Partner.isruined", obj.isruined)
             if attr == "finish": return LustBuiltin("Partner.finish", lambda timeout=None: obj.finish(timeout))
             raise LustRuntimeError(msg(f"Partner 객체에 속성 또는 메서드 '{attr}'가 없습니다.", f"Partner object has no attribute or method '{attr}'."), line)
         if isinstance(obj, LustOrgy):
@@ -1102,7 +1102,7 @@ class Interpreter:
             if attr == "finish": return LustBuiltin("Orgy.finish", lambda timeout=None: obj.finish(timeout))
             raise LustRuntimeError(msg(f"Orgy 객체에 속성 또는 메서드 '{attr}'가 없습니다.", f"Orgy object has no attribute or method '{attr}'."), line)
         if isinstance(obj, LustScar):
-            if attr in ("kind", "message", "line", "file", "trace", "trace_text"):
+            if attr in ("kind", "message", "line", "file", "trace", "traceback"):
                 return getattr(obj, attr)
             compat = self._resolve_builtin_member(obj.summary, attr, line)
             if compat is not None:

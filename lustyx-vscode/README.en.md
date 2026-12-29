@@ -17,7 +17,7 @@ Official VS Code extension for **Lustyx v0.1.0**, written in pure JavaScript wit
   - Context-aware member completion after `.` powered by lightweight type inference (`List`/`Dict`/`Harem`/`String`/`Scar`/`Cuffs`/`Partner`/`Orgy`, 5 stdlib modules, `self`/`master`/`role` instance & `freeuse` static members, and external `.lx` module exports).
 - **Bilingual Hover Docs & Diagnostics (`ko` / `en`)**:
   - Follows VS Code's UI language automatically (`lustyx.language: "auto"`) or can be explicitly set to `"ko"` or `"en"`.
-  - Hovering over keywords, functions, methods, special hooks (`init`, `moan_as`), stdlib modules, or user symbols displays signatures, localized descriptions, and examples.
+  - Hovering over keywords, functions, methods, special hooks (`init`, `voice`), stdlib modules, or user symbols displays signatures, localized descriptions, and examples.
 - **Signature Help**: Parameter hints on `(` and `,` for built-ins, type methods, stdlib modules, user `pose` functions, and `role` constructors (`init` / auto-constructors).
 - **Strict Real-Time Parser Diagnostics & Quick Fixes**:
   - Built-in pure-JS lexer/recursive-descent parser (`parser.js`) aligned 1:1 with `lustyx/` v0.1.0 detects unclosed strings/comments/brackets, invalid escapes/numbers/decorators/`punish` types, chained comparisons, top-level executable statements outside `foreplay`, misplaced `climax`/`safeword`/`deeper`, and parameter errors in real time.

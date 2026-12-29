@@ -31,7 +31,7 @@ lustyx -h                       # Print help (--help)
 
 ## 2. Hard Rules (Most Common AI Mistakes)
 
-1. **Never Call Python/JS Built-in Methods**: `.append()`, `.pop()`, `.push()`, `.sort()`, `.insert()`, `.remove()`, `.clear()`, `.map()`, `.filter()`, `.strip()`, `.split()`, `.upper()`, `.lower()`, `.replace()`, `.join()`, `.keys()`, `.values()`, `.items()`, `.get()`, `.copy()`, `.reverse()`, `len()`, and `typeof` are **all blocked** (`LustRuntimeError` / `LustNameError`). Exclusively use Lustyx's dedicated methods in Section 4 (`.depth()`, `.tame()`, `.slip_in()`, `.banish()`, `.cleanse()`, etc.) plus `taste(x)` / `fits`.
+1. **Never Call Python/JS Built-in Methods**: `.append()`, `.pop()`, `.push()`, `.sort()`, `.insert()`, `.remove()`, `.clear()`, `.map()`, `.filter()`, `.strip()`, `.split()`, `.upper()`, `.lower()`, `.replace()`, `.join()`, `.keys()`, `.values()`, `.items()`, `.get()`, `.copy()`, `.reverse()`, `len()`, and `typeof` are **all blocked** (`LustRuntimeError` / `LustNameError`). Exclusively use Lustyx's dedicated methods in Section 4 (`.depth()`, `.tame()`, `.slipin()`, `.banish()`, `.cleanse()`, etc.) plus `taste(x)` / `fits`.
 2. **No Mixed-Type `+` or Dict `+`**: `"Score: " + 10` and `d1 + d2` raise `LustTypeError`. Use Moan-string `m"Score: {10}"` or `"Score: " + String(10)` for strings, and `d1.entangle(d2)` for non-destructive Dict merging. (`+` only supports `Number + Number`, `String + String`/`Scar`, and `List + List`.)
 3. **No Boolean Arithmetic, Bitwise, or Ordering**: `hard`/`soft` cannot be used with `+`, `-`, `*`, `/`, `~/`, `%`, `**`, `&`, `|`, `^`, `~`, `<<`, `>>`, `<`, `<=`, `>`, `>=`, unary `+`/`-`, or `harder`/`gentler` (`LustTypeError`). Also note floor division is **`~/`** (because `//` is a comment).
 4. **No Code After `climax` in the Same Block**: Leaving trailing statements after `climax` in the same block raises **`PrematureClimaxError`**. Always put early returns at the end of a nested block (`probe (...) { climax x }`).
@@ -82,7 +82,7 @@ lustyx -h                       # Print help (--help)
   - `x -> expr` / `(x = 0) -> expr` / `(a, b) -> { ... }` / `(x) -> {"k": x}` (lowest precedence — wrap `(x -> { ... })(v)` to call immediately; `() -> {}` is empty block returning `dry`, use `() -> ({})` for empty Dict)
   - Decorators (`pose` & `role` methods only): `@gag` (mutes `moan`, propagates to subcalls & workers; keeps `whimper`/`whisper`), `@blindfold` (wraps escaping `LustRuntimeError` in locationless `BlindfoldedError`)
 - **Exceptions**:
-  - `beg { ... } [punish (Err1, Err2 as err) { ... }...] [punish (err) { ... }] [soothe { ... }]`: error types statically validated against 25 `RUNTIME_ERROR_TYPES`. `err` is a `Scar` (`.kind`, `.message`, `.line`, `.file`, `.trace`, `.trace_text` + String `+`/`in`/methods).
+  - `beg { ... } [punish (Err1, Err2 as err) { ... }...] [punish (err) { ... }] [soothe { ... }]`: error types statically validated against 25 `RUNTIME_ERROR_TYPES`. `err` is a `Scar` (`.kind`, `.message`, `.line`, `.file`, `.trace`, `.traceback` + String `+`/`in`/methods).
   - `spank expr` (re-raises `Scar`, else `SpankError`); bare `spank` inside `punish` preserves original error & trace.
 
 ---
@@ -98,51 +98,51 @@ lustyx -h                       # Print help (--help)
 - `cuffs()` (mutex), `partner([name,] fn, *args, **kwargs)` (single worker thread), `orgy(n_or_names=2)` (worker thread pool)
 
 ### List Methods (21)
-- Mutating (collar-checked): `slide_in(*items) -> len`, `slip_in(idx, item) -> len`, `pull_out([idx]) -> val` (`DryPullOutError` if empty), `banish(item) -> val`, `cleanse() -> self`, `tame(key_fn=dry, reverse=soft) -> self`, `flip() -> self`
-- Query/Transform: `dress_up(f)`, `seduce(f)`, `melt_into(f, initial)`, `stroke(f)`, `holds(item)`, `spot(item)` (`-1` if absent), `lace(sep=", ")`, `peel(start=0, end=dry)`, `hold_back(count=1)`, `depth()`
-- Lock/Copy: `collar([key]) -> self`, `uncollar(key) -> self`, `is_collared() -> Bool`, `mirror() -> uncollared copy`
+- Mutating (collar-checked): `slidein(*items) -> len`, `slipin(idx, item) -> len`, `pullout([idx]) -> val` (`DryPullOutError` if empty), `banish(item) -> val`, `cleanse() -> self`, `tame(key_fn=dry, reverse=soft) -> self`, `flip() -> self`
+- Query/Transform: `dressup(f)`, `seduce(f)`, `melt(f, initial)`, `stroke(f)`, `holds(item)`, `spot(item)` (`-1` if absent), `lace(sep=", ")`, `peel(start=0, end=dry)`, `holdback(count=1)`, `depth()`
+- Lock/Copy: `collar([key]) -> self`, `uncollar(key) -> self`, `iscollared() -> Bool`, `mirror() -> uncollared copy`
 
 ### Dict Methods (15)
 - Mutating (collar-checked): `unfasten(k) -> val` (`HardLimitError` if missing), `cleanse() -> self`, `absorb(other) -> self`
 - Query/Transform: `kinks()`, `desires()`, `pairs()`, `holds(k)`, `peek(k, default=dry)`, `entangle(other)`, `seduce(f)` (`f(k, v)`), `depth()`
-- Lock/Copy: `collar([key]) -> self`, `uncollar(key) -> self`, `is_collared() -> Bool`, `mirror() -> uncollared copy`
+- Lock/Copy: `collar([key]) -> self`, `uncollar(key) -> self`, `iscollared() -> Bool`, `mirror() -> uncollared copy`
 
 ### Harem Methods (20)
 - Mutating (collar-checked): `claim(*items) -> self` (>= 1 arg), `banish(item) -> self` (`HardLimitError` if missing), `release(item) -> Bool`, `cleanse() -> self`
-- Query/Transform: `holds(item)`, `lineup() -> List`, `seduce(f) -> Harem`, `dress_up(f) -> Harem`, `stroke(f)`, `depth()`
-- Set Ops: `entangle(other)` (union), `overlap(other)` (intersection), `exclude(other)` (difference), `clash(other)` (symmetric diff), `bows_to(other)` (subset), `dominates(other)` (superset)
-- Lock/Copy: `collar([key]) -> self`, `uncollar(key) -> self`, `is_collared() -> Bool`, `mirror() -> uncollared copy`
+- Query/Transform: `holds(item)`, `lineup() -> List`, `seduce(f) -> Harem`, `dressup(f) -> Harem`, `stroke(f)`, `depth()`
+- Set Ops: `entangle(other)` (union), `overlap(other)` (intersection), `exclude(other)` (difference), `clash(other)` (symmetric diff), `submits(other)` (subset), `dominates(other)` (superset)
+- Lock/Copy: `collar([key]) -> self`, `uncollar(key) -> self`, `iscollared() -> Bool`, `mirror() -> uncollared copy`
 
 ### String Methods (12)
-- `scream()` (upper), `purr()` (lower), `undress(chars=dry)` (strip), `tear(sep=dry)` (split → List), `swap(old, new)` (replace), `holds(sub)`, `leads_with(prefix)`, `trails_with(suffix)`, `peel(start=0, end=dry)`, `muffle(mask="*")`, `pant(n)` (max 10,000,000 chars), `depth()`
+- `scream()` (upper), `purr()` (lower), `undress(chars=dry)` (strip), `tear(sep=dry)` (split → List), `swap(old, new)` (replace), `holds(sub)`, `leadswith(prefix)`, `trailswith(suffix)`, `peel(start=0, end=dry)`, `muffle(mask="*")`, `pant(n)` (max 10,000,000 chars), `depth()`
 
 ---
 
 ## 5. OOP, Concurrency & Modules
 
-### OOP (`dom role`, `role`, `contract`, `freeuse`, `moan_as`)
+### OOP (`dom role`, `role`, `contract`, `freeuse`, `voice`)
 - Syntax: `dom role DomRole { ... }`, `role SubRole sub DomRole binds C1, C2 { ... }` (dotted `mod.Name` allowed; inheriting plain `role` raises `LustTypeError`).
-- Constructors & `moan_as`: `pose init(...)` runs on instantiation (returning non-`dry` raises `LustTypeError`; bare `climax` OK). Only when neither the `role` nor any ancestor `dom role` defines an inheritable (non-`locked`) `init` does Lustyx generate an **auto-constructor** filling all instance mutable (`touch`) fields regardless of visibility (`exposed`/`intimate`/`locked`) from root `dom role` down (otherwise ancestor `init` is inherited; `locked pose init` is skipped; `chastity`/`freeuse` excluded; `locked` fields never overwrite/remove other classes' slots, and duplicate mutable names involving `locked` allow only 0-arg `Role()` while passing args raises `LustTypeError`; supports keyword args; post-construction access control still applies). `exposed pose moan_as() { climax "..." }` customizes `moan`/`m"..."`/`String(x)` (must return `String`).
-- Static members (`freeuse`): `freeuse touch/chastity`, `freeuse pose` (accessible via `Role.attr` or instance fallback; incompatible with `obey`/`init`/`moan_as`; cannot collide with instance methods).
+- Constructors & `voice`: `pose init(...)` runs on instantiation (returning non-`dry` raises `LustTypeError`; bare `climax` OK). Only when neither the `role` nor any ancestor `dom role` defines an inheritable (non-`locked`) `init` does Lustyx generate an **auto-constructor** filling all instance mutable (`touch`) fields regardless of visibility (`exposed`/`intimate`/`locked`) from root `dom role` down (otherwise ancestor `init` is inherited; `locked pose init` is skipped; `chastity`/`freeuse` excluded; `locked` fields never overwrite/remove other classes' slots, and duplicate mutable names involving `locked` allow only 0-arg `Role()` while passing args raises `LustTypeError`; supports keyword args; post-construction access control still applies). `exposed pose voice() { climax "..." }` customizes `moan`/`m"..."`/`String(x)` (must return `String`).
+- Static members (`freeuse`): `freeuse touch/chastity`, `freeuse pose` (accessible via `Role.attr` or instance fallback; incompatible with `obey`/`init`/`voice`; cannot collide with instance methods).
 - Visibility (default `exposed`, max 1 per member): `exposed`, `intimate` (subclasses), `locked` (declaring class only — **strictly isolated between parent and child**). Violations raise `BoundaryViolationError`.
 - `obey`: Must override a non-`locked` parent method (`DisobedienceError` otherwise). Call parent via `master.method(...)`.
 - `contract Name { [exposed] pose m(a, b = 1) }`: Validated immediately at `role` declaration (`ContractBreachError`).
 
 ### Concurrency (`cuffs`, `partner`, `orgy`)
-- `cuffs()`: `.tie_up(timeout=2.0)`, `.untie()` (self-deadlock, timeout, or unauthorized untie raises `TangledBondageError`).
-- `partner([name,] fn, *args, **kwargs)`: `.name`, `.status` (`"active"`/`"satisfied"`/`"ruined"`), `.is_active()`, `.is_satisfied()`, `.is_ruined()`, `.finish(timeout=dry)` (`TangledBondageError` on timeout/self-wait; deferred on Pyodide).
+- `cuffs()`: `.tieup(timeout=2.0)`, `.untie()` (self-deadlock, timeout, or unauthorized untie raises `TangledBondageError`).
+- `partner([name,] fn, *args, **kwargs)`: `.name`, `.status` (`"active"`/`"satisfied"`/`"ruined"`), `.isactive()`, `.ispleased()`, `.isruined()`, `.finish(timeout=dry)` (`TangledBondageError` on timeout/self-wait; deferred on Pyodide).
 - `orgy(n_or_names=2)`: `.partners`, `.depth()`, `.dispatch(fn, *args, **kwargs) -> dry`, `.finish(timeout=dry) -> List` (sequential on Pyodide).
 
 ### Modules (`invite` / `from ... invite`) & Standard Library (5)
 - `invite "path" [as alias]`: Binds `Module` as `chastity` (defaults to stem).
 - `from "path" invite a, b as alias` (multi-line parentheses supported): Binds public members directly (`BoundaryViolationError` for `locked`, `ModuleInviteError` for missing, `as alias` required for keyword names).
-- Top-level `locked` outside `foreplay` marks symbols module-private (`BoundaryViolationError`; inside `foreplay` → `LustSyntaxError`). `session.is_host()` checks the defining file. Imported modules skip `foreplay` and hoist top-level `pose`.
+- Top-level `locked` outside `foreplay` marks symbols module-private (`BoundaryViolationError`; inside `foreplay` → `LustSyntaxError`). `session.ishost()` checks the defining file. Imported modules skip `foreplay` and hoist top-level `pose`.
 - **5 Standard Modules**:
-  - `std/pleasure`: `PI`, `E`, `GOLDEN_RATIO`, `bare(x)`, `root(x)`, `sink(x)`, `rise(x)`, `smooth(x[, digits])`, `bottom(*nums|list)`, `peak(*nums|list)`, `restrain(v, lo, hi)`, `wave(x)`, `rhythm(x)`, `whim()`, `roulette(a, b)`, `pick(seq)`
-  - `std/afterglow`: `pulse()`, `pulse_ms()`, `stamp()`, `is_after_hours()`, `lingered_ms(start_ms)`, `moment()`, `world_moment()`, `dress_time(val[, fmt])`, `read_time(text[, fmt])`, `drift(val, delta)`, `gap(a, b)`, `mark_date(year, month, day[, hour, minute, second])`
+  - `std/pleasure`: `PI`, `E`, `PHI`, `bare(x)`, `root(x)`, `sink(x)`, `rise(x)`, `smooth(x[, digits])`, `bottom(*nums|list)`, `peak(*nums|list)`, `restrain(v, lo, hi)`, `wave(x)`, `rhythm(x)`, `whim()`, `roulette(a, b)`, `pick(seq)`
+  - `std/afterglow`: `pulse()`, `millis()`, `stamp()`, `isnight()`, `lingered(start_ms)`, `moment()`, `utc()`, `dresstime(val[, fmt])`, `readtime(text[, fmt])`, `drift(val, delta)`, `gap(a, b)`, `markdate(year, month, day[, hour, minute, second])`
   - `std/pillowtalk`: JSON — `murmur(value, indent=dry, sort_keys=soft)`, `decipher(text)` (`PillowtalkError`)
-  - `std/smut`: Lightweight UTF-8 text file I/O (10MB limit, `SmutError`) — `devour(path)`, `read_pages(path)`, `skim(path, fn, limit=dry)`, `inscribe(path, text)`, `scribble(path, text)`, `write_pages(path, lines)`, `exists(path)`, `size(path)`, `burn(path)`
-  - `std/session`: `safewords()`, `set_safewords({max_thrust, max_depth, max_range})`, `retreat(code=0)`, `is_host()`, `args()`, `edition()`, `platform()`, `env(name, default=dry)`
+  - `std/smut`: Lightweight UTF-8 text file I/O (10MB limit, `SmutError`) — `devour(path)`, `readpages(path)`, `skim(path, fn, limit=dry)`, `inscribe(path, text)`, `scribble(path, text)`, `writepages(path, lines)`, `exists(path)`, `size(path)`, `burn(path)`
+  - `std/session`: `safewords()`, `limit({max_thrust, max_depth, max_range})`, `retreat(code=0)`, `ishost()`, `args()`, `edition()`, `platform()`, `env(name, default=dry)`
 
 ---
 

@@ -37,7 +37,7 @@ REPL 명령어:
   probe cond { ... }      조건문         fantasy x { scene ... } 값 분기 매칭
   caress x in 1 till 5 { ... }           반복문 (범위: edging / till / pace, 시작 생략=0)
   pose f(a, b = 1) { climax a + b }      함수(포지션) · 키워드 인자 · 람다(x -> x * 2)
-  dom role / role / sub / contract       객체지향 (obey, freeuse, master, moan_as)
+  dom role / role / sub / contract       객체지향 (obey, freeuse, master, voice)
   cuffs() / partner(...) / orgy(2)       동시성 (웹 Pyodide 지연 실행 자동 폴백)
   invite "std/pleasure" as p             표준 모듈 (pleasure, afterglow, pillowtalk, smut, session)
 
@@ -63,7 +63,7 @@ Quick syntax reference:
   probe cond { ... }      Conditional    fantasy x { scene ... } Value match switch
   caress x in 1 till 5 { ... }           Loop (ranges: edging / till / pace, default start=0)
   pose f(a, b = 1) { climax a + b }      Function (pose), kwargs, lambda (x -> x * 2)
-  dom role / role / sub / contract       OOP (obey, freeuse, master, moan_as)
+  dom role / role / sub / contract       OOP (obey, freeuse, master, voice)
   cuffs() / partner(...) / orgy(2)       Concurrency (auto-deferred fallback on Pyodide)
   invite "std/pleasure" as p             Stdlib (pleasure, afterglow, pillowtalk, smut, session)
 

@@ -74,7 +74,7 @@ function nonCallableSpec(label, msgKo, msgEn) {
   };
 }
 
-const STDLIB_CONSTANTS = new Set(['std/pleasure:PI', 'std/pleasure:E', 'std/pleasure:GOLDEN_RATIO']);
+const STDLIB_CONSTANTS = new Set(['std/pleasure:PI', 'std/pleasure:E', 'std/pleasure:PHI']);
 
 function deriveCallSpecFromEntry(label, entry, isConstant = false) {
   if (entry.isProperty) {
@@ -129,8 +129,8 @@ const BUILTIN_CALL_SPECS = makeCallSpecTable(BUILTINS, (name) => name, BUILTIN_C
 
 const METHOD_CALL_OVERRIDES = {
   List: {
-    slide_in: varPosSpec('List.slide_in', 0, Infinity),
-    pull_out: varPosSpec('List.pull_out', 0, 1),
+    slidein: varPosSpec('List.slidein', 0, Infinity),
+    pullout: varPosSpec('List.pullout', 0, 1),
     collar: varPosSpec('List.collar', 0, 1),
     uncollar: varPosSpec('List.uncollar', 1, 1),
   },

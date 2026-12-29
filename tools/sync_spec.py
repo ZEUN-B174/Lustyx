@@ -58,7 +58,7 @@ def render_tmlanguage() -> str:
     tm = json.loads(TMLANGUAGE_PATH.read_text(encoding="utf-8"))
     repo = tm["repository"]
 
-    # 1. Declarations: pose (init|moan_as)
+    # 1. Declarations: pose (init|voice)
     for pat in repo["declarations"]["patterns"]:
         if pat.get("captures", {}).get("2", {}).get("name") == "support.function.magic.lustyx":
             pat["match"] = rf"(?<!\.)\b(pose)\s+({_join_alt(ls_spec.MAGIC_METHODS)})\b"

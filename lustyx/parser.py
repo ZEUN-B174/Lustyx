@@ -453,7 +453,7 @@ class Parser:
                 if is_static and is_override:
                     raise LustSyntaxError(msg("freeuse(정적) 메서드는 obey로 오버라이드할 수 없습니다.", "freeuse (static) methods cannot be overridden with 'obey'."), cur.line)
                 pd = self._parse_position(gag=gag, blindfold=blindfold, allow_keyword_name=True)
-                if is_static and pd.name in ("init", "moan_as"):
+                if is_static and pd.name in ("init", "voice"):
                     raise LustSyntaxError(msg(f"특수 메서드 '{pd.name}'는 freeuse(정적)로 선언할 수 없습니다.", f"Special method '{pd.name}' cannot be declared as freeuse (static)."), pd.line)
                 seen_set = seen_static_methods if is_static else seen_inst_methods
                 other_fields = seen_static_fields if is_static else seen_inst_fields

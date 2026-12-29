@@ -14,7 +14,7 @@ To preserve **full immersion**, Lustyx blocks Python and JavaScript built-in met
   - `mirror()`: Returns an uncollared shallow copy regardless of lock status.
   - `collar([key])`: Write-locks the collection. Omitting `key` applies a **permanent, irreversible lock**; providing a key allows unlocking only with that exact key.
   - `uncollar(key)`: Unlocks the collection using the matching key from `collar(key)`.
-  - `is_collared()`: Returns `Bool` (`hard` / `soft`) indicating whether the collection is locked.
+  - `iscollared()`: Returns `Bool` (`hard` / `soft`) indicating whether the collection is locked.
 
 ---
 
@@ -48,36 +48,36 @@ foreplay {
 
 | Category | Method | Returns | Description |
 | --- | --- | --- | --- |
-| Mutating | `slide_in(*items)` | New length (`Number`) | Appends one or more items to the end |
-| Mutating | `slip_in(idx, item)` | New length (`Number`) | Inserts `item` at `idx` (negative `[-n, -1]` counts from end; only `< -n` / `> n` clamp to ends) |
-| Mutating | `pull_out([idx])` | Removed value | Pops last item or item at `idx`. Empty list raises **`DryPullOutError`**; bad index raises **`TooDeepError`** |
+| Mutating | `slidein(*items)` | New length (`Number`) | Appends one or more items to the end |
+| Mutating | `slipin(idx, item)` | New length (`Number`) | Inserts `item` at `idx` (negative `[-n, -1]` counts from end; only `< -n` / `> n` clamp to ends) |
+| Mutating | `pullout([idx])` | Removed value | Pops last item or item at `idx`. Empty list raises **`DryPullOutError`**; bad index raises **`TooDeepError`** |
 | Mutating | `banish(item)` | Removed value | Removes and returns first matching item (`==`); raises `LustRuntimeError` if missing |
 | Mutating | `flip()` | `self` | Reverses the list in place |
 | Mutating | `tame(key_fn=dry, reverse=soft)` | `self` | Sorts in place. `key_fn` must be callable (`Pose`, `Type`, `Role`, etc.) or `dry`, `reverse` must be `Bool`, and keys must be all numbers (no `NaN`) or all strings. Raises `LustRuntimeError` if mutated during sorting |
 | Mutating | `cleanse()` | `self` | Removes all elements |
-| Query / Transform | `dress_up(f)` | New `List` | Maps `f(x)` over each element |
+| Query / Transform | `dressup(f)` | New `List` | Maps `f(x)` over each element |
 | Query / Transform | `seduce(f)` | New `List` | Filters elements where `f(x)` is truthy |
-| Query / Transform | `melt_into(f, initial)` | Accumulated value | Reduces sequentially via `acc = f(acc, x)` |
+| Query / Transform | `melt(f, initial)` | Accumulated value | Reduces sequentially via `acc = f(acc, x)` |
 | Query / Transform | `stroke(f)` | `dry` | Invokes `f(x)` for each element (forEach) |
 | Query / Transform | `holds(item)` | `Bool` | Membership test (`item in list`) |
 | Query / Transform | `spot(item)` | `Number` | First matching index, or `-1` if not found |
 | Query / Transform | `lace(sep=", ")` | `String` | Converts items to Strings and joins with `sep` |
 | Query / Transform | `peel(start=0, end=dry)` | New `List` | Slices `[start:end]` |
-| Query / Transform | `hold_back(count=1)` | New `List` | Drops the last `count` items (`[]` if empty or `count >= depth()`) |
+| Query / Transform | `holdback(count=1)` | New `List` | Drops the last `count` items (`[]` if empty or `count >= depth()`) |
 | Query / Transform | `depth()` | `Number` | Returns list length |
 | Lock / Copy | `collar([key])` | `self` | Write-locks the list |
 | Lock / Copy | `uncollar(key)` | `self` | Unlocks with matching key |
-| Lock / Copy | `is_collared()` | `Bool` | Lock status |
+| Lock / Copy | `iscollared()` | `Bool` | Lock status |
 | Lock / Copy | `mirror()` | New `List` | Uncollared shallow copy |
 
 ```lustyx
 foreplay {
     touch nums = [3, 1, 4, 1]
-    nums.slide_in(5, 9)
+    nums.slidein(5, 9)
     nums.tame()
     moan(nums.lace(" -> "))                    // 1 -> 1 -> 3 -> 4 -> 5 -> 9
     moan(nums.seduce(x -> x >= 4))              // [4, 5, 9]
-    moan(nums.melt_into((a, b) -> a + b, 0))    // 23
+    moan(nums.melt((a, b) -> a + b, 0))    // 23
 } aftercare
 ```
 
@@ -125,7 +125,7 @@ Only `String`, `Number` (no `NaN`), `Bool`, and `dry` are valid keys (otherwise 
 | Query / Transform | `depth()` | `Number` | Number of entries |
 | Lock / Copy | `collar([key])` | `self` | Write-locks the dict |
 | Lock / Copy | `uncollar(key)` | `self` | Unlocks with matching key |
-| Lock / Copy | `is_collared()` | `Bool` | Lock status |
+| Lock / Copy | `iscollared()` | `Bool` | Lock status |
 | Lock / Copy | `mirror()` | New `Dict` | Uncollared shallow copy |
 
 ```lustyx
@@ -157,18 +157,18 @@ foreplay {
 | Query / Transform | `holds(item)` | `Bool` | Membership test |
 | Query / Transform | `lineup()` | New `List` | Converts to `List` in insertion order |
 | Query / Transform | `seduce(f)` | New `Harem` | Filters elements where `f(x)` is truthy |
-| Query / Transform | `dress_up(f)` | New `Harem` | Maps `f(x)` into a new `Harem` |
+| Query / Transform | `dressup(f)` | New `Harem` | Maps `f(x)` into a new `Harem` |
 | Query / Transform | `stroke(f)` | `dry` | Invokes `f(x)` for each element |
 | Query / Transform | `depth()` | `Number` | Element count |
 | Set Operations | `entangle(other)` | New `Harem` | Union ($A \cup B$) |
 | Set Operations | `overlap(other)` | New `Harem` | Intersection ($A \cap B$) |
 | Set Operations | `exclude(other)` | New `Harem` | Difference ($A \setminus B$) |
 | Set Operations | `clash(other)` | New `Harem` | Symmetric difference ($A \triangle B$) |
-| Set Operations | `bows_to(other)` | `Bool` | Subset check ($A \subseteq B$) |
+| Set Operations | `submits(other)` | `Bool` | Subset check ($A \subseteq B$) |
 | Set Operations | `dominates(other)` | `Bool` | Superset check ($A \supseteq B$) |
 | Lock / Copy | `collar([key])` | `self` | Write-locks the harem |
 | Lock / Copy | `uncollar(key)` | `self` | Unlocks with matching key |
-| Lock / Copy | `is_collared()` | `Bool` | Lock status |
+| Lock / Copy | `iscollared()` | `Bool` | Lock status |
 | Lock / Copy | `mirror()` | New `Harem` | Uncollared shallow copy |
 
 ```lustyx
@@ -211,8 +211,8 @@ foreplay {
 | `tear(sep=dry)` | Splits by `sep` into a `List` (`sep == ""` raises `LustRuntimeError`) |
 | `swap(old, new)` | Replaces occurrences of `old` with `new` |
 | `holds(sub)` | Returns `Bool` indicating substring containment |
-| `leads_with(prefix)` | Returns `Bool` indicating prefix match |
-| `trails_with(suffix)` | Returns `Bool` indicating suffix match |
+| `leadswith(prefix)` | Returns `Bool` indicating prefix match |
+| `trailswith(suffix)` | Returns `Bool` indicating suffix match |
 | `peel(start=0, end=dry)` | Slices substring `[start:end]` |
 | `muffle(mask="*")` | Replaces all non-whitespace characters with `mask` |
 | `pant(n)` | Repeats the string `n` times (capped at 10,000,000 characters) |
@@ -232,7 +232,7 @@ foreplay {
 
 ## 6. Collar Write-Locking (`collar` / `uncollar`)
 
-`collar` is a runtime lock blocking all mutating operations on `List`, `Dict`, and `Harem` (index/key assignment, `slide_in`, `pull_out`, `unfasten`, `claim`, `cleanse`, etc.).
+`collar` is a runtime lock blocking all mutating operations on `List`, `Dict`, and `Harem` (index/key assignment, `slidein`, `pullout`, `unfasten`, `claim`, `cleanse`, etc.).
 
 - **Keyed Lock**: Lock with `col.collar("secret")` and unlock with `col.uncollar("secret")`. Keys strictly distinguish `hard` from `1`, and `NaN` cannot be used (`TabooKeyError`). Providing the wrong key or re-collaring an already collared collection raises **`CollarViolationError`**.
 - **Permanent Lock**: Calling `col.collar()` with no arguments locks the collection **permanently** so no key can unlock it. If you need a mutable copy, call `col.mirror()`.

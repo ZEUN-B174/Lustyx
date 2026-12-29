@@ -148,7 +148,7 @@ foreplay {
 2. **Raw 문자열**: `r"..."`, `R"..."`, `r'...'`, `R'...'`
    - 백슬래시 이스케이프를 해석하지 않고 문자 그대로 유지합니다(정규식 패턴, Windows 경로 등 작성 시 유용). 단, 끝 따옴표 직전의 단독 백슬래시는 허용되지 않습니다.
 3. **Moan-string (문자열 보간)**: `m"..."` 또는 `m'...'`
-   - 중괄호 `{expr}` 안의 표현식을 평가해 `format_lust_value` 규칙(`moan_as()` 포함)으로 문자열에 삽입합니다.
+   - 중괄호 `{expr}` 안의 표현식을 평가해 `format_lust_value` 규칙(`voice()` 포함)으로 문자열에 삽입합니다.
    - 중괄호 문자 자체를 출력하려면 `{{`와 `}}`로 두 번 겹쳐 적습니다.
 
 ```lustyx
@@ -211,7 +211,7 @@ foreplay {
 - **롤플레이 (타입 생성자 호출, 명시적 형변환)**:
   - 대상 타입은 `String`, `Number`, `Bool`, `List`, `Harem` 5종을 지원합니다.
   - **`Type(expr)`** 형태로 변환합니다(인자 없이 `Number()`, `String()`, `Bool()`, `List()`, `Harem()` 호출 시 각각 `0`, `""`, `soft`, `[]`, `harem()` 반환). `expr as Type` 문법은 지원하지 않으며, `as`는 `invite`/`punish` 별칭 전용입니다.
-  - `Number`, `String` 등은 일급 객체이므로 `Number("2") ** 3`처럼 우선순위 충돌 없이 바로 쓰고, `["1", "2"].dress_up(Number)`처럼 고차 함수에도 바로 넘길 수 있습니다.
+  - `Number`, `String` 등은 일급 객체이므로 `Number("2") ** 3`처럼 우선순위 충돌 없이 바로 쓰고, `["1", "2"].dressup(Number)`처럼 고차 함수에도 바로 넘길 수 있습니다.
   - 예: `Number("42")`, `String(10)`, `List("abc")` (`["a", "b", "c"]`), `Harem({"a": 1})` (`harem(["a"])`).
 
 ### 복합 대입과 `harder` / `gentler`

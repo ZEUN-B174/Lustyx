@@ -1177,7 +1177,7 @@ class TestProjectSync(unittest.TestCase):
             "lustyx-vscode/languageData.js",
         ):
             src = (REPO_ROOT / rel).read_text(encoding="utf-8")
-            for bad in (".dress_up(fn)", ".seduce(fn)", ".melt_into(fn", ".stroke(fn)", "`dress_up(fn)`", "`seduce(fn)`", "`melt_into(fn", "`stroke(fn)`"):
+            for bad in (".dressup(fn)", ".seduce(fn)", ".melt(fn", ".stroke(fn)", "`dressup(fn)`", "`seduce(fn)`", "`melt(fn", "`stroke(fn)`"):
                 self.assertNotIn(bad, src, f"Stale callback param '{bad}' found in {rel}")
 
         # V10: tmLanguage #declarations and #keywords rules must guard against attribute access after '.'

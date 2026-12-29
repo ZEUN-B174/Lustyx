@@ -86,11 +86,11 @@ def exec_role_decl(interp: Interpreter, stmt: RoleDecl, env: Environment) -> Non
     )
 
     for md in stmt.methods:
-        if md.name == "moan_as":
+        if md.name == "voice":
             if md.visibility != "exposed":
-                raise LustTypeError(msg("moan_as()는 exposed(공개) 메서드로 선언해야 합니다.", "moan_as() must be declared as an exposed (public) method."), md.line)
+                raise LustTypeError(msg("voice()는 exposed(공개) 메서드로 선언해야 합니다.", "voice() must be declared as an exposed (public) method."), md.line)
             if param_arity(md.params)[0] > 0:
-                raise LustTypeError(msg(f"moan_as()는 필수 매개변수 없이 호출될 수 있어야 합니다 ('{stmt.name}.moan_as').", f"moan_as() must be callable with no required parameters ('{stmt.name}.moan_as')."), md.line)
+                raise LustTypeError(msg(f"voice()는 필수 매개변수 없이 호출될 수 있어야 합니다 ('{stmt.name}.voice').", f"voice() must be callable with no required parameters ('{stmt.name}.voice')."), md.line)
         fn = LustFunction(
             md.name, md.params, md.body, True, env, gag=md.gag, blindfold=md.blindfold,
             source_file=interp._current_exec_file(),

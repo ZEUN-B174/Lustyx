@@ -52,17 +52,17 @@ RUNTIME_ERROR_NAMES: tuple[str, ...] = (
 )
 ALL_ERROR_NAMES: tuple[str, ...] = (*NON_CATCHABLE_ERROR_NAMES, *RUNTIME_ERROR_NAMES)
 
-MAGIC_METHODS: tuple[str, ...] = ("init", "moan_as")
+MAGIC_METHODS: tuple[str, ...] = ("init", "voice")
 KNOWN_METHODS: tuple[str, ...] = (
-    "slide_in", "slip_in", "pull_out", "banish", "cleanse", "tame", "flip",
-    "dress_up", "seduce", "melt_into", "stroke", "holds", "spot", "lace",
-    "peel", "hold_back", "depth", "collar", "uncollar", "is_collared", "mirror",
+    "slidein", "slipin", "pullout", "banish", "cleanse", "tame", "flip",
+    "dressup", "seduce", "melt", "stroke", "holds", "spot", "lace",
+    "peel", "holdback", "depth", "collar", "uncollar", "iscollared", "mirror",
     "unfasten", "kinks", "desires", "pairs", "peek", "entangle", "absorb",
-    "claim", "release", "lineup", "overlap", "exclude", "clash", "bows_to", "dominates",
+    "claim", "release", "lineup", "overlap", "exclude", "clash", "submits", "dominates",
     "scream", "purr", "undress", "tear", "swap",
-    "leads_with", "trails_with", "muffle", "pant",
-    "is_active", "is_satisfied", "is_ruined",
-    "tie_up", "untie", "dispatch", "finish",
+    "leadswith", "trailswith", "muffle", "pant",
+    "isactive", "ispleased", "isruined",
+    "tieup", "untie", "dispatch", "finish",
 )
 
 TOKEN_GROUPS: dict[str, tuple[str, ...]] = {

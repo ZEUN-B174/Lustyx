@@ -1411,16 +1411,16 @@ function analyzeDocument(text, options = {}) {
               );
             }
             ownInstMethodNames.add(m.name);
-            if (m.name === 'moan_as') {
+            if (m.name === 'voice') {
               if (m.visibility !== 'exposed') {
                 addLocalDiag(
                   m.nameTok.start,
                   m.nameTok.end,
                   tr(
-                    'LustTypeError: moan_as()는 exposed(공개) 메서드로 선언해야 합니다.',
-                    'LustTypeError: moan_as() must be declared as an exposed (public) method.'
+                    'LustTypeError: voice()는 exposed(공개) 메서드로 선언해야 합니다.',
+                    'LustTypeError: voice() must be declared as an exposed (public) method.'
                   ),
-                  'invalid-moan-as',
+                  'invalid-voice',
                   'error'
                 );
               }
@@ -1430,10 +1430,10 @@ function analyzeDocument(text, options = {}) {
                   m.nameTok.start,
                   m.nameTok.end,
                   tr(
-                    `LustTypeError: moan_as()는 필수 매개변수 없이 호출될 수 있어야 합니다 ('${stmt.name}.moan_as').`,
-                    `LustTypeError: moan_as() must be callable with no required parameters ('${stmt.name}.moan_as').`
+                    `LustTypeError: voice()는 필수 매개변수 없이 호출될 수 있어야 합니다 ('${stmt.name}.voice').`,
+                    `LustTypeError: voice() must be callable with no required parameters ('${stmt.name}.voice').`
                   ),
-                  'invalid-moan-as',
+                  'invalid-voice',
                   'error'
                 );
               }

@@ -148,7 +148,7 @@ These 42 global names are reserved for built-in `Type` and `ErrorType` constants
 2. **Raw Strings**: `r"..."`, `R"..."`, `r'...'`, `R'...'`
    - Keeps backslashes verbatim (useful for regex patterns or Windows paths). A lone trailing backslash immediately before the closing quote is not allowed.
 3. **Moan-Strings (Interpolation)**: `m"..."` or `m'...'`
-   - Evaluates `{expr}` expressions and formats them via `format_lust_value` (including custom `moan_as()` hooks).
+   - Evaluates `{expr}` expressions and formats them via `format_lust_value` (including custom `voice()` hooks).
    - Double braces `{{` and `}}` produce literal `{` and `}`.
 
 ```lustyx
@@ -211,7 +211,7 @@ In conditional contexts (`probe`, `thrust`, `and`, `or`, `not`, `? :`, `swear`),
 - **Explicit Casting (Callable Types)**:
   - Supports 5 target types: `String`, `Number`, `Bool`, `List`, `Harem`.
   - Use **`Type(expr)`** (calling with no args returns defaults: `Number()` → `0`, `String()` → `""`, `Bool()` → `soft`, `List()` → `[]`, `Harem()` → `harem()`). `expr as Type` is not supported; `as` is strictly for `invite`/`punish` aliasing.
-  - Type objects are first-class callables, so `Number("2") ** 3` avoids precedence ambiguity and `["1", "2"].dress_up(Number)` works directly.
+  - Type objects are first-class callables, so `Number("2") ** 3` avoids precedence ambiguity and `["1", "2"].dressup(Number)` works directly.
   - Examples: `Number("42")`, `String(10)`, `List("abc")` (`["a", "b", "c"]`), `Harem({"a": 1})` (`harem(["a"])`).
 
 ### Compound Assignment and `harder` / `gentler`

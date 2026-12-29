@@ -49,11 +49,11 @@ BaseException
 | `LustNameError` | `LustRuntimeError` | Reference to undefined variable, function, module member, or parent method (`master.missing`) |
 | `LustTypeError` | `LustRuntimeError` | Type or call-signature mismatches in operators, built-ins, methods, `fits`, callable type conversions, or argument counts/keywords |
 | `TabooKeyError` | `LustTypeError` | Using non-`String`/`Number`/`Bool`/`dry` values or `NaN` as a `Dict` key, `Harem` element, or `collar(NaN)` key |
-| `TooDeepError` | `LustRuntimeError` | Out-of-bounds indexing on `List`/`String` or `List.pull_out(idx)` |
+| `TooDeepError` | `LustRuntimeError` | Out-of-bounds indexing on `List`/`String` or `List.pullout(idx)` |
 | `OverstimulatedError` | `LustRuntimeError` | Exceeding function/method recursion depth (`max_depth`, default 150) or expression/equality nesting limit |
 | `RangeLimitError` | `LustRuntimeError` | Range expression List exceeding `max_range` (default 100,000) |
 | `DryCollectionError` | `LustRuntimeError` | Calling `pleasure.bottom()`, `pleasure.peak()`, or `pleasure.pick()` on an empty List |
-| `DryPullOutError` | `DryCollectionError` | Calling `list.pull_out()` on an empty List |
+| `DryPullOutError` | `DryCollectionError` | Calling `list.pullout()` on an empty List |
 | `HardLimitError` | `LustRuntimeError` | Accessing a missing `Dict` key (`d[k]`/`d.unfasten(k)`) or calling `banish()` on a missing `Harem` element |
 | `ChastityViolationError` | `LustRuntimeError` | Redeclaring/reassigning a `chastity` constant or shadowing any of the 42 reserved type/error names |
 | `CollarViolationError` | `ChastityViolationError` | Mutating a collared collection, unlocking a permanent collar, wrong key in `uncollar()`, or re-collaring an already locked collection |

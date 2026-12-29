@@ -52,7 +52,7 @@ foreplay {
 ## 3. 반복문 (스러스트 · 애무)과 정수 범위 표현식
 
 ### 스러스트 조건 반복 (`thrust`, while)
-조건이 Truthy인 동안 블록을 반복합니다. 무한 루프 폭주를 막기 위해 기본 반복 상한(`100,000`회)을 초과하면 **`IgnoredSafewordError`**가 발생합니다. (상한 조정은 `--no-limits` 또는 `session.set_safewords()` 참고)
+조건이 Truthy인 동안 블록을 반복합니다. 무한 루프 폭주를 막기 위해 기본 반복 상한(`100,000`회)을 초과하면 **`IgnoredSafewordError`**가 발생합니다. (상한 조정은 `--no-limits` 또는 `session.limit()` 참고)
 
 ```lustyx
 foreplay {
@@ -196,7 +196,7 @@ foreplay {
 
 ### 흉터 (`Scar`, 예외 객체)와 스팽크 (`spank`, 예외 발생/재발생)
 `punish` 절의 변수(`err`)에는 **흉터(`Scar`, 예외 객체)**가 바인딩됩니다.
-- 속성: `.kind`(예외 이름), `.message`(원본 메시지), `.line`(발생 줄), `.file`(발생 파일), `.trace`(프레임 딕셔너리 리스트 `[{name, file, line}, ...]`), `.trace_text`(전체 스택 추적 문자열)
+- 속성: `.kind`(예외 이름), `.message`(원본 메시지), `.line`(발생 줄), `.file`(발생 파일), `.trace`(프레임 딕셔너리 리스트 `[{name, file, line}, ...]`), `.traceback`(전체 스택 추적 문자열)
 - 문자열 결합(`"에러: " + err`), 포함 검사(`"키워드" in err`)와 `String` 메서드(`.holds()`, `.scream()` 등)를 그대로 호출할 수 있습니다.
 - `spank expr`: `expr`이 `Scar`면 원본 예외를 다시 던지고, 그 외 값이면 **`SpankError`**를 발생시킵니다.
 - 단독 `spank`(같은 줄에 표현식 없음): `punish` 블록 내부에서 원본 예외 타입과 스택 트레이스를 보존한 채 재발생시킵니다.

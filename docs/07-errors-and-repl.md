@@ -49,11 +49,11 @@ BaseException
 | `LustNameError` | `LustRuntimeError` | 정의되지 않은 변수/함수/모듈 멤버/상위 메서드(`master.missing`) 참조 |
 | `LustTypeError` | `LustRuntimeError` | 연산자/내장 함수/메서드/`fits`/타입 변환 호출/인자 개수·키워드 불일치 등 타입·호출 규약 오류 |
 | `TabooKeyError` | `LustTypeError` | `Dict` 키나 `Harem` 원소에 `String`/`Number`/`Bool`/`dry` 외의 값 또는 `NaN` 사용, `collar(NaN)` 열쇠 지정 |
-| `TooDeepError` | `LustRuntimeError` | `List`/`String` 인덱싱 또는 `List.pull_out(idx)`가 범위를 벗어남 |
+| `TooDeepError` | `LustRuntimeError` | `List`/`String` 인덱싱 또는 `List.pullout(idx)`가 범위를 벗어남 |
 | `OverstimulatedError` | `LustRuntimeError` | 함수/메서드 호출 깊이(`max_depth`, 기본 150) 초과 또는 표현식·비교 중첩 깊이 한도 초과 |
 | `RangeLimitError` | `LustRuntimeError` | 범위 표현식 리스트 크기가 `max_range`(기본 100,000) 초과 |
 | `DryCollectionError` | `LustRuntimeError` | 빈 리스트에 `pleasure.bottom()`, `pleasure.peak()`, `pleasure.pick()` 호출 |
-| `DryPullOutError` | `DryCollectionError` | 빈 리스트에 `list.pull_out()` 호출 |
+| `DryPullOutError` | `DryCollectionError` | 빈 리스트에 `list.pullout()` 호출 |
 | `HardLimitError` | `LustRuntimeError` | `Dict`에 없는 키를 `d[k]`/`d.unfasten(k)`로 접근하거나 `Harem`에 없는 요소를 `banish()`하려 함 |
 | `ChastityViolationError` | `LustRuntimeError` | `chastity` 상수 재선언/재대입, 전역 예약 타입·예외명(42종) 재선언/가리기 시도 |
 | `CollarViolationError` | `ChastityViolationError` | `collar()`로 잠긴 컬렉션 변이, 영구 잠금 해제 시도, 틀린 열쇠로 `uncollar()`, 이미 잠긴 대상 재잠금 |

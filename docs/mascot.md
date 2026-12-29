@@ -66,7 +66,7 @@ foreplay {
         exposed touch dynamic
         exposed touch mbti
 
-        exposed pose moan_as() {
+        exposed pose voice() {
             climax m"{self.name} ({self.birthday} / {self.gender} / {self.dynamic} / {self.mbti})"
         }
     }

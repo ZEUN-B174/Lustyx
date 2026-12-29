@@ -85,8 +85,8 @@ def _resolve_collection_common_method(obj: Any, attr: str) -> Optional[LustBuilt
         return LustBuiltin(f"{lust_type_name(obj)}.collar", lambda *args: obj.apply_collar(args))
     if attr == "uncollar":
         return LustBuiltin(f"{lust_type_name(obj)}.uncollar", lambda *args: obj.release_collar(args))
-    if attr == "is_collared":
-        return LustBuiltin(f"{lust_type_name(obj)}.is_collared", lambda: bool(obj._collared))
+    if attr == "iscollared":
+        return LustBuiltin(f"{lust_type_name(obj)}.iscollared", lambda: bool(obj._collared))
     if attr == "depth":
         return LustBuiltin(f"{lust_type_name(obj)}.depth", lambda: len(obj))
     if attr == "mirror":
@@ -106,31 +106,31 @@ def _resolve_collection_common_method(obj: Any, attr: str) -> Optional[LustBuilt
 
 def _resolve_list_method(interp: Interpreter, obj: LustList, attr: str) -> Optional[LustBuiltin]:
     fn: Optional[Callable[..., Any]] = None
-    if attr == "slide_in":
+    if attr == "slidein":
         def _slide_in(*items: Any) -> int:
             with obj._lock:
                 obj.ensure_uncollared()
                 obj.extend(items)
                 return len(obj)
         fn = _slide_in
-    elif attr == "slip_in":
+    elif attr == "slipin":
         def _slip_in(idx: Any, item: Any) -> int:
             if not _is_int(idx):
-                raise LustTypeError(msg("slip_in()의 첫 번째 인자(인덱스)는 정수여야 합니다.", "First argument (index) of slip_in() must be an integer."))
+                raise LustTypeError(msg("slipin()의 첫 번째 인자(인덱스)는 정수여야 합니다.", "First argument (index) of slipin() must be an integer."))
             with obj._lock:
                 obj.ensure_uncollared()
                 n = len(obj)
                 obj.insert(n if idx > n else (0 if idx < -n else idx), item)
                 return len(obj)
         fn = _slip_in
-    elif attr == "pull_out":
+    elif attr == "pullout":
         def _pull_out(*args: Any) -> Any:
             if args and not (len(args) == 1 and _is_int(args[0])):
-                raise LustTypeError(msg("pull_out()의 인자는 생략하거나 정수 인덱스 1개여야 합니다.", "pull_out() accepts no arguments or 1 integer index."))
+                raise LustTypeError(msg("pullout()의 인자는 생략하거나 정수 인덱스 1개여야 합니다.", "pullout() accepts no arguments or 1 integer index."))
             with obj._lock:
                 obj.ensure_uncollared()
                 if not obj:
-                    raise DryPullOutError(msg("비어 있는 리스트에서 억지로 pull_out()을 시도했습니다.", "Cannot pull_out() from an empty List."))
+                    raise DryPullOutError(msg("비어 있는 리스트에서 억지로 pullout()을 시도했습니다.", "Cannot pullout() from an empty List."))
                 if not args:
                     return obj.pop()
                 try:
@@ -189,9 +189,9 @@ def _resolve_list_method(interp: Interpreter, obj: LustList, attr: str) -> Optio
                 obj[:] = [pair[1] for pair in decorated]
             return obj
         fn = _tame
-    elif attr == "dress_up":
+    elif attr == "dressup":
         def _dress_up(f: Any) -> LustList:
-            interp._ensure_callable(f, "List.dress_up")
+            interp._ensure_callable(f, "List.dressup")
             call_line = interp._current_call_line()
             return LustList(interp.call_function(f, [x], call_line) for x in list(obj))
         fn = _dress_up
@@ -201,9 +201,9 @@ def _resolve_list_method(interp: Interpreter, obj: LustList, attr: str) -> Optio
             call_line = interp._current_call_line()
             return LustList(x for x in list(obj) if is_truthy(interp.call_function(f, [x], call_line)))
         fn = _seduce
-    elif attr == "melt_into":
+    elif attr == "melt":
         def _melt_into(f: Any, initial: Any) -> Any:
-            interp._ensure_callable(f, "List.melt_into")
+            interp._ensure_callable(f, "List.melt")
             call_line = interp._current_call_line()
             acc = initial
             for x in list(obj):
@@ -235,9 +235,9 @@ def _resolve_list_method(interp: Interpreter, obj: LustList, attr: str) -> Optio
         fn = _lace
     elif attr == "peel":
         fn = lambda start=0, end=None: slice_peel(obj, start, end)
-    elif attr == "hold_back":
+    elif attr == "holdback":
         def _hold_back(count: Any = 1) -> LustList:
-            if not _is_int(count) or count < 0: raise LustTypeError(msg("hold_back()에는 0 이상의 정수가 필요합니다.", "hold_back() requires a non-negative integer."))
+            if not _is_int(count) or count < 0: raise LustTypeError(msg("holdback()에는 0 이상의 정수가 필요합니다.", "holdback() requires a non-negative integer."))
             return LustList(obj) if count == 0 else LustList() if (not obj or count >= len(obj)) else LustList(obj[:-count])
         fn = _hold_back
     return LustBuiltin(f"List.{attr}", fn) if fn is not None else None
@@ -287,7 +287,7 @@ def _resolve_harem_method(interp: Interpreter, obj: LustHarem, attr: str) -> Opt
     fn: Optional[Callable[..., Any]] = None
     set_ops = {
         "entangle": obj.union, "overlap": obj.intersection, "exclude": obj.difference,
-        "clash": obj.symmetric_difference, "bows_to": obj.issubset, "dominates": obj.issuperset,
+        "clash": obj.symmetric_difference, "submits": obj.issubset, "dominates": obj.issuperset,
     }
     if attr in set_ops:
         op_fn = set_ops[attr]
@@ -316,9 +316,9 @@ def _resolve_harem_method(interp: Interpreter, obj: LustHarem, attr: str) -> Opt
             call_line = interp._current_call_line()
             return LustHarem([x for x in obj.to_list() if is_truthy(interp.call_function(f, [x], call_line))])
         fn = _seduce
-    elif attr == "dress_up":
+    elif attr == "dressup":
         def _dress_up(f: Any) -> LustHarem:
-            interp._ensure_callable(f, "Harem.dress_up")
+            interp._ensure_callable(f, "Harem.dressup")
             call_line = interp._current_call_line()
             return LustHarem([interp.call_function(f, [x], call_line) for x in obj.to_list()])
         fn = _dress_up
@@ -360,16 +360,16 @@ def _resolve_string_method(interp: Interpreter, obj: str, attr: str) -> Optional
         fn = _swap
     elif attr == "holds":
         fn = lambda sub: container_contains(obj, sub)
-    elif attr == "leads_with":
+    elif attr == "leadswith":
         def _leads_with(prefix: Any) -> bool:
             if not isinstance(prefix, str):
-                raise LustTypeError(msg("leads_with()의 인자는 문자열(String)이어야 합니다.", "leads_with() argument must be a String."))
+                raise LustTypeError(msg("leadswith()의 인자는 문자열(String)이어야 합니다.", "leadswith() argument must be a String."))
             return obj.startswith(prefix)
         fn = _leads_with
-    elif attr == "trails_with":
+    elif attr == "trailswith":
         def _trails_with(suffix: Any) -> bool:
             if not isinstance(suffix, str):
-                raise LustTypeError(msg("trails_with()의 인자는 문자열(String)이어야 합니다.", "trails_with() argument must be a String."))
+                raise LustTypeError(msg("trailswith()의 인자는 문자열(String)이어야 합니다.", "trailswith() argument must be a String."))
             return obj.endswith(suffix)
         fn = _trails_with
     elif attr == "peel":

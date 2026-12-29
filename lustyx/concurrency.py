@@ -39,16 +39,16 @@ class LustCuffs:
     def _owner_desc(self) -> str:
         return msg(f"다른 partner('{self._owner_name}')", f"another partner ('{self._owner_name}')") if self._owner_name else msg("다른 partner", "another partner")
 
-    def tie_up(self, timeout: Any = 2.0) -> None:
+    def tieup(self, timeout: Any = 2.0) -> None:
         wait_secs = _to_valid_timeout_secs(
             timeout,
-            msg("tie_up(timeout)에는 0 이상의 유한한 숫자가 필요합니다.", "tie_up(timeout) requires a finite non-negative number."),
-            msg("tie_up(timeout) 값이 허용 가능한 대기 시간 범위를 초과했습니다.", "tie_up(timeout) value exceeded the allowed wait duration."),
+            msg("tieup(timeout)에는 0 이상의 유한한 숫자가 필요합니다.", "tieup(timeout) requires a finite non-negative number."),
+            msg("tieup(timeout) 값이 허용 가능한 대기 시간 범위를 초과했습니다.", "tieup(timeout) value exceeded the allowed wait duration."),
         )
         tid = threading.get_ident()
         with self._meta_lock:
             if self._owner == tid:
-                raise TangledBondageError(msg("이미 본인이 채워둔 수갑(cuffs)을 또 잠그려다 스스로 얽혔습니다 (Self-Deadlock).", "Self-deadlock: tried to tie_up cuffs already held by the current partner."))
+                raise TangledBondageError(msg("이미 본인이 채워둔 수갑(cuffs)을 또 잠그려다 스스로 얽혔습니다 (Self-Deadlock).", "Self-deadlock: tried to tieup cuffs already held by the current partner."))
         acquired = self._lock.acquire(timeout=wait_secs)
         if not acquired:
             with self._meta_lock:
@@ -179,9 +179,9 @@ class LustPartner:
         with self._lock:
             return self._status
 
-    def is_active(self) -> bool: return self.status == "active"
-    def is_satisfied(self) -> bool: return self.status == "satisfied"
-    def is_ruined(self) -> bool: return self.status == "ruined"
+    def isactive(self) -> bool: return self.status == "active"
+    def ispleased(self) -> bool: return self.status == "satisfied"
+    def isruined(self) -> bool: return self.status == "ruined"
 
     def snapshot(self) -> dict[str, Any]:
         with self._lock:

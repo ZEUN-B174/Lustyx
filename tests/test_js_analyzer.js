@@ -76,7 +76,7 @@ const sampleDoc = [
   '}',
   'foreplay {',
   '    touch v = Vault(25)',
-  '    touch t = glow.pulse_ms()',
+  '    touch t = glow.millis()',
   '    touch r = v.ping(1, 2)',
   '} aftercare',
 ].join('\n');
@@ -276,7 +276,7 @@ for (const lxFile of ['hello.lx', 'hello_world.lx', 'demo.lx', 'velvet_trial.lx'
   ].join('\n');
   const res = analyzer.analyzeDocument(diagCode);
   assert.ok(res.diagnostics.some((d) => d.code === 'no-aftercare' && d.severity === 'warning'), 'Missing aftercare warning');
-  assert.ok(res.diagnostics.some((d) => d.code === 'forbidden-method' && d.quickFix.replaceText === 'slide_in'), '.append -> .slide_in');
+  assert.ok(res.diagnostics.some((d) => d.code === 'forbidden-method' && d.quickFix.replaceText === 'slidein'), '.append -> .slidein');
   assert.ok(res.diagnostics.some((d) => d.code === 'premature-climax'), 'Code after climax must be flagged');
 }
 
@@ -435,7 +435,7 @@ for (const lxFile of ['hello.lx', 'hello_world.lx', 'demo.lx', 'velvet_trial.lx'
     '    }',
     '}',
     'pose double_all(xs) {',
-    '    climax xs.dress_up(x -> x * 2).seduce((x) -> x > 2)',
+    '    climax xs.dressup(x -> x * 2).seduce((x) -> x > 2)',
     '}',
     'foreplay {',
     '    touch a = edging 5',
@@ -755,7 +755,7 @@ if (fs.existsSync(bundlePath)) {
   assert.strictEqual(analyzer.inferExpressionType('g.moment()', v1Info, v1Dot), 'Dict');
   assert.strictEqual(analyzer.inferExpressionType('s.args()', v1Info, v1Dot), 'List');
   assert.strictEqual(analyzer.inferExpressionType('smut.devour("a.txt")', v1Info, v1Dot), 'String');
-  assert.strictEqual(analyzer.inferExpressionType('smut.read_pages("a.txt")', v1Info, v1Dot), 'List');
+  assert.strictEqual(analyzer.inferExpressionType('smut.readpages("a.txt")', v1Info, v1Dot), 'List');
   assert.strictEqual(analyzer.inferExpressionType('smut.exists("a.txt")', v1Info, v1Dot), 'Bool');
   assert.strictEqual(analyzer.inferExpressionType('smut.size("a.txt")', v1Info, v1Dot), 'Number');
   assert.strictEqual(analyzer.inferExpressionType('g.stamp()', v1Info, v1Dot), 'String');
@@ -1074,7 +1074,7 @@ if (fs.existsSync(bundlePath)) {
   const listSrc = 'touch arr = [1, 2]\nforeplay { arr. } aftercare';
   const listOff = listSrc.indexOf('arr.') + 4;
   const listRes = intellisense.computeCompletions(analyzer.analyzeDocument(listSrc), listOff, 'foreplay { arr.', ' }', {});
-  assert.ok(listRes.items.some((x) => x.label === 'slide_in'));
+  assert.ok(listRes.items.some((x) => x.label === 'slidein'));
 
   // 2. computeHover: variable, hoisted pose, role, stdlib member, comment/string suppression
   const hovSrc = 'invite "std/pleasure" as pl\n// moan\npose greet(name) { climax name }\nrole Hero { exposed touch hp = 100 }\nforeplay {\n  touch s = "hi"\n  moan(pl.restrain(1, 0, 2), greet(s), Hero(100))\n} aftercare';
@@ -1367,10 +1367,10 @@ if (fs.existsSync(bundlePath)) {
   );
 
   // 5. Builtin methods (List, Dict, Harem, String, Scar, Cuffs, Partner, Orgy)
-  assert.ok(hasCode('foreplay { touch a = [1]; a.slip_in(0) } aftercare', 'missing-argument'));
-  assert.ok(hasCode('foreplay { touch a = [1]; a.pull_out(0, 1) } aftercare', 'too-many-arguments'));
+  assert.ok(hasCode('foreplay { touch a = [1]; a.slipin(0) } aftercare', 'missing-argument'));
+  assert.ok(hasCode('foreplay { touch a = [1]; a.pullout(0, 1) } aftercare', 'too-many-arguments'));
   assert.ok(hasCode('foreplay { touch a = [1]; a.tame(fn=x -> x) } aftercare', 'unexpected-keyword-arg'));
-  assert.strictEqual(diagsOf('foreplay { touch a = [1]; a.slide_in(); a.slide_in(2, 3) } aftercare').length, 0);
+  assert.strictEqual(diagsOf('foreplay { touch a = [1]; a.slidein(); a.slidein(2, 3) } aftercare').length, 0);
   assert.ok(hasCode('foreplay { touch d = {"a": 1}; d.peek() } aftercare', 'missing-argument'));
   assert.ok(hasCode('foreplay { touch h = harem(); h.claim() } aftercare', 'missing-argument'));
   assert.ok(hasCode('foreplay { touch s = "hi"; s.swap("h") } aftercare', 'missing-argument'));
@@ -1382,7 +1382,7 @@ if (fs.existsSync(bundlePath)) {
   // Unknown method + quickFix
   const unkMethodDiag = analyzer.analyzeDocument('foreplay { touch a = [1]; a.slid_in(2) } aftercare')
     .diagnostics.find((d) => d.code === 'unknown-method');
-  assert.ok(unkMethodDiag && unkMethodDiag.quickFix && unkMethodDiag.quickFix.replaceText === 'slide_in');
+  assert.ok(unkMethodDiag && unkMethodDiag.quickFix && unkMethodDiag.quickFix.replaceText === 'slidein');
   // No duplicate diag alongside forbidden-method
   const appendDiags = diagsOf('foreplay { touch a = [1]; a.append(2) } aftercare');
   assert.strictEqual(appendDiags.length, 1);
@@ -1405,7 +1405,7 @@ if (fs.existsSync(bundlePath)) {
   assert.ok(hasCode('invite "std/pleasure" as pl\nforeplay { pl.smooth(3.14, digits=2) } aftercare', 'unexpected-keyword-arg'));
   assert.ok(hasCode('invite "std/pleasure" as pl\nforeplay { pl.bottom() } aftercare', 'missing-argument'));
   assert.ok(hasCode('invite "std/pleasure" as pl\nforeplay { pl.typo(1) } aftercare', 'unknown-module-member'));
-  assert.ok(hasCode('invite "std/afterglow" as ag\nforeplay { ag.mark_date(2026, 12) } aftercare', 'missing-argument'));
+  assert.ok(hasCode('invite "std/afterglow" as ag\nforeplay { ag.markdate(2026, 12) } aftercare', 'missing-argument'));
   assert.ok(hasCode('invite "std/pillowtalk" as pt\nforeplay { pt.murmur() } aftercare', 'missing-argument'));
   assert.ok(hasCode('invite "std/session" as s\nforeplay { s.env() } aftercare', 'missing-argument'));
   assert.ok(hasCode('invite "std/smut" as smut\nforeplay { smut.inscribe("a.txt") } aftercare', 'missing-argument'));
@@ -1413,7 +1413,7 @@ if (fs.existsSync(bundlePath)) {
   assert.ok(hasCode('from "std/pleasure" invite PI, restrain\nforeplay { PI(); restrain(1) } aftercare', 'not-callable'));
   assert.ok(hasCode('from "std/pleasure" invite PI, restrain\nforeplay { PI(); restrain(1) } aftercare', 'missing-argument'));
   assert.strictEqual(
-    diagsOf('invite "std/pleasure" as pl\ninvite "std/afterglow" as ag\nforeplay { pl.smooth(3.14, 2); pl.bottom(1, 2); ag.mark_date(2026, 12, 25) } aftercare').length,
+    diagsOf('invite "std/pleasure" as pl\ninvite "std/afterglow" as ag\nforeplay { pl.smooth(3.14, 2); pl.bottom(1, 2); ag.markdate(2026, 12, 25) } aftercare').length,
     0
   );
 
@@ -1545,7 +1545,7 @@ if (fs.existsSync(bundlePath)) {
 
     const callMustPass = [
       ['pose-defaults-kwargs', 'pose f(a, b = 10) { climax a + b }\nforeplay { moan(f(1), f(1, 2), f(b=2, a=1)) } aftercare'],
-      ['list-slide-in-empty', 'foreplay { touch a = [1]; a.slide_in(); moan(a.depth()) } aftercare'],
+      ['list-slide-in-empty', 'foreplay { touch a = [1]; a.slidein(); moan(a.depth()) } aftercare'],
       ['auto-ctor-kwargs', 'role Hero { exposed touch name = "A"; exposed touch hp = 1 }\nforeplay { touch h = Hero(hp=99); moan(h.name, h.hp) } aftercare'],
       ['lambda-reassigned', 'foreplay { touch fn = (a, b) -> a + b; fn = x -> x; moan(fn(5)) } aftercare'],
       ['mutable-dry-then-list', 'foreplay { touch x; probe hard { x = [1, 2] }; moan(x.depth()) } aftercare'],
@@ -1554,7 +1554,7 @@ if (fs.existsSync(bundlePath)) {
       ['pose-missing-arg', 'pose f(a, b) { climax a + b }\nforeplay { f(1) } aftercare'],
       ['pose-too-many-args', 'pose f(a) { climax a }\nforeplay { f(1, 2) } aftercare'],
       ['pose-bad-kwarg', 'pose f(a) { climax a }\nforeplay { f(z=1) } aftercare'],
-      ['list-slip-in-missing', 'foreplay { touch a = [1]; a.slip_in(0) } aftercare'],
+      ['list-slip-in-missing', 'foreplay { touch a = [1]; a.slipin(0) } aftercare'],
       ['pleasure-smooth-kwarg', 'invite "std/pleasure" as pl\nforeplay { pl.smooth(3.14, digits=2) } aftercare'],
       ['pleasure-pi-call', 'invite "std/pleasure" as pl\nforeplay { pl.PI() } aftercare'],
       ['scar-kind-call', 'foreplay { beg { spank "x" } punish (e) { e.kind() } } aftercare'],
@@ -1614,7 +1614,7 @@ if (fs.existsSync(bundlePath)) {
   // V2: parameters / loop vars / punish vars carry kind: 'variable'
   const v2Params = diagsOf('pose demo(taste, cuffs) {\n  taste()\n  cuffs(42)\n}\nforeplay { demo(() -> 1, x -> x) } aftercare');
   assert.strictEqual(v2Params.length, 0, `V2 params shadowing builtins false positives: ${JSON.stringify(v2Params)}`);
-  const v2PunishReassign = diagsOf('foreplay {\n  beg { spank "boom" } punish (err) {\n    err = [1, 2]\n    err.slide_in(3)\n  }\n} aftercare');
+  const v2PunishReassign = diagsOf('foreplay {\n  beg { spank "boom" } punish (err) {\n    err = [1, 2]\n    err.slidein(3)\n  }\n} aftercare');
   assert.strictEqual(v2PunishReassign.length, 0, `V2 reassigned punish var false positive: ${JSON.stringify(v2PunishReassign)}`);
   const v2PunishCall = diagsOf('foreplay {\n  beg { spank "boom" } punish (err) {\n    err()\n  }\n} aftercare');
   assert.ok(
@@ -1627,7 +1627,7 @@ if (fs.existsSync(bundlePath)) {
   assert.strictEqual(v4Or.length, 0, `V4 'or' false positive: ${JSON.stringify(v4Or)}`);
   const v4And = diagsOf('foreplay {\n  touch s = ""\n  touch res = s and 42\n  moan(res.depth())\n} aftercare');
   assert.strictEqual(v4And.length, 0, `V4 'and' false positive: ${JSON.stringify(v4And)}`);
-  const v4Tern = diagsOf('pose demo(flag, arr) {\n  touch x = flag ? arr : "fallback"\n  probe x fits List { x.slide_in(1) }\n}\nforeplay { demo(hard, [0]) } aftercare');
+  const v4Tern = diagsOf('pose demo(flag, arr) {\n  touch x = flag ? arr : "fallback"\n  probe x fits List { x.slidein(1) }\n}\nforeplay { demo(hard, [0]) } aftercare');
   assert.strictEqual(v4Tern.length, 0, `V4 ternary false positive: ${JSON.stringify(v4Tern)}`);
 
   // V6: deeply nested expressions must emit diagnostic instead of crashing with RangeError
@@ -1665,7 +1665,7 @@ if (fs.existsSync(bundlePath)) {
     );
   }
 
-  // V11: missed role OOP errors (duplicate chastity, parent chastity, instance+freeuse collision, invalid moan_as)
+  // V11: missed role OOP errors (duplicate chastity, parent chastity, instance+freeuse collision, invalid voice)
   const v11DupChastity = diagsOf('role A { chastity X = 1\n touch X = 2 }\nforeplay {} aftercare');
   assert.ok(
     v11DupChastity.some((d) => d.code === 'chastity-violation'),
@@ -1681,10 +1681,10 @@ if (fs.existsSync(bundlePath)) {
     v11StaticClash.some((d) => d.code === 'disobedience'),
     `V11 instance+freeuse method collision must emit disobedience: ${JSON.stringify(v11StaticClash)}`
   );
-  const v11BadMoanAs = diagsOf('role C { locked pose moan_as(x) { climax "c" } }\nforeplay {} aftercare');
+  const v11BadMoanAs = diagsOf('role C { locked pose voice(x) { climax "c" } }\nforeplay {} aftercare');
   assert.ok(
-    v11BadMoanAs.filter((d) => d.code === 'invalid-moan-as').length >= 2,
-    `V11 locked moan_as(x) must emit visibility and required-param errors: ${JSON.stringify(v11BadMoanAs)}`
+    v11BadMoanAs.filter((d) => d.code === 'invalid-voice').length >= 2,
+    `V11 locked voice(x) must emit visibility and required-param errors: ${JSON.stringify(v11BadMoanAs)}`
   );
 
   // V8: VS Code providers.js must honor replaceMode === 'modulePath' via item.range
@@ -1714,13 +1714,13 @@ if (fs.existsSync(bundlePath)) {
   // V7: mutable Dry and typeUncertain variables do not cause forbidden-method or stale '+' type errors
   const v7Dry = diagsOf('role Cache {\n  exposed pose get(k) { climax k }\n  exposed pose clear() { climax dry }\n}\nforeplay {\n  touch c\n  c = Cache()\n  moan(c.get("a"))\n  c.clear()\n} aftercare');
   assert.strictEqual(v7Dry.length, 0, `V7 mutable Dry false positive: ${JSON.stringify(v7Dry)}`);
-  const v7Plus = diagsOf('foreplay {\n  touch x = "hi"\n  x = [1]\n  touch y = x + [2]\n  moan(y.slide_in(3))\n} aftercare');
+  const v7Plus = diagsOf('foreplay {\n  touch x = "hi"\n  x = [1]\n  touch y = x + [2]\n  moan(y.slidein(3))\n} aftercare');
   assert.strictEqual(v7Plus.length, 0, `V7 reassigned '+' stale type false positive: ${JSON.stringify(v7Plus)}`);
 
   // V9: hoisted pose mutation & loop back-edge reassignment invalidate stale inferred types
   const v9Hoist = diagsOf('touch val = 0\npose switch_str() { val = "hello" }\nforeplay {\n  switch_str()\n  moan(val.scream())\n} aftercare');
   assert.strictEqual(v9Hoist.length, 0, `V9 hoisted pose mutation false positive: ${JSON.stringify(v9Hoist)}`);
-  const v9Loop = diagsOf('foreplay {\n  touch cur = "hello"\n  caress i in edging 2 {\n    probe cur fits List { cur.slide_in(i) }\n    cur = [1, 2]\n  }\n} aftercare');
+  const v9Loop = diagsOf('foreplay {\n  touch cur = "hello"\n  caress i in edging 2 {\n    probe cur fits List { cur.slidein(i) }\n    cur = [1, 2]\n  }\n} aftercare');
   assert.strictEqual(v9Loop.length, 0, `V9 loop back-edge mutation false positive: ${JSON.stringify(v9Loop)}`);
 
   // V10: narrowest enclosing scope wins over later root-scope variable in resolveVariableAt
@@ -1732,13 +1732,13 @@ if (fs.existsSync(bundlePath)) {
 
   // V12: languageData.js parameter names match Python runtime (f / seq)
   for (const [owner, mName, expectedParam] of [
-    ['List', 'dress_up', 'f'],
+    ['List', 'dressup', 'f'],
     ['List', 'seduce', 'f'],
-    ['List', 'melt_into', 'f'],
+    ['List', 'melt', 'f'],
     ['List', 'stroke', 'f'],
     ['Dict', 'seduce', 'f'],
     ['Harem', 'seduce', 'f'],
-    ['Harem', 'dress_up', 'f'],
+    ['Harem', 'dressup', 'f'],
     ['Harem', 'stroke', 'f'],
   ]) {
     const entry = lang.METHODS_BY_TYPE[owner].find((m) => m.label === mName);
@@ -2367,12 +2367,12 @@ if (fs.existsSync(bundlePath)) {
     assert.ok(!fpBodyRes.items.some((x) => x.label === forbidden && x.kind === 'Snippet'), `foreplay body must not include snippet ${forbidden}`);
   }
 
-  // 6. Inside role body offers `pose` snippet and `init`/`moan_as`, NOT dom-role/role/foreplay/probe
+  // 6. Inside role body offers `pose` snippet and `init`/`voice`, NOT dom-role/role/foreplay/probe
   const roleBodyRes = completeAtMarker('dom role Circle {\n  |\n}');
   assert.ok(roleBodyRes);
   assert.ok(roleBodyRes.items.some((x) => x.label === 'pose' && x.kind === 'Snippet'), 'role body must include pose snippet');
   assert.ok(roleBodyRes.items.some((x) => x.label === 'init'), 'role body must include init');
-  assert.ok(roleBodyRes.items.some((x) => x.label === 'moan_as'), 'role body must include moan_as');
+  assert.ok(roleBodyRes.items.some((x) => x.label === 'voice'), 'role body must include voice');
   for (const forbidden of ['dom-role', 'role', 'foreplay', 'probe']) {
     assert.ok(!roleBodyRes.items.some((x) => x.label === forbidden && x.kind === 'Snippet'), `role body must not include snippet ${forbidden}`);
   }

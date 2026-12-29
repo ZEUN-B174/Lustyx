@@ -428,7 +428,7 @@ function computeCompletions(docInfo, offset, linePrefix, afterCursor, opts = {})
     !!enclosingRole &&
     enclosingRole.methods.some((mt) => mt.bodyStart !== null && offset > mt.bodyStart && offset < mt.bodyEnd);
 
-  // 5.0 Inside role declaration right after `pose `: offer special methods (`init`, `moan_as`)
+  // 5.0 Inside role declaration right after `pose `: offer special methods (`init`, `voice`)
   if (enclosingRole && !insideRoleMethodBody && /\bpose\s+[A-Za-z_0-9]*$/.test(beforeCursor)) {
     const specialItems = [];
     for (const sm of Object.values(SPECIAL_METHODS)) {
@@ -442,7 +442,7 @@ function computeCompletions(docInfo, offset, linePrefix, afterCursor, opts = {})
           ? sm.label
           : sm.label === 'init'
             ? 'init($1) {\n\t$0\n}'
-            : 'moan_as() {\n\tclimax $0\n}',
+            : 'voice() {\n\tclimax $0\n}',
         isSnippet: !hasParen,
         sortText: `0_0_${sm.label}`,
       });
@@ -665,7 +665,7 @@ function computeCompletions(docInfo, offset, linePrefix, afterCursor, opts = {})
           insertText:
             sm.label === 'init'
               ? 'pose init($1) {\n\t$0\n}'
-              : 'exposed pose moan_as() {\n\tclimax $0\n}',
+              : 'exposed pose voice() {\n\tclimax $0\n}',
           isSnippet: true,
           sortText: `0_0_${sm.label}`,
         });

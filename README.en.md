@@ -135,7 +135,7 @@ foreplay {
 | [01. Basics & Glossary](docs/en/01-basics.md) | Term glossary, `foreplay`/`aftercare`, variables & constants, literals (`r""`/`m""`), operators, `fits`/`as`, I/O |
 | [02. Control Flow, Functions & Exceptions](docs/en/02-control-and-functions.md) | `probe`, `fantasy`, `thrust`, `caress`, ranges (`edging`/`till`), `pose`, lambdas (`->`), `@gag`/`@blindfold`, `beg`/`punish`/`soothe`/`spank` |
 | [03. Data Structures & Strings](docs/en/03-data-structures-and-strings.md) | `List`, `Dict`, `Harem`, `String` fundamentals, 68 dedicated methods, and `collar` locking |
-| [04. Object-Oriented Programming (Role & Contract)](docs/en/04-oop.md) | `dom role`/`role`/`sub`, auto-constructors vs `init`, `moan_as`, access control, `freeuse`, `obey`, `master`, `contract` |
+| [04. Object-Oriented Programming (Role & Contract)](docs/en/04-oop.md) | `dom role`/`role`/`sub`, auto-constructors vs `init`, `voice`, access control, `freeuse`, `obey`, `master`, `contract` |
 | [05. Concurrency & Safety Limits](docs/en/05-concurrency-and-safety.md) | `cuffs`, `partner`, `orgy`, Pyodide deferred fallback, runtime limits & `session.safewords()` |
 | [06. Modules & Standard Library](docs/en/06-modules-and-stdlib.md) | `invite`, `from ... invite`, `locked` exports, `std/pleasure`, `std/afterglow`, `std/pillowtalk`, `std/smut`, `std/session` |
 | [07. Error Reference & CLI / REPL](docs/en/07-errors-and-repl.md) | 27-class `Scar` exception hierarchy, `LustExit`, `NoAftercareWarning`, CLI flags (`--lang`), and REPL guide |

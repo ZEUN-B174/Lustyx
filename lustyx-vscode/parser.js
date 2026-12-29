@@ -720,7 +720,7 @@ class Parser {
           this.report(cur, tr('LustSyntaxError: freeuse(정적) 메서드는 obey로 오버라이드할 수 없습니다.', "LustSyntaxError: freeuse (static) methods cannot be overridden with 'obey'."));
         }
         const pd = this.parsePosition(decState.gag, decState.blindfold, true);
-        if (isStatic && (pd.name === 'init' || pd.name === 'moan_as')) {
+        if (isStatic && (pd.name === 'init' || pd.name === 'voice')) {
           this.report(pd.nameTok, tr(`LustSyntaxError: 특수 메서드 '${pd.name}'는 freeuse(정적)로 선언할 수 없습니다.`, `LustSyntaxError: Special method '${pd.name}' cannot be declared as freeuse (static).`));
         }
         const seenSet = isStatic ? seenStaticMethods : seenInstMethods;

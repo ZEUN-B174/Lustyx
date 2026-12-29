@@ -16,7 +16,7 @@ Lustyx v0.1.0은 뮤텍스 락, 단일 백그라운드 워커, 스레드 풀을 
 
 `cuffs()`는 데드락과 타임아웃을 감지하는 상호 배제 락(`Cuffs`)을 생성합니다.
 
-- **`tie_up(timeout=2.0)`**: 잠금을 획득합니다. `timeout`은 `0` 이상의 유한한 초(seconds) 단위 숫자입니다.
+- **`tieup(timeout=2.0)`**: 잠금을 획득합니다. `timeout`은 `0` 이상의 유한한 초(seconds) 단위 숫자입니다.
   - 동일 스레드가 이미 자신이 소유한 `cuffs`를 다시 잠그려 하면 **즉시 `TangledBondageError`**(Self-Deadlock)가 발생합니다.
   - 지정한 `timeout` 안에 다른 스레드가 풀지 않아 잠금을 얻지 못하면 **`TangledBondageError`**가 발생합니다.
 - **`untie()`**: 잠금을 해제합니다.
@@ -29,7 +29,7 @@ foreplay {
 
     pose bump(n) {
         caress _ in edging n {
-            lock.tie_up(2.0)
+            lock.tieup(2.0)
             beg {
                 shared[0] = shared[0] + 1
             } soothe {
@@ -61,9 +61,9 @@ foreplay {
 | --- | --- | --- |
 | `.name` | `String` | 워커 이름 |
 | `.status` | `String` | `"active"` (실행 중), `"satisfied"` (성공 완료), `"ruined"` (예외로 실패) |
-| `.is_active()` | `Bool` | 현재 실행 중인지 여부 |
-| `.is_satisfied()` | `Bool` | 성공 완료 여부 |
-| `.is_ruined()` | `Bool` | 예외 발생으로 실패했는지 여부 |
+| `.isactive()` | `Bool` | 현재 실행 중인지 여부 |
+| `.ispleased()` | `Bool` | 성공 완료 여부 |
+| `.isruined()` | `Bool` | 예외 발생으로 실패했는지 여부 |
 | `.finish(timeout=dry)` | 작업 반환값 | 완료될 때까지 대기 후 반환값 반환 (`timeout`은 초 단위 숫자 또는 `dry`). 타임아웃 또는 자기 자신 대기는 **`TangledBondageError`**. 워커 내부에서 에러가 발생했다면 해당 예외를 그대로 재발생 |
 
 ```lustyx
@@ -114,19 +114,19 @@ foreplay {
 
 | 보호 대상 | 기본 상한 | 초과 시 예외 | 조정 방법 |
 | --- | --- | --- | --- |
-| `thrust` / `caress` 반복 및 `smut.skim()` 줄 수 | `100,000`회 | `IgnoredSafewordError` | `--max-thrust N` (`0` 무제한), `--no-limits`, `session.set_safewords()` |
-| 범위 표현식 리스트 크기 | `100,000`개 | `RangeLimitError` | `--max-range N` (`0` 무제한), `--no-limits`, `session.set_safewords()` (`caress` 직결 시 상한 미적용) |
-| 함수·메서드 호출 깊이 | `150` (최대 `500`) | `OverstimulatedError` | `--max-depth N` (`1~500`), `--no-limits` (`500`), `session.set_safewords()` |
+| `thrust` / `caress` 반복 및 `smut.skim()` 줄 수 | `100,000`회 | `IgnoredSafewordError` | `--max-thrust N` (`0` 무제한), `--no-limits`, `session.limit()` |
+| 범위 표현식 리스트 크기 | `100,000`개 | `RangeLimitError` | `--max-range N` (`0` 무제한), `--no-limits`, `session.limit()` (`caress` 직결 시 상한 미적용) |
+| 함수·메서드 호출 깊이 | `150` (최대 `500`) | `OverstimulatedError` | `--max-depth N` (`1~500`), `--no-limits` (`500`), `session.limit()` |
 | 비트 시프트(`<<`) / 정수 `**` | `100,000`비트 | `LustRuntimeError` | 고정 안전 상한 |
 | `String.pant(n)` 결과 길이 | `10,000,000`자 | `LustRuntimeError` | 고정 안전 상한 |
 | `orgy` 파트너 수 (`MAX_ORGY_PARTNERS`) | `256`명 | `LustRuntimeError` | 고정 안전 상한 |
-| `smut.devour` / `read_pages` / `skim` 줄 크기 | `10MB` | `SmutError` | 고정 안전 상한 |
+| `smut.devour` / `readpages` / `skim` 줄 크기 | `10MB` | `SmutError` | 고정 안전 상한 |
 
 ```lustyx
 foreplay {
     invite "std/session" as s
     moan("현재 상한:", s.safewords())
-    s.set_safewords({"max_thrust": 200000, "max_depth": 250})
+    s.limit({"max_thrust": 200000, "max_depth": 250})
     moan("변경 후:", s.safewords())
 } aftercare
 ```

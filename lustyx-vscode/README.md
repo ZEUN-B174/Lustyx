@@ -14,7 +14,7 @@ Lustyx **v0.1.0** 전용 VS Code 확장 패키지입니다. 외부 의존성(`no
 - **스마트 자동완성 (IntelliSense)**:
   - 46개 키워드, 11개 전역 함수, `@gag`/`@blindfold`, `fits` 타입, `invite "..."` 및 `from "..." invite ...` 표준·로컬 모듈 경로 자동완성
   - 경량 타입 추론을 통한 `.` 뒤 컨텍스트별 메서드 추천 (`List`/`Dict`/`Harem`/`String`/`Scar`/`Cuffs`/`Partner`/`Orgy`, 5개 표준 모듈 `std/pleasure`·`std/afterglow`·`std/pillowtalk`·`std/smut`·`std/session`, `self`/`master`/`role` 인스턴스 및 `freeuse` 정적 멤버, 외부 `.lx` 모듈 export)
-- **호버 문서 (Hover) & 진단 다국어 (`ko` / `en`)**: `lustyx.language`(기본 `"auto"`, VS Code UI 언어 자동 추종) 설정에 따라 키워드·함수·메서드·특수 메서드(`init`, `moan_as`)·표준 모듈·사용자 정의 심볼의 시그니처, 설명, 예제 및 진단을 한국어/영어로 표시
+- **호버 문서 (Hover) & 진단 다국어 (`ko` / `en`)**: `lustyx.language`(기본 `"auto"`, VS Code UI 언어 자동 추종) 설정에 따라 키워드·함수·메서드·특수 메서드(`init`, `voice`)·표준 모듈·사용자 정의 심볼의 시그니처, 설명, 예제 및 진단을 한국어/영어로 표시
 - **함수 인자 힌트 (Signature Help)**: `(` 또는 `,` 입력 시 내장 함수·전용 메서드·표준 모듈·사용자 `pose` 및 `role` 생성자(`init` / 자동 생성자) 매개변수 팝업
 - **엄격한 실시간 파서 진단 & Quick Fix (전구 버튼)**:
   - `lustyx/` v0.1.0 문법과 1:1 호환되는 내장 렉서/재귀 하강 파서(`parser.js`)로 닫히지 않은 문자열/주석/괄호, 잘못된 이스케이프·숫자(선행 `0` 10진 정수 포함)·데코레이터·`punish` 예외 타입, 연쇄 비교/`in`/`fits`, `foreplay` 밖 최상위 실행문, 중첩·중복 `foreplay`, 함수/`foreplay` 밖 `climax`, 루프 밖 `safeword`/`deeper`, 예약어 식별자 오용, 매개변수 중복·순서 오류 등을 실시간 감지

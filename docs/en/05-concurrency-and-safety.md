@@ -16,7 +16,7 @@ Lustyx v0.1.0 includes built-in mutex locks, single background workers, and work
 
 `cuffs()` creates a mutual-exclusion lock (`Cuffs`) with built-in self-deadlock and timeout detection.
 
-- **`tie_up(timeout=2.0)`**: Acquires the lock. `timeout` must be a finite number `>= 0` (in seconds).
+- **`tieup(timeout=2.0)`**: Acquires the lock. `timeout` must be a finite number `>= 0` (in seconds).
   - Attempting to re-lock a `cuffs` already owned by the same thread immediately raises **`TangledBondageError`** (self-deadlock).
   - Failing to acquire the lock within `timeout` raises **`TangledBondageError`**.
 - **`untie()`**: Releases the lock.
@@ -29,7 +29,7 @@ foreplay {
 
     pose bump(n) {
         caress _ in edging n {
-            lock.tie_up(2.0)
+            lock.tieup(2.0)
             beg {
                 shared[0] = shared[0] + 1
             } soothe {
@@ -61,9 +61,9 @@ foreplay {
 | --- | --- | --- |
 | `.name` | `String` | Worker name |
 | `.status` | `String` | `"active"` (running), `"satisfied"` (completed cleanly), or `"ruined"` (failed with error) |
-| `.is_active()` | `Bool` | Whether the worker is still running |
-| `.is_satisfied()` | `Bool` | Whether the worker succeeded without error |
-| `.is_ruined()` | `Bool` | Whether the worker failed with an error |
+| `.isactive()` | `Bool` | Whether the worker is still running |
+| `.ispleased()` | `Bool` | Whether the worker succeeded without error |
+| `.isruined()` | `Bool` | Whether the worker failed with an error |
 | `.finish(timeout=dry)` | Task return value | Waits for completion and returns the result (`timeout` in seconds or `dry`). Timeout or self-wait raises **`TangledBondageError`**; worker exceptions are re-raised as-is |
 
 ```lustyx
@@ -114,19 +114,19 @@ Default safety limits protect the interpreter against infinite loops and excessi
 
 | Limit | Default | Error on Exceed | How to Adjust |
 | --- | --- | --- | --- |
-| `thrust` / `caress` iterations & `smut.skim()` lines | `100,000` | `IgnoredSafewordError` | `--max-thrust N` (`0` = unlimited), `--no-limits`, `session.set_safewords()` |
-| Range expression List size | `100,000` | `RangeLimitError` | `--max-range N` (`0` = unlimited), `--no-limits`, `session.set_safewords()` (not applied when streaming directly in `caress`) |
-| Function / method call depth | `150` (max `500`) | `OverstimulatedError` | `--max-depth N` (`1`-`500`), `--no-limits` (`500`), `session.set_safewords()` |
+| `thrust` / `caress` iterations & `smut.skim()` lines | `100,000` | `IgnoredSafewordError` | `--max-thrust N` (`0` = unlimited), `--no-limits`, `session.limit()` |
+| Range expression List size | `100,000` | `RangeLimitError` | `--max-range N` (`0` = unlimited), `--no-limits`, `session.limit()` (not applied when streaming directly in `caress`) |
+| Function / method call depth | `150` (max `500`) | `OverstimulatedError` | `--max-depth N` (`1`-`500`), `--no-limits` (`500`), `session.limit()` |
 | Bit shift (`<<`) / integer `**` | `100,000` bits | `LustRuntimeError` | Fixed safety cap |
 | `String.pant(n)` output length | `10,000,000` chars | `LustRuntimeError` | Fixed safety cap |
 | `orgy` partner count (`MAX_ORGY_PARTNERS`) | `256` | `LustRuntimeError` | Fixed safety cap |
-| `smut.devour` / `read_pages` / `skim` line size | `10MB` | `SmutError` | Fixed safety cap |
+| `smut.devour` / `readpages` / `skim` line size | `10MB` | `SmutError` | Fixed safety cap |
 
 ```lustyx
 foreplay {
     invite "std/session" as s
     moan("Current limits:", s.safewords())
-    s.set_safewords({"max_thrust": 200000, "max_depth": 250})
+    s.limit({"max_thrust": 200000, "max_depth": 250})
     moan("Updated limits:", s.safewords())
 } aftercare
 ```

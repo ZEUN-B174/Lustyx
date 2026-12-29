@@ -241,7 +241,7 @@ const SNIPPETS = [
     scope: 'statement',
     body: [
       'touch ${1:lock} = cuffs()',
-      '${1:lock}.tie_up(2.0)',
+      '${1:lock}.tieup(2.0)',
       'beg {',
       '    $0',
       '} soothe {',

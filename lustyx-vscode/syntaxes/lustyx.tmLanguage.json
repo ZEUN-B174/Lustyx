@@ -347,7 +347,7 @@
           ]
         },
         {
-          "match": "(?<!\\.)\\b(pose)\\s+(init|moan_as)\\b",
+          "match": "(?<!\\.)\\b(pose)\\s+(init|voice)\\b",
           "captures": {
             "1": {
               "name": "storage.type.function.lustyx"
@@ -430,11 +430,11 @@
       "patterns": [
         {
           "name": "support.function.magic.lustyx",
-          "match": "\\.(init|moan_as)\\b"
+          "match": "\\.(init|voice)\\b"
         },
         {
           "name": "support.function.method.lustyx",
-          "match": "\\.(slide_in|slip_in|pull_out|banish|cleanse|tame|flip|dress_up|seduce|melt_into|stroke|holds|spot|lace|peel|hold_back|depth|collar|uncollar|is_collared|mirror|unfasten|kinks|desires|pairs|peek|entangle|absorb|claim|release|lineup|overlap|exclude|clash|bows_to|dominates|scream|purr|undress|tear|swap|leads_with|trails_with|muffle|pant|is_active|is_satisfied|is_ruined|tie_up|untie|dispatch|finish)\\b"
+          "match": "\\.(slidein|slipin|pullout|banish|cleanse|tame|flip|dressup|seduce|melt|stroke|holds|spot|lace|peel|holdback|depth|collar|uncollar|iscollared|mirror|unfasten|kinks|desires|pairs|peek|entangle|absorb|claim|release|lineup|overlap|exclude|clash|submits|dominates|scream|purr|undress|tear|swap|leadswith|trailswith|muffle|pant|isactive|ispleased|isruined|tieup|untie|dispatch|finish)\\b"
         }
       ]
     },

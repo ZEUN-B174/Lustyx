@@ -52,7 +52,7 @@ foreplay {
 ## 3. Loops (`thrust` / `caress`) and Range Expressions
 
 ### Conditional Loop (`thrust`, while)
-Repeats while the condition is truthy. To prevent runaway infinite loops, exceeding the default limit (`100,000` iterations) raises **`IgnoredSafewordError`** (adjustable via `--no-limits` or `session.set_safewords()`).
+Repeats while the condition is truthy. To prevent runaway infinite loops, exceeding the default limit (`100,000` iterations) raises **`IgnoredSafewordError`** (adjustable via `--no-limits` or `session.limit()`).
 
 ```lustyx
 foreplay {
@@ -196,7 +196,7 @@ foreplay {
 
 ### `Scar` (Caught Error Object) & `spank` (Raise / Re-raise)
 The variable bound by `punish` receives a **`Scar`** object:
-- Properties: `.kind` (error class name), `.message` (raw message), `.line` (line number), `.file` (source file), `.trace` (list of `{name, file, line}` dicts), `.trace_text` (formatted full stack trace).
+- Properties: `.kind` (error class name), `.message` (raw message), `.line` (line number), `.file` (source file), `.trace` (list of `{name, file, line}` dicts), `.traceback` (formatted full stack trace).
 - Supports String concatenation (`"Error: " + err`), substring membership (`"keyword" in err`), and String methods (`.holds()`, `.scream()`, etc.).
 - `spank expr`: Re-raises the original error if `expr` is a `Scar`; otherwise raises **`SpankError`**.
 - Bare `spank` (nothing else on the same line): Inside a `punish` block, re-raises the active error preserving its original type and stack trace.

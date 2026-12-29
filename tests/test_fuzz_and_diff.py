@@ -174,8 +174,8 @@ foreplay {
         'm"v={1 + 2} {m"sub={3}"}"',
         'r"raw\\{not_interp}"',
         "(0 edging 5).depth()",
-        "(1 till 4 pace 1).hold_back(1).lace(\"-\")",
-        "[3, 1, 2].tame().pull_out()",
+        "(1 till 4 pace 1).holdback(1).lace(\"-\")",
+        "[3, 1, 2].tame().pullout()",
         '{"k": 1, hard: 2}.peek(hard, 0)',
         "harem([1, 2, 2]).overlap(harem([2, 3])).depth()",
         '"hello".scream().purr().depth()',
@@ -445,7 +445,7 @@ process.stdout.write(JSON.stringify(diffs));
                 ):
                     continue
                 # Skip multi-file test snippets with uncalled external helper references
-                if any(tok in s for tok in ("secret_fn", "s.is_host()", "climax g()")):
+                if any(tok in s for tok in ("secret_fn", "s.ishost()", "climax g()")):
                     continue
                 seen.add(s)
                 candidates.append((f"test_lustyx:{getattr(node, 'lineno', 0)}", s))
@@ -496,7 +496,7 @@ process.stdout.write(JSON.stringify(diffs));
             ("t_num_depth", "[1, 2].depth()"),
             ("t_num_spot", "[1, 2].spot(2)"),
             ("t_bool_holds", "[1, 2].holds(1)"),
-            ("t_bool_collared", "[1, 2].is_collared()"),
+            ("t_bool_collared", "[1, 2].iscollared()"),
             ("t_cast_str", "String(123)"),
             ("t_cast_num", 'Number("45")'),
             ("t_cast_bool", "Bool(0)"),
@@ -509,7 +509,7 @@ process.stdout.write(JSON.stringify(diffs));
             ("t_cuffs", "cuffs()"),
             ("t_std_pi", "p.PI"),
             ("t_std_root", "p.root(9)"),
-            ("t_std_pulse", "glow.pulse_ms()"),
+            ("t_std_pulse", "glow.millis()"),
             ("t_std_murmur", 'pt.murmur({"x": 1})'),
             ("t_role_inst", "Box(10)"),
             ("t_role_static", "Box.TAG"),
@@ -619,13 +619,13 @@ invite "std/smut" as sm
 invite "std/session" as sess
 
 dom role BadMoanType {
-    exposed pose moan_as() { climax 12345 }
+    exposed pose voice() { climax 12345 }
 }
 dom role BadMoanRaise {
-    exposed pose moan_as() { spank "boom" }
+    exposed pose voice() { spank "boom" }
 }
 dom role BadMoanLoop {
-    exposed pose moan_as() { climax m"{self}" }
+    exposed pose voice() { climax m"{self}" }
 }
 
 touch _c_list = [1, 2].collar()
@@ -683,42 +683,42 @@ touch _vals = [
             # 2) All methods on List, Dict, Harem, String, Scar, Cuffs
             method_targets = {
                 "[1, 2]": [
-                    "slide_in", "slip_in", "pull_out", "banish", "flip", "tame",
-                    "dress_up", "seduce", "melt_into", "stroke", "holds", "spot",
-                    "lace", "peel", "hold_back", "collar", "uncollar", "is_collared",
+                    "slidein", "slipin", "pullout", "banish", "flip", "tame",
+                    "dressup", "seduce", "melt", "stroke", "holds", "spot",
+                    "lace", "peel", "holdback", "collar", "uncollar", "iscollared",
                     "mirror", "cleanse", "depth",
                 ],
                 '{"a": 1}': [
                     "kinks", "desires", "pairs", "holds", "peek", "unfasten",
                     "entangle", "absorb", "seduce", "collar", "uncollar",
-                    "is_collared", "mirror", "cleanse", "depth",
+                    "iscollared", "mirror", "cleanse", "depth",
                 ],
                 "harem([1])": [
                     "claim", "banish", "release", "holds", "lineup", "seduce",
-                    "dress_up", "stroke", "entangle", "overlap", "exclude",
-                    "clash", "bows_to", "dominates", "collar", "uncollar",
-                    "is_collared", "mirror", "cleanse", "depth",
+                    "dressup", "stroke", "entangle", "overlap", "exclude",
+                    "clash", "submits", "dominates", "collar", "uncollar",
+                    "iscollared", "mirror", "cleanse", "depth",
                 ],
                 '"abc"': [
                     "scream", "purr", "undress", "tear", "swap", "holds",
-                    "leads_with", "trails_with", "peel", "muffle", "pant", "depth",
+                    "leadswith", "trailswith", "peel", "muffle", "pant", "depth",
                 ],
                 "_scar": [
-                    "kind", "message", "line", "file", "trace", "trace_text",
+                    "kind", "message", "line", "file", "trace", "traceback",
                     "scream", "purr", "undress", "tear", "swap", "holds",
-                    "leads_with", "trails_with", "peel", "muffle", "pant", "depth",
+                    "leadswith", "trailswith", "peel", "muffle", "pant", "depth",
                 ],
-                "cuffs()": ["tie_up", "untie"],
+                "cuffs()": ["tieup", "untie"],
             }
-            # Safe adversarial index picks (avoid hanging cuffs.tie_up with huge float)
+            # Safe adversarial index picks (avoid hanging cuffs.tieup with huge float)
             safe_idx = [0, 1, 2, 3, 5, 6, 7, 8, 10, 11, 13, 14, 15, 16, 17, 18, 20, 22, 27, 28, 32]
             for target, methods in method_targets.items():
                 for m in methods:
-                    if target == "cuffs()" and m == "tie_up":
+                    if target == "cuffs()" and m == "tieup":
                         for arg in ("0", "-1", 'Number("nan")', 'Number("inf")', '"x"', "1 << 20000"):
-                            run_snippet(f"cuffs().tie_up({arg})")
+                            run_snippet(f"cuffs().tieup({arg})")
                         continue
-                    if m in ("kind", "message", "line", "file", "trace", "trace_text"):
+                    if m in ("kind", "message", "line", "file", "trace", "traceback"):
                         run_snippet(f"{target}.{m}")
                         continue
                     run_snippet(f"{target}.{m}()")
@@ -743,12 +743,12 @@ touch _vals = [
                 "p.bare", "p.bottom", "p.rise", "p.sink",
                 "p.peak", "p.pick", "p.restrain", "p.rhythm", "p.root",
                 "p.roulette", "p.smooth", "p.wave", "p.whim",
-                "a.dress_time", "a.drift", "a.gap", "a.is_after_hours",
-                "a.lingered_ms", "a.mark_date", "a.moment", "a.pulse",
-                "a.pulse_ms", "a.read_time", "a.stamp", "a.world_moment",
+                "a.dresstime", "a.drift", "a.gap", "a.isnight",
+                "a.lingered", "a.markdate", "a.moment", "a.pulse",
+                "a.millis", "a.readtime", "a.stamp", "a.utc",
                 "pt.decipher", "pt.murmur",
-                "sess.args", "sess.edition", "sess.env", "sess.is_host",
-                "sess.platform", "sess.safewords", "sess.set_safewords",
+                "sess.args", "sess.edition", "sess.env", "sess.ishost",
+                "sess.platform", "sess.safewords", "sess.limit",
             ]
             for fn in std_calls:
                 run_snippet(f"{fn}()")
@@ -764,11 +764,11 @@ touch _vals = [
                 run_snippet(f"sm.size({ap})")
                 run_snippet(f"sm.skim({ap})")
                 run_snippet(f"sm.devour({ap})")
-                run_snippet(f"sm.read_pages({ap})")
+                run_snippet(f"sm.readpages({ap})")
                 run_snippet(f"sm.burn({ap})")
                 run_snippet(f'sm.inscribe({ap}, "hello")')
                 run_snippet(f'sm.scribble({ap}, "hi")')
-                run_snippet(f'sm.write_pages({ap}, ["a", "b"])')
+                run_snippet(f'sm.writepages({ap}, ["a", "b"])')
 
             self.assertEqual(
                 raw_leaks,
@@ -858,14 +858,14 @@ touch _vals = [
             files["mod_a.lx"] = (
                 'invite "./shared" as sh\n'
                 "pose bump_a() {\n"
-                '    sh.init_log.slide_in("a")\n'
+                '    sh.init_log.slidein("a")\n'
                 "    climax sh.init_log.depth()\n"
                 "}\n"
             )
             files["mod_b.lx"] = (
                 'invite "./shared" as sh\n'
                 "pose bump_b() {\n"
-                '    sh.init_log.slide_in("b")\n'
+                '    sh.init_log.slidein("b")\n'
                 "    climax sh.init_log.depth()\n"
                 "}\n"
             )
@@ -1172,7 +1172,7 @@ process.stdout.write(JSON.stringify(issues));
         touch box = [0]
         pose worker(steps) {
             caress _ in 0 edging steps {
-                lock.tie_up(2.0)
+                lock.tieup(2.0)
                 beg {
                     box[0] = box[0] + 1
                 } soothe {
@@ -1201,16 +1201,16 @@ process.stdout.write(JSON.stringify(issues));
         touch ok4 = partner(() -> 10 + 4)
         touch bad1 = partner(() -> { spank "boom" })
         touch bad2 = partner(() -> { 1 + "oops" })
-        swear(ok1.finish(5.0) == 11 and ok1.status == "satisfied" and ok1.is_satisfied() == hard)
-        swear(ok2.finish(5.0) == 12 and ok2.is_satisfied() == hard)
-        swear(ok3.finish(5.0) == 13 and ok3.is_satisfied() == hard)
-        swear(ok4.finish(5.0) == 14 and ok4.is_satisfied() == hard)
+        swear(ok1.finish(5.0) == 11 and ok1.status == "satisfied" and ok1.ispleased() == hard)
+        swear(ok2.finish(5.0) == 12 and ok2.ispleased() == hard)
+        swear(ok3.finish(5.0) == 13 and ok3.ispleased() == hard)
+        swear(ok4.finish(5.0) == 14 and ok4.ispleased() == hard)
         touch caught1 = soft
         beg { bad1.finish(5.0) } punish (SpankError as e) { caught1 = hard }
-        swear(caught1 and bad1.status == "ruined" and bad1.is_ruined() == hard)
+        swear(caught1 and bad1.status == "ruined" and bad1.isruined() == hard)
         touch caught2 = soft
         beg { bad2.finish(5.0) } punish (LustTypeError as e) { caught2 = hard }
-        swear(caught2 and bad2.status == "ruined" and bad2.is_ruined() == hard)
+        swear(caught2 and bad2.status == "ruined" and bad2.isruined() == hard)
         """
         interp2 = Interpreter()
         with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
@@ -1250,7 +1250,7 @@ process.stdout.write(JSON.stringify(issues));
         with self.assertRaises(TangledBondageError):
             it = Interpreter()
             with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
-                it.run_source("touch c = cuffs()\nc.tie_up(0.05)\nc.tie_up(0.05)\n", interactive=True)
+                it.run_source("touch c = cuffs()\nc.tieup(0.05)\nc.tieup(0.05)\n", interactive=True)
 
         with self.assertRaises(TangledBondageError):
             it = Interpreter()
@@ -1258,7 +1258,7 @@ process.stdout.write(JSON.stringify(issues));
                 it.run_source(
                     "touch c = cuffs()\n"
                     "touch p = partner(() -> {\n"
-                    "    c.tie_up(1.0)\n"
+                    "    c.tieup(1.0)\n"
                     "    refractory(120)\n"
                     "    c.untie()\n"
                     "})\n"

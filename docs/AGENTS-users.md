@@ -31,7 +31,7 @@ lustyx -h                       # 도움말 출력 (--help)
 
 ## 2. AI가 가장 자주 틀리는 절대 금지 사항 (Hard Rules)
 
-1. **파이썬/JS 내장 메서드 호출 금지**: `.append()`, `.pop()`, `.push()`, `.sort()`, `.insert()`, `.remove()`, `.clear()`, `.map()`, `.filter()`, `.strip()`, `.split()`, `.upper()`, `.lower()`, `.replace()`, `.join()`, `.keys()`, `.values()`, `.items()`, `.get()`, `.copy()`, `.reverse()`, `len()`, `typeof` 등은 **전부 차단되어 `LustRuntimeError`**(또는 `LustNameError`)가 발생합니다. 반드시 4절의 Lustyx 전용 메서드(`.depth()`, `.tame()`, `.slip_in()`, `.banish()`, `.cleanse()` 등)와 `taste(x)` / `fits`만 쓰세요.
+1. **파이썬/JS 내장 메서드 호출 금지**: `.append()`, `.pop()`, `.push()`, `.sort()`, `.insert()`, `.remove()`, `.clear()`, `.map()`, `.filter()`, `.strip()`, `.split()`, `.upper()`, `.lower()`, `.replace()`, `.join()`, `.keys()`, `.values()`, `.items()`, `.get()`, `.copy()`, `.reverse()`, `len()`, `typeof` 등은 **전부 차단되어 `LustRuntimeError`**(또는 `LustNameError`)가 발생합니다. 반드시 4절의 Lustyx 전용 메서드(`.depth()`, `.tame()`, `.slipin()`, `.banish()`, `.cleanse()` 등)와 `taste(x)` / `fits`만 쓰세요.
 2. **`+` 이종 타입 결합 및 딕셔너리 `+` 금지**: `"점수: " + 10`이나 `d1 + d2`는 `LustTypeError`입니다. 문자열 결합은 Moan-string `m"점수: {10}"` 또는 `"점수: " + String(10)`, 딕셔너리 비파괴 병합은 `d1.entangle(d2)`를 사용하세요. (`+`는 숫자+숫자, 문자열+문자열, `Scar`+문자열, 리스트+리스트만 허용)
 3. **불리언 산술/비트/비교 금지**: `hard`/`soft`는 `+`, `-`, `*`, `/`, `~/`, `%`, `**`, `&`, `|`, `^`, `~`, `<<`, `>>`, `<`, `<=`, `>`, `>=`, 단항 `+`/`-`, `harder`/`gentler`에 사용할 수 없습니다(`LustTypeError`). 또한 정수 나눗셈은 `//`(한 줄 주석)가 아니라 **`~/`**입니다.
 4. **같은 블록 내 `climax` 뒤 코드 금지**: `climax` 실행 시 같은 블록에 후속 문장이 남아 있으면 **`PrematureClimaxError`**가 발생합니다. 조기 반환은 반드시 `probe (...) { climax x }`처럼 하위 블록의 마지막 문장으로 작성하세요.
@@ -74,7 +74,7 @@ lustyx -h                       # 도움말 출력 (--help)
 - **제어문**:
   - `probe cond { ... } deny probe cond2 { ... } deny { ... }`
   - `fantasy expr { scene v1, v2 { ... } ... [deny { ... }] }` (자동 탈출, 값 동등 비교 분기)
-  - `thrust cond { ... }` / `caress x in iter { ... }` / `caress a, b in iter { ... }` (모두 기본 최대 100,000회 초과 시 `IgnoredSafewordError`; `--no-limits`/`session.set_safewords()`로 조절 가능; `List`/`Harem`/`String`/`RangeExpr`: `(idx, val)`, `Dict`: `(key, val)`; `RangeExpr` 직결 시 $O(1)$ 지연 순회)
+  - `thrust cond { ... }` / `caress x in iter { ... }` / `caress a, b in iter { ... }` (모두 기본 최대 100,000회 초과 시 `IgnoredSafewordError`; `--no-limits`/`session.limit()`로 조절 가능; `List`/`Harem`/`String`/`RangeExpr`: `(idx, val)`, `Dict`: `(key, val)`; `RangeExpr` 직결 시 $O(1)$ 지연 순회)
   - 정수 범위 표현식(`LustList` 생성, 기본 최대 100,000개 초과 시 `RangeLimitError`, `caress` 직결 시 지연 순회): `[start] edging end` (`[start, end)`), `[start] till end` (`[start, end]`, 시작값 생략 시 `0`), 선택 보폭 `... pace step` (정수 전용, `step == 0` 불가)
   - `deeper` (`continue`), `safeword` (`break`) — 반복문 외부 및 내부 함수 경계 너머 사용 시 `LustSyntaxError`
 - **함수(포지션) / 화살표 람다(원나잇) / 데코레이터**:
@@ -82,7 +82,7 @@ lustyx -h                       # 도움말 출력 (--help)
   - `x -> expr` / `(x = 0) -> expr` / `(a, b) -> { ... }` / `(x) -> {"k": x}` (표현식 최하위 우선순위 — 즉시 호출 시 `(x -> { ... })(v)` 괄호 필수; `() -> {}`는 빈 블록(`dry`), 빈 Dict는 `() -> ({})`)
   - **데코레이터**: `@gag` (`moan` 음소거, 하위 호출·`partner`·`orgy`에 전파; `whimper`/`whisper` 유지), `@blindfold` (탈출 `LustRuntimeError`를 위치·원인·스택 없는 `BlindfoldedError`로 은폐) — `pose` 및 `role` 메서드 전용
 - **예외 처리 · 스택 트레이스**:
-  - `beg { ... } [punish (ErrType1, ErrType2 as err) { ... }...] [punish (err) { ... }] [soothe { ... }]`: `punish` 예외 타입명은 파싱 시 정적 검증(25종 `RUNTIME_ERROR_TYPES` 외 `LustSyntaxError`). `err`는 `Scar` 객체(`.kind`, `.message`, `.line`, `.file`, `.trace`, `.trace_text` + 문자열 `+`/`in`/메서드 호환). 미포착 예외는 스택 트레이스 자동 출력.
+  - `beg { ... } [punish (ErrType1, ErrType2 as err) { ... }...] [punish (err) { ... }] [soothe { ... }]`: `punish` 예외 타입명은 파싱 시 정적 검증(25종 `RUNTIME_ERROR_TYPES` 외 `LustSyntaxError`). `err`는 `Scar` 객체(`.kind`, `.message`, `.line`, `.file`, `.trace`, `.traceback` + 문자열 `+`/`in`/메서드 호환). 미포착 예외는 스택 트레이스 자동 출력.
   - `spank expr` (`Scar`면 원본 예외 재발생, 그 외 `SpankError`), `punish` 블록 내 단독 `spank` (원본 예외·스택 보존 재발생).
 
 ---
@@ -98,51 +98,51 @@ lustyx -h                       # 도움말 출력 (--help)
 - `cuffs()` (뮤텍스 생성), `partner([name,] fn, *args, **kwargs)` (단일 스레드 생성·즉시 실행), `orgy(n_or_names=2)` (파트너 스레드 풀 생성 — 1 이상 정수 또는 이름 리스트)
 
 ### List 메서드 (21개)
-- 변이(잠금 검사): `slide_in(*items) -> len`, `slip_in(idx, item) -> len`, `pull_out([idx]) -> val` (빈 리스트 시 `DryPullOutError`), `banish(item) -> val`, `cleanse() -> self`, `tame(key_fn=dry, reverse=soft) -> self` (정렬 중 원본 수정 감지 시 `LustRuntimeError`), `flip() -> self`
-- 조회/변환: `dress_up(f)`, `seduce(f)`, `melt_into(f, initial)`, `stroke(f)`, `holds(item)`, `spot(item)` (없으면 -1), `lace(sep=", ")`, `peel(start=0, end=dry)`, `hold_back(count=1)` (끝 `count`개 제외, 빈 리스트/`count >= len` 시 `[]`), `depth()`
-- 잠금/복제: `collar([key]) -> self`, `uncollar(key) -> self`, `is_collared() -> Bool`, `mirror() -> uncollared copy`
+- 변이(잠금 검사): `slidein(*items) -> len`, `slipin(idx, item) -> len`, `pullout([idx]) -> val` (빈 리스트 시 `DryPullOutError`), `banish(item) -> val`, `cleanse() -> self`, `tame(key_fn=dry, reverse=soft) -> self` (정렬 중 원본 수정 감지 시 `LustRuntimeError`), `flip() -> self`
+- 조회/변환: `dressup(f)`, `seduce(f)`, `melt(f, initial)`, `stroke(f)`, `holds(item)`, `spot(item)` (없으면 -1), `lace(sep=", ")`, `peel(start=0, end=dry)`, `holdback(count=1)` (끝 `count`개 제외, 빈 리스트/`count >= len` 시 `[]`), `depth()`
+- 잠금/복제: `collar([key]) -> self`, `uncollar(key) -> self`, `iscollared() -> Bool`, `mirror() -> uncollared copy`
 
 ### Dict 메서드 (15개)
 - 변이(잠금 검사): `unfasten(k) -> val` (없으면 `HardLimitError`), `cleanse() -> self`, `absorb(other) -> self` (제자리 병합)
 - 조회/변환: `kinks()` (키 리스트), `desires()` (값 리스트), `pairs()` (`[k, v]` 리스트), `holds(k)` (포함 여부), `peek(k, default=dry)`, `entangle(other)` (비파괴 병합), `seduce(f)` (`f(k, v)` 필터), `depth()`
-- 잠금/복제: `collar([key]) -> self`, `uncollar(key) -> self`, `is_collared() -> Bool`, `mirror() -> uncollared copy`
+- 잠금/복제: `collar([key]) -> self`, `uncollar(key) -> self`, `iscollared() -> Bool`, `mirror() -> uncollared copy`
 
 ### Harem 메서드 (20개)
 - 변이(잠금 검사): `claim(*items) -> self` (최소 1개 인자), `banish(item) -> self` (없으면 `HardLimitError`), `release(item) -> Bool`, `cleanse() -> self`
-- 조회/변환: `holds(item)`, `lineup() -> List`, `seduce(f) -> Harem`, `dress_up(f) -> Harem`, `stroke(f)`, `depth()`
-- 집합 연산: `entangle(other)` (합집합), `overlap(other)` (교집합), `exclude(other)` (차집합), `clash(other)` (대칭차집합), `bows_to(other)` (부분집합), `dominates(other)` (상위집합)
-- 잠금/복제: `collar([key]) -> self`, `uncollar(key) -> self`, `is_collared() -> Bool`, `mirror() -> uncollared copy`
+- 조회/변환: `holds(item)`, `lineup() -> List`, `seduce(f) -> Harem`, `dressup(f) -> Harem`, `stroke(f)`, `depth()`
+- 집합 연산: `entangle(other)` (합집합), `overlap(other)` (교집합), `exclude(other)` (차집합), `clash(other)` (대칭차집합), `submits(other)` (부분집합), `dominates(other)` (상위집합)
+- 잠금/복제: `collar([key]) -> self`, `uncollar(key) -> self`, `iscollared() -> Bool`, `mirror() -> uncollared copy`
 
 ### String 메서드 (12개)
-- `scream()` (upper), `purr()` (lower), `undress(chars=dry)` (strip), `tear(sep=dry)` (split → List), `swap(old, new)` (replace), `holds(sub)`, `leads_with(prefix)`, `trails_with(suffix)`, `peel(start=0, end=dry)`, `muffle(mask="*")`, `pant(n)` (최대 10,000,000자), `depth()`
+- `scream()` (upper), `purr()` (lower), `undress(chars=dry)` (strip), `tear(sep=dry)` (split → List), `swap(old, new)` (replace), `holds(sub)`, `leadswith(prefix)`, `trailswith(suffix)`, `peel(start=0, end=dry)`, `muffle(mask="*")`, `pant(n)` (최대 10,000,000자), `depth()`
 
 ---
 
 ## 5. OOP · 동시성 · 모듈
 
-### OOP (`dom role`, `role`, `contract`, `freeuse`, `moan_as`)
+### OOP (`dom role`, `role`, `contract`, `freeuse`, `voice`)
 - 선언: `dom role DomRole { ... }` (dominant role, 주인 클래스), `role SubRole sub DomRole binds C1, C2 { ... }` (`sub` = submissive, 하인 클래스; `sub`·`binds`에 `mod.Name` 점 표기 허용; 일반 `role` 상속 시 `LustTypeError`)
-- 생성자/자동 생성자/문자열화: `pose init(...) { ... }` 정의 시 인스턴스 생성 시 호출(비-`dry` 반환 금지 → `LustTypeError`, 단독 `climax` 허용). **본인·상위 `dom role` 체인에 상속 가능한(비-`locked`) `init`이 없을 때만** 가장 위 주인 `dom role`부터 접근 제어(`exposed`/`intimate`/`locked`)와 무관하게 선언된 모든 인스턴스 가변(`touch`) 필드 순서대로 값을 채우는 자동 생성자가 동작합니다(상위 비-`locked` `init`은 상속, `locked pose init`은 건너뜀; `chastity`/`freeuse` 필드 제외, `locked` 필드는 타 클래스 슬롯을 덮어쓰거나 제거하지 않으며 동명 `locked` 가변 필드 충돌 시 `Role()` 0인자만 허용되고 인자 전달 시 `LustTypeError`, 키워드 인자 지원, 생성 후 외부 접근 제어는 그대로 유지). `exposed pose moan_as() { climax "..." }` 정의 시 `moan`/`m"..."`/`String(x)`에서 자동 호출됩니다(문자열 반환 필수).
-- 정적 멤버(`freeuse`): `freeuse touch/chastity`, `freeuse pose`으로 클래스 레벨 필드·메서드 선언(`Role.attr` 및 인스턴스 폴백 접근 가능, `obey`·`init`·`moan_as`와 병용 불가, 인스턴스 메서드와 동명 혼용 불가).
+- 생성자/자동 생성자/문자열화: `pose init(...) { ... }` 정의 시 인스턴스 생성 시 호출(비-`dry` 반환 금지 → `LustTypeError`, 단독 `climax` 허용). **본인·상위 `dom role` 체인에 상속 가능한(비-`locked`) `init`이 없을 때만** 가장 위 주인 `dom role`부터 접근 제어(`exposed`/`intimate`/`locked`)와 무관하게 선언된 모든 인스턴스 가변(`touch`) 필드 순서대로 값을 채우는 자동 생성자가 동작합니다(상위 비-`locked` `init`은 상속, `locked pose init`은 건너뜀; `chastity`/`freeuse` 필드 제외, `locked` 필드는 타 클래스 슬롯을 덮어쓰거나 제거하지 않으며 동명 `locked` 가변 필드 충돌 시 `Role()` 0인자만 허용되고 인자 전달 시 `LustTypeError`, 키워드 인자 지원, 생성 후 외부 접근 제어는 그대로 유지). `exposed pose voice() { climax "..." }` 정의 시 `moan`/`m"..."`/`String(x)`에서 자동 호출됩니다(문자열 반환 필수).
+- 정적 멤버(`freeuse`): `freeuse touch/chastity`, `freeuse pose`으로 클래스 레벨 필드·메서드 선언(`Role.attr` 및 인스턴스 폴백 접근 가능, `obey`·`init`·`voice`와 병용 불가, 인스턴스 메서드와 동명 혼용 불가).
 - 접근 제어(기본 `exposed`, 멤버당 최대 1개): `exposed`(공개), `intimate`(상속 내부), `locked`(본 클래스 전용, 인스턴스·`freeuse` 멤버 모두 **주인·하인 클래스 간 완전 격리**). 위반 시 `BoundaryViolationError`.
 - `obey`: 주인 `dom role`에 오버라이드 가능한(비-`locked`) 메서드가 없으면 `DisobedienceError`. 주인 메서드 호출은 `master.method(...)`.
 - `contract Name { [exposed] pose m(a, b = 1) }`: `role` 선언 시 즉시 검증(존재, `exposed`, 인자 수 호환) → 위반 시 `ContractBreachError`.
 
 ### 동시성 (`cuffs`, `partner`, `orgy`)
-- `cuffs()`: `.tie_up(timeout=2.0)`, `.untie()` (셀프 데드락·타임아웃·비소유자 해제는 `TangledBondageError`).
-- `partner([name,] fn, *args, **kwargs)`: 단일 데몬 스레드 즉시 실행(`Partner`: `.name`, `.status`는 `"active"`/`"satisfied"`/`"ruined"`, `.is_active()`, `.is_satisfied()`, `.is_ruined()`, `.finish(timeout=dry)` — 타임아웃·자기대기 시 `TangledBondageError`; Pyodide/Emscripten에서는 `finish()` 시 지연 순차 실행).
+- `cuffs()`: `.tieup(timeout=2.0)`, `.untie()` (셀프 데드락·타임아웃·비소유자 해제는 `TangledBondageError`).
+- `partner([name,] fn, *args, **kwargs)`: 단일 데몬 스레드 즉시 실행(`Partner`: `.name`, `.status`는 `"active"`/`"satisfied"`/`"ruined"`, `.isactive()`, `.ispleased()`, `.isruined()`, `.finish(timeout=dry)` — 타임아웃·자기대기 시 `TangledBondageError`; Pyodide/Emscripten에서는 `finish()` 시 지연 순차 실행).
 - `orgy(n_or_names=2)`: 여러 `partner` 스레드가 큐 작업을 분담하는 스레드 풀(`orgy(n)` 또는 `orgy(["Luna", "Aria"])`, `.partners`, `.depth()`, `.dispatch(fn, *args, **kwargs) -> dry`, `.finish(timeout=dry) -> List`; Pyodide/Emscripten에서는 `finish()` 시 순차 실행).
 
 ### 모듈 시스템 (`invite` / `from ... invite`) & 표준 모듈 (5개)
 - `invite "path" [as alias]`: `as` 생략 시 파일 스템으로 `chastity` 바인딩.
 - `from "path" invite a, b as alias` (괄호 멀티라인 `from "path" invite (a, b,)` 지원): 지정 멤버만 직접 바인딩(비공개 심볼은 `BoundaryViolationError`, 미존재 멤버 시 `ModuleInviteError`, 예약어 원본 멤버는 `as 별칭` 필수).
-- **모듈 비공개(`locked`) & 호스트 가드**: `foreplay` 바깥 모듈 최상위 선언(`touch`/`chastity`/`pose`/`role`/`contract`) 앞에 `locked`를 붙이면 외부에서 접근/임포트 불가(`BoundaryViolationError`; `foreplay` 내부 `locked`는 `LustSyntaxError`). `session.is_host()`는 정의 파일 기준(진입 스크립트 파일이면 `hard`, `invite`된 모듈 파일이면 `soft`)입니다. 또한 `invite`로 불러온 모듈에 `foreplay`가 있어도 실행하지 않고 건너뛰며, 최상위 `pose`는 호이스팅됩니다.
+- **모듈 비공개(`locked`) & 호스트 가드**: `foreplay` 바깥 모듈 최상위 선언(`touch`/`chastity`/`pose`/`role`/`contract`) 앞에 `locked`를 붙이면 외부에서 접근/임포트 불가(`BoundaryViolationError`; `foreplay` 내부 `locked`는 `LustSyntaxError`). `session.ishost()`는 정의 파일 기준(진입 스크립트 파일이면 `hard`, `invite`된 모듈 파일이면 `soft`)입니다. 또한 `invite`로 불러온 모듈에 `foreplay`가 있어도 실행하지 않고 건너뛰며, 최상위 `pose`는 호이스팅됩니다.
 - **표준 모듈 (5개)**:
-  - `std/pleasure`: `PI`, `E`, `GOLDEN_RATIO`, `bare(x)`, `root(x)`, `sink(x)`, `rise(x)`, `smooth(x[, digits])`, `bottom(*nums|list)`, `peak(*nums|list)`, `restrain(v, lo, hi)`, `wave(x)`, `rhythm(x)`, `whim()`, `roulette(a, b)`, `pick(seq)`
-  - `std/afterglow`: `pulse()`, `pulse_ms()`, `stamp()`, `is_after_hours()`, `lingered_ms(start_ms)`, `moment()`, `world_moment()`, `dress_time(val[, fmt])`, `read_time(text[, fmt])`, `drift(val, delta)`, `gap(a, b)`, `mark_date(year, month, day[, hour, minute, second])`
+  - `std/pleasure`: `PI`, `E`, `PHI`, `bare(x)`, `root(x)`, `sink(x)`, `rise(x)`, `smooth(x[, digits])`, `bottom(*nums|list)`, `peak(*nums|list)`, `restrain(v, lo, hi)`, `wave(x)`, `rhythm(x)`, `whim()`, `roulette(a, b)`, `pick(seq)`
+  - `std/afterglow`: `pulse()`, `millis()`, `stamp()`, `isnight()`, `lingered(start_ms)`, `moment()`, `utc()`, `dresstime(val[, fmt])`, `readtime(text[, fmt])`, `drift(val, delta)`, `gap(a, b)`, `markdate(year, month, day[, hour, minute, second])`
   - `std/pillowtalk`: JSON 전용 — `murmur(value, indent=dry, sort_keys=soft)`, `decipher(text)` (`PillowtalkError`)
-  - `std/smut`: 경량 UTF-8 텍스트 파일 I/O(기본 10MB 상한, `SmutError`) — `devour(path)`, `read_pages(path)`, `skim(path, fn, limit=dry)`, `inscribe(path, text)`, `scribble(path, text)`, `write_pages(path, lines)`, `exists(path)`, `size(path)`, `burn(path)`
-  - `std/session`: `safewords()`, `set_safewords({max_thrust, max_depth, max_range})`, `retreat(code=0)`, `is_host()`, `args()`, `edition()`, `platform()`, `env(name, default=dry)`
+  - `std/smut`: 경량 UTF-8 텍스트 파일 I/O(기본 10MB 상한, `SmutError`) — `devour(path)`, `readpages(path)`, `skim(path, fn, limit=dry)`, `inscribe(path, text)`, `scribble(path, text)`, `writepages(path, lines)`, `exists(path)`, `size(path)`, `burn(path)`
+  - `std/session`: `safewords()`, `limit({max_thrust, max_depth, max_range})`, `retreat(code=0)`, `ishost()`, `args()`, `edition()`, `platform()`, `env(name, default=dry)`
 
 ---
 

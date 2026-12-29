@@ -93,7 +93,7 @@ class TestWebRuntime(unittest.TestCase):
                 "  touch box = [0]\n"
                 "  caress i in 1 till 3 {\n"
                 "    pool.dispatch(v -> {\n"
-                "      lock.tie_up(1.0)\n"
+                "      lock.tieup(1.0)\n"
                 "      beg { box[0] += v } soothe { lock.untie() }\n"
                 "      climax v * 10\n"
                 "    }, i)\n"
@@ -587,14 +587,14 @@ class TestWebRuntime(unittest.TestCase):
             html_out, _ = web_build.convert_markdown(sample, dummy_doc)
             self.assertTrue(html_out.strip(), sample)
 
-        # W3: get_inspector_state() must not invoke user moan_as() (no LustExit crash or side effects)
+        # W3: get_inspector_state() must not invoke user voice() (no LustExit crash or side effects)
         events: list[dict] = []
         with tempfile.TemporaryDirectory() as tmp:
             rt = web_runner.WebRuntime(workspace_root=tmp, emit_fn=events.append, single_thread=True)
             code = (
                 'invite "std/session" as s\n'
                 'role Evil {\n'
-                '  exposed pose moan_as() {\n'
+                '  exposed pose voice() {\n'
                 '    moan("SIDE_EFFECT")\n'
                 '    s.retreat(7)\n'
                 '  }\n'
@@ -650,16 +650,16 @@ class TestWebRuntime(unittest.TestCase):
             self.assertFalse(res_err["ok"])
             self.assertEqual(res_err["line"], 2)
 
-            # REPL root touch redeclaration allowed, touch->chastity & inner duplicate blocked, is_host file-based
+            # REPL root touch redeclaration allowed, touch->chastity & inner duplicate blocked, ishost file-based
             rt.repl_reset()
             self.assertTrue(json.loads(rt.repl_eval("touch rx = 1"))["ok"])
             self.assertTrue(json.loads(rt.repl_eval("touch rx = 2"))["ok"])
             self.assertFalse(json.loads(rt.repl_eval("chastity rx = 3"))["ok"])
             self.assertFalse(json.loads(rt.repl_eval("probe hard { touch bx = 1; touch bx = 2 }"))["ok"])
-            ws_files = json.dumps({'mod.lx': 'invite "std/session" as s\npose mod_host() { climax s.is_host() }\n'})
+            ws_files = json.dumps({'mod.lx': 'invite "std/session" as s\npose mod_host() { climax s.ishost() }\n'})
             r_imp = json.loads(rt.repl_eval('invite "mod" as m\ninvite "std/session" as s', files_json=ws_files))
             self.assertTrue(r_imp["ok"], r_imp.get("fullError"))
-            self.assertEqual(json.loads(rt.repl_eval("s.is_host()")).get("value"), "hard")
+            self.assertEqual(json.loads(rt.repl_eval("s.ishost()")).get("value"), "hard")
             self.assertEqual(json.loads(rt.repl_eval("m.mod_host()")).get("value"), "soft")
 
     def test_inline_details_spoiler_rendering(self) -> None:
@@ -960,7 +960,7 @@ class TestWebRuntime(unittest.TestCase):
             ("recursion_error", None, False, "OverstimulatedError", "recursion"),
             ("lust_exit_7", None, True, None, "exit7"),
             ("lust_type_error", None, False, "LustTypeError", "type_err"),
-            ("moan_as_side_effect", None, True, None, "moan_as"),
+            ("moan_as_side_effect", None, True, None, "voice"),
         ]
 
         code_by_mode = {
@@ -976,12 +976,12 @@ class TestWebRuntime(unittest.TestCase):
                 'foreplay { moan(1 + "a") } aftercare',
                 '1 + "a"',
             ),
-            "moan_as": (
+            "voice": (
                 'invite "std/session" as s\n'
-                'role Evil { exposed pose moan_as() { moan("SIDE_EFFECT"); s.retreat(9) } }\n'
+                'role Evil { exposed pose voice() { moan("SIDE_EFFECT"); s.retreat(9) } }\n'
                 'foreplay { touch e = Evil(); moan("ok") } aftercare',
                 'invite "std/session" as s\n'
-                'role Evil { exposed pose moan_as() { moan("SIDE_EFFECT"); s.retreat(9) } }\n'
+                'role Evil { exposed pose voice() { moan("SIDE_EFFECT"); s.retreat(9) } }\n'
                 'touch e = Evil()\nmoan("ok")',
             ),
         }
@@ -1017,7 +1017,7 @@ class TestWebRuntime(unittest.TestCase):
                         self.assertEqual(res.get("errorType"), expect_err_type, (label, entry, res))
                     if mode == "exit7":
                         self.assertEqual(res.get("exitCode"), 7, (label, entry, res))
-                    if mode == "moan_as":
+                    if mode == "voice":
                         moans = [e["text"] for e in events if e["kind"] == "moan"]
                         self.assertEqual(moans, ["ok"], (label, entry, moans))
 
@@ -1056,7 +1056,7 @@ class TestWebRuntime(unittest.TestCase):
                     'invite "std/smut" as smut\n'
                     "foreplay {\n"
                     '  swear(smut.exists("data.txt"))\n'
-                    '  swear(smut.read_pages("data.txt") == ["hello", "world"])\n'
+                    '  swear(smut.readpages("data.txt") == ["hello", "world"])\n'
                     '  smut.inscribe("gen.txt", "ok")\n'
                     '  smut.scribble("gen.txt", "!")\n'
                     '  swear(smut.devour("gen.txt") == "ok!")\n'

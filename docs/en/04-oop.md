@@ -54,9 +54,9 @@ foreplay {
 
 ---
 
-## 3. String Conversion Hook (`moan_as`)
+## 3. String Conversion Hook (`voice`)
 
-Defining `exposed pose moan_as() { climax "..." }` customizes output for `moan(inst)`, `m"{inst}"`, and `String(inst)`.
+Defining `exposed pose voice() { climax "..." }` customizes output for `moan(inst)`, `m"{inst}"`, and `String(inst)`.
 
 - Must be `exposed` and callable with zero required arguments (`LustTypeError`).
 - Must return a `String` (`LustTypeError`).
@@ -67,7 +67,7 @@ foreplay {
         exposed touch suit
         exposed touch rank
 
-        exposed pose moan_as() {
+        exposed pose voice() {
             climax m"[{self.suit} {self.rank}]"
         }
     }
@@ -121,7 +121,7 @@ foreplay {
 - Declare class-level fields and methods using `freeuse touch`, `freeuse chastity`, or `freeuse pose`.
 - Accessible via `RoleName.attr` or instance fallback `inst.attr`.
 - Inside `freeuse` methods, `self` and `master` are not bound; sibling static members of the same `role` can be referenced directly by name.
-- Restrictions: `freeuse` cannot be combined with `obey`, `init`, or `moan_as` (`LustSyntaxError`), and static method names cannot collide with instance method names across the inheritance chain (`DisobedienceError`).
+- Restrictions: `freeuse` cannot be combined with `obey`, `init`, or `voice` (`LustSyntaxError`), and static method names cannot collide with instance method names across the inheritance chain (`DisobedienceError`).
 
 ### Overrides (`obey`) & Parent Calls (`master`)
 - Subclasses may mark overridden non-`locked` parent methods with `obey`.

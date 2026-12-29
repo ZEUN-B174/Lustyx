@@ -39,7 +39,7 @@ role VelvetGuest {
     exposed touch name = "Guest"
     exposed touch tier = 1
 
-    exposed pose moan_as() {
+    exposed pose voice() {
         climax m"{self.name} (Tier {self.tier})"
     }
 
@@ -69,7 +69,7 @@ foreplay {
     touch box = [0]
     caress n in 1 till 4 {
         pool.dispatch((v) -> {
-            lock.tie_up(2.0)
+            lock.tieup(2.0)
             beg {
                 box[0] += v
             } soothe {
@@ -141,17 +141,17 @@ foreplay {
     touch parts = [p_hello.finish(), p_world.finish().swap("world", "World")]
 
     // 3) Assemble "Hello, World" with collar + collection methods
-    parts.slide_in("intruder")
+    parts.slidein("intruder")
     parts.collar("hello_key")
 
     beg {
-        parts.slide_in("trespasser")
+        parts.slidein("trespasser")
     } punish (CollarViolationError as err) {
         whimper("Blocked collar mutation ->", err.message)
     }
 
     parts.uncollar("hello_key")
-    touch greeting = parts.hold_back().lace(", ") + greeter.get_bang()
+    touch greeting = parts.holdback().lace(", ") + greeter.get_bang()
 
     // 4) Final output (prints "Hello, World!" cleanly with -q)
     greeter.deliver(greeting)
@@ -239,7 +239,7 @@ role SubVault sub DomVault binds VaultSpec {
         climax m"{self.describe()} | dom={self.read_dom_secret()} | sub={self.read_sub_secret()}"
     }
 
-    exposed pose moan_as() {
+    exposed pose voice() {
         climax m"<SubVault:{self.label}>"
     }
 }
@@ -273,13 +273,13 @@ foreplay {
     touch countdown = 3
     touch ticks = []
     thrust countdown > 0 {
-        ticks.slide_in(countdown)
+        ticks.slidein(countdown)
         countdown gentler
     }
     touch odds = []
     caress _, n in 1 till 9 pace 2 {
         probe n == 5 { deeper }
-        odds.slide_in(n)
+        odds.slidein(n)
     }
     moan("countdown:", ticks, "| odds (skip 5):", odds)
 
@@ -297,8 +297,8 @@ foreplay {
     moan("\n=== [4] Collections (List/Dict/Harem/String) & collar ===")
     touch lst = [4, 1, 3, 2]
     lst.tame().flip()
-    touch picked = lst.pull_out()
-    moan("sort+flip+pull_out:", picked, "| remaining:", lst.lace("-"))
+    touch picked = lst.pullout()
+    moan("sort+flip+pullout:", picked, "| remaining:", lst.lace("-"))
 
     touch cfg = {"host": "127.0.0.1", "port": 8080}
     touch cfg2 = cfg.entangle({"port": 9000, "tls": hard})
@@ -310,15 +310,15 @@ foreplay {
 
     touch locked_box = ["secret"].collar("k1")
     beg {
-        locked_box.slide_in("x")
+        locked_box.slidein("x")
     } punish (CollarViolationError as err) {
         moan("collar guard:", err.kind)
     }
     touch unlocked_copy = locked_box.mirror()
-    unlocked_copy.slide_in("copied")
-    moan("mirror copy:", unlocked_copy, "| original collared:", locked_box.is_collared())
+    unlocked_copy.slidein("copied")
+    moan("mirror copy:", unlocked_copy, "| original collared:", locked_box.iscollared())
 
-    moan("\n=== [5] OOP: Auto-constructor, moan_as, locked isolation, fits ===")
+    moan("\n=== [5] OOP: Auto-constructor, voice, locked isolation, fits ===")
     touch vault = SubVault(label="main-wing")
     DomVault.bump(3)
     moan("Instance:", vault, "| fits Contract:", vault fits VaultSpec)
@@ -327,9 +327,9 @@ foreplay {
     moan("\n=== [6] Structured Exceptions (beg / punish / soothe / spank) ===")
     beg {
         touch empty = []
-        empty.pull_out()
+        empty.pullout()
     } punish (DryPullOutError as scar) {
-        moan("Caught:", scar.kind, "| msg holds pull_out:", scar.holds("pull_out"))
+        moan("Caught:", scar.kind, "| msg holds pullout:", scar.holds("pullout"))
     } soothe {
         moan("soothe cleanup block finished")
     }
@@ -340,7 +340,7 @@ foreplay {
     touch pool = orgy(["Luna", "Aria"])
     caress x in 1 till 4 {
         pool.dispatch((v) -> {
-            lock.tie_up(2.0)
+            lock.tieup(2.0)
             beg {
                 counter[0] += v
             } soothe {
@@ -354,22 +354,22 @@ foreplay {
 
     moan("\n=== [8] Standard Library Modules (5) ===")
     moan("pleasure:", smooth(CIRCLE_PI, 4), pleasure.restrain(120, 0, 100))
-    touch dt = glow.mark_date(2026, 12, 25, 20, 0, 0)
-    moan("afterglow:", glow.dress_time(glow.drift(dt, {"days": 1}), "%Y-%m-%d %H:%M"))
+    touch dt = glow.markdate(2026, 12, 25, 20, 0, 0)
+    moan("afterglow:", glow.dresstime(glow.drift(dt, {"days": 1}), "%Y-%m-%d %H:%M"))
     touch js = pillowtalk.murmur({"manor": MANOR_NAME, "ok": hard})
     moan("pillowtalk:", pillowtalk.decipher(js)["manor"])
     touch note_file = "_lustyx_demo_note.txt"
     beg {
         smut.inscribe(note_file, m"manor={MANOR_NAME}\n")
         smut.scribble(note_file, "status=aftercare_ok\n")
-        touch pages = smut.read_pages(note_file)
+        touch pages = smut.readpages(note_file)
         moan("smut:", pages, "| bytes:", smut.size(note_file))
     } soothe {
         probe smut.exists(note_file) {
             smut.burn(note_file)
         }
     }
-    moan("session:", session.edition(), session.platform(), "is_host=", session.is_host())
+    moan("session:", session.edition(), session.platform(), "ishost=", session.ishost())
 } aftercare
 """
 
@@ -515,7 +515,7 @@ foreplay {
                         touch gain = 20 + (round_num * 2)
                         stamina -= power
                         obedience += gain
-                        memory_logs.slide_in(m"R{round_num}: Obeyed calmly (Obedience +{gain})")
+                        memory_logs.slidein(m"R{round_num}: Obeyed calmly (Obedience +{gain})")
                         dom_master.reward_favor(10)
                         moan(m"  -> Lowered your gaze and obeyed without hesitation. (Obedience +{gain}, Stamina -{power})")
                         valid_choice = hard
@@ -526,7 +526,7 @@ foreplay {
                         stamina -= (power + 6)
                         composure -= 14
                         obedience += 33
-                        memory_logs.slide_in(m"R{round_num}: Endured silently under @gag (Obedience +33)")
+                        memory_logs.slidein(m"R{round_num}: Endured silently under @gag (Obedience +33)")
                         dom_master.reward_favor(20)
                         moan("  -> Obedience surged, though stamina and composure took a heavy toll.")
                         valid_choice = hard
@@ -540,7 +540,7 @@ foreplay {
                             moan("  -> [SUCCESS]", win_msg)
                             obedience += 35
                             composure += 5
-                            memory_logs.slide_in(m"R{round_num}: @blindfold roulette jackpot (Obedience +35)")
+                            memory_logs.slidein(m"R{round_num}: @blindfold roulette jackpot (Obedience +35)")
                             dom_master.reward_favor(25)
                         } punish (BlindfoldedError as blind_err) {
                             whimper("  [BLINDFOLD]", blind_err)
@@ -548,7 +548,7 @@ foreplay {
                             stamina -= (power + 10)
                             composure -= 18
                             obedience += 10
-                            memory_logs.slide_in(m"R{round_num}: @blindfold roulette miss (hidden punishment)")
+                            memory_logs.slidein(m"R{round_num}: @blindfold roulette miss (hidden punishment)")
                         }
                         valid_choice = hard
                     }
@@ -556,7 +556,7 @@ foreplay {
                         stamina += 18
                         composure += 16
                         obedience -= 5
-                        memory_logs.slide_in(m"R{round_num}: Paused to catch breath and recover")
+                        memory_logs.slidein(m"R{round_num}: Paused to catch breath and recover")
                         moan("  -> Took a deep breath, recovering Stamina (+18) and Composure (+16). (Obedience -5)")
                         valid_choice = hard
                     }
@@ -598,7 +598,7 @@ foreplay {
 
     maids.dispatch(() -> {
         refractory(20)
-        score_lock.tie_up(2.0)
+        score_lock.tieup(2.0)
         beg {
             score_box[0] += stamina
             whisper("Maid-A: Added remaining stamina bonus")
@@ -608,7 +608,7 @@ foreplay {
     })
     maids.dispatch(() -> {
         refractory(15)
-        score_lock.tie_up(2.0)
+        score_lock.tieup(2.0)
         beg {
             score_box[0] += composure
             whisper("Maid-B: Added remaining composure bonus")
@@ -672,7 +672,7 @@ role VelvetGuest {
     exposed touch name = "Guest"
     exposed touch tier = 1
 
-    exposed pose moan_as() {
+    exposed pose voice() {
         climax m"{self.name} (Tier {self.tier})"
     }
 
@@ -703,7 +703,7 @@ foreplay {
     touch box = [0]
     caress n in 1 till 4 {
         pool.dispatch((v) -> {
-            lock.tie_up(2.0)
+            lock.tieup(2.0)
             beg {
                 box[0] += v
             } soothe {

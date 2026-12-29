@@ -269,8 +269,8 @@ class TestVariablesOperatorsAndTypes(unittest.TestCase):
         swear(harem([1, 2]) == harem([2, 1]))
         touch a = []
         touch b = []
-        a.slide_in(a)
-        b.slide_in(b)
+        a.slidein(a)
+        b.slidein(b)
         swear(a == b)
         """
         run_code(code)
@@ -472,9 +472,9 @@ class TestControlFlowFunctionsAndDecorators(unittest.TestCase):
         touch res = []
         caress n in 1 till 4 {
             fantasy n {
-                scene 1, 2 { res.slide_in("low") }
-                scene 3 { res.slide_in("mid") }
-                deny { res.slide_in("high") }
+                scene 1, 2 { res.slidein("low") }
+                scene 3 { res.slidein("mid") }
+                deny { res.slidein("high") }
             }
         }
         swear(res == ["low", "low", "mid", "high"])
@@ -482,9 +482,9 @@ class TestControlFlowFunctionsAndDecorators(unittest.TestCase):
         touch res2 = []
         caress n in 1 till 4 {
             fantasy n {
-                scene 1, 2 { res2.slide_in("low") }
-                scene 3 { res2.slide_in("mid") }
-                deny { res2.slide_in("high") }
+                scene 1, 2 { res2.slidein("low") }
+                scene 3 { res2.slidein("mid") }
+                deny { res2.slidein("high") }
             }
         }
         swear(res2 == ["low", "low", "mid", "high"])
@@ -510,7 +510,7 @@ class TestControlFlowFunctionsAndDecorators(unittest.TestCase):
 
         touch pairs = []
         caress k, v in {"a": 1, "b": 2} {
-            pairs.slide_in(m"{k}={v}")
+            pairs.slidein(m"{k}={v}")
         }
         swear(pairs == ["a=1", "b=2"])
         swear((0 edging 5 pace 2) == [0, 2, 4])
@@ -536,7 +536,7 @@ class TestControlFlowFunctionsAndDecorators(unittest.TestCase):
 
         touch till_acc = []
         caress i in till 3 {
-            till_acc.slide_in(i)
+            till_acc.slidein(i)
         }
         swear(till_acc == [0, 1, 2, 3])
         """
@@ -573,7 +573,7 @@ class TestControlFlowFunctionsAndDecorators(unittest.TestCase):
     def test_position_one_night_defaults_kwargs_and_recursion(self) -> None:
         code = """
         pose push_fresh(v, bucket = []) {
-            bucket.slide_in(v)
+            bucket.slidein(v)
             climax bucket
         }
         swear(push_fresh(1) == [1] and push_fresh(2) == [2])
@@ -617,7 +617,7 @@ class TestControlFlowFunctionsAndDecorators(unittest.TestCase):
             obey exposed pose greet(who) {
                 climax master.greet(who) + "!"
             }
-            exposed pose moan_as() { climax "SubPInst" }
+            exposed pose voice() { climax "SubPInst" }
         }
         touch sp = SubP()
         swear(SubP.tag() == "SubP" and sp.greet("Aria") == "Hi, Aria!" and String(sp) == "SubPInst")
@@ -637,8 +637,8 @@ class TestControlFlowFunctionsAndDecorators(unittest.TestCase):
         touch empty_dict_fn = () -> ({})
         swear(empty_blk() fits Dry and taste(empty_blk()) == "Dry")
         swear(empty_dict_fn() == {} and taste(empty_dict_fn()) == "Dict")
-        swear([1, 2, 3, 4].dress_up(x -> x * 2).seduce(x -> x > 4) == [6, 8])
-        swear([1, 2, 3].melt_into((acc, x) -> acc + x, 0) == 6)
+        swear([1, 2, 3, 4].dressup(x -> x * 2).seduce(x -> x > 4) == [6, 8])
+        swear([1, 2, 3].melt((acc, x) -> acc + x, 0) == 6)
 
         pose apply_cb(val, cb = x -> x + 1) {
             climax cb(val)
@@ -655,7 +655,7 @@ class TestControlFlowFunctionsAndDecorators(unittest.TestCase):
         swear(String(-5) == "-5" and Bool(0) == soft and Bool(1) == hard)
         swear(List("ab") == ["a", "b"] and Harem([1, 1, 2]) == harem([1, 2]))
         swear(Number() == 0 and String() == "" and Bool() == soft and List() == [] and Harem() == harem())
-        swear(["1", "2", "3"].dress_up(Number) == [1, 2, 3])
+        swear(["1", "2", "3"].dressup(Number) == [1, 2, 3])
         swear([0, 1, "", "ok"].seduce(Bool) == [1, "ok"])
         swear(["10", "2", "1"].tame(Number) == ["1", "2", "10"])
         swear(partner(Number, "42").finish() == 42)
@@ -679,7 +679,7 @@ class TestControlFlowFunctionsAndDecorators(unittest.TestCase):
             "Pose()",
             'Number("1", "2")',
             'Number(x="1")',
-            '["1"].dress_up(Dry)',
+            '["1"].dressup(Dry)',
         ):
             with self.assertRaises(LustTypeError, msg=bad_type_call):
                 run_code(bad_type_call)
@@ -756,7 +756,7 @@ class TestExceptionsAndScar(unittest.TestCase):
         touch log = []
         pose inner() {
             touch e = []
-            e.pull_out()
+            e.pullout()
         }
         pose outer() {
             inner()
@@ -767,27 +767,27 @@ class TestExceptionsAndScar(unittest.TestCase):
         } punish (DryCollectionError as scar) {
             swear(scar fits DryPullOutError and scar fits DryCollectionError)
             swear(scar.kind == "DryPullOutError")
-            swear(scar.holds("pull_out"))
-            swear("pull_out" in scar and "nonexistent" not in scar)
-            swear(("prefix:" + scar).leads_with("prefix:DryPullOutError"))
+            swear(scar.holds("pullout"))
+            swear("pullout" in scar and "nonexistent" not in scar)
+            swear(("prefix:" + scar).leadswith("prefix:DryPullOutError"))
             swear(scar.trace.depth() >= 2)
-            swear(scar.trace_text.holds("inner"))
-            log.slide_in("caught")
+            swear(scar.traceback.holds("inner"))
+            log.slidein("caught")
 
             beg {
                 spank
             } punish (DryPullOutError as again) {
                 swear(again.kind == "DryPullOutError")
-                log.slide_in("rethrown")
+                log.slidein("rethrown")
             }
 
             beg {
                 spank scar
             } punish (DryPullOutError as via_scar) {
-                log.slide_in("via_scar")
+                log.slidein("via_scar")
             }
         } soothe {
-            log.slide_in("soothe")
+            log.slidein("soothe")
         }
         swear(log == ["caught", "rethrown", "via_scar", "soothe"])
         """
@@ -823,18 +823,18 @@ class TestCollectionsStringsCollarAndAntiLeak(unittest.TestCase):
     def test_list_21_methods(self) -> None:
         code = """
         touch a = [3, 1, 2]
-        swear(a.slide_in(4, 5) == 5)
-        swear(a.slip_in(0, 9) == 6 and a[0] == 9)
-        swear(a.pull_out() == 5)
-        swear(a.pull_out(0) == 9)
+        swear(a.slidein(4, 5) == 5)
+        swear(a.slipin(0, 9) == 6 and a[0] == 9)
+        swear(a.pullout() == 5)
+        swear(a.pullout(0) == 9)
         swear(a.banish(2) == 2)
         swear(a.tame() == [1, 3, 4])
         swear(a.tame(x -> -x) == [4, 3, 1])
         swear(a.tame(dry, hard) == [4, 3, 1])
         swear(a.flip() == [1, 3, 4])
-        swear(a.dress_up(x -> x * 10) == [10, 30, 40])
+        swear(a.dressup(x -> x * 10) == [10, 30, 40])
         swear(a.seduce(x -> x > 1) == [3, 4])
-        swear(a.melt_into((acc, x) -> acc + x, 0) == 8)
+        swear(a.melt((acc, x) -> acc + x, 0) == 8)
         touch seen = 0
         a.stroke(x -> { seen += x })
         swear(seen == 8)
@@ -842,19 +842,19 @@ class TestCollectionsStringsCollarAndAntiLeak(unittest.TestCase):
         swear(a.spot(3) == 1 and a.spot(99) == -1)
         swear(a.lace(":") == "1:3:4")
         swear(a.peel(1, 3) == [3, 4])
-        swear(a.hold_back() == [1, 3] and a.hold_back(10) == [] and [].hold_back() == [])
+        swear(a.holdback() == [1, 3] and a.holdback(10) == [] and [].holdback() == [])
         swear(a.depth() == 3)
         touch cp = a.collar("k").mirror()
-        swear(a.is_collared() and not cp.is_collared())
+        swear(a.iscollared() and not cp.iscollared())
         a.uncollar("k")
         swear(a.cleanse() == [])
         """
         run_code(code)
 
         with self.assertRaises(DryPullOutError):
-            run_code("[].pull_out()")
+            run_code("[].pullout()")
         with self.assertRaises(TooDeepError):
-            run_code("[1].pull_out(5)")
+            run_code("[1].pullout(5)")
         with self.assertRaises(TooDeepError):
             run_code("touch x = [1][5]")
 
@@ -875,7 +875,7 @@ class TestCollectionsStringsCollarAndAntiLeak(unittest.TestCase):
         swear(d.seduce((k, v) -> k == "a" or k == "c") == {"a": 1, "c": 30})
         swear(d.unfasten("c") == 30 and not d.holds("c"))
         touch cp = d.collar("k").mirror()
-        swear(d.is_collared() and not cp.is_collared())
+        swear(d.iscollared() and not cp.iscollared())
         d.uncollar("k")
         swear(d.cleanse().depth() == 0)
         """
@@ -898,7 +898,7 @@ class TestCollectionsStringsCollarAndAntiLeak(unittest.TestCase):
         swear(not h.holds(4))
         swear(h.release(3) == hard and h.release(999) == soft)
         swear(h.seduce(x -> x fits Number).lineup() == [1, 2])
-        swear(h.dress_up(x -> String(x)).lineup() == ["1", "2", "hard"])
+        swear(h.dressup(x -> String(x)).lineup() == ["1", "2", "hard"])
         touch cnt = 0
         h.stroke(x -> { cnt harder })
         swear(cnt == 3)
@@ -909,10 +909,10 @@ class TestCollectionsStringsCollarAndAntiLeak(unittest.TestCase):
         swear(a.overlap(b).lineup() == [2, 3])
         swear(a.exclude(b).lineup() == [1])
         swear(a.clash(b).lineup() == [1, 4])
-        swear(harem([1, 2]).bows_to(a) and a.dominates(harem([1, 2])))
+        swear(harem([1, 2]).submits(a) and a.dominates(harem([1, 2])))
 
         touch cp = a.collar("k").mirror()
-        swear(a.is_collared() and not cp.is_collared())
+        swear(a.iscollared() and not cp.iscollared())
         a.uncollar("k")
         swear(a.cleanse().depth() == 0)
         """
@@ -933,7 +933,7 @@ class TestCollectionsStringsCollarAndAntiLeak(unittest.TestCase):
         swear("  a  b ".tear() == ["a", "b"])
         swear("foo bar".swap("bar", "baz") == "foo baz")
         swear("velvet".holds("lve") and not "velvet".holds("xyz"))
-        swear("velvet".leads_with("vel") and "velvet".trails_with("vet"))
+        swear("velvet".leadswith("vel") and "velvet".trailswith("vet"))
         swear("velvet".peel(1, 4) == "elv")
         swear("ab cd".muffle("#") == "## ##")
         swear("ha".pant(3) == "hahaha" and "ha".pant(0) == "")
@@ -965,7 +965,7 @@ class TestCollectionsStringsCollarAndAntiLeak(unittest.TestCase):
                 }} punish (TabooKeyError as e) {{
                     caught = hard
                 }}
-                swear(caught and not x.is_collared())
+                swear(caught and not x.iscollared())
                 """
             )
 
@@ -990,7 +990,7 @@ class TestOOP(unittest.TestCase):
                 climax m"{self.name}:{self.level}:{self.secret_note}:{self.child_pin}:{self.get_base_pin()}"
             }
 
-            exposed pose moan_as() {
+            exposed pose voice() {
                 climax m"Child({self.name})"
             }
         }
@@ -1284,7 +1284,7 @@ class TestConcurrencyAndEmscripten(unittest.TestCase):
 
         pose add_many(n, step = 1) {
             caress _ in 0 edging n {
-                lock.tie_up(2.0)
+                lock.tieup(2.0)
                 beg {
                     box[0] += step
                 } soothe {
@@ -1297,7 +1297,7 @@ class TestConcurrencyAndEmscripten(unittest.TestCase):
         touch p1 = partner("alpha", add_many, 25, step=2)
         touch p2 = partner(add_many, 25, step=2)
         swear(p1.name == "alpha")
-        swear(p1.finish(5.0) == 50 and p1.is_satisfied() and p1.status == "satisfied")
+        swear(p1.finish(5.0) == 50 and p1.ispleased() and p1.status == "satisfied")
         swear(p2.finish(5.0) == 50)
         swear(box[0] == 100)
 
@@ -1311,7 +1311,7 @@ class TestConcurrencyAndEmscripten(unittest.TestCase):
         run_code(code)
 
         with self.assertRaises(TangledBondageError):
-            run_code("touch c = cuffs()\nc.tie_up(0.2)\nc.tie_up(0.2)")
+            run_code("touch c = cuffs()\nc.tieup(0.2)\nc.tieup(0.2)")
         with self.assertRaises(TangledBondageError):
             run_code("touch c = cuffs()\nc.untie()")
         with self.assertRaises(SpankError):
@@ -1327,8 +1327,8 @@ class TestConcurrencyAndEmscripten(unittest.TestCase):
         swear(s.platform() == "web")
         touch ran = [soft]
         touch p = partner("web_p", () -> { ran[0] = hard; climax 99 })
-        swear(ran[0] == soft and p.is_active())
-        swear(p.finish() == 99 and ran[0] == hard and p.is_satisfied())
+        swear(ran[0] == soft and p.isactive())
+        swear(p.finish() == 99 and ran[0] == hard and p.ispleased())
 
         touch o = orgy(2)
         o.dispatch(x -> x + 1, 10)
@@ -1351,7 +1351,7 @@ class TestModulesAndStdlib(unittest.TestCase):
                 "\n".join([
                     'invite "std/session" as s',
                     "locked touch secret = 42",
-                    "touch exposed_host = s.is_host()",
+                    "touch exposed_host = s.ishost()",
                     "pose add(a, b) { climax a + b }",
                     "dom role Base { exposed touch x = 1 }",
                     "foreplay {",
@@ -1369,7 +1369,7 @@ class TestModulesAndStdlib(unittest.TestCase):
                 role Derived sub HelperBase { exposed touch y = 2 }
 
                 foreplay {
-                    swear(s.is_host() == hard)
+                    swear(s.ishost() == hard)
                     swear(helper.exposed_host == soft)
                     swear(add(2, 3) == 5)
                     touch d = Derived(10, 20)
@@ -1425,15 +1425,15 @@ class TestModulesAndStdlib(unittest.TestCase):
         touch roll = p.roulette(5, 5)
         swear(roll == 5 and p.pick(["only"]) == "only")
 
-        touch t0 = ag.pulse_ms()
-        swear(ag.pulse() > 0 and ag.lingered_ms(t0) >= 0)
-        swear(ag.stamp().holds("T") and ag.world_moment().trails_with("Z"))
-        swear(ag.is_after_hours() fits Bool)
+        touch t0 = ag.millis()
+        swear(ag.pulse() > 0 and ag.lingered(t0) >= 0)
+        swear(ag.stamp().holds("T") and ag.utc().trailswith("Z"))
+        swear(ag.isnight() fits Bool)
         touch m = ag.moment()
         swear(m.holds("year") and m.holds("epoch"))
-        touch d = ag.mark_date(2026, 12, 25, 10, 30, 0)
-        swear(ag.dress_time(d, "%Y-%m-%d %H:%M") == "2026-12-25 10:30")
-        touch parsed = ag.read_time("2026-12-25 10:30", "%Y-%m-%d %H:%M")
+        touch d = ag.markdate(2026, 12, 25, 10, 30, 0)
+        swear(ag.dresstime(d, "%Y-%m-%d %H:%M") == "2026-12-25 10:30")
+        touch parsed = ag.readtime("2026-12-25 10:30", "%Y-%m-%d %H:%M")
         swear(parsed["year"] == 2026 and parsed["day"] == 25)
         touch d2 = ag.drift(d, {"days": 2, "hours": 3})
         swear(ag.gap(d2, d)["hours"] == 51.0)
@@ -1442,16 +1442,16 @@ class TestModulesAndStdlib(unittest.TestCase):
         touch obj = pt.decipher(js)
         swear(obj["a"] == [hard, dry] and obj["b"] == 1)
 
-        swear(s.edition() == "0.1.0" and s.is_host() == hard)
+        swear(s.edition() == "0.1.0" and s.ishost() == hard)
         touch cli_args = s.args()
         swear(cli_args == ["arg1", "arg2"])
-        cli_args.slide_in("mutated")
+        cli_args.slidein("mutated")
         swear(s.args() == ["arg1", "arg2"])
         swear(s.platform() fits String)
         swear(s.env("LUSTYX_TEST_ENV") == "velvet")
         swear(s.env("LUSTYX_TEST_ENV_MISSING", "def") == "def")
         swear(s.env("LUSTYX_TEST_ENV_MISSING") fits Dry)
-        touch sw = s.set_safewords({"max_thrust": 5000, "max_depth": 100, "max_range": 5000})
+        touch sw = s.limit({"max_thrust": 5000, "max_depth": 100, "max_range": 5000})
         swear(sw["max_thrust"] == 5000 and s.safewords()["max_depth"] == 100)
         """
         with mock.patch.dict(os.environ, {"LUSTYX_TEST_ENV": "velvet"}, clear=False):
@@ -1719,10 +1719,10 @@ class TestCLIReplAndExamples(unittest.TestCase):
         run_code(
             """
             invite "std/afterglow"
-            touch d1 = afterglow.read_time("0001-01-01")
-            touch d2 = afterglow.read_time("0001-01-01", "%Y-%m-%d")
-            touch d3 = afterglow.mark_date(1, 1, 1)
-            touch d4 = afterglow.read_time("9999-12-31T23:59:59-05:00")
+            touch d1 = afterglow.readtime("0001-01-01")
+            touch d2 = afterglow.readtime("0001-01-01", "%Y-%m-%d")
+            touch d3 = afterglow.markdate(1, 1, 1)
+            touch d4 = afterglow.readtime("9999-12-31T23:59:59-05:00")
             swear(d1["year"] == 1 and d1["month"] == 1 and d1["day"] == 1)
             swear(d2["year"] == 1 and d3["year"] == 1)
             swear(d4["year"] == 9999 and d4["month"] == 12 and d4["day"] == 31)
@@ -1738,9 +1738,9 @@ class TestCLIReplAndExamples(unittest.TestCase):
             touch caught = 0
             beg { touch _ = [1][huge] } punish (TooDeepError as e) { caught harder }
             beg { touch a = [1]; a[huge] = 2 } punish (TooDeepError as e) { caught harder }
-            beg { [1].pull_out(huge) } punish (TooDeepError as e) { caught harder }
+            beg { [1].pullout(huge) } punish (TooDeepError as e) { caught harder }
             beg { afterglow.drift("2025-01-01", {huge: 1}) } punish (LustTypeError as e) { caught harder }
-            beg { session.set_safewords({huge: 1}) } punish (LustTypeError as e) { caught harder }
+            beg { session.limit({huge: 1}) } punish (LustTypeError as e) { caught harder }
             swear(caught == 5)
             """
         )
@@ -1762,7 +1762,7 @@ class TestCLIReplAndExamples(unittest.TestCase):
             run_code(
                 """
                 invite "std/session" as s
-                s.set_safewords({"max_range": 1 << 20000})
+                s.limit({"max_range": 1 << 20000})
                 touch x = 0 edging ((1 << 20000) + 5)
                 """
             )
@@ -1846,7 +1846,7 @@ class TestCLIReplAndExamples(unittest.TestCase):
             touch total = 0
             pose bump(n) {
                 caress _ in edging n {
-                    lock.tie_up(5.0)
+                    lock.tieup(5.0)
                     total += 1
                     lock.untie()
                 }
@@ -1906,7 +1906,7 @@ class TestCLIReplAndExamples(unittest.TestCase):
         interp_repl.run_source("pose rf() { climax 2 }", filename="<repl>", interactive=True)
         self.assertEqual(interp_repl.global_env.get("rx"), 2)
 
-        # 3. File-based session.is_host() & 4. Top-level pose hoisting in scripts/modules
+        # 3. File-based session.ishost() & 4. Top-level pose hoisting in scripts/modules
         with tempfile.TemporaryDirectory() as tmp:
             tp = Path(tmp)
             (tp / "mod_host.lx").write_text(
@@ -1914,8 +1914,8 @@ class TestCLIReplAndExamples(unittest.TestCase):
                     'invite "std/session" as s',
                     "touch mod_result = mod_fn()",
                     "pose mod_fn() { climax secret_fn() }",
-                    "locked pose secret_fn() { climax s.is_host() }",
-                    "pose call_cb(cb) { climax [s.is_host(), cb()] }",
+                    "locked pose secret_fn() { climax s.ishost() }",
+                    "pose call_cb(cb) { climax [s.ishost(), cb()] }",
                 ]),
                 encoding="utf-8",
             )
@@ -1927,10 +1927,10 @@ class TestCLIReplAndExamples(unittest.TestCase):
                     "touch hoisted = f()",
                     "pose f() { climax g() }",
                     "pose g() { climax 7 }",
-                    "pose main_cb() { climax s.is_host() }",
+                    "pose main_cb() { climax s.ishost() }",
                     "foreplay {",
                     "    swear(hoisted == 7)",
-                    "    swear(s.is_host() == hard)",
+                    "    swear(s.ishost() == hard)",
                     "    swear(mh.mod_result == soft)",
                     "    swear(mh.mod_fn() == soft)",
                     "    touch pair = mh.call_cb(main_cb)",
@@ -1986,7 +1986,7 @@ class TestCLIReplAndExamples(unittest.TestCase):
             touch caught = soft
             beg {
                 xs.tame(x -> {
-                    probe x == 1 { xs.slide_in(99) }
+                    probe x == 1 { xs.slidein(99) }
                     climax x
                 })
             } punish (LustRuntimeError as e) {
@@ -2031,7 +2031,7 @@ class TestCLIReplAndExamples(unittest.TestCase):
                 ("foreplay { moan(no_such_var) } aftercare", LustNameError),
                 ("foreplay { chastity c = 1; c = 2 } aftercare", ChastityViolationError),
                 ("foreplay { moan(1 / 0) } aftercare", LustRuntimeError),
-                ("foreplay { touch xs = []; xs.pull_out() } aftercare", DryPullOutError),
+                ("foreplay { touch xs = []; xs.pullout() } aftercare", DryPullOutError),
                 ("foreplay { swear(soft) } aftercare", SwearError),
                 ('foreplay { moan("abc".holds(123)) } aftercare', LustTypeError),
                 (
@@ -2136,30 +2136,30 @@ class TestCLIReplAndExamples(unittest.TestCase):
                 swear(smut.devour("{note}") == "안녕\\n세계")
                 swear(smut.size("{note}") == 13)
 
-                swear(smut.write_pages("{empty_p}", []) fits Dry)
+                swear(smut.writepages("{empty_p}", []) fits Dry)
                 swear(smut.devour("{empty_p}") == "")
-                swear(smut.read_pages("{empty_p}") == [])
+                swear(smut.readpages("{empty_p}") == [])
 
-                swear(smut.write_pages("{pages}", ["a", ""]) fits Dry)
+                swear(smut.writepages("{pages}", ["a", ""]) fits Dry)
                 swear(smut.devour("{pages}") == "a\\n\\n")
-                swear(smut.read_pages("{pages}") == ["a", ""])
+                swear(smut.readpages("{pages}") == ["a", ""])
 
                 touch single = "single.txt"
                 smut.inscribe(single, "a\\n")
-                swear(smut.read_pages(single) == ["a"])
+                swear(smut.readpages(single) == ["a"])
 
-                swear(smut.read_pages("crlf.txt") == ["first", "second", ""])
+                swear(smut.readpages("crlf.txt") == ["first", "second", ""])
 
                 // skim: normal, limit, falsy return ignored
                 touch seen = []
                 swear(smut.skim("crlf.txt", line -> {{
-                    seen.slide_in(line)
+                    seen.slidein(line)
                     climax soft
                 }}) fits Dry)
                 swear(seen == ["first", "second", ""])
 
                 touch limited = []
-                smut.skim("crlf.txt", line -> {{ limited.slide_in(line) }}, 2)
+                smut.skim("crlf.txt", line -> {{ limited.slidein(line) }}, 2)
                 swear(limited == ["first", "second"])
 
                 // burn deletes file
@@ -2172,7 +2172,7 @@ class TestCLIReplAndExamples(unittest.TestCase):
                     swear(err fits SmutError and err fits LustRuntimeError)
                     caught harder
                 }}
-                beg {{ smut.read_pages("missing.txt") }} punish (SmutError as err) {{ caught harder }}
+                beg {{ smut.readpages("missing.txt") }} punish (SmutError as err) {{ caught harder }}
                 beg {{ smut.skim("missing.txt", x -> x) }} punish (SmutError as err) {{ caught harder }}
                 beg {{ smut.size("missing.txt") }} punish (SmutError as err) {{ caught harder }}
                 beg {{ smut.burn("missing.txt") }} punish (SmutError as err) {{ caught harder }}
@@ -2180,15 +2180,15 @@ class TestCLIReplAndExamples(unittest.TestCase):
                 // Missing parent directory on write
                 beg {{ smut.inscribe("no_dir/a.txt", "x") }} punish (SmutError as err) {{ caught harder }}
                 beg {{ smut.scribble("no_dir/a.txt", "x") }} punish (SmutError as err) {{ caught harder }}
-                beg {{ smut.write_pages("no_dir/a.txt", ["x"]) }} punish (SmutError as err) {{ caught harder }}
+                beg {{ smut.writepages("no_dir/a.txt", ["x"]) }} punish (SmutError as err) {{ caught harder }}
 
                 // Directory rejected for all file ops
                 beg {{ smut.devour("subdir") }} punish (SmutError as err) {{ caught harder }}
-                beg {{ smut.read_pages("subdir") }} punish (SmutError as err) {{ caught harder }}
+                beg {{ smut.readpages("subdir") }} punish (SmutError as err) {{ caught harder }}
                 beg {{ smut.skim("subdir", x -> x) }} punish (SmutError as err) {{ caught harder }}
                 beg {{ smut.inscribe("subdir", "x") }} punish (SmutError as err) {{ caught harder }}
                 beg {{ smut.scribble("subdir", "x") }} punish (SmutError as err) {{ caught harder }}
-                beg {{ smut.write_pages("subdir", ["x"]) }} punish (SmutError as err) {{ caught harder }}
+                beg {{ smut.writepages("subdir", ["x"]) }} punish (SmutError as err) {{ caught harder }}
                 beg {{ smut.size("subdir") }} punish (SmutError as err) {{ caught harder }}
                 beg {{ smut.burn("subdir") }} punish (SmutError as err) {{ caught harder }}
 
@@ -2213,8 +2213,8 @@ class TestCLIReplAndExamples(unittest.TestCase):
                 "smut.devour(123)",
                 'smut.inscribe("t.txt", 123)',
                 'smut.scribble("t.txt", 123)',
-                'smut.write_pages("t.txt", "not-list")',
-                'smut.write_pages("t.txt", [123])',
+                'smut.writepages("t.txt", "not-list")',
+                'smut.writepages("t.txt", [123])',
                 'smut.skim("crlf.txt", 123)',
                 'smut.skim("crlf.txt", x -> x, 0)',
                 'smut.skim("crlf.txt", x -> x, -1)',
@@ -2241,7 +2241,7 @@ class TestCLIReplAndExamples(unittest.TestCase):
 
             # File size cap & single-line cap -> SmutError
             (tp / "big.txt").write_text("0123456789", encoding="utf-8")
-            for expr in ('smut.devour("big.txt")', 'smut.read_pages("big.txt")', 'smut.skim("big.txt", x -> x)'):
+            for expr in ('smut.devour("big.txt")', 'smut.readpages("big.txt")', 'smut.skim("big.txt", x -> x)'):
                 big_interp = Interpreter(fs_root=tp)
                 big_interp.MAX_SMUT_FILE_BYTES = 8
                 with self.assertRaises(SmutError, msg=expr):
@@ -2258,7 +2258,7 @@ class TestCLIReplAndExamples(unittest.TestCase):
             for call in (
                 'smut.inscribe("keep.txt", "\\uD800")',
                 'smut.scribble("keep.txt", "\\uD800")',
-                'smut.write_pages("keep.txt", ["ok", "\\uD800"])',
+                'smut.writepages("keep.txt", ["ok", "\\uD800"])',
             ):
                 out = io.StringIO()
                 with contextlib.redirect_stdout(out):
@@ -2436,7 +2436,7 @@ class TestCLIReplAndExamples(unittest.TestCase):
                 'foreplay {\n'
                 '  touch saved = dry\n'
                 '  beg { touch x = 1 / 0 } punish (err) { saved = err }\n'
-                '  beg { rethrow(saved) } punish (err2) { moan(err2.trace_text) }\n'
+                '  beg { rethrow(saved) } punish (err2) { moan(err2.traceback) }\n'
                 '} aftercare\n'
             )
         self.assertNotIn("at rethrow", out.getvalue())
@@ -2460,7 +2460,7 @@ class TestCLIReplAndExamples(unittest.TestCase):
             {"complete": False, "expected": ['"'], "unclosedKind": "moan_string"},
         )
 
-        # R6: smut.read_pages() and smut.skim() agree on line splitting
+        # R6: smut.readpages() and smut.skim() agree on line splitting
         with tempfile.TemporaryDirectory() as tmp:
             tp = Path(tmp)
             for label, payload in (
@@ -2476,9 +2476,9 @@ class TestCLIReplAndExamples(unittest.TestCase):
                     Interpreter(fs_root=tp).run_source(
                         f'invite "std/smut" as smut\n'
                         f'foreplay {{\n'
-                        f'  touch pages = smut.read_pages("{label}.txt")\n'
+                        f'  touch pages = smut.readpages("{label}.txt")\n'
                         f'  touch skimmed = []\n'
-                        f'  smut.skim("{label}.txt", line -> {{ skimmed.slide_in(line) }})\n'
+                        f'  smut.skim("{label}.txt", line -> {{ skimmed.slidein(line) }})\n'
                         f'  swear(pages == skimmed)\n'
                         f'  moan("ok")\n'
                         f'}} aftercare\n'
@@ -2668,7 +2668,7 @@ class TestCLIReplAndExamples(unittest.TestCase):
                 with self.assertRaises(LustRuntimeError):
                     Interpreter().run_source(code)
 
-        # R6 newline parity matrix between smut.read_pages() and smut.skim()
+        # R6 newline parity matrix between smut.readpages() and smut.skim()
         with tempfile.TemporaryDirectory() as tmp:
             tp = Path(tmp)
             samples = [
@@ -2689,9 +2689,9 @@ class TestCLIReplAndExamples(unittest.TestCase):
                     Interpreter(fs_root=tp).run_source(
                         'invite "std/smut" as smut\n'
                         'foreplay {\n'
-                        f'  touch rp = smut.read_pages("{fname}")\n'
+                        f'  touch rp = smut.readpages("{fname}")\n'
                         '  touch sk = []\n'
-                        f'  smut.skim("{fname}", line -> {{ sk.slide_in(line) }})\n'
+                        f'  smut.skim("{fname}", line -> {{ sk.slidein(line) }})\n'
                         '  swear(rp == sk, "newline mismatch")\n'
                         '  moan("ok")\n'
                         '} aftercare\n'
@@ -2722,14 +2722,14 @@ class TestCLIReplAndExamples(unittest.TestCase):
     def test_round3_sibling_bug_regressions(self) -> None:
         from lustyx.cli import inspect_repl_input, is_repl_input_complete, run_repl
 
-        # A1: _safe_error_repr() must not invoke moan_as() (no double side effects, no LustExit escape)
+        # A1: _safe_error_repr() must not invoke voice() (no double side effects, no LustExit escape)
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             Interpreter().run_source(
                 'invite "std/session"\n'
                 'touch calls = 0\n'
                 'role Trap {\n'
-                '  exposed pose moan_as() {\n'
+                '  exposed pose voice() {\n'
                 '    calls harder\n'
                 '    session.retreat(77)\n'
                 '  }\n'
@@ -2739,7 +2739,7 @@ class TestCLIReplAndExamples(unittest.TestCase):
                 '  touch caught = soft\n'
                 '  beg { t() } punish (LustTypeError as e) { caught = hard }\n'
                 '  swear(caught, "LustTypeError should be caught")\n'
-                '  swear(calls == 0, "moan_as must not run inside error formatting")\n'
+                '  swear(calls == 0, "voice must not run inside error formatting")\n'
                 '  moan("ok")\n'
                 '} aftercare\n'
             )
@@ -2750,15 +2750,15 @@ class TestCLIReplAndExamples(unittest.TestCase):
         self.assertTrue(inspect_repl_input(deep_moan)["complete"])
         self.assertTrue(is_repl_input_complete(deep_moan))
 
-        # A3: child field shadowing parent moan_as() must prevent format_lust_value from calling parent method
+        # A3: child field shadowing parent voice() must prevent format_lust_value from calling parent method
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             Interpreter().run_source(
-                'dom role Parent { exposed pose moan_as() { climax "from_parent" } }\n'
-                'role Child sub Parent { exposed touch moan_as = "shadow_field" }\n'
+                'dom role Parent { exposed pose voice() { climax "from_parent" } }\n'
+                'role Child sub Parent { exposed touch voice = "shadow_field" }\n'
                 'foreplay {\n'
                 '  touch c = Child()\n'
-                '  swear(c.moan_as == "shadow_field")\n'
+                '  swear(c.voice == "shadow_field")\n'
                 '  swear(String(c) != "from_parent")\n'
                 '  moan("ok")\n'
                 '} aftercare\n'

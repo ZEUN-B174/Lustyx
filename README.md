@@ -135,7 +135,7 @@ foreplay {
 | [01. 기초 문법 & 용어](docs/01-basics.md) | 용어 대조표(Glossary), 전희·애프터케어(`foreplay`/`aftercare`), 변수·상수, 리터럴(`r""`/`m""`), 연산자, `fits`/롤플레이(`as`), 입출력 |
 | [02. 제어문 · 함수 · 예외](docs/02-control-and-functions.md) | `probe`, `fantasy`, `thrust`, `caress`, 범위(`edging`/`till`), 포지션(`pose`), 원나잇(`->`), 재갈·안대(`@gag`/`@blindfold`), `beg`/`punish`/`soothe`/`spank` |
 | [03. 자료구조 & 문자열](docs/03-data-structures-and-strings.md) | `List`·`Dict`·하렘(`Harem`)·`String` 기본 조작(인덱싱/대입/순회), 전용 메서드 68종, 칼라(`collar`) 잠금 |
-| [04. 객체지향 (Role · Contract)](docs/04-oop.md) | 주인·하인 역할(`dom role`/`role`/`sub`), 자동 생성자 vs `init`, `moan_as`, 접근 제어, `freeuse`, `obey`, `master`, `contract` |
+| [04. 객체지향 (Role · Contract)](docs/04-oop.md) | 주인·하인 역할(`dom role`/`role`/`sub`), 자동 생성자 vs `init`, `voice`, 접근 제어, `freeuse`, `obey`, `master`, `contract` |
 | [05. 동시성 & 안전장치](docs/05-concurrency-and-safety.md) | 수갑(`cuffs`), 파트너(`partner`), 오지(`orgy`), Pyodide 지연 실행 폴백, 실행 상한 및 `session.safewords()` |
 | [06. 모듈 & 표준 라이브러리](docs/06-modules-and-stdlib.md) | `invite`, `from ... invite`, `locked` 비공개, `std/pleasure`, `std/afterglow`, `std/pillowtalk`, `std/smut`, `std/session` |
 | [07. 예외 사전 & CLI / REPL](docs/07-errors-and-repl.md) | 27종 예외(흉터 `Scar`) 계층, `LustExit`, `NoAftercareWarning`, CLI 옵션 및 REPL 가이드 |
