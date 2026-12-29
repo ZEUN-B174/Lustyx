@@ -174,37 +174,92 @@ function inferStrictAstType(node, ctx) {
   return inferAstType(node, ctx, { strict: true });
 }
 
-function getRoleMembersFromMaps(rolesByName, roleName, accessMode = 'external', callerRoleName = null) {
-  const target = rolesByName.get(roleName);
-  if (!target) return { fields: [], methods: [] };
+function getRoleLineage(rolesByName, roleOrName) {
   const lineage = [];
-  let cur = target;
   const visited = new Set();
+  let cur =
+    typeof roleOrName === 'string'
+      ? rolesByName
+        ? rolesByName.get(roleOrName)
+        : null
+      : roleOrName;
   while (cur && !visited.has(cur.name)) {
     visited.add(cur.name);
     lineage.push(cur);
-    cur = cur.parentName ? rolesByName.get(cur.parentName) : null;
+    cur = cur.parentName && rolesByName ? rolesByName.get(cur.parentName) : null;
   }
   lineage.reverse();
+  return lineage;
+}
 
-  const effectiveCaller = accessMode === 'self' ? (callerRoleName || roleName) : callerRoleName;
-  function callerIsSubOf(ancestorName) {
-    if (!effectiveCaller) return false;
-    let c = rolesByName.get(effectiveCaller);
-    const seen = new Set();
-    while (c && !seen.has(c.name)) {
-      if (c.name === ancestorName) return true;
-      seen.add(c.name);
-      c = c.parentName ? rolesByName.get(c.parentName) : null;
-    }
-    return false;
+function isRoleSubOf(rolesByName, childName, ancestorName) {
+  if (!rolesByName || !childName || !ancestorName) return false;
+  const visited = new Set();
+  let cur = rolesByName.get(childName);
+  while (cur && !visited.has(cur.name)) {
+    if (cur.name === ancestorName) return true;
+    visited.add(cur.name);
+    cur = cur.parentName ? rolesByName.get(cur.parentName) : null;
   }
+  return false;
+}
+
+function isInsideRoleBody(docInfo, role, offset) {
+  if (!docInfo || !role || typeof role.nameEnd !== 'number') return false;
+  const openBrace = docInfo.masked ? docInfo.masked.indexOf('{', role.nameEnd) : -1;
+  return openBrace >= 0 && offset > openBrace;
+}
+
+function getImplicitRoleMode(role, offset) {
+  if (!role) return 'self';
+  const encMethod = (role.methods || []).find((mt) => offset >= mt.start && offset <= mt.end);
+  const encStaticField =
+    !encMethod &&
+    (role.fields || []).find((f) => f.isStatic && offset > f.end && offset <= f.declEnd);
+  return (encMethod && encMethod.isStatic) || encStaticField ? 'static' : 'self';
+}
+
+function parseRoleReceiver(receiverType, receiverExpr) {
+  if (!receiverType) return null;
+  if (receiverType.startsWith('master:')) {
+    return {
+      roleName: receiverType.slice('master:'.length),
+      accessMode: 'master',
+      isMaster: true,
+      isStatic: false,
+    };
+  }
+  if (receiverType.startsWith('role-static:')) {
+    return {
+      roleName: receiverType.slice('role-static:'.length),
+      accessMode: 'static',
+      isMaster: false,
+      isStatic: true,
+    };
+  }
+  if (receiverType.startsWith('role:')) {
+    return {
+      roleName: receiverType.slice('role:'.length),
+      accessMode: receiverExpr === 'self' ? 'self' : 'external',
+      isMaster: false,
+      isStatic: false,
+    };
+  }
+  return null;
+}
+
+function getRoleMembersFromMaps(rolesByName, roleName, accessMode = 'external', callerRoleName = null) {
+  const target = rolesByName.get(roleName);
+  if (!target) return { fields: [], methods: [] };
+  const lineage = getRoleLineage(rolesByName, target);
+  const effectiveCaller = accessMode === 'self' ? (callerRoleName || roleName) : callerRoleName;
 
   const fieldMap = new Map();
   const methodMap = new Map();
 
   for (const cls of lineage) {
-    const allowIntimate = accessMode === 'master' || accessMode === 'self' || callerIsSubOf(cls.name);
+    const allowIntimate =
+      accessMode === 'master' || accessMode === 'self' || isRoleSubOf(rolesByName, effectiveCaller, cls.name);
 
     for (const f of cls.fields) {
       if (accessMode === 'static' && !f.isStatic) continue;
@@ -389,11 +444,7 @@ function resolveSymbolAt(docInfo, word, offset, opts = {}) {
     ) {
       return { kind: 'role', symbol: enclosingRole, isLocal: !enclosingRole.isTopLevel };
     }
-    const openBrace =
-      docInfo.masked && typeof enclosingRole.nameEnd === 'number'
-        ? docInfo.masked.indexOf('{', enclosingRole.nameEnd)
-        : -1;
-    inRoleBody = openBrace >= 0 && offset > openBrace;
+    inRoleBody = isInsideRoleBody(docInfo, enclosingRole, offset);
     if (inRoleBody) {
       const declMethod = (enclosingRole.methods || []).find(
         (mt) => mt.name === word && offset >= mt.nameStart && offset <= mt.nameEnd
@@ -463,11 +514,7 @@ function resolveSymbolAt(docInfo, word, offset, opts = {}) {
 
   // 4. Implicit enclosing role members (only inside role body)
   if (inRoleBody && enclosingRole) {
-    const encMethod = (enclosingRole.methods || []).find((mt) => offset >= mt.start && offset <= mt.end);
-    const encStaticField =
-      !encMethod &&
-      (enclosingRole.fields || []).find((f) => f.isStatic && offset > f.end && offset <= f.declEnd);
-    const implicitMode = (encMethod && encMethod.isStatic) || encStaticField ? 'static' : 'self';
+    const implicitMode = getImplicitRoleMode(enclosingRole, offset);
     const { fields, methods } = getRoleMembers(docInfo, enclosingRole.name, implicitMode, enclosingRole.name);
     const rMethod = methods.find((mt) => mt.name === word);
     if (rMethod) {
@@ -515,30 +562,18 @@ function getRoleMembers(docInfo, roleName, accessMode = 'external', callerRoleNa
 }
 
 function findRoleInit(docInfo, roleOrName) {
-  const visited = new Set();
-  let cur = typeof roleOrName === 'string' ? docInfo.rolesByName.get(roleOrName) : roleOrName;
-  const startName = cur ? cur.name : roleOrName;
-  while (cur && !visited.has(cur.name)) {
-    visited.add(cur.name);
+  const lineage = getRoleLineage(docInfo.rolesByName, roleOrName).reverse();
+  const startName = lineage.length > 0 ? lineage[0].name : roleOrName;
+  for (const cur of lineage) {
     const m = cur.methods.find((x) => x.name === 'init' && (cur.name === startName || x.visibility !== 'locked'));
     if (m) return m;
-    cur = cur.parentName ? docInfo.rolesByName.get(cur.parentName) : null;
   }
   return null;
 }
 
 function getAutoConstructorInfo(docInfo, roleOrName) {
-  const target = typeof roleOrName === 'string' ? docInfo.rolesByName.get(roleOrName) : roleOrName;
-  if (!target) return { params: [], ambiguousNames: [] };
-  const lineage = [];
-  const visited = new Set();
-  let cur = target;
-  while (cur && !visited.has(cur.name)) {
-    visited.add(cur.name);
-    lineage.push(cur);
-    cur = cur.parentName ? docInfo.rolesByName.get(cur.parentName) : null;
-  }
-  lineage.reverse();
+  const lineage = getRoleLineage(docInfo.rolesByName, roleOrName);
+  if (lineage.length === 0) return { params: [], ambiguousNames: [] };
 
   const entries = [];
   for (const cls of lineage) {
@@ -714,6 +749,11 @@ function getCallContext(text, docInfo, offset) {
 module.exports = {
   inferAstType,
   inferStrictAstType,
+  getRoleLineage,
+  isRoleSubOf,
+  isInsideRoleBody,
+  getImplicitRoleMode,
+  parseRoleReceiver,
   getRoleMembersFromMaps,
   findEnclosingRole,
   isVarActiveAt,

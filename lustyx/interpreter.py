@@ -19,12 +19,12 @@ from .ast_nodes import (
     PunishClause, RangeExpr, RoleDecl, SafewordStmt, SpankStmt,
     ProbeStmt, TernaryExpr, ThrustStmt, UnaryExpr, VarDeclStmt, VarExpr,
 )
-from .environment import Environment, VariableCell
+from .environment import Environment
 from .errors import (
-    BUILTIN_TYPE_NAMES, BlindfoldedError, BoundaryViolationError, CallFrame,
-    ChastityViolationError, IgnoredSafewordError, LustExit, LustRuntimeError,
+    BUILTIN_TYPE_NAMES, BlindfoldedError, CallFrame,
+    IgnoredSafewordError, LustExit, LustRuntimeError,
     LustTypeError, OverstimulatedError, PrematureClimaxError,
-    RESERVED_GLOBAL_TYPE_NAMES, RUNTIME_ERROR_TYPES, RangeLimitError,
+    RUNTIME_ERROR_TYPES, RangeLimitError,
     SpankError, SwearError, TooDeepError, _ClimaxSignal, _DeeperSignal,
     _SafewordSignal,
 )
@@ -685,16 +685,6 @@ class Interpreter:
         _loader.check_hoisted_pose_collisions(self, stmts)
 
     @staticmethod
-    def _stmt_bound_names(stmt: Any) -> list[str]:
-        return _loader.stmt_bound_names(stmt)
-
-    def _exec_module_stmts(self, stmts: list[Any], mod_env: Environment, private_names: set[str]) -> None:
-        _loader.exec_module_stmts(self, stmts, mod_env, private_names)
-
-    def _load_module(self, raw_path: str, line: int) -> LustModule:
-        return _loader.load_module(self, raw_path, line)
-
-    @staticmethod
     def _list_get(container: Any, idx: int, line: int) -> Any:
         try:
             return container[idx]
@@ -707,11 +697,6 @@ class Interpreter:
             container[idx] = val
         except (IndexError, OverflowError):
             raise TooDeepError(msg(f"너무 깊게 찔러서 인덱스를 벗어났습니다: {_safe_error_repr(idx)} (현재 깊이: {len(container)})", f"Index out of bounds (went too deep): {_safe_error_repr(idx)} (length: {len(container)})."), line)
-
-    @staticmethod
-    @staticmethod
-    def _param_arity(params: list[ParamSpec]) -> tuple[int, int]:
-        return _oop_exec.param_arity(params)
 
     def _exec_role_decl(self, stmt: RoleDecl, env: Environment) -> None:
         _oop_exec.exec_role_decl(self, stmt, env)

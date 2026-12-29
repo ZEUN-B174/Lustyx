@@ -15,7 +15,7 @@ from .i18n import msg
 from .containers import LustFunction, ParamSpec
 from .oop import (
     BoundMethod, FieldSlot, LustContract, LustInstance,
-    LustRole, MasterProxy, RoleMethod, _check_member_access,
+    LustRole, MasterProxy, RoleMethod,
 )
 
 if TYPE_CHECKING:

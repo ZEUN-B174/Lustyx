@@ -24,20 +24,19 @@ const {
 const {
   inferExpressionType,
   extractReceiverExpression,
+  findDotReceiver,
   findEnclosingRole,
+  isInsideRoleBody,
+  getImplicitRoleMode,
+  parseRoleReceiver,
   isVarActiveAt,
   isSymbolVisibleAt,
-  resolveVariableAt,
-  resolveFunctionAt,
   resolveExportedFunction,
-  resolveRoleAt,
   resolveExportedRole,
-  resolveContractAt,
   resolveSymbolAt,
   getRoleMembers,
   findRoleInit,
   getAutoConstructorInfo,
-  getAutoConstructorParams,
   getCallContext,
   isInRanges,
   isOffsetInComment,
@@ -377,49 +376,27 @@ function computeCompletions(docInfo, offset, linePrefix, afterCursor, opts = {})
       }
     }
 
-    if (receiverType && receiverType.startsWith('role-static:')) {
-      const roleName = receiverType.slice('role-static:'.length);
-      const encStaticRole = (docInfo.roles || []).find((r) => offset >= r.start && offset <= r.end);
+    const roleRecv = parseRoleReceiver(receiverType, receiverExpr);
+    if (roleRecv) {
+      const encRole = roleRecv.isMaster ? null : findEnclosingRole(docInfo, offset);
       const { fields, methods } = getRoleMembers(
         docInfo,
-        roleName,
-        'static',
-        encStaticRole ? encStaticRole.name : null
+        roleRecv.roleName,
+        roleRecv.accessMode,
+        encRole ? encRole.name : null
       );
+      if (roleRecv.isMaster) {
+        return {
+          replaceMode: 'word',
+          items: methods.map((m) => makeRoleMethodDescriptor(m, tail, '0')),
+        };
+      }
       return {
         replaceMode: 'word',
         items: [
           ...fields.map((f) => makeRoleFieldDescriptor(f, '0')),
           ...methods.map((m) => makeRoleMethodDescriptor(m, tail, '0')),
         ],
-      };
-    }
-
-    if (receiverType && receiverType.startsWith('role:')) {
-      const roleName = receiverType.slice('role:'.length);
-      const accessMode = receiverExpr === 'self' ? 'self' : 'external';
-      const encInstRole = (docInfo.roles || []).find((r) => offset >= r.start && offset <= r.end);
-      const { fields, methods } = getRoleMembers(
-        docInfo,
-        roleName,
-        accessMode,
-        encInstRole ? encInstRole.name : null
-      );
-      return {
-        replaceMode: 'word',
-        items: [
-          ...fields.map((f) => makeRoleFieldDescriptor(f, '0')),
-          ...methods.map((m) => makeRoleMethodDescriptor(m, tail, '0')),
-        ],
-      };
-    }
-
-    if (receiverType && receiverType.startsWith('master:')) {
-      const parentName = receiverType.slice('master:'.length);
-      const { methods } = getRoleMembers(docInfo, parentName, 'master');
-      return {
-        replaceMode: 'word',
-        items: methods.map((m) => makeRoleMethodDescriptor(m, tail, '0')),
       };
     }
 
@@ -628,11 +605,7 @@ function computeCompletions(docInfo, offset, linePrefix, afterCursor, opts = {})
 
   let implicitModeComp = 'self';
   if (enclosingRole) {
-    const encMethodComp = enclosingRole.methods.find((mt) => offset >= mt.start && offset <= mt.end);
-    const encStaticFieldComp =
-      !encMethodComp &&
-      enclosingRole.fields.find((f) => f.isStatic && offset > f.end && offset <= f.declEnd);
-    implicitModeComp = (encMethodComp && encMethodComp.isStatic) || encStaticFieldComp ? 'static' : 'self';
+    implicitModeComp = getImplicitRoleMode(enclosingRole, offset);
     const { fields: roleFields, methods: roleMethods } = getRoleMembers(
       docInfo,
       enclosingRole.name,
@@ -893,10 +866,9 @@ function computeHover(docInfo, offset, word, wordStartOffset, opts = {}) {
   }
 
   // 2. Member hover (after '.')
-  let prevIdx = wordStartOffset - 1;
-  while (prevIdx >= 0 && /[ \t]/.test(docInfo.masked[prevIdx])) prevIdx--;
-  if (prevIdx >= 0 && docInfo.masked[prevIdx] === '.') {
-    const receiverExpr = extractReceiverExpression(docInfo.text, docInfo.masked, prevIdx);
+  const dotRecv = findDotReceiver(docInfo.text, docInfo.masked, wordStartOffset);
+  if (dotRecv) {
+    const { dotIndex: prevIdx, receiverExpr } = dotRecv;
     const receiverType = inferExpressionType(receiverExpr, docInfo, prevIdx);
 
     // 2a. Stdlib / external module member
@@ -951,21 +923,13 @@ function computeHover(docInfo, offset, word, wordStartOffset, opts = {}) {
     }
 
     // 2b. Role / static role / master member
-    if (
-      receiverType &&
-      (receiverType.startsWith('role:') ||
-        receiverType.startsWith('role-static:') ||
-        receiverType.startsWith('master:'))
-    ) {
-      const isMaster = receiverType.startsWith('master:');
-      const isStatic = receiverType.startsWith('role-static:');
-      const roleName = receiverType.slice(receiverType.indexOf(':') + 1);
-      const accessMode = isMaster ? 'master' : isStatic ? 'static' : receiverExpr === 'self' ? 'self' : 'external';
+    const roleRecv = parseRoleReceiver(receiverType, receiverExpr);
+    if (roleRecv) {
       const encHoverRole = findEnclosingRole(docInfo, offset);
       const { fields, methods } = getRoleMembers(
         docInfo,
-        roleName,
-        accessMode,
+        roleRecv.roleName,
+        roleRecv.accessMode,
         encHoverRole ? encHoverRole.name : null
       );
 
@@ -1209,16 +1173,10 @@ function computeHover(docInfo, offset, word, wordStartOffset, opts = {}) {
   }
 
   // Fallback: special methods inside enclosing role body & non-catchable error types
-  if (enclosingRoleHover) {
-    const openBrace =
-      docInfo.masked && typeof enclosingRoleHover.nameEnd === 'number'
-        ? docInfo.masked.indexOf('{', enclosingRoleHover.nameEnd)
-        : -1;
-    if (openBrace >= 0 && offset > openBrace) {
-      const sm = getOwn(SPECIAL_METHODS, word);
-      if (sm) {
-        return { markdown: buildMarkdownDoc(sm.signature, sm.detail, sm.doc, sm.example) };
-      }
+  if (enclosingRoleHover && isInsideRoleBody(docInfo, enclosingRoleHover, offset)) {
+    const sm = getOwn(SPECIAL_METHODS, word);
+    if (sm) {
+      return { markdown: buildMarkdownDoc(sm.signature, sm.detail, sm.doc, sm.example) };
     }
   }
   if (et) {
@@ -1282,21 +1240,13 @@ function computeSignatureHelp(docInfo, offset, opts = {}) {
           );
         }
       }
-    } else if (
-      receiverType &&
-      (receiverType.startsWith('role:') ||
-        receiverType.startsWith('role-static:') ||
-        receiverType.startsWith('master:'))
-    ) {
-      const isMaster = receiverType.startsWith('master:');
-      const isStatic = receiverType.startsWith('role-static:');
-      const roleName = receiverType.slice(receiverType.indexOf(':') + 1);
-      const accessMode = isMaster ? 'master' : isStatic ? 'static' : receiverExpr === 'self' ? 'self' : 'external';
+    } else if (parseRoleReceiver(receiverType, receiverExpr)) {
+      const roleRecv = parseRoleReceiver(receiverType, receiverExpr);
       const encSigRole = findEnclosingRole(docInfo, offset);
       const { methods } = getRoleMembers(
         docInfo,
-        roleName,
-        accessMode,
+        roleRecv.roleName,
+        roleRecv.accessMode,
         encSigRole ? encSigRole.name : null
       );
       const m = methods.find((x) => x.name === calleeName);

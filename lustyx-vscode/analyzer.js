@@ -6,7 +6,6 @@
  */
 
 const {
-  KEYWORDS,
   FITS_TYPES,
   ERROR_TYPES,
   BUILTINS,
@@ -30,9 +29,13 @@ const {
   maskCode,
   suggestClosest,
   extractReceiverExpression,
+  findDotReceiver,
 } = require('./src/text');
 const {
   inferAstType,
+  isInsideRoleBody,
+  getImplicitRoleMode,
+  parseRoleReceiver,
   getRoleMembersFromMaps,
   findEnclosingRole,
   isVarActiveAt,
@@ -1760,7 +1763,11 @@ module.exports = {
   analyzeDocument,
   inferExpressionType,
   extractReceiverExpression,
+  findDotReceiver,
   findEnclosingRole,
+  isInsideRoleBody,
+  getImplicitRoleMode,
+  parseRoleReceiver,
   isVarActiveAt,
   isSymbolVisibleAt,
   resolveVariableAt,

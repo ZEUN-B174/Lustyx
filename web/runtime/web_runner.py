@@ -33,7 +33,6 @@ from lustyx.containers import (
     LustHarem,
     LustScar,
     LustType,
-    format_lust_value,
     lust_type_name,
 )
 from lustyx.oop import LustInstance

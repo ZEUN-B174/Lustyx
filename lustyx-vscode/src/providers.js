@@ -9,21 +9,19 @@ const fs = require('fs');
 const path = require('path');
 const vscode = require('vscode');
 const {
-  STDLIB,
   tr,
 } = require('../languageData');
 const {
-  extractReceiverExpression,
+  findDotReceiver,
+  parseRoleReceiver,
   inferExpressionType,
   resolveExportedFunction,
   resolveExportedRole,
   resolveExportedContract,
   resolveSymbolAt,
   getRoleMembers,
-  findRoleInit,
   findEnclosingRole,
   isInRanges,
-  isOffsetInComment,
   isOffsetInString,
 } = require('../analyzer');
 const {
@@ -252,24 +250,20 @@ function createDefinitionProvider() {
       const wordStartOffset = docInfo.lineIndex.offsetAt(wordRange.start.line, wordRange.start.character);
 
       // 2. Member definition (self.x / master.x / obj.x / mod.x)
-      let prevIdx = wordStartOffset - 1;
-      while (prevIdx >= 0 && /[ \t]/.test(docInfo.masked[prevIdx])) prevIdx--;
-      if (prevIdx >= 0 && docInfo.masked[prevIdx] === '.') {
-        const receiverExpr = extractReceiverExpression(docInfo.text, docInfo.masked, prevIdx);
+      const dotRecv = findDotReceiver(docInfo.text, docInfo.masked, wordStartOffset);
+      if (dotRecv) {
+        const { dotIndex: prevIdx, receiverExpr } = dotRecv;
         const receiverType = inferExpressionType(receiverExpr, docInfo, prevIdx);
 
-        if (
-          receiverType &&
-          (receiverType.startsWith('role:') ||
-            receiverType.startsWith('role-static:') ||
-            receiverType.startsWith('master:'))
-        ) {
-          const isMaster = receiverType.startsWith('master:');
-          const isStatic = receiverType.startsWith('role-static:');
-          const roleName = receiverType.slice(receiverType.indexOf(':') + 1);
-          const accessMode = isMaster ? 'master' : isStatic ? 'static' : receiverExpr === 'self' ? 'self' : 'external';
+        const roleRecv = parseRoleReceiver(receiverType, receiverExpr);
+        if (roleRecv) {
           const encDefRole = findEnclosingRole(docInfo, offset);
-          const { fields, methods } = getRoleMembers(docInfo, roleName, accessMode, encDefRole ? encDefRole.name : null);
+          const { fields, methods } = getRoleMembers(
+            docInfo,
+            roleRecv.roleName,
+            roleRecv.accessMode,
+            encDefRole ? encDefRole.name : null
+          );
 
           const m = methods.find((x) => x.name === word);
           if (m) {

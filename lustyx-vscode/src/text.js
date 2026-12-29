@@ -435,6 +435,17 @@ function extractReceiverExpression(text, masked, dotOffset) {
 }
 
 
+function findDotReceiver(text, masked, wordStartOffset) {
+  let prevIdx = wordStartOffset - 1;
+  while (prevIdx >= 0 && /[ \t]/.test(masked[prevIdx])) prevIdx--;
+  if (prevIdx < 0 || masked[prevIdx] !== '.') return null;
+  return {
+    dotIndex: prevIdx,
+    receiverExpr: extractReceiverExpression(text, masked, prevIdx),
+  };
+}
+
+
 module.exports = {
   LineIndex,
   isInRanges,
@@ -447,4 +458,5 @@ module.exports = {
   maskCode,
   suggestClosest,
   extractReceiverExpression,
+  findDotReceiver,
 };

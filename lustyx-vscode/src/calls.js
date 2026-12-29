@@ -21,12 +21,13 @@ const { suggestClosest } = require('./text');
 const {
   inferAstType,
   inferStrictAstType,
+  getRoleLineage,
+  isRoleSubOf,
   getRoleMembersFromMaps,
   resolveExportedFunction,
   resolveExportedRole,
   findRoleInit,
   getAutoConstructorInfo,
-  getAutoConstructorParams,
 } = require('./symbols');
 
 function p(name, hasDefault = false, posOnly = false) {
@@ -229,31 +230,6 @@ function isRoleLineageComplete(rolesByName, roleName) {
     cur = next;
   }
   return true;
-}
-
-function isRoleSubOf(rolesByName, childName, ancestorName) {
-  if (!rolesByName || !childName || !ancestorName) return false;
-  const visited = new Set();
-  let cur = rolesByName.get(childName);
-  while (cur && !visited.has(cur.name)) {
-    if (cur.name === ancestorName) return true;
-    visited.add(cur.name);
-    cur = cur.parentName ? rolesByName.get(cur.parentName) : null;
-  }
-  return false;
-}
-
-function getRoleLineage(rolesByName, roleName) {
-  const lineage = [];
-  const visited = new Set();
-  let cur = rolesByName ? rolesByName.get(roleName) : null;
-  while (cur && !visited.has(cur.name)) {
-    visited.add(cur.name);
-    lineage.push(cur);
-    cur = cur.parentName ? rolesByName.get(cur.parentName) : null;
-  }
-  lineage.reverse();
-  return lineage;
 }
 
 function findHiddenRoleMember(rolesByName, roleName, memberName, accessMode, callerRoleName) {
