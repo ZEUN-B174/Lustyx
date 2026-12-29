@@ -256,11 +256,27 @@ function getRoleMembersFromMaps(rolesByName, roleName, accessMode = 'external', 
 }
 
 
+function _scopeSpan(sym) {
+  return sym && typeof sym.scopeEnd === 'number' && typeof sym.scopeStart === 'number'
+    ? sym.scopeEnd - sym.scopeStart
+    : Infinity;
+}
+
 function findEnclosingRole(docInfo, offset) {
-  for (const r of docInfo.roles) {
-    if (offset >= r.start && offset <= r.end) return r;
+  if (!docInfo || !Array.isArray(docInfo.roles)) return null;
+  let best = null;
+  let bestSpan = Infinity;
+  for (let i = docInfo.roles.length - 1; i >= 0; i--) {
+    const r = docInfo.roles[i];
+    if (offset >= r.start && offset <= r.end) {
+      const span = r.end - r.start;
+      if (span < bestSpan) {
+        best = r;
+        bestSpan = span;
+      }
+    }
   }
-  return null;
+  return best;
 }
 
 function isVarActiveAt(v, offset) {
@@ -272,15 +288,13 @@ function isVarActiveAt(v, offset) {
 }
 
 function resolveVariableAt(docInfo, name, offset) {
+  if (!docInfo || !Array.isArray(docInfo.variables)) return null;
   let best = null;
   let bestSpan = Infinity;
   for (let i = docInfo.variables.length - 1; i >= 0; i--) {
     const v = docInfo.variables[i];
     if (v.name === name && isVarActiveAt(v, offset)) {
-      const span =
-        typeof v.scopeEnd === 'number' && typeof v.scopeStart === 'number'
-          ? v.scopeEnd - v.scopeStart
-          : Infinity;
+      const span = _scopeSpan(v);
       if (span < bestSpan) {
         best = v;
         bestSpan = span;
@@ -297,15 +311,27 @@ function isSymbolVisibleAt(sym, offset) {
   return typeof sym.start !== 'number' || offset >= sym.start;
 }
 
-function resolveFunctionAt(docInfo, name, offset) {
-  if (!docInfo || !Array.isArray(docInfo.functions)) return null;
-  for (let i = docInfo.functions.length - 1; i >= 0; i--) {
-    const f = docInfo.functions[i];
-    if (f.name === name && !f.isTopLevel && offset >= f.scopeStart && offset <= f.scopeEnd) {
-      return f;
+function _resolveNarrowestScoped(list, name, offset) {
+  if (!Array.isArray(list)) return null;
+  let best = null;
+  let bestSpan = Infinity;
+  for (let i = list.length - 1; i >= 0; i--) {
+    const item = list[i];
+    if (item.name === name && !item.isTopLevel && offset >= item.scopeStart && offset <= item.scopeEnd) {
+      const span = _scopeSpan(item);
+      if (span < bestSpan) {
+        best = item;
+        bestSpan = span;
+      }
     }
   }
-  return docInfo.functions.find((f) => f.name === name && f.isTopLevel) || null;
+  if (best) return best;
+  return list.find((item) => item.name === name && item.isTopLevel) || null;
+}
+
+function resolveFunctionAt(docInfo, name, offset) {
+  if (!docInfo) return null;
+  return _resolveNarrowestScoped(docInfo.functions, name, offset);
 }
 
 function resolveExportedFunction(extInfo, name) {
@@ -314,14 +340,8 @@ function resolveExportedFunction(extInfo, name) {
 }
 
 function resolveRoleAt(docInfo, name, offset) {
-  if (!docInfo || !Array.isArray(docInfo.roles)) return null;
-  for (let i = docInfo.roles.length - 1; i >= 0; i--) {
-    const r = docInfo.roles[i];
-    if (r.name === name && !r.isTopLevel && offset >= r.scopeStart && offset <= r.scopeEnd) {
-      return r;
-    }
-  }
-  return docInfo.roles.find((r) => r.name === name && r.isTopLevel) || null;
+  if (!docInfo) return null;
+  return _resolveNarrowestScoped(docInfo.roles, name, offset);
 }
 
 function resolveExportedRole(extInfo, name) {
@@ -330,14 +350,8 @@ function resolveExportedRole(extInfo, name) {
 }
 
 function resolveContractAt(docInfo, name, offset) {
-  if (!docInfo || !Array.isArray(docInfo.contracts)) return null;
-  for (let i = docInfo.contracts.length - 1; i >= 0; i--) {
-    const c = docInfo.contracts[i];
-    if (c.name === name && !c.isTopLevel && offset >= c.scopeStart && offset <= c.scopeEnd) {
-      return c;
-    }
-  }
-  return docInfo.contracts.find((c) => c.name === name && c.isTopLevel) || null;
+  if (!docInfo) return null;
+  return _resolveNarrowestScoped(docInfo.contracts, name, offset);
 }
 
 function resolveExportedContract(extInfo, name) {
@@ -345,24 +359,176 @@ function resolveExportedContract(extInfo, name) {
   return extInfo.contracts.find((c) => c.name === name && c.isTopLevel && !c.isLocked) || null;
 }
 
+/**
+ * Unified lexical symbol resolver shared by Hover, SignatureHelp, Definition,
+ * Completion, and inferExpressionType.
+ *
+ * Precedence:
+ *   1. Enclosing role header self-name
+ *   2. Enclosing role body declared method/field name
+ *   3. Local symbols (narrowest scopeSpan; tie: variable > function > role > contract)
+ *   4. Implicit enclosing role members (inside role body; respects freeuse/static & callerRoleName)
+ *   5. Outer scoped symbols (narrowest scopeSpan), then top-level (role > contract > function > import > variable)
+ *   6. Built-in functions (if includeBuiltins !== false)
+ *   7. Callable cast types (if includeCastTypes === true)
+ */
+function resolveSymbolAt(docInfo, word, offset, opts = {}) {
+  if (!docInfo || !word) return null;
+  const includeBuiltins = opts.includeBuiltins !== false;
+  const includeCastTypes = Boolean(opts.includeCastTypes);
+
+  const enclosingRole = findEnclosingRole(docInfo, offset);
+  let inRoleBody = false;
+  if (enclosingRole) {
+    if (
+      word === enclosingRole.name &&
+      typeof enclosingRole.nameStart === 'number' &&
+      typeof enclosingRole.nameEnd === 'number' &&
+      offset >= enclosingRole.nameStart &&
+      offset <= enclosingRole.nameEnd
+    ) {
+      return { kind: 'role', symbol: enclosingRole, isLocal: !enclosingRole.isTopLevel };
+    }
+    const openBrace =
+      docInfo.masked && typeof enclosingRole.nameEnd === 'number'
+        ? docInfo.masked.indexOf('{', enclosingRole.nameEnd)
+        : -1;
+    inRoleBody = openBrace >= 0 && offset > openBrace;
+    if (inRoleBody) {
+      const declMethod = (enclosingRole.methods || []).find(
+        (mt) => mt.name === word && offset >= mt.nameStart && offset <= mt.nameEnd
+      );
+      if (declMethod) {
+        return {
+          kind: 'role-method',
+          symbol: declMethod,
+          role: enclosingRole,
+          isDeclaration: true,
+        };
+      }
+      const declField = (enclosingRole.fields || []).find(
+        (f) => f.name === word && offset >= f.start && offset <= f.end
+      );
+      if (declField) {
+        return {
+          kind: 'role-field',
+          symbol: declField,
+          role: enclosingRole,
+          isDeclaration: true,
+        };
+      }
+    }
+  }
+
+  const variable = resolveVariableAt(docInfo, word, offset);
+  const fn = resolveFunctionAt(docInfo, word, offset);
+  const role = resolveRoleAt(docInfo, word, offset);
+  const contract = resolveContractAt(docInfo, word, offset);
+
+  const pickNarrowest = (candidates) => {
+    let best = null;
+    let bestSpan = Infinity;
+    for (const c of candidates) {
+      const span = _scopeSpan(c.symbol);
+      if (span < bestSpan) {
+        best = c;
+        bestSpan = span;
+      }
+    }
+    return best;
+  };
+
+  // Candidates ordered by tie-break priority: variable > function > role > contract
+  const typedCandidates = [
+    variable ? { kind: 'variable', symbol: variable } : null,
+    fn ? { kind: 'function', symbol: fn } : null,
+    role ? { kind: 'role', symbol: role } : null,
+    contract ? { kind: 'contract', symbol: contract } : null,
+  ].filter(Boolean);
+
+  const isLocalCandidate = (c) => {
+    const sym = c.symbol;
+    if (sym.isTopLevel || sym.isRootScope) return false;
+    if (inRoleBody && enclosingRole) {
+      return sym.scopeStart >= enclosingRole.start && sym.scopeEnd <= enclosingRole.end;
+    }
+    return true;
+  };
+
+  // 3. Local symbols
+  const localBest = pickNarrowest(typedCandidates.filter(isLocalCandidate));
+  if (localBest) {
+    return { kind: localBest.kind, symbol: localBest.symbol, isLocal: true };
+  }
+
+  // 4. Implicit enclosing role members (only inside role body)
+  if (inRoleBody && enclosingRole) {
+    const encMethod = (enclosingRole.methods || []).find((mt) => offset >= mt.start && offset <= mt.end);
+    const encStaticField =
+      !encMethod &&
+      (enclosingRole.fields || []).find((f) => f.isStatic && offset > f.end && offset <= f.declEnd);
+    const implicitMode = (encMethod && encMethod.isStatic) || encStaticField ? 'static' : 'self';
+    const { fields, methods } = getRoleMembers(docInfo, enclosingRole.name, implicitMode, enclosingRole.name);
+    const rMethod = methods.find((mt) => mt.name === word);
+    if (rMethod) {
+      return { kind: 'role-method', symbol: rMethod, role: enclosingRole };
+    }
+    const rField = fields.find((f) => f.name === word);
+    if (rField) {
+      return { kind: 'role-field', symbol: rField, role: enclosingRole };
+    }
+  }
+
+  // 5. Outer non-top-level symbols (narrowest scopeSpan)
+  const outerScoped = pickNarrowest(
+    typedCandidates.filter((c) => !c.symbol.isTopLevel && !c.symbol.isRootScope)
+  );
+  if (outerScoped) {
+    return { kind: outerScoped.kind, symbol: outerScoped.symbol, isLocal: false };
+  }
+
+  // 5b. Top-level / root-scope symbols: role > contract > function > import > variable
+  if (role) return { kind: 'role', symbol: role, isLocal: false };
+  if (contract) return { kind: 'contract', symbol: contract, isLocal: false };
+  if (fn) return { kind: 'function', symbol: fn, isLocal: false };
+  const imp = (docInfo.imports || []).find((im) => im.alias === word);
+  if (imp) return { kind: 'import', symbol: imp };
+  if (variable) return { kind: 'variable', symbol: variable, isLocal: false };
+
+  // 6. Built-in functions
+  if (includeBuiltins) {
+    const b = getOwn(BUILTINS, word);
+    if (b) return { kind: 'builtin', name: word, meta: b };
+  }
+
+  // 7. Callable cast types
+  if (includeCastTypes) {
+    const ct = getOwn(CAST_TYPES, word);
+    if (ct) return { kind: 'cast-type', name: word, meta: ct };
+  }
+
+  return null;
+}
+
 function getRoleMembers(docInfo, roleName, accessMode = 'external', callerRoleName = null) {
   return getRoleMembersFromMaps(docInfo.rolesByName, roleName, accessMode, callerRoleName);
 }
 
-function findRoleInit(docInfo, roleName) {
+function findRoleInit(docInfo, roleOrName) {
   const visited = new Set();
-  let cur = docInfo.rolesByName.get(roleName);
+  let cur = typeof roleOrName === 'string' ? docInfo.rolesByName.get(roleOrName) : roleOrName;
+  const startName = cur ? cur.name : roleOrName;
   while (cur && !visited.has(cur.name)) {
     visited.add(cur.name);
-    const m = cur.methods.find((x) => x.name === 'init' && (cur.name === roleName || x.visibility !== 'locked'));
+    const m = cur.methods.find((x) => x.name === 'init' && (cur.name === startName || x.visibility !== 'locked'));
     if (m) return m;
     cur = cur.parentName ? docInfo.rolesByName.get(cur.parentName) : null;
   }
   return null;
 }
 
-function getAutoConstructorParams(docInfo, roleName) {
-  const target = docInfo.rolesByName.get(roleName);
+function getAutoConstructorParams(docInfo, roleOrName) {
+  const target = typeof roleOrName === 'string' ? docInfo.rolesByName.get(roleOrName) : roleOrName;
   if (!target) return [];
   const lineage = [];
   const visited = new Set();
@@ -391,6 +557,22 @@ function getAutoConstructorParams(docInfo, roleName) {
   return slots;
 }
 
+function _mapResolvedToLookup(res) {
+  if (!res) return null;
+  if (res.kind === 'role-field') return { source: 'role-field', field: res.symbol };
+  if (res.kind === 'role-method') return { source: 'role-method', method: res.symbol };
+  if (
+    res.kind === 'variable' ||
+    res.kind === 'function' ||
+    res.kind === 'role' ||
+    res.kind === 'contract' ||
+    res.kind === 'import'
+  ) {
+    return { source: 'symbol', sym: res.symbol };
+  }
+  return null;
+}
+
 function inferExpressionType(exprText, docInfo, offset) {
   if (!exprText) return null;
   const s = exprText.trim();
@@ -412,6 +594,8 @@ function inferExpressionType(exprText, docInfo, offset) {
       rolesByName: docInfo.rolesByName || new Map(),
       functionsByName: docInfo.functionsByName || new Map(),
       resolveVar: (name) => resolveVariableAt(docInfo, name, offset),
+      lookupVarExprSymbol: (name) =>
+        _mapResolvedToLookup(resolveSymbolAt(docInfo, name, offset, { includeBuiltins: false })),
     };
     const inferred = inferAstType(parsedExpr.expr, exprCtx);
     if (inferred !== null) return inferred;
@@ -425,14 +609,15 @@ function inferExpressionType(exprText, docInfo, offset) {
   if (s === 'hard' || s === 'soft') return 'Bool';
   if (s === 'dry') return 'Dry';
   if (/^[\p{L}_][\p{L}\p{N}_]*$/u.test(s)) {
-    const v = resolveVariableAt(docInfo, s, offset);
-    if (v && !v.isRootScope && !v.isTopLevel) {
-      return v.typeUncertain ? null : (v.inferredType || null);
+    const res = resolveSymbolAt(docInfo, s, offset, { includeBuiltins: false });
+    if (!res) return null;
+    if (res.kind === 'import') return `module:${res.symbol.modulePath}`;
+    if (res.kind === 'role') return `role-static:${res.symbol.name}`;
+    if (res.kind === 'function' || res.kind === 'role-method') return 'Position';
+    if (res.kind === 'role-field') return res.symbol.inferredType || null;
+    if (res.kind === 'variable') {
+      return res.symbol.typeUncertain ? null : (res.symbol.inferredType || null);
     }
-    const imp = docInfo.imports.find((im) => im.alias === s);
-    if (imp) return `module:${imp.modulePath}`;
-    if (docInfo.rolesByName.has(s)) return `role-static:${s}`;
-    if (v) return v.typeUncertain ? null : (v.inferredType || null);
   }
   return null;
 }
@@ -510,6 +695,7 @@ module.exports = {
   resolveExportedRole,
   resolveContractAt,
   resolveExportedContract,
+  resolveSymbolAt,
   getRoleMembers,
   findRoleInit,
   getAutoConstructorParams,

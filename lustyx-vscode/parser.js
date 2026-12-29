@@ -835,6 +835,21 @@ class Parser {
         while (this.match('COMMA')) {
           errTypes.push(this.expect('IDENT', tr('예외 타입 이름이 필요합니다.', 'Expected an error type name.')));
         }
+        for (const et of errTypes) {
+          const meta = Object.prototype.hasOwnProperty.call(ERROR_TYPES, et.value)
+            ? ERROR_TYPES[et.value]
+            : null;
+          if (!meta || !meta.catchable) {
+            this.report(
+              et,
+              tr(
+                `LustSyntaxError: punish 절에서 포착할 수 없는 예외 타입입니다: '${et.value}'`,
+                `LustSyntaxError: Error type cannot be caught in a punish clause: '${et.value}'.`
+              ),
+              'invalid-punish-type'
+            );
+          }
+        }
         this.expect('AS', tr("예외 타입 지정 뒤에는 'as 변수명'이 필요합니다.", "Expected 'as <var>' after error type specification."));
         errNameTok = this.expect('IDENT', tr('예외 변수 이름이 필요합니다.', 'Expected an error variable name.'));
         if (isReservedTypeName(errNameTok.value)) {

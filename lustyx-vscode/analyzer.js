@@ -44,6 +44,7 @@ const {
   resolveExportedRole,
   resolveContractAt,
   resolveExportedContract,
+  resolveSymbolAt,
   getRoleMembers,
   findRoleInit,
   getAutoConstructorParams,
@@ -307,39 +308,46 @@ function analyzeDocument(text, options = {}) {
     currentScope().set(name, entry);
   };
 
+  let explicitChastityCatchDepth = 0;
   const checkDefinableName = (name, start, end, kindLabel = tr('이름', 'name'), ownPredeclared = null) => {
     declaredNameOffsets.add(start);
     if (RESERVED_GLOBAL_NAMES.has(name)) {
-      addLocalDiag(
-        start,
-        end,
-        tr(`ChastityViolationError: 내장 타입 또는 예외 타입 이름 '${name}'은(는) 어떤 스코프에서도 재선언하거나 가릴 수 없습니다.`, `ChastityViolationError: Cannot redeclare or shadow built-in type or error type '${name}' in any scope.`),
-        'chastity-violation',
-        'error'
-      );
+      if (explicitChastityCatchDepth === 0) {
+        addLocalDiag(
+          start,
+          end,
+          tr(`ChastityViolationError: 내장 타입 또는 예외 타입 이름 '${name}'은(는) 어떤 스코프에서도 재선언하거나 가릴 수 없습니다.`, `ChastityViolationError: Cannot redeclare or shadow built-in type or error type '${name}' in any scope.`),
+          'chastity-violation',
+          'error'
+        );
+      }
       return false;
     }
     if (scopeStack.length === 1 && Object.prototype.hasOwnProperty.call(BUILTINS, name)) {
       const article = /^[aeiou]/i.test(kindLabel) ? 'an' : 'a';
-      addLocalDiag(
-        start,
-        end,
-        tr(`ChastityViolationError: 전역 내장 함수 '${name}'은(는) ${kindLabel}(으)로 가릴 수 없습니다.`, `ChastityViolationError: Cannot shadow global built-in function '${name}' with ${article} ${kindLabel}.`),
-        'chastity-violation',
-        'error'
-      );
+      if (explicitChastityCatchDepth === 0) {
+        addLocalDiag(
+          start,
+          end,
+          tr(`ChastityViolationError: 전역 내장 함수 '${name}'은(는) ${kindLabel}(으)로 가릴 수 없습니다.`, `ChastityViolationError: Cannot shadow global built-in function '${name}' with ${article} ${kindLabel}.`),
+          'chastity-violation',
+          'error'
+        );
+      }
       return false;
     }
     const existing = currentScope().get(name);
     if (existing && existing !== ownPredeclared && !unvisitedPredeclared.has(existing)) {
       if (existing.isConst) {
-        addLocalDiag(
-          start,
-          end,
-          tr(`ChastityViolationError: chastity 상수 '${name}'을(를) 다시 선언하여 덮어쓸 수 없습니다.`, `ChastityViolationError: Cannot redeclare and overwrite chastity constant '${name}'.`),
-          'chastity-violation',
-          'error'
-        );
+        if (explicitChastityCatchDepth === 0) {
+          addLocalDiag(
+            start,
+            end,
+            tr(`ChastityViolationError: chastity 상수 '${name}'을(를) 다시 선언하여 덮어쓸 수 없습니다.`, `ChastityViolationError: Cannot redeclare and overwrite chastity constant '${name}'.`),
+            'chastity-violation',
+            'error'
+          );
+        }
       } else {
         addLocalDiag(
           start,
@@ -1074,13 +1082,15 @@ function analyzeDocument(text, options = {}) {
           const tName = stmt.target.name;
           if (tName === 'self' || tName === 'master') {
             if (ctx.roleContext === 'instance') {
-              addLocalDiag(
-                stmt.target.start,
-                stmt.target.end,
-                tr(`ChastityViolationError: '${tName}'에는 다시 대입할 수 없습니다.`, `ChastityViolationError: Cannot reassign '${tName}'.`),
-                'chastity-violation',
-                'error'
-              );
+              if (explicitChastityCatchDepth === 0) {
+                addLocalDiag(
+                  stmt.target.start,
+                  stmt.target.end,
+                  tr(`ChastityViolationError: '${tName}'에는 다시 대입할 수 없습니다.`, `ChastityViolationError: Cannot reassign '${tName}'.`),
+                  'chastity-violation',
+                  'error'
+                );
+              }
             } else if (checkUndefined) {
               addLocalDiag(
                 stmt.target.start,
@@ -1108,13 +1118,15 @@ function analyzeDocument(text, options = {}) {
               !isRoleMethodAssign &&
               (RESERVED_GLOBAL_NAMES.has(tName) || Object.prototype.hasOwnProperty.call(BUILTINS, tName)))
           ) {
-            addLocalDiag(
-              stmt.target.start,
-              stmt.target.end,
-              tr(`ChastityViolationError: chastity 상수 '${tName}'에는 다시 대입할 수 없습니다.`, `ChastityViolationError: Cannot reassign chastity constant '${tName}'.`),
-              'chastity-violation',
-              'error'
-            );
+            if (explicitChastityCatchDepth === 0) {
+              addLocalDiag(
+                stmt.target.start,
+                stmt.target.end,
+                tr(`ChastityViolationError: chastity 상수 '${tName}'에는 다시 대입할 수 없습니다.`, `ChastityViolationError: Cannot reassign chastity constant '${tName}'.`),
+                'chastity-violation',
+                'error'
+              );
+            }
           } else if (checkUndefined && !existing && !roleField && !isRoleMethodAssign && !knownGlobals.has(tName)) {
             if (stmt.type === 'AssignStmt') {
               addLocalDiag(
@@ -1535,19 +1547,19 @@ function analyzeDocument(text, options = {}) {
       case 'ClimaxStmt':
         if (stmt.value) checkExpr(stmt.value);
         return;
-      case 'BegPunishStmt':
+      case 'BegPunishStmt': {
+        const catchesChastityExplicitly = stmt.punishClauses.some(
+          (pc) => Array.isArray(pc.errTypes) && pc.errTypes.some((et) => et.value === 'ChastityViolationError')
+        );
         scopeStack.push(new Map());
-        checkBlock(stmt.tryBody, stmt.tryStart ?? stmt.start, stmt.tryEnd ?? stmt.end);
-        scopeStack.pop();
+        if (catchesChastityExplicitly) explicitChastityCatchDepth++;
+        try {
+          checkBlock(stmt.tryBody, stmt.tryStart ?? stmt.start, stmt.tryEnd ?? stmt.end);
+        } finally {
+          if (catchesChastityExplicitly) explicitChastityCatchDepth--;
+          scopeStack.pop();
+        }
         for (const pc of stmt.punishClauses) {
-          if (pc.errTypes) {
-            for (const et of pc.errTypes) {
-              const meta = getOwn(ERROR_TYPES, et.value);
-              if (!meta || !meta.catchable) {
-                addLocalDiag(et.start, et.end, tr(`punish 절에서 포착할 수 없는 예외 타입 '${et.value}'입니다.`, `Error type '${et.value}' cannot be caught in a punish clause.`), 'invalid-punish-type', 'error');
-              }
-            }
-          }
           scopeStack.push(new Map());
           checkDefinableName(pc.errName, pc.errNameTok.start, pc.errNameTok.end, tr('예외 변수', 'error variable'));
           const vEntry = makeVarEntry({
@@ -1576,6 +1588,7 @@ function analyzeDocument(text, options = {}) {
           scopeStack.pop();
         }
         return;
+      }
       case 'SpankStmt':
         if (stmt.value) checkExpr(stmt.value);
         return;
@@ -1756,6 +1769,7 @@ module.exports = {
   resolveExportedRole,
   resolveContractAt,
   resolveExportedContract,
+  resolveSymbolAt,
   getRoleMembers,
   findRoleInit,
   getAutoConstructorParams,

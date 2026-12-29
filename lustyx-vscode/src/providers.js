@@ -15,13 +15,10 @@ const {
 const {
   extractReceiverExpression,
   inferExpressionType,
-  resolveVariableAt,
-  resolveFunctionAt,
   resolveExportedFunction,
-  resolveRoleAt,
   resolveExportedRole,
-  resolveContractAt,
   resolveExportedContract,
+  resolveSymbolAt,
   getRoleMembers,
   findRoleInit,
   findEnclosingRole,
@@ -246,6 +243,9 @@ function createDefinitionProvider() {
         return undefined;
       }
 
+      // Ignore regular string literals (outside module paths and moan interpolations)
+      if (isOffsetInString(docInfo.stringRanges, offset)) return undefined;
+
       const wordRange = document.getWordRangeAtPosition(position, /[\p{L}_][\p{L}\p{N}_]*/u);
       if (!wordRange) return undefined;
       const word = document.getText(wordRange);
@@ -268,7 +268,7 @@ function createDefinitionProvider() {
           const isStatic = receiverType.startsWith('role-static:');
           const roleName = receiverType.slice(receiverType.indexOf(':') + 1);
           const accessMode = isMaster ? 'master' : isStatic ? 'static' : receiverExpr === 'self' ? 'self' : 'external';
-          const encDefRole = docInfo.roles.find((r) => offset >= r.start && offset <= r.end);
+          const encDefRole = findEnclosingRole(docInfo, offset);
           const { fields, methods } = getRoleMembers(docInfo, roleName, accessMode, encDefRole ? encDefRole.name : null);
 
           const m = methods.find((x) => x.name === word);
@@ -310,56 +310,27 @@ function createDefinitionProvider() {
         return undefined;
       }
 
-      // 3. Same-file definitions
-      const enclosingRoleDef = findEnclosingRole(docInfo, offset);
-      const localFn = resolveFunctionAt(docInfo, word, offset);
-      const localVar = resolveVariableAt(docInfo, word, offset);
-      const isNarrowerThanRole = (sym) =>
-        sym &&
-        !sym.isTopLevel &&
-        !sym.isRootScope &&
-        (!enclosingRoleDef || (sym.scopeStart >= enclosingRoleDef.start && sym.scopeEnd <= enclosingRoleDef.end));
-
-      if (isNarrowerThanRole(localVar)) {
-        return new vscode.Location(document.uri, toVscodeRange(docInfo.lineIndex, localVar.start, localVar.end));
+      // 3. Same-file definitions via unified lexical resolver
+      const resolved = resolveSymbolAt(docInfo, word, offset, { includeBuiltins: false });
+      if (!resolved) return undefined;
+      switch (resolved.kind) {
+        case 'variable':
+          return new vscode.Location(document.uri, toVscodeRange(docInfo.lineIndex, resolved.symbol.start, resolved.symbol.end));
+        case 'function':
+          return new vscode.Location(document.uri, toVscodeRange(docInfo.lineIndex, resolved.symbol.nameStart, resolved.symbol.nameEnd));
+        case 'role':
+          return new vscode.Location(document.uri, toVscodeRange(docInfo.lineIndex, resolved.symbol.nameStart, resolved.symbol.nameEnd));
+        case 'contract':
+          return new vscode.Location(document.uri, toVscodeRange(docInfo.lineIndex, resolved.symbol.nameStart, resolved.symbol.nameEnd));
+        case 'import':
+          return new vscode.Location(document.uri, toVscodeRange(docInfo.lineIndex, resolved.symbol.aliasStart, resolved.symbol.aliasEnd));
+        case 'role-field':
+          return new vscode.Location(document.uri, toVscodeRange(docInfo.lineIndex, resolved.symbol.start, resolved.symbol.end));
+        case 'role-method':
+          return new vscode.Location(document.uri, toVscodeRange(docInfo.lineIndex, resolved.symbol.nameStart, resolved.symbol.nameEnd));
+        default:
+          return undefined;
       }
-      if (isNarrowerThanRole(localFn)) {
-        return new vscode.Location(document.uri, toVscodeRange(docInfo.lineIndex, localFn.nameStart, localFn.nameEnd));
-      }
-      if (enclosingRoleDef) {
-        const encMethod = enclosingRoleDef.methods.find((mt) => offset >= mt.start && offset <= mt.end);
-        const implicitMode = encMethod && encMethod.isStatic ? 'static' : 'self';
-        const { fields, methods } = getRoleMembers(docInfo, enclosingRoleDef.name, implicitMode, enclosingRoleDef.name);
-        const field = fields.find((f) => f.name === word);
-        if (field) {
-          return new vscode.Location(document.uri, toVscodeRange(docInfo.lineIndex, field.start, field.end));
-        }
-        const method = methods.find((mt) => mt.name === word);
-        if (method) {
-          return new vscode.Location(document.uri, toVscodeRange(docInfo.lineIndex, method.nameStart, method.nameEnd));
-        }
-      }
-
-      const role = resolveRoleAt(docInfo, word, offset);
-      if (role) {
-        return new vscode.Location(document.uri, toVscodeRange(docInfo.lineIndex, role.nameStart, role.nameEnd));
-      }
-      const contract = resolveContractAt(docInfo, word, offset);
-      if (contract) {
-        return new vscode.Location(document.uri, toVscodeRange(docInfo.lineIndex, contract.nameStart, contract.nameEnd));
-      }
-      if (localFn) {
-        return new vscode.Location(document.uri, toVscodeRange(docInfo.lineIndex, localFn.nameStart, localFn.nameEnd));
-      }
-      const imp = docInfo.imports.find((im) => im.alias === word);
-      if (imp) {
-        return new vscode.Location(document.uri, toVscodeRange(docInfo.lineIndex, imp.aliasStart, imp.aliasEnd));
-      }
-      if (localVar) {
-        return new vscode.Location(document.uri, toVscodeRange(docInfo.lineIndex, localVar.start, localVar.end));
-      }
-
-      return undefined;
     },
   });
 }

@@ -1517,14 +1517,11 @@ if (fs.existsSync(bundlePath)) {
     lang.setLang(prevLang);
   }
 
-  // 10. Bundled repo .lx files must produce 0 call-validation errors (hello_world.lx has an intentional chastity demo)
+  // 10. Bundled repo .lx files must produce 0 analyzer errors (including hello_world.lx explicit ChastityViolationError demo)
   for (const lxFile of ['hello.lx', 'hello_world.lx', 'demo.lx', 'velvet_trial.lx']) {
     const src = fs.readFileSync(path.join(REPO_ROOT, lxFile), 'utf8');
     const errs = analyzer.analyzeDocument(src).diagnostics.filter((d) => d.severity === 'error');
-    const allowed = lxFile === 'hello_world.lx'
-      ? errs.filter((d) => d.code !== 'chastity-violation')
-      : errs;
-    assert.strictEqual(allowed.length, 0, `${lxFile} unexpected analyzer errors: ${JSON.stringify(allowed)}`);
+    assert.strictEqual(errs.length, 0, `${lxFile} unexpected analyzer errors: ${JSON.stringify(errs)}`);
   }
 
   // 11. Python <-> JS differential cross-check for call validation
@@ -2400,6 +2397,286 @@ if (fs.existsSync(bundlePath)) {
       bTop && bTop.items.some((x) => x.label === 'role' && x.kind === 'Snippet'),
       'Bundled lustyx-lang.js must include plain role snippet at top level'
     );
+  }
+}
+
+// R3. Fuzz-discovered regressions: parser-level invalid-punish-type & explicit ChastityViolationError catch suppression
+{
+  const typoPunish = 'foreplay {\n  beg { touch x = 1 } punish (LustRuntttimeError as e) { moan(e.kind) }\n} aftercare\n';
+  const typoParsed = parser.parseLustyx(typoPunish).diagnostics.filter((d) => d.code === 'invalid-punish-type');
+  const typoAnalyzed = analyzer.analyzeDocument(typoPunish).diagnostics.filter((d) => d.code === 'invalid-punish-type');
+  assert.strictEqual(typoParsed.length, 1, `parseLustyx must report exactly 1 invalid-punish-type, got: ${JSON.stringify(typoParsed)}`);
+  assert.strictEqual(typoAnalyzed.length, 1, `analyzeDocument must report exactly 1 invalid-punish-type (no duplicate), got: ${JSON.stringify(typoAnalyzed)}`);
+
+  const uncatchablePunish = 'foreplay {\n  beg { touch x = 1 } punish (LustSyntaxError as e) { moan(e.kind) }\n} aftercare\n';
+  assert.strictEqual(
+    parser.parseLustyx(uncatchablePunish).diagnostics.filter((d) => d.code === 'invalid-punish-type').length,
+    1,
+    'parseLustyx must reject uncatchable LustSyntaxError in punish clause'
+  );
+  assert.strictEqual(
+    analyzer.analyzeDocument(uncatchablePunish).diagnostics.filter((d) => d.code === 'invalid-punish-type').length,
+    1,
+    'analyzeDocument must report exactly 1 invalid-punish-type for LustSyntaxError'
+  );
+
+  const explicitChastity = 'chastity TARGET = "World"\nforeplay {\n  beg { TARGET = "Goodbye" } punish (ChastityViolationError as e) { whimper(e.kind) }\n} aftercare\n';
+  assert.strictEqual(
+    analyzer.analyzeDocument(explicitChastity).diagnostics.filter((d) => d.code === 'chastity-violation').length,
+    0,
+    'Explicit punish (ChastityViolationError as e) must suppress chastity-violation inside beg block'
+  );
+
+  const catchAllChastity = 'chastity TARGET = "World"\nforeplay {\n  beg { TARGET = "Goodbye" } punish (err) { whimper(err.kind) }\n} aftercare\n';
+  assert.strictEqual(
+    analyzer.analyzeDocument(catchAllChastity).diagnostics.filter((d) => d.code === 'chastity-violation').length,
+    1,
+    'Catch-all punish (err) must still report chastity-violation'
+  );
+
+  const plainChastity = 'chastity TARGET = "World"\nforeplay {\n  TARGET = "Goodbye"\n} aftercare\n';
+  assert.strictEqual(
+    analyzer.analyzeDocument(plainChastity).diagnostics.filter((d) => d.code === 'chastity-violation').length,
+    1,
+    'Plain chastity reassignment must report chastity-violation'
+  );
+}
+
+// R4. Unified resolveSymbolAt shadowing precedence integration tests
+{
+  const intelli = require(path.join(VSCODE_DIR, 'intellisense.js'));
+  const Module = require('module');
+  const origLoad = Module._load;
+
+  function withDefProvider(fn) {
+    let defProvider = null;
+    const fakeVscode = {
+      workspace: {
+        getConfiguration: () => ({ get: (_key, fallback) => fallback }),
+      },
+      languages: {
+        registerDefinitionProvider: (_lang, provider) => {
+          defProvider = provider;
+          return { dispose() {} };
+        },
+      },
+      Uri: { file: (p) => ({ fsPath: p, scheme: 'file', toString: () => `file://${p}` }) },
+      Position: class Position {
+        constructor(line, character) {
+          this.line = line;
+          this.character = character;
+        }
+      },
+      Range: class Range {
+        constructor(a, b, c, d) {
+          if (typeof a === 'object' && a !== null && typeof b === 'object' && b !== null) {
+            this.start = a;
+            this.end = b;
+          } else {
+            this.start = { line: a, character: b };
+            this.end = { line: c, character: d };
+          }
+        }
+      },
+      Location: class Location {
+        constructor(uri, range) {
+          this.uri = uri;
+          this.range = range;
+        }
+      },
+      CompletionItemKind: {},
+      MarkdownString: class MarkdownString {},
+    };
+    const statePath = require.resolve(path.join(VSCODE_DIR, 'src', 'state.js'));
+    const provPath = require.resolve(path.join(VSCODE_DIR, 'src', 'providers.js'));
+    delete require.cache[statePath];
+    delete require.cache[provPath];
+    Module._load = function (request) {
+      if (request === 'vscode') return fakeVscode;
+      return origLoad.apply(this, arguments);
+    };
+    try {
+      const provMod = require(provPath);
+      provMod.createDefinitionProvider();
+      let stubSeq = 0;
+      const makeDocStub = (src, info) => {
+        const uri = fakeVscode.Uri.file(`/tmp/r4_test_${++stubSeq}.lx`);
+        return {
+          uri,
+          languageId: 'lustyx',
+          version: 1,
+          getText: (range) => {
+            if (!range) return src;
+            return src.slice(
+              info.lineIndex.offsetAt(range.start.line, range.start.character),
+              info.lineIndex.offsetAt(range.end.line, range.end.character)
+            );
+          },
+          getWordRangeAtPosition: (pos) => {
+            const off = info.lineIndex.offsetAt(pos.line, pos.character);
+            let s = off;
+            let e = off;
+            while (s > 0 && /[\p{L}\p{N}_]/u.test(src[s - 1])) s--;
+            while (e < src.length && /[\p{L}\p{N}_]/u.test(src[e])) e++;
+            return e > s
+              ? new fakeVscode.Range(
+                  info.lineIndex.positionAt(s).line,
+                  info.lineIndex.positionAt(s).character,
+                  info.lineIndex.positionAt(e).line,
+                  info.lineIndex.positionAt(e).character
+                )
+              : undefined;
+          },
+        };
+      };
+      return fn(defProvider, makeDocStub);
+    } finally {
+      Module._load = origLoad;
+      delete require.cache[statePath];
+      delete require.cache[provPath];
+    }
+  }
+
+  withDefProvider((defProvider, makeDocStub) => {
+    // 1. Local variable > enclosing role field > outer global
+    const s1 = [
+      'chastity val = 100',
+      'role Box {',
+      '  exposed touch val = "field"',
+      '  exposed pose read() {',
+      '    touch val = hard',
+      '    moan(val)',
+      '  }',
+      '}',
+      'foreplay {} aftercare',
+    ].join('\n');
+    const i1 = analyzer.analyzeDocument(s1);
+    const o1 = s1.indexOf('moan(val)') + 5;
+    const r1 = analyzer.resolveSymbolAt(i1, 'val', o1);
+    assert.strictEqual(r1.kind, 'variable', 'Local var must beat role field and outer global');
+    assert.strictEqual(r1.symbol.inferredType, 'Bool');
+    assert.strictEqual(analyzer.inferExpressionType('val', i1, o1), 'Bool');
+    assert.ok(intelli.computeHover(i1, o1, 'val', o1).markdown.includes('touch val: Bool'));
+    const c1 = intelli.computeCompletions(i1, o1, '    moan(', 'val)', {});
+    assert.strictEqual(c1.items.find((x) => x.label === 'val').kind, 'Variable');
+    const loc1 = defProvider.provideDefinition(makeDocStub(s1, i1), i1.lineIndex.positionAt(o1));
+    assert.strictEqual(loc1.range.start.line, 4, 'Definition must jump to local touch val (line 4)');
+
+    // 2. Inner block pose x > outer param touch x (narrower scope span wins)
+    const s2 = [
+      'pose outer(x) {',
+      '  probe hard {',
+      '    pose x(a) { climax a }',
+      '    climax x(1)',
+      '  }',
+      '}',
+      'foreplay {} aftercare',
+    ].join('\n');
+    const i2 = analyzer.analyzeDocument(s2);
+    const o2 = s2.indexOf('climax x(1)') + 7;
+    const r2 = analyzer.resolveSymbolAt(i2, 'x', o2);
+    assert.strictEqual(r2.kind, 'function', 'Inner block pose x must beat outer param x');
+    const sig2 = intelli.computeSignatureHelp(i2, s2.indexOf('x(1)') + 2);
+    assert.ok(sig2 && sig2.signatures[0].label.includes('pose x(a)'));
+
+    // 3. Local role Box > top-level pose Box
+    const s3 = [
+      'pose Box(a, b) { climax a + b }',
+      'pose make() {',
+      '  role Box { exposed touch v = 1 }',
+      '  climax Box(2)',
+      '}',
+      'foreplay {} aftercare',
+    ].join('\n');
+    const i3 = analyzer.analyzeDocument(s3);
+    const o3 = s3.indexOf('climax Box(2)') + 7;
+    const r3 = analyzer.resolveSymbolAt(i3, 'Box', o3);
+    assert.strictEqual(r3.kind, 'role', 'Local role Box must beat top-level pose Box');
+    assert.ok(intelli.computeHover(i3, o3, 'Box', o3).markdown.includes('role Box'));
+    const loc3 = defProvider.provideDefinition(makeDocStub(s3, i3), i3.lineIndex.positionAt(o3));
+    assert.strictEqual(loc3.range.start.line, 2, 'Definition must jump to local role Box (line 2)');
+    const sig3 = intelli.computeSignatureHelp(i3, s3.indexOf('Box(2)') + 4);
+    assert.ok(sig3 && sig3.signatures[0].label.startsWith('Box(v?) -> Box'));
+
+    // 4. Local touch p = "str" > invite "std/pleasure" as p
+    const s4 = [
+      'invite "std/pleasure" as p',
+      'pose f() {',
+      '  touch p = "str"',
+      '  moan(p)',
+      '}',
+      'foreplay {} aftercare',
+    ].join('\n');
+    const i4 = analyzer.analyzeDocument(s4);
+    const o4 = s4.indexOf('moan(p)') + 5;
+    assert.strictEqual(analyzer.resolveSymbolAt(i4, 'p', o4).kind, 'variable');
+    assert.strictEqual(analyzer.inferExpressionType('p', i4, o4), 'String');
+    assert.ok(intelli.computeHover(i4, o4, 'p', o4).markdown.includes('touch p: String'));
+    const c4 = intelli.computeCompletions(i4, o4, '  moan(', 'p)', {});
+    assert.strictEqual(c4.items.find((x) => x.label === 'p').kind, 'Variable');
+
+    // 5. freeuse static method ignores instance field/method & resolves own locked freeuse via callerRoleName
+    const s5 = [
+      'chastity inst = 999',
+      'dom role R {',
+      '  exposed touch inst = "nope"',
+      '  freeuse locked chastity sec = 7',
+      '  freeuse pose show() {',
+      '    moan(inst, sec)',
+      '  }',
+      '}',
+      'foreplay {} aftercare',
+    ].join('\n');
+    const i5 = analyzer.analyzeDocument(s5);
+    const oInst = s5.indexOf('moan(inst, sec)') + 5;
+    const oSec = s5.indexOf('sec)') ;
+    assert.strictEqual(analyzer.resolveSymbolAt(i5, 'inst', oInst).kind, 'variable', 'freeuse must ignore instance field inst and fall back to global');
+    const rSec = analyzer.resolveSymbolAt(i5, 'sec', oSec);
+    assert.strictEqual(rSec.kind, 'role-field', 'freeuse must resolve own locked freeuse field sec');
+    assert.strictEqual(rSec.symbol.isStatic, true);
+
+    // 6. Header `role Sub sub Parent { exposed touch Parent = 1 }`: Parent in header is dom role Parent
+    const s6 = [
+      'dom role Parent {}',
+      'role Sub sub Parent {',
+      '  exposed touch Parent = 1',
+      '}',
+      'foreplay {} aftercare',
+    ].join('\n');
+    const i6 = analyzer.analyzeDocument(s6);
+    const oParentHdr = s6.indexOf('sub Parent') + 4;
+    const rParentHdr = analyzer.resolveSymbolAt(i6, 'Parent', oParentHdr);
+    assert.strictEqual(rParentHdr.kind, 'role', 'Header sub Parent must resolve to dom role Parent, not own field');
+    const loc6 = defProvider.provideDefinition(makeDocStub(s6, i6), i6.lineIndex.positionAt(oParentHdr));
+    assert.strictEqual(loc6.range.start.line, 0, 'Definition on header Parent must jump to line 0');
+
+    // 7. Regular string literal "myVar" must suppress provideDefinition
+    const s7 = [
+      'touch myVar = 1',
+      'foreplay { moan("myVar") } aftercare',
+    ].join('\n');
+    const i7 = analyzer.analyzeDocument(s7);
+    const oStr = s7.indexOf('"myVar"') + 2;
+    assert.strictEqual(
+      defProvider.provideDefinition(makeDocStub(s7, i7), i7.lineIndex.positionAt(oStr)),
+      undefined,
+      'provideDefinition must return undefined inside plain string literal'
+    );
+  });
+
+  // 8. Browser bundle exposes LustyxLang.resolveSymbolAt with identical behavior
+  const bundlePath = path.join(REPO_ROOT, 'web', 'dist', 'playground', 'vendor', 'lustyx-lang.js');
+  if (fs.existsSync(bundlePath)) {
+    const sandbox = { console };
+    sandbox.window = sandbox;
+    sandbox.globalThis = sandbox;
+    vm.createContext(sandbox);
+    vm.runInContext(fs.readFileSync(bundlePath, 'utf8'), sandbox, { filename: 'lustyx-lang.js' });
+    assert.strictEqual(typeof sandbox.LustyxLang.resolveSymbolAt, 'function', 'Bundled LustyxLang must export resolveSymbolAt');
+    const bSrc = 'dom role Parent {}\nrole Sub sub Parent {\n  exposed touch Parent = 1\n}\nforeplay {} aftercare';
+    const bInfo = sandbox.LustyxLang.analyzeDocument(bSrc);
+    const bRes = sandbox.LustyxLang.resolveSymbolAt(bInfo, 'Parent', bSrc.indexOf('sub Parent') + 4);
+    assert.strictEqual(bRes && bRes.kind, 'role');
   }
 }
 
