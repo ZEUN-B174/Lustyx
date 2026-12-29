@@ -14,7 +14,7 @@ Lustyx의 객체지향은 주종(Dom/Sub) 관계에 빗댄 용어를 사용합�
 | **`sub`** | **submissive** (복종/하위 역할) | 주인 `dom role`을 상속받는 **하인 클래스**(기존 OOP의 자식 클래스에 해당) |
 | **`obey`** | 복종 (오버라이드) | 하인 클래스에서 주인 클래스의 메서드를 재정의할 때 붙이는 수식어 |
 | **`master`** | 주인 호출 프록시 | 하인 클래스 내부에서 주인 클래스의 메서드를 호출할 때 사용 (`master.메서드(...)`) |
-| **`contract` / `submits_to`** | 규약 / 복종 서약 | `role`이 반드시 공개 구현해야 할 메서드 규약 및 이행 선언 |
+| **`contract` / `binds`** | 규약 / 복종 서약 | `role`이 반드시 공개 구현해야 할 메서드 규약 및 이행 선언 |
 
 - **`role Name { ... }`**: 단독 인스턴스화를 위한 일반 역할입니다. 다른 `role`의 주인 클래스가 될 수 없습니다.
 - **`dom role DomRole { ... }`**: 상속을 허용하는 주인 클래스입니다.
@@ -164,12 +164,12 @@ foreplay {
 
 ---
 
-## 6. 규약 (`contract` / `submits_to`, 인터페이스)
+## 6. 규약 (`contract` / `binds`, 인터페이스)
 
 `contract`는 `role`이 반드시 구현해야 하는 공개(`exposed`) 메서드 시그니처를 정의합니다.
 
 - `contract Name { [exposed] pose method(a, b = 1) }` 형식으로 메서드 규약만 선언할 수 있습니다.
-- `role SubRole submits_to C1, C2 { ... }` 선언 시점에 즉시 규약 준수 여부를 검증합니다(상속받은 `contract`도 누적 검증).
+- `role SubRole binds C1, C2 { ... }` 선언 시점에 즉시 규약 준수 여부를 검증합니다(상속받은 `contract`도 누적 검증).
   - 미구현, 비공개(`intimate`/`locked`), 매개변수 수 비호환 시 **`ContractBreachError`**가 발생합니다.
   - 구현 메서드는 규약보다 더 많은 선택 매개변수를 가지거나 필수 매개변수가 더 적은 것은 허용됩니다(`impl_min <= sig_min` 및 `impl_max >= sig_max`).
 - `inst fits ContractName`으로 특정 인스턴스가 해당 `contract`를 이행하는지 판별할 수 있습니다.
@@ -180,7 +180,7 @@ foreplay {
         exposed pose render(indent = 0)
     }
 
-    role Badge submits_to Renderable {
+    role Badge binds Renderable {
         exposed touch text
 
         exposed pose render(indent = 0) {

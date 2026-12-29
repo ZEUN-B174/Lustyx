@@ -324,7 +324,7 @@
           }
         },
         {
-          "begin": "(?<!\\.)\\b(submits_to)\\b",
+          "begin": "(?<!\\.)\\b(binds)\\b",
           "beginCaptures": {
             "1": {
               "name": "storage.modifier.lustyx"
@@ -386,7 +386,7 @@
         },
         {
           "name": "storage.modifier.lustyx",
-          "match": "(?<!\\.)\\b(dom|sub|submits_to|obey|freeuse|exposed|intimate|locked)\\b"
+          "match": "(?<!\\.)\\b(dom|sub|binds|obey|freeuse|exposed|intimate|locked)\\b"
         },
         {
           "name": "keyword.operator.word.lustyx",
@@ -418,7 +418,7 @@
       "patterns": [
         {
           "name": "entity.name.type.lustyx",
-          "match": "(?<!\\.)\\b(Dry|Bool|Number|String|List|Dict|Harem|Position|Role|Contract|Scar|Module|Cuffs|Partner|Orgy|Type|ErrorType)\\b"
+          "match": "(?<!\\.)\\b(Dry|Bool|Number|String|List|Dict|Harem|Pose|Role|Contract|Scar|Module|Cuffs|Partner|Orgy|Type|ErrorType)\\b"
         },
         {
           "name": "entity.name.type.exception.lustyx",

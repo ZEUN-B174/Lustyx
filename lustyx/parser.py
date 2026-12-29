@@ -396,7 +396,7 @@ class Parser:
             parent_name, parent_expr = self._parse_dotted_name_expr(msg("상속받을 상위 dom role 이름이 필요합니다.", "Expected a parent dom role name to inherit from."), msg("상위 dom role 속성 이름이 필요합니다.", "Expected a parent dom role attribute name."))
         contracts: list[str] = []
         contract_exprs: list[Any] = []
-        if self._match("SUBMITS_TO"):
+        if self._match("BINDS"):
             while True:
                 cname, cexpr = self._parse_dotted_name_expr(msg("이행할 contract 이름이 필요합니다.", "Expected a contract name to implement."), msg("contract 속성 이름이 필요합니다.", "Expected a contract attribute name."))
                 contracts.append(cname)

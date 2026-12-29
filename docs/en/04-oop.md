@@ -14,7 +14,7 @@ Lustyx's OOP vocabulary maps onto Dom/Sub metaphors:
 | **`sub`** | **submissive** | Single-inheritance keyword for a **subclass** inheriting from a `dom role` |
 | **`obey`** | Override | Modifier marking a subclass method that overrides a parent `dom role` method |
 | **`master`** | Super proxy | Invokes an overridden parent method inside a subclass (`master.method(...)`) |
-| **`contract` / `submits_to`** | Interface / Implements | Declares required public method signatures and enforces implementation |
+| **`contract` / `binds`** | Interface / Implements | Declares required public method signatures and enforces implementation |
 
 - **`role Name { ... }`**: A standalone concrete class; cannot be inherited by another `role`.
 - **`dom role DomRole { ... }`**: An inheritable base class.
@@ -164,12 +164,12 @@ foreplay {
 
 ---
 
-## 6. Contracts (`contract` / `submits_to`)
+## 6. Contracts (`contract` / `binds`)
 
 A `contract` specifies `exposed` method signatures that implementing roles must satisfy.
 
 - Only method signatures of the form `contract Name { [exposed] pose method(a, b = 1) }` are permitted.
-- `role SubRole submits_to C1, C2 { ... }` validates compliance immediately upon declaration (including inherited contracts).
+- `role SubRole binds C1, C2 { ... }` validates compliance immediately upon declaration (including inherited contracts).
   - Missing methods, non-`exposed` visibility, or incompatible parameter counts raise **`ContractBreachError`**.
   - Implementations may accept additional optional parameters or require fewer mandatory parameters (`impl_min <= sig_min` and `impl_max >= sig_max`).
 - Test whether an instance fulfills a contract using `inst fits ContractName`.
@@ -180,7 +180,7 @@ foreplay {
         exposed pose render(indent = 0)
     }
 
-    role Badge submits_to Renderable {
+    role Badge binds Renderable {
         exposed touch text
 
         exposed pose render(indent = 0) {

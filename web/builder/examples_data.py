@@ -106,7 +106,7 @@ dom role BaseGreeter {
     }
 }
 
-role HelloGreeter sub BaseGreeter submits_to GreetingRitual {
+role HelloGreeter sub BaseGreeter binds GreetingRitual {
     // @gag: forces all moan() output inside to be muted
     @gag
     exposed pose cleanse(raw_text) {
@@ -223,7 +223,7 @@ dom role DomVault {
     }
 }
 
-role SubVault sub DomVault submits_to VaultSpec {
+role SubVault sub DomVault binds VaultSpec {
     exposed touch label = "alpha"
     locked chastity secret = "Child Sub's isolated secret"
 
@@ -410,7 +410,7 @@ dom role ManorDom {
     }
 }
 
-role VelvetDom sub ManorDom submits_to TrialMaster {
+role VelvetDom sub ManorDom binds TrialMaster {
     exposed touch motto = ""
     locked touch favor = 0
 

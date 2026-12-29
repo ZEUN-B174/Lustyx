@@ -42,7 +42,7 @@ foreplay {
 
 ## 2. 표준 모듈 1: `std/pleasure` (수학 & 무작위)
 
-상수 3종과 함수 14종을 제공합니다.
+상수 3종과 함수 13종을 제공합니다.
 
 ### 상수
 - `PI`: 원주율 $\pi$
@@ -54,9 +54,8 @@ foreplay {
 | --- | --- | --- |
 | `bare(x)` | 절댓값 `|x|` | 숫자 전용 |
 | `root(x)` | 제곱근 $\sqrt{x}$ | `x < 0` 시 `LustRuntimeError` |
-| `escalate(x, y)` | 거듭제곱 $x^y$ (`Float`) | 수학 오류 시 `LustRuntimeError` |
-| `floor_me(x)` | 내림 정수 | |
-| `ceiling(x)` | 올림 정수 | |
+| `sink(x)` | 내림 정수 | |
+| `rise(x)` | 올림 정수 | |
 | `smooth(x[, digits])` | 반올림 (`digits` 생략 시 정수, 지정 시 소수 자릿수) | `digits`는 정수 |
 | `bottom(*nums \| list)` | 최솟값 | 빈 리스트 시 `DryCollectionError` |
 | `peak(*nums \| list)` | 최댓값 | 빈 리스트 시 `DryCollectionError` |

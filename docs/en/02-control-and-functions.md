@@ -109,7 +109,7 @@ foreplay {
 ## 4. Functions (`pose`) and Arrow Lambdas (`->`)
 
 ### Function Declarations (`pose`) & Return/Exit (`climax`)
-- Functions (runtime type `Position`) are declared with **`pose`**.
+- Functions (runtime type `Pose`) are declared with **`pose`**.
 - Default parameter values (`b = 10`) are **evaluated fresh on every call** in the call environment (no mutable default-argument pitfall).
 - Supports both positional and keyword arguments (`fn(b=20, a=5)`).
 - Reaching the end of a function without `climax` returns `dry`.

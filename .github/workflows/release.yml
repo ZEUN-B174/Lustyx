@@ -64,9 +64,11 @@ jobs:
 
       - name: Run unit tests and sample scripts
         run: |
+          python tools/sync_spec.py --check
           python -m unittest discover -s tests -v
           python web/build.py
           node tests/test_js_analyzer.js
+          node tests/test_js_fuzz.js
           python -m lustyx -V
           python -m lustyx --check demo.lx
           python -m lustyx demo.lx

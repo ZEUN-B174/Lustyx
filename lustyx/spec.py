@@ -15,7 +15,7 @@ KW_FLOW: tuple[str, ...] = (
     "beg", "punish", "soothe", "spank", "as",
 )
 KW_DECL: tuple[str, ...] = ("touch", "chastity", "pose", "role", "contract")
-KW_MOD: tuple[str, ...] = ("dom", "sub", "submits_to", "obey", "freeuse", "exposed", "intimate", "locked")
+KW_MOD: tuple[str, ...] = ("dom", "sub", "binds", "obey", "freeuse", "exposed", "intimate", "locked")
 KW_OP: tuple[str, ...] = ("and", "or", "not", "fits", "harder", "gentler")
 KW_CONSTANTS: tuple[str, ...] = ("hard", "soft", "dry")
 KW_SELF_VARS: tuple[str, ...] = ("self", "master")
@@ -37,7 +37,7 @@ CONCURRENCY_BUILTINS: tuple[str, ...] = ("cuffs", "partner", "orgy")
 ALL_BUILTINS: tuple[str, ...] = (*IO_BUILTINS, *CONCURRENCY_BUILTINS)
 
 BUILTIN_TYPE_NAMES: tuple[str, ...] = (
-    "Dry", "Bool", "Number", "String", "List", "Dict", "Harem", "Position",
+    "Dry", "Bool", "Number", "String", "List", "Dict", "Harem", "Pose",
     "Role", "Contract", "Scar", "Module", "Cuffs", "Partner", "Orgy", "Type", "ErrorType",
 )
 

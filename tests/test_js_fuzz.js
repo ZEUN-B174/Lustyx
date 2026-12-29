@@ -139,7 +139,7 @@ function collectSamples() {
         '        climax self.internal_calc(times)',
         '    }',
         '}',
-        'role SubEntity sub BaseEntity submits_to Greetable {',
+        'role SubEntity sub BaseEntity binds Greetable {',
         '    locked touch extra = "ok"',
         '    @blindfold',
         '    obey exposed pose greet(',

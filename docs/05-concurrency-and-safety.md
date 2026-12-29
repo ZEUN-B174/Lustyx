@@ -53,7 +53,7 @@ foreplay {
 `partner([name,] fn, *args, **kwargs)`는 백그라운드 데몬 스레드를 생성해 즉시 실행하고 `Partner` 객체를 반환합니다.
 
 - `name`을 생략하면 `"partner_1"`, `"partner_2"`처럼 자동 이름이 부여됩니다. `name`은 비어 있지 않은 문자열이어야 합니다(`LustTypeError`).
-- `fn`은 `pose`, 화살표 람다(`->`), 또는 바인딩된 `role` 메서드 등 호출 가능한 객체(`Position`)여야 합니다.
+- `fn`은 `pose`, 화살표 람다(`->`), 또는 바인딩된 `role` 메서드 등 호출 가능한 객체(`Pose`)여야 합니다.
 
 ### `Partner` 속성 및 메서드
 

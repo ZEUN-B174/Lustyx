@@ -12,7 +12,7 @@ Lustyx는 언어 전반에 고유한 세계관 용어를 사용합니다. 문서
 | --- | --- | --- |
 | 진입점 | **전희 / 애프터케어** (`foreplay` / `aftercare`) | 메인 진입점 블록 (`main()`) 및 종료 구문 |
 | 선언 | **터치 / 정조** (`touch` / `chastity`) | 가변 변수 (`let`) / 불변 상수 (`const`) |
-| 함수 · 람다 | **포지션** (`pose`, 타입 `Position`) / **원나잇** (`->`) | 함수·메서드 (`def`/`fn`) / 익명 화살표 함수 (`lambda`/`=>`) |
+| 함수 · 람다 | **포지션** (`pose`, 타입 `Pose`) / **원나잇** (`->`) | 함수·메서드 (`def`/`fn`) / 익명 화살표 함수 (`lambda`/`=>`) |
 | 형변환 | **롤플레이** (`String(x)` / `Number(x)` 등) | 명시적 형변환 (타입 캐스팅) |
 | 조건 · 분기 | **프로브 / 디나이** (`probe` / `deny`) · **판타지 / 씬** (`fantasy` / `scene`) | 조건문 (`if`/`elif`/`else`) · 값 분기 (`switch`/`match`) |
 | 반복 · 범위 | **스러스트 / 애무** (`thrust` / `caress`) · **에징 / 틸 / 페이스** (`edging` / `till` / `pace`) | `while` / `for` · 반개구간·폐구간 범위 (`range`) |
@@ -20,7 +20,7 @@ Lustyx는 언어 전반에 고유한 세계관 용어를 사용합니다. 문서
 | 예외 처리 | **애원 / 처벌 / 달래기 / 스팽크** (`beg` / `punish` / `soothe` / `spank`) · **흉터** (`Scar`) | `try` / `catch` / `finally` / `throw` · 예외 객체 |
 | 데코레이터 | **재갈 / 안대** (`@gag` / `@blindfold`) | 출력 음소거 / 예외 위치·원인 은폐 데코레이터 |
 | 컬렉션 · 잠금 | **하렘** (`Harem`) · **칼라** (`collar` / `uncollar`) | 삽입 순서 보존 집합 (`Set`) · 컬렉션 쓰기 잠금 (`freeze`) |
-| 객체지향 | **주인 역할 / 역할 / 하인** (`dom role` / `role` / `sub`) · **규약** (`contract` / `submits_to`) | 상속 가능 부모 클래스 / 클래스 / 자식 상속 · 인터페이스 (`implements`) |
+| 객체지향 | **주인 역할 / 역할 / 하인** (`dom role` / `role` / `sub`) · **규약** (`contract` / `binds`) | 상속 가능 부모 클래스 / 클래스 / 자식 상속 · 인터페이스 (`implements`) |
 | OOP 수식어 | **복종 / 주인 / 공용** (`obey` / `master` / `freeuse`) · **노출 / 친밀 / 잠금** (`exposed` / `intimate` / `locked`) | 오버라이드 / `super` / `static` · `public` / `protected` / `private` |
 | 동시성 · 모듈 | **수갑 / 파트너 / 오지** (`cuffs` / `partner` / `orgy`) · **초대** (`invite` / `from ... invite`) | 뮤텍스 락 / 단일 워커 / 스레드 풀 · 모듈 가져오기 (`import`) |
 
@@ -114,7 +114,7 @@ foreplay {
 ### 예약 키워드 (46개)
 아래 46개 키워드는 일반 변수·함수·`role`·매개변수 이름으로 사용할 수 없습니다(`LustSyntaxError`).
 
-> `foreplay`, `aftercare`, `touch`, `chastity`, `hard`, `soft`, `dry`, `or`, `and`, `not`, `in`, `fits`, `edging`, `till`, `pace`, `probe`, `deny`, `fantasy`, `scene`, `thrust`, `caress`, `deeper`, `safeword`, `pose`, `climax`, `beg`, `punish`, `soothe`, `as`, `spank`, `harder`, `gentler`, `dom`, `role`, `sub`, `submits_to`, `contract`, `exposed`, `intimate`, `locked`, `obey`, `freeuse`, `self`, `master`, `invite`, `from`
+> `foreplay`, `aftercare`, `touch`, `chastity`, `hard`, `soft`, `dry`, `or`, `and`, `not`, `in`, `fits`, `edging`, `till`, `pace`, `probe`, `deny`, `fantasy`, `scene`, `thrust`, `caress`, `deeper`, `safeword`, `pose`, `climax`, `beg`, `punish`, `soothe`, `as`, `spank`, `harder`, `gentler`, `dom`, `role`, `sub`, `binds`, `contract`, `exposed`, `intimate`, `locked`, `obey`, `freeuse`, `self`, `master`, `invite`, `from`
 
 - 예외: `.` 뒤 속성명, 호출 시 키워드 인자명(예: `Config(pace=20)`), `role` 내부의 필드/메서드명, `contract` 내부 메서드명, `from "..." invite`의 원본 멤버명 자리에는 키워드를 쓸 수 있습니다. 단, `from "..." invite`로 예약어 멤버를 가져올 때는 `as 별칭`을 반드시 지정해야 합니다.
 - `master`는 `role` 메서드 내부에서 `master.메서드(...)` 형태로만 사용할 수 있습니다.
@@ -123,7 +123,7 @@ foreplay {
 아래 42개 전역 이름은 `Type`과 `ErrorType` 상수로 예약되어 있어 **어떤 스코프(함수 내부, `role` 이름 포함)에서도 재선언하거나 가릴 수 없습니다(`ChastityViolationError`)**.
 
 - **내장 타입 (`BUILTIN_TYPE_NAMES`, 17개)**:
-  `Dry`, `Bool`, `Number`, `String`, `List`, `Dict`, `Harem`, `Position`, `Role`, `Contract`, `Scar`, `Module`, `Cuffs`, `Partner`, `Orgy`, `Type`, `ErrorType`
+  `Dry`, `Bool`, `Number`, `String`, `List`, `Dict`, `Harem`, `Pose`, `Role`, `Contract`, `Scar`, `Module`, `Cuffs`, `Partner`, `Orgy`, `Type`, `ErrorType`
 - **런타임 예외 타입 (`RUNTIME_ERROR_TYPES`, 25개)**:
   `LustRuntimeError`, `LustNameError`, `LustTypeError`, `TabooKeyError`, `TooDeepError`, `OverstimulatedError`, `RangeLimitError`, `DryCollectionError`, `DryPullOutError`, `HardLimitError`, `ChastityViolationError`, `CollarViolationError`, `PrematureClimaxError`, `IgnoredSafewordError`, `TangledBondageError`, `SpankError`, `BoundaryViolationError`, `ContractBreachError`, `DisobedienceError`, `ModuleInviteError`, `CircularInviteError`, `BlindfoldedError`, `PillowtalkError`, `SmutError`, `SwearError`
 

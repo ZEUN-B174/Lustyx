@@ -196,7 +196,7 @@ class TestMetadataAndSyntax(unittest.TestCase):
         moan(taste(r))
         """
         _, out2, _ = run_code(code2)
-        self.assertEqual(out2.strip(), "Position")
+        self.assertEqual(out2.strip(), "Pose")
 
         with self.assertRaises(LustSyntaxError):
             check_syntax("foreplay { touch x = 1\nx\nharder } aftercare")
@@ -594,7 +594,7 @@ class TestControlFlowFunctionsAndDecorators(unittest.TestCase):
         pose add_pose(a, b = 5) {
             climax a + b
         }
-        swear(add_pose(3) == 8 and taste(add_pose) == "Position" and (add_pose fits Position))
+        swear(add_pose(3) == 8 and taste(add_pose) == "Pose" and (add_pose fits Pose))
 
         @gag
         pose quiet_pose() {
@@ -612,7 +612,7 @@ class TestControlFlowFunctionsAndDecorators(unittest.TestCase):
                 climax m"{self.prefix}, {who}"
             }
         }
-        role SubP sub BaseP submits_to Spec {
+        role SubP sub BaseP binds Spec {
             freeuse exposed pose tag() { climax "SubP" }
             obey exposed pose greet(who) {
                 climax master.greet(who) + "!"
@@ -676,7 +676,7 @@ class TestControlFlowFunctionsAndDecorators(unittest.TestCase):
         for bad_type_call in (
             "Dry()",
             "Dict()",
-            "Position()",
+            "Pose()",
             'Number("1", "2")',
             'Number(x="1")',
             '["1"].dress_up(Dry)',
@@ -1119,7 +1119,7 @@ class TestOOP(unittest.TestCase):
             }
         }
 
-        role Sub sub Base submits_to Greeter {
+        role Sub sub Base binds Greeter {
             obey exposed pose greet(who, punct = "!") {
                 climax master.greet(who) + punct
             }
@@ -1134,11 +1134,11 @@ class TestOOP(unittest.TestCase):
         with self.assertRaises(DisobedienceError):
             run_code("role R { obey exposed pose nope() {} }")
         with self.assertRaises(ContractBreachError):
-            run_code("contract C { exposed pose m(a) }\nrole R submits_to C {}")
+            run_code("contract C { exposed pose m(a) }\nrole R binds C {}")
         with self.assertRaises(ContractBreachError):
-            run_code("contract C { exposed pose m(a) }\nrole R submits_to C { locked pose m(a) {} }")
+            run_code("contract C { exposed pose m(a) }\nrole R binds C { locked pose m(a) {} }")
         with self.assertRaises(ContractBreachError):
-            run_code("contract C { exposed pose m(a) }\nrole R submits_to C { exposed pose m(a, b) {} }")
+            run_code("contract C { exposed pose m(a) }\nrole R binds C { exposed pose m(a, b) {} }")
         with self.assertRaises(DisobedienceError):
             run_code("dom role A { exposed pose f() {} }\nrole B sub A { freeuse exposed pose f() {} }")
 
@@ -1415,8 +1415,8 @@ class TestModulesAndStdlib(unittest.TestCase):
         invite "std/pillowtalk" as pt
         invite "std/session" as s
 
-        swear(p.bare(-7) == 7 and p.root(9) == 3.0 and p.escalate(2, 3) == 8.0)
-        swear(p.floor_me(3.9) == 3 and p.ceiling(3.1) == 4 and p.smooth(3.14159, 2) == 3.14)
+        swear(p.bare(-7) == 7 and p.root(9) == 3.0)
+        swear(p.sink(3.9) == 3 and p.rise(3.1) == 4 and p.smooth(3.14159, 2) == 3.14)
         swear(p.bottom(3, 1, 2) == 1 and p.peak([3, 9, 2]) == 9)
         swear(p.restrain(50, 0, 10) == 10)
         swear(p.smooth(p.wave(0), 5) == 0.0 and p.smooth(p.rhythm(0), 5) == 1.0)
@@ -1463,6 +1463,8 @@ class TestModulesAndStdlib(unittest.TestCase):
             run_code("touch SmutError = 1")
         with self.assertRaises(DryCollectionError):
             run_code('invite "std/pleasure" as p\np.pick([])')
+        with self.assertRaises(LustRuntimeError):
+            run_code('invite "std/pleasure" as p\np.escalate(2, 3)')
         with self.assertRaises(PillowtalkError):
             run_code('invite "std/pillowtalk" as pt\npt.decipher("{bad")')
         with self.assertRaises(PillowtalkError):
@@ -2493,7 +2495,7 @@ class TestCLIReplAndExamples(unittest.TestCase):
                 '  exposed touch greet = "not a function"\n'
                 '  exposed freeuse touch foo = "static field"\n'
                 '}\n'
-                'role Child sub Base submits_to Greeter {\n'
+                'role Child sub Base binds Greeter {\n'
                 '  exposed pose greet() { climax "hello!" }\n'
                 '  exposed freeuse pose foo() { climax "static method!" }\n'
                 '  exposed pose run() { climax greet() }\n'
@@ -2595,7 +2597,7 @@ class TestCLIReplAndExamples(unittest.TestCase):
         with self.assertRaises(ContractBreachError):
             Interpreter().run_source(
                 'contract Greeter { pose greet() }\n'
-                'dom role Base submits_to Greeter {\n'
+                'dom role Base binds Greeter {\n'
                 '  exposed pose greet() { climax "hi" }\n'
                 '}\n'
                 'role Child sub Base {\n'

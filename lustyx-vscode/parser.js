@@ -644,7 +644,7 @@ class Parser {
     }
     const contracts = [];
     const contractExprs = [];
-    if (this.match('SUBMITS_TO')) {
+    if (this.match('BINDS')) {
       while (true) {
         const res = this.parseDottedNameExpr(tr('이행할 contract 이름이 필요합니다.', 'Expected a contract name to implement.'), tr('contract 속성 이름이 필요합니다.', 'Expected a contract attribute name.'));
         contracts.push(res.full);

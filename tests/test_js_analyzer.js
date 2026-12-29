@@ -39,7 +39,7 @@ assert.strictEqual(lang.METHODS_BY_TYPE.Cuffs.length, 2, 'Expected 2 Cuffs metho
 assert.strictEqual(lang.METHODS_BY_TYPE.Partner.length, 6, 'Expected 6 Partner members');
 assert.strictEqual(lang.METHODS_BY_TYPE.Orgy.length, 4, 'Expected 4 Orgy members');
 assert.strictEqual(Object.keys(lang.STDLIB).length, 5, 'Expected 5 standard modules');
-assert.strictEqual(lang.STDLIB['std/pleasure'].members.length, 17, 'Expected 17 std/pleasure members');
+assert.strictEqual(lang.STDLIB['std/pleasure'].members.length, 16, 'Expected 16 std/pleasure members');
 assert.strictEqual(lang.STDLIB['std/afterglow'].members.length, 12, 'Expected 12 std/afterglow members');
 assert.strictEqual(lang.STDLIB['std/pillowtalk'].members.length, 2, 'Expected 2 std/pillowtalk members');
 assert.strictEqual(lang.STDLIB['std/smut'].members.length, 9, 'Expected 9 std/smut members');
@@ -85,7 +85,7 @@ const info = analyzer.analyzeDocument(sampleDoc);
 const piVar = info.variables.find((v) => v.name === 'PI');
 const smoothVar = info.variables.find((v) => v.name === 'smooth');
 assert.ok(piVar && piVar.inferredType === 'Number', 'PI should infer as Number');
-assert.ok(smoothVar && smoothVar.inferredType === 'Position', 'smooth should infer as Position');
+assert.ok(smoothVar && smoothVar.inferredType === 'Pose', 'smooth should infer as Pose');
 
 const pingCallIdx = sampleDoc.indexOf('v.ping(1, 2)') + 'v.ping(1, '.length;
 const ctx = analyzer.getCallContext(sampleDoc, info, pingCallIdx);
@@ -119,7 +119,7 @@ assert.deepStrictEqual(
     '    locked pose secret() { climax 0 }',
     '    exposed pose ping(a) { climax a }',
     '}',
-    'role Child sub Base submits_to Pingable {',
+    'role Child sub Base binds Pingable {',
     '    obey exposed pose ping(a) { climax master.ping(a) + 1 }',
     '}',
     'foreplay {',
@@ -429,7 +429,7 @@ for (const lxFile of ['hello.lx', 'hello_world.lx', 'demo.lx', 'velvet_trial.lx'
     'contract Greeter {',
     '    exposed pose hi(who)',
     '}',
-    'role Bot submits_to Greeter {',
+    'role Bot binds Greeter {',
     '    exposed pose hi(who) {',
     '        climax "hi " + String(who)',
     '    }',
@@ -565,17 +565,17 @@ for (const lxFile of ['hello.lx', 'hello_world.lx', 'demo.lx', 'velvet_trial.lx'
   const obeyLocked = analyzer.analyzeDocument('dom role P { exposed pose f() {} }\nrole C sub P { locked obey pose f() {} }\n');
   assert.ok(obeyLocked.diagnostics.some((d) => d.code === 'disobedience'), 'locked obey must report disobedience');
 
-  const inheritedContractOk = analyzer.analyzeDocument('contract C { pose m(a) }\ndom role P submits_to C { exposed pose m(a) {} }\nrole Child sub P {}\n');
+  const inheritedContractOk = analyzer.analyzeDocument('contract C { pose m(a) }\ndom role P binds C { exposed pose m(a) {} }\nrole Child sub P {}\n');
   assert.strictEqual(inheritedContractOk.diagnostics.length, 0, 'Inherited contract satisfied by parent should have zero diagnostics');
-  const inheritedContractFail = analyzer.analyzeDocument('contract C { pose m(a) }\ndom role P submits_to C {}\nrole Child sub P {}\n');
+  const inheritedContractFail = analyzer.analyzeDocument('contract C { pose m(a) }\ndom role P binds C {}\nrole Child sub P {}\n');
   assert.strictEqual(inheritedContractFail.diagnostics.filter((d) => d.code === 'contract-breach').length, 2, 'Both P and Child must report contract-breach');
 
-  const staticContractFail = analyzer.analyzeDocument('contract C { pose m(a) }\nrole R submits_to C { freeuse exposed pose m(a) {} }\n');
+  const staticContractFail = analyzer.analyzeDocument('contract C { pose m(a) }\nrole R binds C { freeuse exposed pose m(a) {} }\n');
   assert.ok(staticContractFail.diagnostics.some((d) => d.code === 'contract-breach'), 'freeuse method must not satisfy instance contract');
 
-  const arityFail = analyzer.analyzeDocument('contract C { pose m(a) }\nrole R submits_to C { exposed pose m(a, b) {} }\n');
+  const arityFail = analyzer.analyzeDocument('contract C { pose m(a) }\nrole R binds C { exposed pose m(a, b) {} }\n');
   assert.ok(arityFail.diagnostics.some((d) => d.code === 'contract-breach'), 'Arity mismatch must report contract-breach');
-  const arityOk = analyzer.analyzeDocument('contract C { pose m(a) }\nrole R submits_to C { exposed pose m(a, b = 1) {} }\n');
+  const arityOk = analyzer.analyzeDocument('contract C { pose m(a) }\nrole R binds C { exposed pose m(a, b = 1) {} }\n');
   assert.strictEqual(arityOk.diagnostics.length, 0, 'Optional extra param must satisfy contract');
 
   const staticLockedInfo = analyzer.analyzeDocument('role MyRole {\n  locked freeuse touch secret = 1\n  locked freeuse pose helper() { climax secret }\n}\n');
@@ -688,7 +688,7 @@ for (const lxFile of ['hello.lx', 'hello_world.lx', 'demo.lx', 'velvet_trial.lx'
   const v7b = analyzer.analyzeDocument([
     'contract Greeter { exposed pose hi() }',
     'dom role Base { exposed pose hi() { moan("hi") } }',
-    'role Child sub Base submits_to Greeter {',
+    'role Child sub Base binds Greeter {',
     '  intimate obey pose hi() { moan("secret") }',
     '}',
     'foreplay { touch c = Child() } aftercare',
@@ -800,7 +800,7 @@ if (fs.existsSync(bundlePath)) {
   assert.strictEqual(analyzer.inferExpressionType(v4Recv, v4Info, v4Src.length - 1), 'Dict');
 
   // V5: RoleDecl validates parentExpr and contractExprs
-  const v5Info = analyzer.analyzeDocument('role Child sub MissingDom submits_to MissingContract {}\nforeplay { touch c = Child() } aftercare');
+  const v5Info = analyzer.analyzeDocument('role Child sub MissingDom binds MissingContract {}\nforeplay { touch c = Child() } aftercare');
   const v5Undef = v5Info.diagnostics.filter((d) => d.code === 'undefined-identifier');
   assert.strictEqual(v5Undef.length, 2, `Expected 2 undefined-identifier diags, got: ${JSON.stringify(v5Info.diagnostics)}`);
 
@@ -976,7 +976,7 @@ if (fs.existsSync(bundlePath)) {
       ['master-outside-role', 'foreplay { moan(master.hi()) } aftercare'],
       ['freeuse-sees-instance-field', 'role A { exposed touch x = 1; freeuse pose f() { climax x } }\nforeplay { moan(A.f()) } aftercare'],
       ['forward-call-in-foreplay', 'foreplay { fwd(); pose fwd() { moan(1) } } aftercare'],
-      ['missing-sub-and-contract', 'role C sub MissingDom submits_to MissingContract {}\nforeplay {} aftercare'],
+      ['missing-sub-and-contract', 'role C sub MissingDom binds MissingContract {}\nforeplay {} aftercare'],
     ];
 
     const pyEnv = { ...process.env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8', PYTHONPATH: pyRt.packageRoot || '' };
@@ -1828,7 +1828,7 @@ if (fs.existsSync(bundlePath)) {
   assert.ok(r4Init && r4Init.declaredIn === 'GP', `R4 findRoleInit must skip inherited locked init: ${JSON.stringify(r4Init)}`);
 
   // Reverse contract bypass in analyzer.js
-  const revContractDiags = diagsOf('contract Greeter { pose greet() }\ndom role Base submits_to Greeter { exposed pose greet() { climax "hi" } }\nrole Child sub Base { exposed touch greet = "x" }\nforeplay { touch c = Child() } aftercare');
+  const revContractDiags = diagsOf('contract Greeter { pose greet() }\ndom role Base binds Greeter { exposed pose greet() { climax "hi" } }\nrole Child sub Base { exposed touch greet = "x" }\nforeplay { touch c = Child() } aftercare');
   assert.ok(revContractDiags.some((d) => d.code === 'contract-breach'), 'Reverse contract field shadowing must emit contract-breach');
 
   // V14 prototype-key fuzzing across analyzer + intellisense
@@ -2017,7 +2017,7 @@ if (fs.existsSync(bundlePath)) {
       'contract C { exposed pose ok() }',
       'foreplay {',
       '  probe hard { contract C { exposed pose bad(x, y) } }',
-      '  role Impl submits_to C { exposed pose ok() { climax 1 } }',
+      '  role Impl binds C { exposed pose ok() { climax 1 } }',
       '} aftercare',
     ].join('\n');
     const b2ContractDiags = analyzeDocument(b2ContractSrc).diagnostics.filter((d) => d.code === 'contract-breach');

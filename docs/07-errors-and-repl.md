@@ -62,7 +62,7 @@ BaseException
 | `TangledBondageError` | `LustRuntimeError` | `cuffs` 셀프 데드락·타임아웃·비소유자 해제, `partner`/`orgy`의 `finish()` 타임아웃 또는 자기 대기 |
 | `SpankError` | `LustRuntimeError` | `spank expr`로 명시적 사용자 예외 발생 |
 | `BoundaryViolationError` | `LustRuntimeError` | `intimate`/`locked` `role` 멤버 또는 모듈 `locked` 멤버 무단 접근 |
-| `ContractBreachError` | `LustRuntimeError` | `role`이 `submits_to`로 지정한 `contract` 메서드 미구현, 비-`exposed`, 또는 매개변수 수 비호환 |
+| `ContractBreachError` | `LustRuntimeError` | `role`이 `binds`로 지정한 `contract` 메서드 미구현, 비-`exposed`, 또는 매개변수 수 비호환 |
 | `DisobedienceError` | `LustRuntimeError` | 존재하지 않거나 `locked`인 메서드에 `obey` 지정, 정적/인스턴스 메서드 이름 충돌 |
 | `ModuleInviteError` | `LustRuntimeError` | 모듈 파일 미발견, 경로 비어 있음, 문법 오류 포함 모듈, 미존재 멤버 `from ... invite` |
 | `CircularInviteError` | `ModuleInviteError` | 모듈 간 순환 `invite` 감지 |

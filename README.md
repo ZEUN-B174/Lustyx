@@ -80,7 +80,7 @@ foreplay {
         exposed pose greet(target)
     }
 
-    dom role Host submits_to Greeter {
+    dom role Host binds Greeter {
         exposed touch name
         locked touch secret_count = 0
 
@@ -122,7 +122,7 @@ foreplay {
 | 함수 / 람다 | `pose f(a, b = 1) { climax a + b }`, `x -> x * 2`, `(a, b) -> a + b` | 키워드 인자 지원, 기본 반환 `dry`, `() -> {}`는 빈 블록 |
 | 데코레이터 | `@gag`, `@blindfold` | `pose` 및 `role` 메서드 전용 |
 | 예외 처리 | `beg { ... } punish (HardLimitError as err) { ... } soothe { ... }` | 발생 `spank "메시지"`, 재발생 단독 `spank` |
-| OOP | `dom role`, `role ... sub ... submits_to ...`, `contract` | `exposed`, `intimate`, `locked`, `obey`, `freeuse`, `master` |
+| OOP | `dom role`, `role ... sub ... binds ...`, `contract` | `exposed`, `intimate`, `locked`, `obey`, `freeuse`, `master` |
 | 동시성 | `cuffs()`, `partner(...)`, `orgy(...)` | 웹(Pyodide)에서는 `finish()` 시 지연 실행 |
 | 모듈 | `invite "std/pleasure" as p`, `from "std/session" invite args` | 비공개 최상위 선언 `locked` |
 

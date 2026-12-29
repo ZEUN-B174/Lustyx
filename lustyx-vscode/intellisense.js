@@ -450,7 +450,7 @@ function computeCompletions(docInfo, offset, linePrefix, afterCursor, opts = {})
     return { replaceMode: 'word', items: specialItems };
   }
 
-  // 5.0b Inheritance & contract targets (`role Sub sub |`, `submits_to |`)
+  // 5.0b Inheritance & contract targets (`role Sub sub |`, `binds |`)
   if (/\brole\s+[A-Za-z_][A-Za-z0-9_]*\s+sub\s+[A-Za-z0-9_]*$/.test(beforeCursor)) {
     return {
       replaceMode: 'word',
@@ -1038,7 +1038,7 @@ function computeHover(docInfo, offset, word, wordStartOffset, opts = {}) {
     const header =
       `${r.isDom ? 'dom ' : ''}role ${r.name}` +
       (r.parentName ? ` sub ${r.parentName}` : '') +
-      (r.contracts.length > 0 ? ` submits_to ${r.contracts.join(', ')}` : '');
+      (r.contracts.length > 0 ? ` binds ${r.contracts.join(', ')}` : '');
     const initM = findRoleInit(docInfo, r);
     const autoInfo = initM ? { params: [], ambiguousNames: [] } : getAutoConstructorInfo(docInfo, r);
     const details = [];

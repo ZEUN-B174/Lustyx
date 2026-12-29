@@ -53,7 +53,7 @@ foreplay {
 `partner([name,] fn, *args, **kwargs)` starts a background daemon worker immediately and returns a `Partner` handle.
 
 - Omitting `name` auto-assigns `"partner_1"`, `"partner_2"`, etc. Explicit names must be non-empty Strings (`LustTypeError`).
-- `fn` must be callable (`Position`: `pose`, arrow lambda `->`, or bound `role` method).
+- `fn` must be callable (`Pose`: `pose`, arrow lambda `->`, or bound `role` method).
 
 ### `Partner` Properties & Methods
 

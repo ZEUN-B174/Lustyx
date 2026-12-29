@@ -184,7 +184,7 @@ const NON_CALLABLE_BUILTIN_TYPES = new Set([
 ]);
 
 const TYPES_WITHOUT_METHODS = new Set([
-  'Number', 'Bool', 'Dry', 'Position', 'Contract', 'Type', 'ErrorType',
+  'Number', 'Bool', 'Dry', 'Pose', 'Contract', 'Type', 'ErrorType',
 ]);
 
 function buildUserCallSpec(label, paramSpecs) {

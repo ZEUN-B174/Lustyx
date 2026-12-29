@@ -53,7 +53,7 @@ foreplay {
 | Mutating | `pull_out([idx])` | Removed value | Pops last item or item at `idx`. Empty list raises **`DryPullOutError`**; bad index raises **`TooDeepError`** |
 | Mutating | `banish(item)` | Removed value | Removes and returns first matching item (`==`); raises `LustRuntimeError` if missing |
 | Mutating | `flip()` | `self` | Reverses the list in place |
-| Mutating | `tame(key_fn=dry, reverse=soft)` | `self` | Sorts in place. `key_fn` must be callable (`Position`, `Type`, `Role`, etc.) or `dry`, `reverse` must be `Bool`, and keys must be all numbers (no `NaN`) or all strings. Raises `LustRuntimeError` if mutated during sorting |
+| Mutating | `tame(key_fn=dry, reverse=soft)` | `self` | Sorts in place. `key_fn` must be callable (`Pose`, `Type`, `Role`, etc.) or `dry`, `reverse` must be `Bool`, and keys must be all numbers (no `NaN`) or all strings. Raises `LustRuntimeError` if mutated during sorting |
 | Mutating | `cleanse()` | `self` | Removes all elements |
 | Query / Transform | `dress_up(f)` | New `List` | Maps `f(x)` over each element |
 | Query / Transform | `seduce(f)` | New `List` | Filters elements where `f(x)` is truthy |

@@ -42,7 +42,7 @@ foreplay {
 
 ## 2. Standard Module 1: `std/pleasure` (Math & Randomness)
 
-Provides 3 mathematical constants and 14 functions.
+Provides 3 mathematical constants and 13 functions.
 
 ### Constants
 - `PI`: $\pi$
@@ -54,9 +54,8 @@ Provides 3 mathematical constants and 14 functions.
 | --- | --- | --- |
 | `bare(x)` | Absolute value `|x|` | Numbers only |
 | `root(x)` | Square root $\sqrt{x}$ | `x < 0` raises `LustRuntimeError` |
-| `escalate(x, y)` | Float power $x^y$ | Math domain/range error raises `LustRuntimeError` |
-| `floor_me(x)` | Floor integer | |
-| `ceiling(x)` | Ceiling integer | |
+| `sink(x)` | Floor integer | |
+| `rise(x)` | Ceiling integer | |
 | `smooth(x[, digits])` | Rounds to integer or `digits` decimal places | `digits` must be an integer |
 | `bottom(*nums \| list)` | Minimum value | Empty list raises `DryCollectionError` |
 | `peak(*nums \| list)` | Maximum value | Empty list raises `DryCollectionError` |

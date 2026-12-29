@@ -90,9 +90,9 @@ python -m unittest discover -s tests -v    # 전체 회귀 테스트 스위트 �
    - 예외 정리용 `beg { ... } [punish (...) { ... }...] [soothe { ... }]`에서는 `punish`와 `soothe` 중 하나 이상이 필수이며, `soothe { ... }` 내부에서 바깥으로 탈출하는 `climax`/`safeword`/`deeper`는 금지됩니다(`LustSyntaxError`).
 7. **키워드(46개) 및 전역 예약 타입/예외명(42개) 사용 금지**:
    - **키워드 46개** (`.attr`, 호출 키워드 인자명, `role` 필드/메서드명, `contract` 메서드명, `from ... invite` 원본 멤버명 제외):
-     > `foreplay`, `aftercare`, `touch`, `chastity`, `hard`, `soft`, `dry`, `or`, `and`, `not`, `in`, `fits`, `edging`, `till`, `pace`, `probe`, `deny`, `fantasy`, `scene`, `thrust`, `caress`, `deeper`, `safeword`, `pose`, `climax`, `beg`, `punish`, `soothe`, `as`, `spank`, `harder`, `gentler`, `dom`, `role`, `sub`, `submits_to`, `contract`, `exposed`, `intimate`, `locked`, `obey`, `freeuse`, `self`, `master`, `invite`, `from`
+     > `foreplay`, `aftercare`, `touch`, `chastity`, `hard`, `soft`, `dry`, `or`, `and`, `not`, `in`, `fits`, `edging`, `till`, `pace`, `probe`, `deny`, `fantasy`, `scene`, `thrust`, `caress`, `deeper`, `safeword`, `pose`, `climax`, `beg`, `punish`, `soothe`, `as`, `spank`, `harder`, `gentler`, `dom`, `role`, `sub`, `binds`, `contract`, `exposed`, `intimate`, `locked`, `obey`, `freeuse`, `self`, `master`, `invite`, `from`
    - **전역 예약 타입/예외명 42개** (어떤 스코프에서도 변수·함수·`role` 이름으로 재선언/가리기 금지 — `ChastityViolationError`):
-     > `Dry`, `Bool`, `Number`, `String`, `List`, `Dict`, `Harem`, `Position`, `Role`, `Contract`, `Scar`, `Module`, `Cuffs`, `Partner`, `Orgy`, `Type`, `ErrorType`, `LustRuntimeError`, `LustNameError`, `LustTypeError`, `TabooKeyError`, `TooDeepError`, `OverstimulatedError`, `RangeLimitError`, `DryCollectionError`, `DryPullOutError`, `HardLimitError`, `ChastityViolationError`, `CollarViolationError`, `PrematureClimaxError`, `IgnoredSafewordError`, `TangledBondageError`, `SpankError`, `BoundaryViolationError`, `ContractBreachError`, `DisobedienceError`, `ModuleInviteError`, `CircularInviteError`, `BlindfoldedError`, `PillowtalkError`, `SmutError`, `SwearError`
+     > `Dry`, `Bool`, `Number`, `String`, `List`, `Dict`, `Harem`, `Pose`, `Role`, `Contract`, `Scar`, `Module`, `Cuffs`, `Partner`, `Orgy`, `Type`, `ErrorType`, `LustRuntimeError`, `LustNameError`, `LustTypeError`, `TabooKeyError`, `TooDeepError`, `OverstimulatedError`, `RangeLimitError`, `DryCollectionError`, `DryPullOutError`, `HardLimitError`, `ChastityViolationError`, `CollarViolationError`, `PrematureClimaxError`, `IgnoredSafewordError`, `TangledBondageError`, `SpankError`, `BoundaryViolationError`, `ContractBreachError`, `DisobedienceError`, `ModuleInviteError`, `CircularInviteError`, `BlindfoldedError`, `PillowtalkError`, `SmutError`, `SwearError`
 8. **딕셔너리 안전 규칙**: 없는 키에 `d[k]` 접근/복합 대입/증감/`unfasten(k)` 시 `HardLimitError`가 발생합니다(안전 조회는 `d.peek(k, default)` 또는 `d.holds(k)`). 키는 `String`/`Number`(NaN 제외)/`Bool`/`dry`만 허용됩니다(그 외 `TabooKeyError`).
 9. **`collar` 잠금 주의**: `col.collar()`(인자 없음)는 **영구 잠금**이라 절대 풀 수 없습니다. 다시 풀려면 반드시 열쇠를 넘겨 `col.collar("key")` → `col.uncollar("key")`를 쓰세요(`hard`와 `1`은 다른 열쇠로 구분, `NaN`은 열쇠 불가 → `TabooKeyError`, 잠금/열쇠 위반 시 `CollarViolationError`).
 10. **`role` 미선언 필드 대입 금지**: 인스턴스·정적 필드는 반드시 `role` 본문에서 미리 선언(`touch`/`chastity`)해야 합니다. 선언되지 않은 필드에 대입하면 `LustRuntimeError`가 발생합니다.
@@ -137,7 +137,7 @@ python -m unittest discover -s tests -v    # 전체 회귀 테스트 스위트 �
 ### 전역 내장 함수 (11개, 모두 `chastity`)
 - `moan(*args)` (stdout), `whimper(*args)` (stderr `[whimper]`), `whisper(*args)` (stdout `[whisper]`, `--quiet` 시 숨김)
 - `swallow(prompt="")` (stdin → String), `refractory(ms)` (sleep ms)
-- `taste(x)` (런타임 타입명 문자열 반환: `"Number"`, `"String"`, `"Bool"`, `"Dry"`, `"List"`, `"Dict"`, `"Harem"`, `"Position"`, `"Role"`, `"Contract"`, `"Scar"`, `"Module"`, `"Cuffs"`, `"Partner"`, `"Orgy"`, `"Type"`, `"ErrorType"`, 또는 인스턴스의 `role` 이름)
+- `taste(x)` (런타임 타입명 문자열 반환: `"Number"`, `"String"`, `"Bool"`, `"Dry"`, `"List"`, `"Dict"`, `"Harem"`, `"Pose"`, `"Role"`, `"Contract"`, `"Scar"`, `"Module"`, `"Cuffs"`, `"Partner"`, `"Orgy"`, `"Type"`, `"ErrorType"`, 또는 인스턴스의 `role` 이름)
 - `harem([iterable])` (삽입 순서 보존·`collar` 지원 `Harem` 생성 — `List`/`Harem`/`Dict`/`String` 허용)
 - `swear(cond, msg=dry)` (단언문: `cond`가 falsy면 `SwearError` 발생)
 - `cuffs()` (뮤텍스 생성), `partner([name,] fn, *args, **kwargs)` (단일 스레드 생성·즉시 실행), `orgy(n_or_names=2)` (파트너 스레드 풀 생성 — 1 이상 정수 또는 이름 리스트)
@@ -166,7 +166,7 @@ python -m unittest discover -s tests -v    # 전체 회귀 테스트 스위트 �
 ## 5. OOP · 동시성 · 모듈
 
 ### OOP (`dom role`, `role`, `contract`, `freeuse`, `moan_as`)
-- 선언: `dom role DomRole { ... }` (dominant role, 주인 클래스), `role SubRole sub DomRole submits_to C1, C2 { ... }` (`sub` = submissive, 하인 클래스; `sub`·`submits_to`에 `mod.Name` 점 표기 허용; 일반 `role` 상속 시 `LustTypeError`)
+- 선언: `dom role DomRole { ... }` (dominant role, 주인 클래스), `role SubRole sub DomRole binds C1, C2 { ... }` (`sub` = submissive, 하인 클래스; `sub`·`binds`에 `mod.Name` 점 표기 허용; 일반 `role` 상속 시 `LustTypeError`)
 - 생성자/자동 생성자/문자열화: `pose init(...) { ... }` 정의 시 인스턴스 생성 시 호출(비-`dry` 반환 금지 → `LustTypeError`, 단독 `climax` 허용). **본인·상위 `dom role` 체인에 상속 가능한(비-`locked`) `init`이 없을 때만** 가장 위 주인 `dom role`부터 접근 제어(`exposed`/`intimate`/`locked`)와 무관하게 선언된 모든 인스턴스 가변(`touch`) 필드 순서대로 값을 채우는 자동 생성자가 동작합니다(상위 비-`locked` `init`은 상속, `locked pose init`은 건너뜀; `chastity`/`freeuse` 필드 제외, `locked` 필드는 타 클래스 슬롯을 덮어쓰거나 제거하지 않으며 동명 `locked` 가변 필드 충돌 시 `Role()` 0인자만 허용되고 인자 전달 시 `LustTypeError`, 키워드 인자 지원, 생성 후 외부 접근 제어는 그대로 유지). `exposed pose moan_as() { climax "..." }` 정의 시 `moan`/`m"..."`/`String(x)`에서 자동 호출됩니다(문자열 반환 필수).
 - 정적 멤버(`freeuse`): `freeuse touch/chastity`, `freeuse pose`으로 클래스 레벨 필드·메서드 선언(`Role.attr` 및 인스턴스 폴백 접근 가능, `obey`·`init`·`moan_as`와 병용 불가, 인스턴스 메서드와 동명 혼용 불가).
 - 접근 제어(기본 `exposed`, 멤버당 최대 1개): `exposed`(공개), `intimate`(상속 내부), `locked`(본 클래스 전용, 인스턴스·`freeuse` 멤버 모두 **주인·하인 클래스 간 완전 격리**). 위반 시 `BoundaryViolationError`.
@@ -183,7 +183,7 @@ python -m unittest discover -s tests -v    # 전체 회귀 테스트 스위트 �
 - `from "path" invite a, b as alias` (괄호 멀티라인 `from "path" invite (a, b,)` 지원): 지정 멤버만 직접 바인딩(비공개 심볼은 `BoundaryViolationError`, 미존재 멤버 시 `ModuleInviteError`, 예약어 원본 멤버는 `as 별칭` 필수).
 - **모듈 비공개(`locked`) & 호스트 가드**: `foreplay` 바깥 모듈 최상위 선언(`touch`/`chastity`/`pose`/`role`/`contract`) 앞에 `locked`를 붙이면 외부에서 접근/임포트 불가(`BoundaryViolationError`; `foreplay` 내부 `locked`는 `LustSyntaxError`). `session.is_host()`는 정의 파일 기준(진입 스크립트 파일이면 `hard`, `invite`된 모듈 파일이면 `soft`)입니다. 또한 `invite`로 불러온 모듈에 `foreplay`가 있어도 실행하지 않고 건너뛰며, 최상위 `pose`는 호이스팅됩니다.
 - **표준 모듈 (5개)**:
-  - `std/pleasure`: `PI`, `E`, `GOLDEN_RATIO`, `bare(x)`, `root(x)`, `escalate(x, y)`, `floor_me(x)`, `ceiling(x)`, `smooth(x[, digits])`, `bottom(*nums|list)`, `peak(*nums|list)`, `restrain(v, lo, hi)`, `wave(x)`, `rhythm(x)`, `whim()`, `roulette(a, b)`, `pick(seq)`
+  - `std/pleasure`: `PI`, `E`, `GOLDEN_RATIO`, `bare(x)`, `root(x)`, `sink(x)`, `rise(x)`, `smooth(x[, digits])`, `bottom(*nums|list)`, `peak(*nums|list)`, `restrain(v, lo, hi)`, `wave(x)`, `rhythm(x)`, `whim()`, `roulette(a, b)`, `pick(seq)`
   - `std/afterglow`: `pulse()`, `pulse_ms()`, `stamp()`, `is_after_hours()`, `lingered_ms(start_ms)`, `moment()`, `world_moment()`, `dress_time(val[, fmt])`, `read_time(text[, fmt])`, `drift(val, delta)`, `gap(a, b)`, `mark_date(year, month, day[, hour, minute, second])`
   - `std/pillowtalk`: JSON 전용 — `murmur(value, indent=dry, sort_keys=soft)`, `decipher(text)` (`PillowtalkError`)
   - `std/smut`: 경량 UTF-8 텍스트 파일 I/O(기본 10MB 상한, `SmutError`) — `devour(path)`, `read_pages(path)`, `skim(path, fn, limit=dry)`, `inscribe(path, text)`, `scribble(path, text)`, `write_pages(path, lines)`, `exists(path)`, `size(path)`, `burn(path)`

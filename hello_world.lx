@@ -21,7 +21,7 @@ dom role BaseGreeter {
     }
 }
 
-role HelloGreeter sub BaseGreeter submits_to GreetingRitual {
+role HelloGreeter sub BaseGreeter binds GreetingRitual {
     // @gag: 내부 moan 출력이 강제로 음소거됨 (잡음 원천 봉쇄)
     @gag
     exposed pose cleanse(raw_text) {

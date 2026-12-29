@@ -325,7 +325,7 @@ class LustRole:
 
 
 class BoundMethod:
-    _lust_type_name = "Position"
+    _lust_type_name = "Pose"
 
     def __init__(self, instance: LustInstance, method: RoleMethod) -> None:
         self.instance = instance
@@ -336,7 +336,7 @@ class BoundMethod:
 
 
 class StaticMethodRef:
-    _lust_type_name = "Position"
+    _lust_type_name = "Pose"
 
     def __init__(self, role: LustRole, method: RoleMethod) -> None:
         self.role = role

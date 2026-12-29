@@ -42,7 +42,7 @@ function inferAstType(node, ctx, opts = {}) {
     case 'DictExpr':
       return 'Dict';
     case 'OneNightExpr':
-      return 'Position';
+      return 'Pose';
     case 'FitsExpr':
       return 'Bool';
     case 'UnaryExpr':
@@ -82,12 +82,12 @@ function inferAstType(node, ctx, opts = {}) {
           if (strict && !res.field.isConst) return null;
           return res.field.inferredType || null;
         }
-        if (res.source === 'role-method') return 'Position';
+        if (res.source === 'role-method') return 'Pose';
         const sym = res.sym;
         if (!sym) return null;
         if (sym.modulePath !== undefined) return `module:${sym.modulePath}`;
         if (sym.kind === 'role') return `role-static:${sym.name}`;
-        if (sym.kind === 'function') return 'Position';
+        if (sym.kind === 'function') return 'Pose';
         if (sym.kind === 'variable') return _resolveVarType(sym, strict);
         return null;
       }
@@ -98,7 +98,7 @@ function inferAstType(node, ctx, opts = {}) {
       const imp = ctx.importsByAlias && ctx.importsByAlias.get(node.name);
       if (imp) return `module:${imp.modulePath}`;
       if (ctx.rolesByName && ctx.rolesByName.has(node.name)) return `role-static:${node.name}`;
-      if (ctx.functionsByName && ctx.functionsByName.has(node.name)) return 'Position';
+      if (ctx.functionsByName && ctx.functionsByName.has(node.name)) return 'Pose';
       return _resolveVarType(v, strict);
     }
     case 'MemberExpr': {
@@ -107,7 +107,7 @@ function inferAstType(node, ctx, opts = {}) {
       if (rt.startsWith('module:')) {
         const mod = getOwn(STDLIB, rt.slice('module:'.length));
         const m = mod && mod.members.find((x) => x.label === node.attr);
-        return m ? (m.isProperty ? m.returnType : 'Position') : null;
+        return m ? (m.isProperty ? m.returnType : 'Pose') : null;
       }
       if (rt.startsWith('role:') || rt.startsWith('role-static:') || rt.startsWith('master:')) {
         const rn = rt.slice(rt.indexOf(':') + 1);
@@ -119,13 +119,13 @@ function inferAstType(node, ctx, opts = {}) {
           if (strict && !f.isConst) return null;
           return f.inferredType || null;
         }
-        if (members.methods.some((x) => x.name === node.attr)) return 'Position';
+        if (members.methods.some((x) => x.name === node.attr)) return 'Pose';
         return null;
       }
       const rtMethods = getOwn(METHODS_BY_TYPE, rt);
       if (rtMethods) {
         const m = rtMethods.find((x) => x.label === node.attr);
-        return m ? (m.isProperty ? m.returnType : 'Position') : null;
+        return m ? (m.isProperty ? m.returnType : 'Pose') : null;
       }
       return null;
     }
@@ -678,7 +678,7 @@ function inferExpressionType(exprText, docInfo, offset) {
     if (!res) return null;
     if (res.kind === 'import') return `module:${res.symbol.modulePath}`;
     if (res.kind === 'role') return `role-static:${res.symbol.name}`;
-    if (res.kind === 'function' || res.kind === 'role-method') return 'Position';
+    if (res.kind === 'function' || res.kind === 'role-method') return 'Pose';
     if (res.kind === 'role-field') return res.symbol.inferredType || null;
     if (res.kind === 'variable') {
       return res.symbol.typeUncertain ? null : (res.symbol.inferredType || null);

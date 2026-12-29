@@ -12,7 +12,7 @@ Lustyx uses thematic terminology throughout the language. Across the documentati
 | --- | --- | --- |
 | Entry Point | **Foreplay / Aftercare** (`foreplay` / `aftercare`) | Main entry block (`main()`) and closing keyword |
 | Declarations | **Touch / Chastity** (`touch` / `chastity`) | Mutable variable (`let`) / Immutable constant (`const`) |
-| Functions & Lambdas | **Position** (`pose`, type `Position`) / **One-Night** (`->`) | Function & method (`def`/`fn`) / Anonymous arrow lambda (`lambda`/`=>`) |
+| Functions & Lambdas | **Pose** (`pose`, type `Pose`) / **One-Night** (`->`) | Function & method (`def`/`fn`) / Anonymous arrow lambda (`lambda`/`=>`) |
 | Type Casting | **Roleplay** (`String(x)` / `Number(x)`, etc.) | Explicit type conversion (type casting) |
 | Conditionals & Match | **Probe / Deny** (`probe` / `deny`) · **Fantasy / Scene** (`fantasy` / `scene`) | Conditionals (`if`/`elif`/`else`) · Value match (`switch`/`match`) |
 | Loops & Ranges | **Thrust / Caress** (`thrust` / `caress`) · **Edging / Till / Pace** (`edging` / `till` / `pace`) | `while` / `for` · Half-open & inclusive integer ranges (`range`) |
@@ -20,7 +20,7 @@ Lustyx uses thematic terminology throughout the language. Across the documentati
 | Exceptions | **Beg / Punish / Soothe / Spank** (`beg` / `punish` / `soothe` / `spank`) · **Scar** (`Scar`) | `try` / `catch` / `finally` / `throw` · Exception object |
 | Decorators | **Gag / Blindfold** (`@gag` / `@blindfold`) | Output-muting / error-hiding decorators |
 | Collections & Lock | **Harem** (`Harem`) · **Collar** (`collar` / `uncollar`) | Insertion-ordered Set (`Set`) · Runtime write-lock (`freeze`) |
-| OOP | **Dom Role / Role / Sub** (`dom role` / `role` / `sub`) · **Contract** (`contract` / `submits_to`) | Inheritable base class / Class / Subclass · Interface (`implements`) |
+| OOP | **Dom Role / Role / Sub** (`dom role` / `role` / `sub`) · **Contract** (`contract` / `binds`) | Inheritable base class / Class / Subclass · Interface (`implements`) |
 | OOP Modifiers | **Obey / Master / Freeuse** (`obey` / `master` / `freeuse`) · **Exposed / Intimate / Locked** (`exposed` / `intimate` / `locked`) | Override / `super` / `static` · `public` / `protected` / `private` |
 | Concurrency & Modules | **Cuffs / Partner / Orgy** (`cuffs` / `partner` / `orgy`) · **Invite** (`invite` / `from ... invite`) | Mutex lock / Single worker / Thread pool · Module import (`import`) |
 
@@ -114,7 +114,7 @@ foreplay {
 ### Reserved Keywords (46)
 The following 46 keywords cannot be used as regular variable, function, `role`, or parameter names (`LustSyntaxError`):
 
-> `foreplay`, `aftercare`, `touch`, `chastity`, `hard`, `soft`, `dry`, `or`, `and`, `not`, `in`, `fits`, `edging`, `till`, `pace`, `probe`, `deny`, `fantasy`, `scene`, `thrust`, `caress`, `deeper`, `safeword`, `pose`, `climax`, `beg`, `punish`, `soothe`, `as`, `spank`, `harder`, `gentler`, `dom`, `role`, `sub`, `submits_to`, `contract`, `exposed`, `intimate`, `locked`, `obey`, `freeuse`, `self`, `master`, `invite`, `from`
+> `foreplay`, `aftercare`, `touch`, `chastity`, `hard`, `soft`, `dry`, `or`, `and`, `not`, `in`, `fits`, `edging`, `till`, `pace`, `probe`, `deny`, `fantasy`, `scene`, `thrust`, `caress`, `deeper`, `safeword`, `pose`, `climax`, `beg`, `punish`, `soothe`, `as`, `spank`, `harder`, `gentler`, `dom`, `role`, `sub`, `binds`, `contract`, `exposed`, `intimate`, `locked`, `obey`, `freeuse`, `self`, `master`, `invite`, `from`
 
 - **Exceptions**: Keywords are permitted after `.` (attribute names), as call keyword-argument names (e.g. `Config(pace=20)`), as `role` field/method names, `contract` method names, and original member names in `from "..." invite` (where an `as <alias>` clause is mandatory).
 - `master` may only be used as `master.method(...)` inside `role` methods.
@@ -123,7 +123,7 @@ The following 46 keywords cannot be used as regular variable, function, `role`, 
 These 42 global names are reserved for built-in `Type` and `ErrorType` constants and **cannot be redeclared or shadowed in any scope** (including inside functions or as `role` names; raises `ChastityViolationError`):
 
 - **Built-in Types (`BUILTIN_TYPE_NAMES`, 17)**:
-  `Dry`, `Bool`, `Number`, `String`, `List`, `Dict`, `Harem`, `Position`, `Role`, `Contract`, `Scar`, `Module`, `Cuffs`, `Partner`, `Orgy`, `Type`, `ErrorType`
+  `Dry`, `Bool`, `Number`, `String`, `List`, `Dict`, `Harem`, `Pose`, `Role`, `Contract`, `Scar`, `Module`, `Cuffs`, `Partner`, `Orgy`, `Type`, `ErrorType`
 - **Catchable Runtime Error Types (`RUNTIME_ERROR_TYPES`, 25)**:
   `LustRuntimeError`, `LustNameError`, `LustTypeError`, `TabooKeyError`, `TooDeepError`, `OverstimulatedError`, `RangeLimitError`, `DryCollectionError`, `DryPullOutError`, `HardLimitError`, `ChastityViolationError`, `CollarViolationError`, `PrematureClimaxError`, `IgnoredSafewordError`, `TangledBondageError`, `SpankError`, `BoundaryViolationError`, `ContractBreachError`, `DisobedienceError`, `ModuleInviteError`, `CircularInviteError`, `BlindfoldedError`, `PillowtalkError`, `SmutError`, `SwearError`
 

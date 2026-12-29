@@ -80,7 +80,7 @@ foreplay {
         exposed pose greet(target)
     }
 
-    dom role Host submits_to Greeter {
+    dom role Host binds Greeter {
         exposed touch name
         locked touch secret_count = 0
 
@@ -122,7 +122,7 @@ foreplay {
 | Functions / Lambdas | `pose f(a, b = 1) { climax a + b }`, `x -> x * 2`, `(a, b) -> a + b` | Keyword args supported, default return `dry`, `() -> {}` is an empty block |
 | Decorators | `@gag`, `@blindfold` | Allowed on `pose` functions and `role` methods |
 | Exceptions | `beg { ... } punish (HardLimitError as err) { ... } soothe { ... }` | Raise via `spank "message"`, re-raise via bare `spank` |
-| OOP | `dom role`, `role ... sub ... submits_to ...`, `contract` | `exposed`, `intimate`, `locked`, `obey`, `freeuse`, `master` |
+| OOP | `dom role`, `role ... sub ... binds ...`, `contract` | `exposed`, `intimate`, `locked`, `obey`, `freeuse`, `master` |
 | Concurrency | `cuffs()`, `partner(...)`, `orgy(...)` | Auto single-threaded deferred execution on `finish()` in Pyodide (web) |
 | Modules | `invite "std/pleasure" as p`, `from "std/session" invite args` | Module-private top-level declarations via `locked` |
 

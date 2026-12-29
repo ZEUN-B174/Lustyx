@@ -94,7 +94,7 @@ const FOREIGN_STMT_MAP = {
   raise: { rep: 'spank', msg: "'raise' 대신 'spank'를 사용하세요.", msgEn: "Use 'spank' instead of 'raise'." },
   class: { rep: 'role', msg: "'class' 대신 'role' (또는 상속 부모는 'dom role')을 사용하세요.", msgEn: "Use 'role' (or 'dom role' for an inheritable base class) instead of 'class'." },
   extends: { rep: 'sub', msg: "'extends' 대신 'sub'를 사용하세요.", msgEn: "Use 'sub' instead of 'extends'." },
-  implements: { rep: 'submits_to', msg: "'implements' 대신 'submits_to'를 사용하세요.", msgEn: "Use 'submits_to' instead of 'implements'." },
+  implements: { rep: 'binds', msg: "'implements' 대신 'binds'를 사용하세요.", msgEn: "Use 'binds' instead of 'implements'." },
   interface: { rep: 'contract', msg: "'interface' 대신 'contract'를 사용하세요.", msgEn: "Use 'contract' instead of 'interface'." },
   public: { rep: 'exposed', msg: "'public' 대신 'exposed'를 사용하세요.", msgEn: "Use 'exposed' instead of 'public'." },
   private: { rep: 'locked', msg: "'private' 대신 'locked'를 사용하세요.", msgEn: "Use 'locked' instead of 'private'." },
@@ -961,7 +961,7 @@ function analyzeDocument(text, options = {}) {
                 'error'
               );
             } else {
-              inferred = mem.isProperty ? mem.returnType : 'Position';
+              inferred = mem.isProperty ? mem.returnType : 'Pose';
               const specMap = getOwn(STDLIB_CALL_SPECS, stmt.modulePath);
               if (specMap && Object.prototype.hasOwnProperty.call(specMap, item.orig)) {
                 callableSig = specMap[item.orig];
@@ -970,7 +970,7 @@ function analyzeDocument(text, options = {}) {
           } else if (extInfo) {
             const extFn = resolveExportedFunction(extInfo, item.orig);
             if (extFn) {
-              inferred = 'Position';
+              inferred = 'Pose';
               callableSig = buildUserCallSpec(
                 item.bind,
                 extFn.paramSpecs || (extFn.params || []).map((n) => ({ name: n, hasDefault: false }))

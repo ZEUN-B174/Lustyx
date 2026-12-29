@@ -486,7 +486,7 @@ class LustModule:
 class LustBuiltin:
     """파이썬 함수 내부 속성 노출을 막는 내장 함수 래퍼."""
 
-    _lust_type_name = "Position"
+    _lust_type_name = "Pose"
 
     def __init__(self, name: str, fn: Callable[..., Any]) -> None:
         self.name = name
@@ -508,7 +508,7 @@ class ParamSpec:
 
 @dataclass(eq=False)
 class LustFunction:
-    _lust_type_name = "Position"
+    _lust_type_name = "Pose"
 
     name: str
     params: list[ParamSpec]

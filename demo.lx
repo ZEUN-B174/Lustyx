@@ -63,7 +63,7 @@ dom role DomVault {
     }
 }
 
-role SubVault sub DomVault submits_to VaultSpec {
+role SubVault sub DomVault binds VaultSpec {
     exposed touch label = "alpha"
     locked chastity secret = "하위 Sub만의 독립 비밀"
 

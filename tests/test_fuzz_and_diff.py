@@ -95,7 +95,7 @@ dom role BaseSpeaker {
         climax self._boost(times)
     }
 }
-role LoudSpeaker sub BaseSpeaker submits_to Speaker {
+role LoudSpeaker sub BaseSpeaker binds Speaker {
     locked touch tag = "loud"
     @blindfold
     obey exposed pose speak(msg_text, times = 1) {
@@ -740,7 +740,7 @@ touch _vals = [
                 run_snippet(f"{fn}(_vals[{a}], bad_kw=1)")
 
             std_calls = [
-                "p.bare", "p.bottom", "p.ceiling", "p.escalate", "p.floor_me",
+                "p.bare", "p.bottom", "p.rise", "p.sink",
                 "p.peak", "p.pick", "p.restrain", "p.rhythm", "p.root",
                 "p.roulette", "p.smooth", "p.wave", "p.whim",
                 "a.dress_time", "a.drift", "a.gap", "a.is_after_hours",
@@ -904,7 +904,7 @@ touch _vals = [
                 "    Base,\n"
                 "    Spec as S,\n"
                 ")\n"
-                "role Child sub bm.Base submits_to S {\n"
+                "role Child sub bm.Base binds S {\n"
                 "    obey exposed pose greet(who) {\n"
                 '        climax master.greet(who) + m"+{self.power}"\n'
                 "    }\n"
@@ -1085,7 +1085,7 @@ process.stdout.write(JSON.stringify(crashes));
                 + "    exposed pose get_p_sec() { climax self.sec }\n"
                 '    obey exposed pose chain() { climax master.chain() + "->P" }\n'
                 "}\n"
-                "role C sub P submits_to K {\n"
+                "role C sub P binds K {\n"
                 f"    {c_sec_vis} touch sec = {c_sec_val}\n"
                 "    exposed pose get_c_sec() { climax self.sec }\n"
                 "    exposed pose read_ints() { climax [self.g_int, self.p_int] }\n"

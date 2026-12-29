@@ -65,10 +65,6 @@ def _build_pleasure_module() -> LustModule:
         try: return math.sqrt(v)
         except (ValueError, OverflowError) as err: raise LustRuntimeError(msg(f"root() 계산 오류: {err}", f"root() error: {err}"))
 
-    def p_escalate(x: Any, y: Any) -> float:
-        try: return math.pow(_req_num(x, "escalate()"), _req_num(y, "escalate()"))
-        except (ValueError, OverflowError) as err: raise LustRuntimeError(msg(f"escalate() 계산 오류: {err}", f"escalate() error: {err}"))
-
     def p_smooth(x: Any, *rest: Any) -> Any:
         v = _req_num(x, "smooth()")
         if rest and not (len(rest) == 1 and _is_int(rest[0])):
@@ -124,9 +120,8 @@ def _build_pleasure_module() -> LustModule:
             "PI": math.pi, "E": math.e, "GOLDEN_RATIO": (1.0 + math.sqrt(5.0)) / 2.0,
             "bare": LustBuiltin("pleasure.bare", _math_unary(abs, "bare()")),
             "root": LustBuiltin("pleasure.root", p_root),
-            "escalate": LustBuiltin("pleasure.escalate", p_escalate),
-            "floor_me": LustBuiltin("pleasure.floor_me", _math_unary(math.floor, "floor_me()")),
-            "ceiling": LustBuiltin("pleasure.ceiling", _math_unary(math.ceil, "ceiling()")),
+            "sink": LustBuiltin("pleasure.sink", _math_unary(math.floor, "sink()")),
+            "rise": LustBuiltin("pleasure.rise", _math_unary(math.ceil, "rise()")),
             "smooth": LustBuiltin("pleasure.smooth", p_smooth),
             "bottom": LustBuiltin("pleasure.bottom", lambda *a: _pleasure_agg(min, "bottom()", a)),
             "peak": LustBuiltin("pleasure.peak", lambda *a: _pleasure_agg(max, "peak()", a)),
