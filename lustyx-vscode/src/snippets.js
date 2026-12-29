@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Lustyx (.lx) v2.0.0 Context-Aware Code Snippets (Pure JS)
+ * Lustyx (.lx) v0.1.0 Context-Aware Code Snippets (Pure JS)
  * Shared between VS Code (lustyx-vscode/) and Monaco (web playground).
  * Must NOT require Node-only or VS Code-only modules.
  */
@@ -18,7 +18,7 @@ const SNIPPETS = [
       '    $0',
       '} aftercare',
     ].join('\n'),
-    description: () => tr('Lustyx v2.0 메인 진입 블록 (foreplay ... aftercare)', 'Lustyx v2.0 main entry block (foreplay ... aftercare)'),
+    description: () => tr('Lustyx v0.1 메인 진입 블록 (foreplay ... aftercare)', 'Lustyx v0.1 main entry block (foreplay ... aftercare)'),
   },
   {
     name: 'Probe Condition',

@@ -1,4 +1,4 @@
-"""Regression tests for web/runtime/web_runner.py and web/build.py (v2.0.0)."""
+"""Regression tests for web/runtime/web_runner.py and web/build.py (v0.1.0)."""
 
 from __future__ import annotations
 

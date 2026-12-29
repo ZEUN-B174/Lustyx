@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Lustyx (.lx) v2.0.0 Type Inference & Symbol Resolution Helpers (Pure JS)
+ * Lustyx (.lx) v0.1.0 Type Inference & Symbol Resolution Helpers (Pure JS)
  * Extracted from analyzer.js.
  */
 

@@ -1,6 +1,6 @@
 # AGENTS.md — Lustyx (`.lx`) AI 에이전트 작업 가이드
 
-이 저장소는 순수 Python 표준 라이브러리 기반 패키지 `lustyx/`로 실행되는 커스텀 언어 **Lustyx (`.lx`) v2.0.0** 프로젝트입니다.
+이 저장소는 순수 Python 표준 라이브러리 기반 패키지 `lustyx/`로 실행되는 커스텀 언어 **Lustyx (`.lx`) v0.1.0** 프로젝트입니다.
 `.lx` 스크립트를 작성하거나 `lustyx/` 인터프리터를 수정할 때, **파이썬/JS 문법을 섞어 쓰지 말고 반드시 아래 규칙을 준수**하세요.
 
 ---
@@ -8,8 +8,8 @@
 ## 1. 저장소 구조 및 실행·검증 명령
 
 ```text
-lustyx/                # Lustyx v2.0.0 패키지 (외부 의존성 0개, 표준 라이브러리 전용)
-  __init__.py          # __version__("2.0.0") 및 공개 심볼 익스포트
+lustyx/                # Lustyx v0.1.0 패키지 (외부 의존성 0개, 표준 라이브러리 전용)
+  __init__.py          # __version__("0.1.0") 및 공개 심볼 익스포트
   __main__.py          # `python -m lustyx` CLI 진입점
   errors.py            # 27종 LustError 계층, LustExit, 예약 타입/예외명
   i18n.py              # 다국어(ko/en) 메시지 카탈로그 및 언어 해석(resolve_lang)
@@ -112,7 +112,7 @@ python -m unittest discover -s tests -v    # 전체 회귀 테스트 스위트 �
   - 논리 `and`, `or`(단락 평가, 피연산자 값 반환), `not` (`&&`/`||`/`!` 미지원)
   - 비교·포함·타입: `==`, `!=` (`hard != 1`, `NaN != NaN`, 컬렉션 재귀 비교), 비결합 `<`, `<=`, `>`, `>=`, `x in col` / `x not in col` (`List`/`Dict`/`Harem`/`String`/`Scar`), `expr fits Type|ErrorType|Role|Contract` (연쇄 표기 불가 → `and` 사용; `dry` 확인은 `x fits Dry`)
   - 산술·비트: `+`, `-`, `*`, `/`(실수), `~/`(정수 바닥 나눗셈), `%`, `**`(우결합 거듭제곱, `-2 ** 2 == -4`), 단항 `+`/`-`, 비트 연산 `&`, `|`, `^`, `~`, `<<`, `>>` (정수 전용, `Bool` 금지, 시프트·거듭제곱 100,000비트 제한)
-  - 형변환(롤플레이): 직접 타입 호출 `String(x)` / `Number(x)` / `Bool(x)` / `List(x)` / `Harem(x)` (고차함수 콜백 전달 가능; `expr as Type` 문법은 v2.0.0에서 제거됨, `as`는 `invite`/`punish` 별칭 전용)
+  - 형변환(롤플레이): 직접 타입 호출 `String(x)` / `Number(x)` / `Bool(x)` / `List(x)` / `Harem(x)` (고차함수 콜백 전달 가능; `expr as Type` 문법은 지원하지 않으며, `as`는 `invite`/`punish` 별칭 전용)
   - 복합 대입 `+=`, `-=`, `*=`, `/=`, `~/=`, `%=`, `**=`, `&=`, `|=`, `^=`, `<<=`, `>>=` / 증감 문장 `target harder`(+1) / `target gentler`(-1)
 - **제어문**:
   - `probe cond { ... } deny probe cond2 { ... } deny { ... }`

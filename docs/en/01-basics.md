@@ -1,6 +1,6 @@
 # 01. Basics & Glossary
 
-This guide covers Lustyx (`.lx`) v2.0.0 core terminology, the execution model (`foreplay` / `aftercare`), comments and newline rules, variables and constants, literals, operators, casting (`Number()`/`String()` etc.), and built-in I/O functions.
+This guide covers Lustyx (`.lx`) v0.1.0 core terminology, the execution model (`foreplay` / `aftercare`), comments and newline rules, variables and constants, literals, operators, casting (`Number()`/`String()` etc.), and built-in I/O functions.
 
 ---
 
@@ -210,7 +210,7 @@ In conditional contexts (`probe`, `thrust`, `and`, `or`, `not`, `? :`, `swear`),
   - Supports `Type`, `ErrorType`, `Role`, or `Contract` on the right: `x fits Number`, `x fits Dry`, `inst fits Host`, `inst fits Greeter`, `err fits HardLimitError`.
 - **Explicit Casting (Callable Types)**:
   - Supports 5 target types: `String`, `Number`, `Bool`, `List`, `Harem`.
-  - Use **`Type(expr)`** (calling with no args returns defaults: `Number()` → `0`, `String()` → `""`, `Bool()` → `soft`, `List()` → `[]`, `Harem()` → `harem()`). `expr as Type` was removed in v2.0.0; `as` is now strictly for `invite`/`punish` aliasing.
+  - Use **`Type(expr)`** (calling with no args returns defaults: `Number()` → `0`, `String()` → `""`, `Bool()` → `soft`, `List()` → `[]`, `Harem()` → `harem()`). `expr as Type` is not supported; `as` is strictly for `invite`/`punish` aliasing.
   - Type objects are first-class callables, so `Number("2") ** 3` avoids precedence ambiguity and `["1", "2"].dress_up(Number)` works directly.
   - Examples: `Number("42")`, `String(10)`, `List("abc")` (`["a", "b", "c"]`), `Harem({"a": 1})` (`harem(["a"])`).
 

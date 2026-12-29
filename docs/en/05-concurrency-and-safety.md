@@ -1,6 +1,6 @@
 # 05. Concurrency (`Cuffs` · `Partner` · `Orgy`) & Safety Limits
 
-Lustyx v2.0.0 includes built-in mutex locks, single background workers, and worker thread pools directly in the language runtime.
+Lustyx v0.1.0 includes built-in mutex locks, single background workers, and worker thread pools directly in the language runtime.
 
 ---
 

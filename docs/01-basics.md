@@ -1,6 +1,6 @@
 # 01. 기초 문법 & 용어 대조표
 
-이 문서는 Lustyx (`.lx`) v2.0.0의 핵심 용어 대조표, 실행 모델(전희·애프터케어), 주석·줄바꿈 규칙, 변수와 상수, 리터럴, 연산자, 롤플레이(형변환), 기본 내장 입출력 함수를 설명합니다.
+이 문서는 Lustyx (`.lx`) v0.1.0의 핵심 용어 대조표, 실행 모델(전희·애프터케어), 주석·줄바꿈 규칙, 변수와 상수, 리터럴, 연산자, 롤플레이(형변환), 기본 내장 입출력 함수를 설명합니다.
 
 ---
 
@@ -210,7 +210,7 @@ foreplay {
   - `x fits Number`, `x fits String`, `x fits Dry`, `inst fits Host`, `inst fits Greeter`, `err fits HardLimitError`처럼 오른쪽에 `Type`, `ErrorType`, `Role`, `Contract`를 둘 수 있습니다.
 - **롤플레이 (타입 생성자 호출, 명시적 형변환)**:
   - 대상 타입은 `String`, `Number`, `Bool`, `List`, `Harem` 5종을 지원합니다.
-  - **`Type(expr)`** 형태로 변환합니다(인자 없이 `Number()`, `String()`, `Bool()`, `List()`, `Harem()` 호출 시 각각 `0`, `""`, `soft`, `[]`, `harem()` 반환). `expr as Type` 문법은 v2.0.0에서 제거되었으며, `as`는 `invite`/`punish` 별칭 전용입니다.
+  - **`Type(expr)`** 형태로 변환합니다(인자 없이 `Number()`, `String()`, `Bool()`, `List()`, `Harem()` 호출 시 각각 `0`, `""`, `soft`, `[]`, `harem()` 반환). `expr as Type` 문법은 지원하지 않으며, `as`는 `invite`/`punish` 별칭 전용입니다.
   - `Number`, `String` 등은 일급 객체이므로 `Number("2") ** 3`처럼 우선순위 충돌 없이 바로 쓰고, `["1", "2"].dress_up(Number)`처럼 고차 함수에도 바로 넘길 수 있습니다.
   - 예: `Number("42")`, `String(10)`, `List("abc")` (`["a", "b", "c"]`), `Harem({"a": 1})` (`harem(["a"])`).
 

@@ -1,6 +1,6 @@
 # 02. Control Flow, Functions (`pose`) & Exceptions
 
-This guide covers Lustyx v2.0.0 control flow (`probe`, `fantasy`, `thrust`, `caress`), integer range expressions, functions (`pose`), arrow lambdas (`->`), built-in decorators (`@gag`, `@blindfold`), and structured exception handling (`beg` / `punish` / `soothe` / `spank`).
+This guide covers Lustyx v0.1.0 control flow (`probe`, `fantasy`, `thrust`, `caress`), integer range expressions, functions (`pose`), arrow lambdas (`->`), built-in decorators (`@gag`, `@blindfold`), and structured exception handling (`beg` / `punish` / `soothe` / `spank`).
 
 ---
 
@@ -155,7 +155,7 @@ foreplay {
 
 ## 5. Built-in Decorators (`@gag` · `@blindfold`)
 
-Lustyx v2.0.0 supports `@gag` and `@blindfold` on `pose` functions and `role` methods (duplicates or unknown decorator names raise `LustSyntaxError`).
+Lustyx v0.1.0 supports `@gag` and `@blindfold` on `pose` functions and `role` methods (duplicates or unknown decorator names raise `LustSyntaxError`).
 
 - **`@gag`**: Mutes all `moan()` output during execution and propagates to nested calls as well as spawned `partner`/`orgy` workers (`whimper` and `whisper` remain active).
 - **`@blindfold`**: Intercepts any `LustRuntimeError` escaping the function/method and replaces it with a **`BlindfoldedError`** stripped of line number, file, cause, and stack trace.

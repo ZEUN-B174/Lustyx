@@ -1,6 +1,6 @@
 # AGENTS.md — AI Agent Guide for Lustyx (`.lx`) User Projects
 
-This document is the ruleset for AI agents writing, executing, and debugging `.lx` scripts using the globally installed **Lustyx (`.lx`) v2.0.0** CLI (`lustyx`).
+This document is the ruleset for AI agents writing, executing, and debugging `.lx` scripts using the globally installed **Lustyx (`.lx`) v0.1.0** CLI (`lustyx`).
 When writing or editing `.lx` code, **never mix in Python or JavaScript syntax — strictly follow the rules below.**
 
 ---
@@ -69,7 +69,7 @@ lustyx -h                       # Print help (--help)
   - Logical: `and`, `or` (short-circuiting, operand-returning), `not` (`&&`/`||`/`!` unsupported)
   - Comparison / Membership / Type: `==`, `!=` (`hard != 1`, `NaN != NaN`, recursive collection equality); non-chainable `<`, `<=`, `>`, `>=`, `x in col` / `x not in col`, `expr fits Type|ErrorType|Role|Contract` (combine with `and`; check `dry` with `x fits Dry`)
   - Arithmetic & Bitwise: `+`, `-`, `*`, `/` (float), `~/` (floor div), `%`, `**` (right-assoc, `-2 ** 2 == -4`), unary `+`/`-`, bitwise `&`, `|`, `^`, `~`, `<<`, `>>` (integers only, no `Bool`, 100,000-bit limit)
-  - Casting: callable `String(x)` / `Number(x)` / `Bool(x)` / `List(x)` / `Harem(x)` (`expr as Type` removed in v2.0.0; `as` is alias-only)
+  - Casting: callable `String(x)` / `Number(x)` / `Bool(x)` / `List(x)` / `Harem(x)` (`expr as Type` is not supported; `as` is alias-only)
   - Compound assignment: `+=`, `-=`, `*=`, `/=`, `~/=`, `%=`, `**=`, `&=`, `|=`, `^=`, `<<=`, `>>=` / Postfix: `target harder` (+1), `target gentler` (-1)
 - **Control Flow**:
   - `probe cond { ... } deny probe cond2 { ... } deny { ... }`
