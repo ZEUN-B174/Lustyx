@@ -106,12 +106,12 @@
   --search-mark-bg: rgba(255, 77, 141, 0.28);
   --search-mark-fg: #fff;
 
-  --censor-bg: #2b2135;
-  --censor-hover-bg: #382b45;
-  --censor-border: rgba(234, 225, 238, 0.14);
-  --censor-hover-border: rgba(179, 124, 255, 0.38);
-  --censor-open-bg: rgba(179, 124, 255, 0.10);
-  --censor-open-border: rgba(179, 124, 255, 0.25);
+  --censor-bg: #d4c6e0;
+  --censor-hover-bg: #ebe2f3;
+  --censor-border: transparent;
+  --censor-hover-border: var(--accent);
+  --censor-open-bg: rgba(234, 225, 238, 0.06);
+  --censor-open-border: rgba(234, 225, 238, 0.14);
 
   --scrollbar-thumb: #352742;
   --scrollbar-thumb-hover: #513863;
@@ -806,32 +806,46 @@ kbd {
 
 .markdown-body .doc-censor {
   display: inline-block;
+  min-width: 3.6em;
   border: 1px solid var(--censor-border);
-  border-radius: 5px;
+  border-radius: 2px;
   background: var(--censor-bg);
-  padding: 1px 7px;
+  padding: 0 0.4em;
+  line-height: 1.35;
+  vertical-align: baseline;
   cursor: pointer;
-  transition: background 0.18s ease, border-color 0.18s ease;
+  user-select: none;
+  transition: background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .markdown-body .doc-censor:not(.is-revealed):hover {
   background: var(--censor-hover-bg);
   border-color: var(--censor-hover-border);
+  box-shadow: 0 0 0 2px var(--accent-glow);
 }
 
 .markdown-body .doc-censor-text {
+  color: transparent;
   opacity: 0;
   user-select: none;
   pointer-events: none;
-  transition: opacity 0.18s ease;
+  transition: opacity 0.16s ease, color 0.16s ease;
 }
 
 .markdown-body .doc-censor.is-revealed {
+  min-width: 0;
   background: var(--censor-open-bg);
   border-color: var(--censor-open-border);
+  box-shadow: none;
+  user-select: text;
+}
+
+.markdown-body .doc-censor.is-revealed:hover {
+  border-color: var(--border-strong);
 }
 
 .markdown-body .doc-censor.is-revealed .doc-censor-text {
+  color: inherit;
   opacity: 1;
   user-select: text;
   pointer-events: auto;
@@ -1852,12 +1866,12 @@ html[data-theme="light"] {
   --search-mark-bg: rgba(194, 24, 91, 0.2);
   --search-mark-fg: #7a0e38;
 
-  --censor-bg: #dfd3ea;
-  --censor-hover-bg: #d1c1e1;
-  --censor-border: rgba(48, 29, 66, 0.18);
-  --censor-hover-border: rgba(124, 58, 237, 0.42);
-  --censor-open-bg: rgba(124, 58, 237, 0.10);
-  --censor-open-border: rgba(124, 58, 237, 0.28);
+  --censor-bg: #1f1726;
+  --censor-hover-bg: #362545;
+  --censor-border: transparent;
+  --censor-hover-border: var(--accent);
+  --censor-open-bg: rgba(31, 23, 38, 0.06);
+  --censor-open-border: rgba(31, 23, 38, 0.16);
 
   --scrollbar-thumb: #cbbdd8;
   --scrollbar-thumb-hover: #b29ec4;

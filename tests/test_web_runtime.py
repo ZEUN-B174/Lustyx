@@ -677,6 +677,41 @@ class TestWebRuntime(unittest.TestCase):
             self.assertIn("family=Noto+Sans+Tifinagh", pg_html)
             velvet_css = (dist / "assets" / "velvet.css").read_text(encoding="utf-8")
             self.assertIn('"Noto Sans Tifinagh"', velvet_css)
+
+            def _rel_luminance(hex_color: str) -> float:
+                h = hex_color.lstrip("#")
+                channels = [int(h[i : i + 2], 16) / 255.0 for i in (0, 2, 4)]
+                lin = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
+                return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+
+            def _contrast_ratio(fg: str, bg: str) -> float:
+                l1, l2 = sorted((_rel_luminance(fg), _rel_luminance(bg)), reverse=True)
+                return (l1 + 0.05) / (l2 + 0.05)
+
+            def _extract_var(block: str, name: str) -> str:
+                m = re.search(rf"{re.escape(name)}\s*:\s*(#[0-9a-fA-F]{{6}})\b", block)
+                self.assertIsNotNone(m, f"Missing hex token {name}")
+                return m.group(1)
+
+            root_m = re.search(r":root\s*\{([^}]*)\}", velvet_css)
+            light_m = re.search(r'html\[data-theme="light"\]\s*\{([^}]*)\}', velvet_css)
+            self.assertIsNotNone(root_m, "Missing :root block in velvet.css")
+            self.assertIsNotNone(light_m, 'Missing html[data-theme="light"] block in velvet.css')
+            dark_bg = _extract_var(root_m.group(1), "--bg-void")
+            dark_censor = _extract_var(root_m.group(1), "--censor-bg")
+            light_bg = _extract_var(light_m.group(1), "--bg-table")
+            light_censor = _extract_var(light_m.group(1), "--censor-bg")
+            self.assertGreaterEqual(_contrast_ratio(dark_censor, dark_bg), 7.0)
+            self.assertGreaterEqual(_contrast_ratio(light_censor, light_bg), 7.0)
+
+            censor_rule = re.search(r"\.markdown-body\s+\.doc-censor\s*\{([^}]*)\}", velvet_css)
+            censor_text_rule = re.search(r"\.markdown-body\s+\.doc-censor-text\s*\{([^}]*)\}", velvet_css)
+            self.assertIsNotNone(censor_rule, "Missing .markdown-body .doc-censor rule")
+            self.assertIsNotNone(censor_text_rule, "Missing .markdown-body .doc-censor-text rule")
+            self.assertIn("min-width:", censor_rule.group(1))
+            self.assertIn("border-radius: 2px;", censor_rule.group(1))
+            self.assertIn("color: transparent;", censor_text_rule.group(1))
+
             monaco_js = (dist / "playground" / "monaco-lustyx.js").read_text(encoding="utf-8")
             self.assertIn('"Noto Sans Tifinagh"', monaco_js)
 
