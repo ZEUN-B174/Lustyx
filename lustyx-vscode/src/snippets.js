@@ -21,17 +21,6 @@ const SNIPPETS = [
     description: () => tr('Lustyx v0.1 메인 진입 블록 (foreplay ... aftercare)', 'Lustyx v0.1 main entry block (foreplay ... aftercare)'),
   },
   {
-    name: 'Probe Condition',
-    prefix: 'probe',
-    scope: 'statement',
-    body: [
-      'probe ${1:condition} {',
-      '    $0',
-      '}',
-    ].join('\n'),
-    description: () => tr('probe 조건문 블록', 'probe conditional block'),
-  },
-  {
     name: 'Probe Deny Branch',
     prefix: 'probe-deny',
     scope: 'statement',
@@ -61,28 +50,6 @@ const SNIPPETS = [
     description: () => tr('fantasy / scene / deny 값 매칭 분기', 'fantasy / scene / deny value match block'),
   },
   {
-    name: 'Thrust Loop',
-    prefix: 'thrust',
-    scope: 'statement',
-    body: [
-      'thrust ${1:condition} {',
-      '    $0',
-      '}',
-    ].join('\n'),
-    description: () => tr('thrust 조건 반복문 (while)', 'thrust conditional loop (while)'),
-  },
-  {
-    name: 'Caress Loop',
-    prefix: 'caress',
-    scope: 'statement',
-    body: [
-      'caress ${1:i} in ${2:edging 5} {',
-      '    $0',
-      '}',
-    ].join('\n'),
-    description: () => tr('caress 단일 변수 반복문', 'caress single-variable loop'),
-  },
-  {
     name: 'Caress Indexed Loop',
     prefix: 'caress2',
     scope: 'statement',
@@ -92,18 +59,6 @@ const SNIPPETS = [
       '}',
     ].join('\n'),
     description: () => tr('caress 인덱스/값 (또는 키/값) 쌍 반복문', 'caress index/value (or key/value) pair loop'),
-  },
-  {
-    name: 'Pose Function',
-    prefix: 'pose',
-    scope: 'memberOrStatement',
-    body: [
-      'pose ${1:name}(${2:params}) {',
-      '    $0',
-      '    climax ${3:dry}',
-      '}',
-    ].join('\n'),
-    description: () => tr('pose 함수 선언', 'pose function declaration'),
   },
   {
     name: 'Arrow Lambda',
@@ -141,21 +96,6 @@ const SNIPPETS = [
     description: () => tr('beg / punish / soothe 예외 및 정리 블록', 'beg / punish / soothe exception and cleanup block'),
   },
   {
-    name: 'Role',
-    prefix: 'role',
-    scope: 'declaration',
-    body: [
-      'role ${1:RoleName} {',
-      '    exposed touch ${2:name}',
-      '',
-      '    exposed pose ${3:act}() {',
-      '        $0',
-      '    }',
-      '}',
-    ].join('\n'),
-    description: () => tr('일반 role 클래스 선언', 'Plain role class declaration'),
-  },
-  {
     name: 'Dom Role',
     prefix: 'dom-role',
     scope: 'declaration',
@@ -188,17 +128,6 @@ const SNIPPETS = [
       '}',
     ].join('\n'),
     description: () => tr('dom role을 상속받는 하위 role 선언', 'Subordinate role inheriting from a dom role'),
-  },
-  {
-    name: 'Contract Interface',
-    prefix: 'contract',
-    scope: 'declaration',
-    body: [
-      'contract ${1:ContractName} {',
-      '    exposed pose ${2:method}(${3:arg})',
-      '}',
-    ].join('\n'),
-    description: () => tr('contract 인터페이스 선언', 'contract interface declaration'),
   },
   {
     name: 'Invite std/pleasure',

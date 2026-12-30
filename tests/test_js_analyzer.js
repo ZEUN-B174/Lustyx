@@ -2346,34 +2346,50 @@ if (fs.existsSync(bundlePath)) {
   assert.ok(callArgRes && callArgRes.items.some((x) => x.label === 'diameter' && x.kind === 'Variable'), 'Call arg must offer diameter variable');
   assert.ok(!callArgRes.items.some((x) => x.kind === 'Snippet' && ['dom-role', 'role', 'foreplay', 'probe'].includes(x.label)), 'Call arg must not offer declaration/statement snippets');
 
-  // 4. Top-level start of line offers plain `role` snippet, `dom-role`, `role-sub`, `foreplay`, and bare `role` keyword
+  // 4. Top-level start of line offers composite snippets, bare keywords ranked ABOVE snippets, and NO pruned single-keyword snippets (Issue #46)
   const topRes = completeAtMarker('|');
   assert.ok(topRes && topRes.items.length > 0);
-  const roleSnip = topRes.items.find((x) => x.label === 'role' && x.kind === 'Snippet');
-  assert.ok(roleSnip, 'Top-level completions must include plain role snippet');
-  assert.ok(roleSnip.insertText.includes('role ${1:RoleName}'), `Unexpected role snippet body: ${roleSnip.insertText}`);
-  assert.ok(topRes.items.some((x) => x.label === 'role' && x.kind === 'Keyword'), 'Bare role keyword must remain available');
-  for (const expected of ['dom-role', 'role-sub', 'foreplay']) {
+  for (const expected of ['foreplay', 'dom-role', 'role-sub', 'invite-pleasure']) {
     assert.ok(topRes.items.some((x) => x.label === expected && x.kind === 'Snippet'), `Top-level must include snippet ${expected}`);
   }
+  for (const kw of ['role', 'foreplay', 'invite']) {
+    assert.ok(topRes.items.some((x) => x.label === kw && x.kind === 'Keyword'), `Bare ${kw} keyword must remain available`);
+  }
+  for (const removed of ['role', 'contract', 'pose']) {
+    assert.ok(!topRes.items.some((x) => x.label === removed && x.kind === 'Snippet'), `Pruned snippet ${removed} must not appear at top level`);
+  }
+  const topForeplayKw = topRes.items.find((x) => x.label === 'foreplay' && x.kind === 'Keyword');
+  const topForeplaySnip = topRes.items.find((x) => x.label === 'foreplay' && x.kind === 'Snippet');
+  assert.ok(topForeplayKw.sortText < topForeplaySnip.sortText, 'Keyword foreplay must sort above snippet foreplay');
+  const topInviteKw = topRes.items.find((x) => x.label === 'invite' && x.kind === 'Keyword');
+  const topInvitePleasureSnip = topRes.items.find((x) => x.label === 'invite-pleasure' && x.kind === 'Snippet');
+  assert.ok(topInviteKw.sortText < topInvitePleasureSnip.sortText, 'Keyword invite must sort above snippet invite-pleasure');
 
-  // 5. Inside foreplay { | } offers role, probe, caress snippets, NOT foreplay or invite-pleasure
+  // 5. Inside foreplay { | } offers composite boilerplate snippets and keywords ranked above snippets, NOT pruned short snippets or top-level-only snippets
   const fpBodyRes = completeAtMarker('foreplay {\n  |\n} aftercare');
   assert.ok(fpBodyRes);
-  for (const expected of ['role', 'probe', 'caress']) {
+  for (const expected of ['probe-deny', 'fantasy', 'caress2', 'beg-punish', 'dom-role', 'cuffs']) {
     assert.ok(fpBodyRes.items.some((x) => x.label === expected && x.kind === 'Snippet'), `foreplay body must include snippet ${expected}`);
   }
-  for (const forbidden of ['foreplay', 'invite-pleasure']) {
+  for (const kw of ['probe', 'thrust', 'caress', 'fantasy']) {
+    assert.ok(fpBodyRes.items.some((x) => x.label === kw && x.kind === 'Keyword'), `foreplay body must include keyword ${kw}`);
+  }
+  for (const forbidden of ['probe', 'thrust', 'caress', 'pose', 'role', 'contract', 'foreplay', 'invite-pleasure']) {
     assert.ok(!fpBodyRes.items.some((x) => x.label === forbidden && x.kind === 'Snippet'), `foreplay body must not include snippet ${forbidden}`);
   }
+  const fpProbeKw = fpBodyRes.items.find((x) => x.label === 'probe' && x.kind === 'Keyword');
+  const fpProbeDenySnip = fpBodyRes.items.find((x) => x.label === 'probe-deny' && x.kind === 'Snippet');
+  assert.ok(fpProbeKw.sortText < fpProbeDenySnip.sortText, 'Keyword probe must sort above snippet probe-deny');
+  const fpFantasyKw = fpBodyRes.items.find((x) => x.label === 'fantasy' && x.kind === 'Keyword');
+  const fpFantasySnip = fpBodyRes.items.find((x) => x.label === 'fantasy' && x.kind === 'Snippet');
+  assert.ok(fpFantasyKw.sortText < fpFantasySnip.sortText, 'Keyword fantasy must sort above snippet fantasy');
 
-  // 6. Inside role body offers `pose` snippet and `init`/`voice`, NOT dom-role/role/foreplay/probe
+  // 6. Inside role body offers `init`/`voice`, NOT pruned `pose` or statement/declaration snippets
   const roleBodyRes = completeAtMarker('dom role Circle {\n  |\n}');
   assert.ok(roleBodyRes);
-  assert.ok(roleBodyRes.items.some((x) => x.label === 'pose' && x.kind === 'Snippet'), 'role body must include pose snippet');
   assert.ok(roleBodyRes.items.some((x) => x.label === 'init'), 'role body must include init');
   assert.ok(roleBodyRes.items.some((x) => x.label === 'voice'), 'role body must include voice');
-  for (const forbidden of ['dom-role', 'role', 'foreplay', 'probe']) {
+  for (const forbidden of ['pose', 'dom-role', 'role', 'foreplay', 'probe', 'probe-deny']) {
     assert.ok(!roleBodyRes.items.some((x) => x.label === forbidden && x.kind === 'Snippet'), `role body must not include snippet ${forbidden}`);
   }
 
@@ -2382,8 +2398,12 @@ if (fs.existsSync(bundlePath)) {
   const domRoleSnip = hyphenRes && hyphenRes.items.find((x) => x.label === 'dom-role' && x.kind === 'Snippet');
   assert.ok(domRoleSnip, 'dom-r| must match dom-role snippet');
   assert.strictEqual(domRoleSnip.replaceLength, 5, 'dom-r| must set replaceLength=5 on dom-role');
+  const probeHyphenRes = completeAtMarker('foreplay {\n  probe-d|\n} aftercare');
+  const probeDenySnip = probeHyphenRes && probeHyphenRes.items.find((x) => x.label === 'probe-deny' && x.kind === 'Snippet');
+  assert.ok(probeDenySnip, 'probe-d| must match probe-deny snippet');
+  assert.strictEqual(probeDenySnip.replaceLength, 7, 'probe-d| must set replaceLength=7 on probe-deny');
 
-  // 8. Browser bundle exposes the updated computeCompletions behavior
+  // 8. Browser bundle exposes the updated computeCompletions behavior (Issue #46)
   const bundlePath = path.join(REPO_ROOT, 'web', 'dist', 'playground', 'vendor', 'lustyx-lang.js');
   if (fs.existsSync(bundlePath)) {
     const sandbox = { console };
@@ -2399,10 +2419,13 @@ if (fs.existsSync(bundlePath)) {
       'Bundled lustyx-lang.js must suppress completions in parameter names'
     );
     const bTop = sandbox.LustyxLang.computeCompletions(sandbox.LustyxLang.analyzeDocument(''), 0, '', '', {});
-    assert.ok(
-      bTop && bTop.items.some((x) => x.label === 'role' && x.kind === 'Snippet'),
-      'Bundled lustyx-lang.js must include plain role snippet at top level'
-    );
+    const bTopForeplayKw = bTop && bTop.items.find((x) => x.label === 'foreplay' && x.kind === 'Keyword');
+    const bTopForeplaySnip = bTop && bTop.items.find((x) => x.label === 'foreplay' && x.kind === 'Snippet');
+    assert.ok(bTopForeplayKw && bTopForeplaySnip && bTopForeplayKw.sortText < bTopForeplaySnip.sortText, 'Bundled lustyx-lang.js must sort keyword foreplay above snippet foreplay');
+    const fpSrc = 'foreplay {\n  \n} aftercare';
+    const bFp = sandbox.LustyxLang.computeCompletions(sandbox.LustyxLang.analyzeDocument(fpSrc), fpSrc.indexOf('\n  \n') + 3, '  ', '', {});
+    assert.ok(bFp && !bFp.items.some((x) => x.label === 'probe' && x.kind === 'Snippet'), 'Bundled lustyx-lang.js must not include pruned probe snippet');
+    assert.ok(bFp && bFp.items.some((x) => x.label === 'probe-deny' && x.kind === 'Snippet'), 'Bundled lustyx-lang.js must include probe-deny snippet');
   }
 }
 

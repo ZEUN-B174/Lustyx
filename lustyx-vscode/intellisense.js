@@ -771,7 +771,7 @@ function computeCompletions(docInfo, offset, linePrefix, afterCursor, opts = {})
         documentation: buildMarkdownDoc(snip.body, descText, ''),
         insertText: snip.body,
         isSnippet: true,
-        sortText: `3_0_${prefix}`,
+        sortText: `3_1_${prefix}`,
       };
       if (snippetReplaceLength > 0 && prefix.includes('-')) {
         desc.replaceLength = snippetReplaceLength;
@@ -792,7 +792,7 @@ function computeCompletions(docInfo, offset, linePrefix, afterCursor, opts = {})
       documentation: buildMarkdownDoc(kw.label, kw.detail, kw.doc, kw.example),
       insertText: kw.label,
       isSnippet: false,
-      sortText: `3_1_${kw.label}`,
+      sortText: `3_0_${kw.label}`,
     });
   }
 
