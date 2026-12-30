@@ -14,7 +14,7 @@ const parser = require(path.join(VSCODE_DIR, 'parser.js'));
 const analyzer = require(path.join(VSCODE_DIR, 'analyzer.js'));
 const runner = require(path.join(VSCODE_DIR, 'runner.js'));
 
-// 1. Language spec counts & metadata sync (v0.1.0)
+// 1. Language spec counts & metadata sync (v0.1.1)
 assert.strictEqual(Object.keys(lang.KEYWORDS).length, 46, 'Expected 46 keywords');
 assert.deepStrictEqual(lang.TOKEN_GROUPS, spec.TOKEN_GROUPS, 'languageData.TOKEN_GROUPS must match src/spec.js');
 assert.deepStrictEqual(new Set(Object.keys(lang.KEYWORDS)), new Set(spec.ALL_KEYWORDS), 'KEYWORDS must match src/spec.js');
@@ -286,7 +286,7 @@ for (const lxFile of ['hello.lx', 'hello_world.lx', 'demo.lx', 'velvet_trial.lx'
   try {
     const pkgDir = path.join(tmpDir, 'lustyx');
     fs.mkdirSync(pkgDir);
-    fs.writeFileSync(path.join(pkgDir, '__init__.py'), '__version__ = "0.1.0"\n', 'utf8');
+    fs.writeFileSync(path.join(pkgDir, '__init__.py'), '__version__ = "0.1.1"\n', 'utf8');
     fs.writeFileSync(path.join(pkgDir, '__main__.py'), 'from lustyx.cli import main\n', 'utf8');
     const scriptFile = path.join(tmpDir, 'test.lx');
     fs.writeFileSync(scriptFile, 'moan(1)\n', 'utf8');
@@ -454,7 +454,7 @@ for (const lxFile of ['hello.lx', 'hello_world.lx', 'demo.lx', 'velvet_trial.lx'
     `Modern syntax (pose, as, arrow, till, edging N) must analyze cleanly: ${JSON.stringify(modernSyntax.diagnostics)}`
   );
 
-  // Removed v0.1.0 legacy keywords are now regular identifiers and invalid as syntax
+  // Removed v0.1.1 legacy keywords are now regular identifiers and invalid as syntax
   for (const removedKw of ['all_the_way', 'roleplay_as', 'position', 'one_night', 'tease', 'rough']) {
     assert.strictEqual(Object.prototype.hasOwnProperty.call(lang.KEYWORDS, removedKw), false, `${removedKw} must not be in KEYWORDS`);
     const asVar = analyzer.analyzeDocument(`foreplay { touch ${removedKw} = 1; moan(${removedKw}) } aftercare\n`);
@@ -473,8 +473,8 @@ for (const lxFile of ['hello.lx', 'hello_world.lx', 'demo.lx', 'velvet_trial.lx'
   ];
   for (const legacyCode of removedSyntaxCases) {
     const res = analyzer.analyzeDocument(legacyCode);
-    assert.ok(res.diagnostics.some((d) => d.code === 'syntax-error'), `Legacy syntax must fail in v0.1.0: ${legacyCode}`);
-    assert.ok(!res.diagnostics.some((d) => d.code === 'deprecated-keyword'), `No deprecated-keyword warnings expected in v0.1.0: ${legacyCode}`);
+    assert.ok(res.diagnostics.some((d) => d.code === 'syntax-error'), `Legacy syntax must fail in v0.1.1: ${legacyCode}`);
+    assert.ok(!res.diagnostics.some((d) => d.code === 'deprecated-keyword'), `No deprecated-keyword warnings expected in v0.1.1: ${legacyCode}`);
   }
 
   const tillAsVar = analyzer.analyzeDocument('foreplay { touch till = 1 } aftercare\n');
@@ -635,7 +635,7 @@ for (const lxFile of ['hello.lx', 'hello_world.lx', 'demo.lx', 'velvet_trial.lx'
     fs.mkdirSync(stubDir, { recursive: true });
     fs.mkdirSync(realDir, { recursive: true });
     fs.mkdirSync(pkgDir, { recursive: true });
-    fs.writeFileSync(path.join(pkgDir, '__init__.py'), '__version__ = "0.1.0"\n', 'utf8');
+    fs.writeFileSync(path.join(pkgDir, '__init__.py'), '__version__ = "0.1.1"\n', 'utf8');
     fs.writeFileSync(path.join(pkgDir, '__main__.py'), 'from lustyx.cli import main\n', 'utf8');
     fs.writeFileSync(path.join(stubDir, 'python.exe'), '', 'utf8');
     fs.writeFileSync(path.join(realDir, 'py.exe'), '', 'utf8');
@@ -1006,9 +1006,9 @@ if (fs.existsSync(bundlePath)) {
   const v7Moan = analyzer.analyzeDocument('touch s = m"{ /* unclosed }"\nforeplay {} aftercare');
   assert.strictEqual(v7Moan.diagnostics.filter((d) => d.code === 'syntax-error').length, 1, JSON.stringify(v7Moan.diagnostics));
   const v7CastParse = parser.parseLustyx('foreplay { touch x = (1 as Int) } aftercare');
-  assert.ok(v7CastParse.diagnostics.some((d) => d.code === 'syntax-error'), 'expr as Type must be a syntax error in v0.1.0');
+  assert.ok(v7CastParse.diagnostics.some((d) => d.code === 'syntax-error'), 'expr as Type must be a syntax error in v0.1.1');
   const v7CastNumParse = parser.parseLustyx('foreplay { touch x = (1 as Number) } aftercare');
-  assert.ok(v7CastNumParse.diagnostics.some((d) => d.code === 'syntax-error'), 'expr as Number must be a syntax error in v0.1.0');
+  assert.ok(v7CastNumParse.diagnostics.some((d) => d.code === 'syntax-error'), 'expr as Number must be a syntax error in v0.1.1');
   const v7InferSrc = 'touch a = hard ? "x" : "y"\ntouch b = 0 or 42\nforeplay {} aftercare';
   const v7InferInfo = analyzer.analyzeDocument(v7InferSrc);
   assert.strictEqual(v7InferInfo.variables.find((v) => v.name === 'a').inferredType, 'String');
@@ -1049,7 +1049,7 @@ if (fs.existsSync(bundlePath)) {
   const castSrc = 'touch x = 1 as \nforeplay {} aftercare';
   const castOff = castSrc.indexOf('as ') + 3;
   const castRes = intellisense.computeCompletions(analyzer.analyzeDocument(castSrc), castOff, 'touch x = 1 as ', '', {});
-  assert.strictEqual(castRes, null, '`as` is alias-only in v0.1.0 and must suppress completion noise');
+  assert.strictEqual(castRes, null, '`as` is alias-only in v0.1.1 and must suppress completion noise');
 
   const aliasSrc = 'from "std/pleasure" invite (\n  PI as \n)\nforeplay {} aftercare';
   const aliasOff = aliasSrc.indexOf('as ') + 3;
@@ -2861,4 +2861,4 @@ if (fs.existsSync(bundlePath)) {
   assert.strictEqual(scrollCalls[1].behavior, 'auto');
 }
 
-console.log('test_js_analyzer.js: ALL v0.1.0 CHECKS PASSED');
+console.log('test_js_analyzer.js: ALL v0.1.1 CHECKS PASSED');
