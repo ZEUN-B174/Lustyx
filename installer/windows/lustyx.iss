@@ -1,8 +1,8 @@
-﻿#ifndef AppVersion
+#ifndef AppVersion
   #define AppVersion "0.1.0"
 #endif
-#ifndef SourceExe
-  #define SourceExe "..\..\dist\lustyx.exe"
+#ifndef SourceDistDir
+  #define SourceDistDir "..\..\dist-standalone\__main__.dist"
 #endif
 #ifndef OutputDir
   #define OutputDir "..\..\release-dist"
@@ -38,6 +38,8 @@ SolidCompression=yes
 WizardStyle=modern
 ChangesEnvironment=yes
 ChangesAssociations=yes
+CloseApplications=yes
+CloseApplicationsFilter=*.exe,*.dll,*.pyd
 OutputDir={#OutputDir}
 OutputBaseFilename={#OutputBaseName}
 
@@ -84,7 +86,7 @@ Name: "associatelx"; Description: "{cm:TaskAssocLx}"; GroupDescription: "{cm:Gro
 Name: "desktopicon"; Description: "{cm:TaskDesktopIcon}"; GroupDescription: "{cm:GroupAdditional}"; Flags: unchecked
 
 [Files]
-Source: "{#SourceExe}"; DestDir: "{app}\bin"; DestName: "lustyx.exe"; Flags: ignoreversion
+Source: "{#SourceDistDir}\*"; DestDir: "{app}\bin"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "lustyx-run.cmd"; DestDir: "{app}\bin"; Flags: ignoreversion
 Source: "..\..\assets\lustyx.ico"; DestDir: "{app}\assets"; Flags: ignoreversion
 Source: "..\..\assets\lustyx-file.ico"; DestDir: "{app}\assets"; Flags: ignoreversion
@@ -112,6 +114,9 @@ Filename: "{app}\bin\lustyx.exe"; Parameters: "--lang en"; Description: "{cm:Run
 
 [InstallDelete]
 Type: filesandordirs; Name: "{localappdata}\Lustyx\cache"
+Type: dirifempty; Name: "{localappdata}\Lustyx"
+Type: files; Name: "{app}\bin\*.dll"
+Type: files; Name: "{app}\bin\*.pyd"
 Type: files; Name: "{group}\Lustyx 공식 문서 열기.url"; Languages: english
 Type: files; Name: "{group}\Lustyx 제거.lnk"; Languages: english
 Type: files; Name: "{group}\Open Lustyx Documentation.url"; Languages: korean

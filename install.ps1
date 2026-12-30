@@ -427,6 +427,8 @@ try {
             Remove-Item -LiteralPath $cacheDir -Recurse -Force -ErrorAction SilentlyContinue
             if (-not (Test-Path -LiteralPath $cacheDir)) {
                 Write-Host "[Lustyx] Cleared previous runtime cache: $cacheDir"
+            } else {
+                Write-Host "[Lustyx] WARNING: Could not fully clear previous runtime cache ($cacheDir). Close any running lustyx terminals and delete it if startup feels slow." -ForegroundColor Yellow
             }
         }
     }

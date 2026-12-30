@@ -548,11 +548,18 @@ class TestProjectSync(unittest.TestCase):
 
         iss_raw = iss_path.read_bytes()
         self.assertTrue(iss_raw.startswith(b"\xef\xbb\xbf"), "lustyx.iss must have UTF-8 BOM for Inno Setup")
+        self.assertIn(b"\r\n", iss_raw, "lustyx.iss must use CRLF line endings")
+        self.assertNotIn(b"\n", iss_raw.replace(b"\r\n", b""), "lustyx.iss must not contain bare LF line endings")
         iss_text = iss_raw.decode("utf-8-sig")
         self.assertRegex(iss_text, r"AppId=\{\{[0-9A-Fa-f-]+\}(?!\})")
         self.assertIn("WizardIsTaskSelected", iss_text)
+        self.assertIn("CloseApplications=yes", iss_text)
+        self.assertIn("CloseApplicationsFilter=*.exe,*.dll,*.pyd", iss_text)
+        self.assertIn('Source: "{#SourceDistDir}\\*"', iss_text)
         self.assertIn("[InstallDelete]", iss_text)
         self.assertIn(r'Name: "{localappdata}\Lustyx\cache"', iss_text)
+        self.assertIn(r'Type: files; Name: "{app}\bin\*.dll"', iss_text)
+        self.assertIn(r'Type: files; Name: "{app}\bin\*.pyd"', iss_text)
         self.assertIn("CleanupLegacyScriptInstall", iss_text)
         self.assertIn("lustyx-file.ico", iss_text)
         self.assertLess(
@@ -576,7 +583,7 @@ class TestProjectSync(unittest.TestCase):
 
         for m in re.finditer(r'^Source:\s*"([^"]+)"', iss_text, re.M):
             src = m.group(1)
-            if src == "{#SourceExe}":
+            if src == r"{#SourceDistDir}\*":
                 continue
             target = (iss_dir / src.replace("\\", "/")).resolve()
             self.assertTrue(target.is_file(), f"Missing installer source file: {src}")
@@ -624,6 +631,7 @@ class TestProjectSync(unittest.TestCase):
         self.assertNotIn("CleanupLegacyScriptLang", uninst_body)
 
         release_raw = (REPO_ROOT / ".github" / "workflows" / "release.yml").read_bytes()
+        self.assertFalse(release_raw.startswith(b"\xef\xbb\xbf"), "release.yml must not have UTF-8 BOM")
         self.assertNotIn(b"\r\n", release_raw, "release.yml must use LF line endings")
         release_text = release_raw.decode("utf-8")
         for needle in (
@@ -632,6 +640,9 @@ class TestProjectSync(unittest.TestCase):
             "NUITKA_CACHE_DIR_DOWNLOADS",
             "CCACHE_DIR",
             "timeout-minutes:",
+            "--standalone",
+            "dist-standalone",
+            "/DSourceDistDir=",
             "lustyx-setup-windows-x64",
             r"installer\windows\lustyx.iss",
             "### English",
@@ -647,6 +658,10 @@ class TestProjectSync(unittest.TestCase):
             "| Checksums | SHA-256 for all assets | `SHA256SUMS.txt` |",
         ):
             self.assertIn(needle, release_text, needle)
+        standalone_step_start = release_text.index("Build Windows standalone bundle (for Setup Wizard)")
+        standalone_step_end = release_text.index("Build Windows installer wizard (Inno Setup)")
+        standalone_step_body = release_text[standalone_step_start:standalone_step_end]
+        self.assertNotIn("--output-filename", standalone_step_body, "Nuitka --standalone rejects --output-filename")
         self.assertNotIn("brew install ccache", release_text)
         self.assertNotIn("ubuntu-24.04-arm", release_text)
 

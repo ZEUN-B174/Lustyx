@@ -229,11 +229,100 @@ jobs:
           New-Item -ItemType Directory -Force -Path release-dist | Out-Null
           Copy-Item -Force ".\dist\${{ matrix.binary_name }}" ".\release-dist\${{ matrix.asset_name }}"
 
+      - name: Build Windows standalone bundle (for Setup Wizard)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          python - <<'PY'
+          import os
+          import re
+          import shutil
+          import subprocess
+          import sys
+          from pathlib import Path
+          import lustyx
+
+          m = re.match(r"\d+(?:\.\d+){0,3}", lustyx.__version__)
+          product_version = m.group(0) if m else "0.0.0"
+
+          ico_path = os.path.join("assets", "lustyx.ico")
+          if not os.path.isfile(ico_path):
+              raise FileNotFoundError(f"Windows icon not found: {ico_path}")
+
+          out_root = Path("dist-standalone")
+          if out_root.exists():
+              shutil.rmtree(out_root)
+
+          cmd = [
+              sys.executable, "-m", "nuitka",
+              "--standalone",
+              "--product-name=Lustyx",
+              f"--product-version={product_version}",
+              "--no-deployment-flag=self-execution",
+              "--include-package=lustyx",
+              "--output-dir=dist-standalone",
+              f"--windows-icon-from-ico={ico_path}",
+              "--update-check=never",
+              "--assume-yes-for-downloads",
+              "lustyx/__main__.py",
+          ]
+          subprocess.run(cmd, check=True)
+
+          preferred = out_root / "__main__.dist"
+          if preferred.is_dir():
+              dist_dir = preferred
+          else:
+              candidates = sorted(p for p in out_root.iterdir() if p.is_dir() and p.name.endswith(".dist"))
+              if len(candidates) != 1:
+                  raise RuntimeError(f"Expected exactly 1 *.dist directory under {out_root}, found: {candidates}")
+              dist_dir = candidates[0]
+
+          src_exe = dist_dir / "__main__.exe"
+          dst_exe = dist_dir / "lustyx.exe"
+          if src_exe.is_file():
+              if dst_exe.exists():
+                  dst_exe.unlink()
+              src_exe.rename(dst_exe)
+          if not dst_exe.is_file():
+              raise FileNotFoundError(f"Standalone lustyx.exe not found in {dist_dir}")
+          print(f"Prepared standalone bundle: {dist_dir} (exe={dst_exe})")
+          PY
+
       - name: Build Windows installer wizard (Inno Setup)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
+          $standaloneDist = Get-Item -LiteralPath '.\dist-standalone\__main__.dist' -ErrorAction SilentlyContinue
+          if (-not $standaloneDist) {
+            $candidates = @(Get-ChildItem -LiteralPath '.\dist-standalone' -Directory -Filter '*.dist')
+            if ($candidates.Count -ne 1) {
+              throw "Expected exactly 1 *.dist directory under .\dist-standalone, found: $($candidates.Count)"
+            }
+            $standaloneDist = $candidates[0]
+          }
+          $standaloneExe = Join-Path $standaloneDist.FullName 'lustyx.exe'
+          if (-not (Test-Path -LiteralPath $standaloneExe -PathType Leaf)) {
+            throw "Standalone executable not found: $standaloneExe"
+          }
+          $ver = & $standaloneExe --version
+          if ($LASTEXITCODE -ne 0 -or ($ver -join "`n") -notmatch 'Lustyx \d+\.\d+\.\d+') {
+            throw "Unexpected standalone --version output: $ver"
+          }
+          $stdinOut = "foreplay { moan(40 + 2) } aftercare`n" | & $standaloneExe -
+          if ($LASTEXITCODE -ne 0 -or ($stdinOut -join "`n").Trim() -ne '42') {
+            throw "Unexpected standalone stdin output: $stdinOut"
+          }
+          & $standaloneExe --check demo.lx
+          if ($LASTEXITCODE -ne 0) { throw "Standalone --check demo.lx failed with exit code $LASTEXITCODE" }
+          $out = & $standaloneExe hello.lx
+          if ($LASTEXITCODE -ne 0 -or ($out -join "`n").Trim() -ne 'Hello, World!') {
+            throw "Unexpected standalone hello.lx output: $out"
+          }
+          $enHelp = (& $standaloneExe --lang en --help) -join "`n"
+          if ($LASTEXITCODE -ne 0 -or $enHelp -notmatch 'Tree-walking interpreter') {
+            throw "Standalone English --help smoke test failed: $enHelp"
+          }
           $appVersion = (python -c "import lustyx; print(lustyx.__version__)").Trim()
           $isccCandidates = @(
             (Get-Command iscc -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source -ErrorAction SilentlyContinue),
@@ -253,7 +342,7 @@ jobs:
           if (-not $iscc) {
             throw "Inno Setup compiler (ISCC.exe) not found."
           }
-          & $iscc "/DAppVersion=$appVersion" "/DSourceExe=..\..\dist\lustyx.exe" "/DOutputDir=..\..\release-dist" "/DOutputBaseName=lustyx-setup-windows-x64" "installer\windows\lustyx.iss"
+          & $iscc "/DAppVersion=$appVersion" "/DSourceDistDir=..\..\dist-standalone\$($standaloneDist.Name)" "/DOutputDir=..\..\release-dist" "/DOutputBaseName=lustyx-setup-windows-x64" "installer\windows\lustyx.iss"
           if ($LASTEXITCODE -ne 0) {
             throw "Inno Setup build failed with exit code $LASTEXITCODE"
           }
