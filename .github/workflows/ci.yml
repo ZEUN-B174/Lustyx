@@ -42,7 +42,7 @@ jobs:
           python -c "import subprocess, sys; r = subprocess.run([sys.executable, '-m', 'lustyx', 'demo.lx'], capture_output=True, text=True, encoding='utf-8'); assert r.returncode == 0, r.stderr"
           python -c "import subprocess, sys; out = subprocess.check_output([sys.executable, '-m', 'lustyx', 'hello.lx'], text=True, encoding='utf-8').strip(); assert out == 'Hello, World!', repr(out)"
           python -c "import subprocess, sys; r = subprocess.run([sys.executable, '-m', 'lustyx', '-q', 'hello_world.lx'], capture_output=True, text=True, encoding='utf-8'); assert r.returncode == 0 and r.stdout.strip() == 'Hello, World!', (r.stdout, r.stderr)"
-          python -c "import subprocess, sys; r = subprocess.run([sys.executable, '-m', 'lustyx', 'velvet_trial.lx'], input='아리하\n1\n2\n3\n4\nsafeword\n', capture_output=True, text=True, encoding='utf-8'); assert r.returncode == 0, r.stderr"
+          python -c "import subprocess, sys; r = subprocess.run([sys.executable, '-m', 'lustyx', 'trial.lx'], input='아리하\n1\n2\n3\n4\nsafeword\n', capture_output=True, text=True, encoding='utf-8'); assert r.returncode == 0, r.stderr"
           python -c "import subprocess, sys; r = subprocess.run([sys.executable, '-m', 'lustyx'], input='moan(40 + 2)\nexit\n', capture_output=True, text=True, encoding='utf-8'); assert r.returncode == 0 and '42' in r.stdout, r.stderr"
 
   js-and-web-checks:

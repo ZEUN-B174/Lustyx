@@ -61,7 +61,7 @@ def rewrite_href(href: str, doc: DocSpec) -> str:
     example_map = {
         "hello.lx": "hello",
         "hello_world.lx": "hello_world",
-        "velvet_trial.lx": "velvet_trial",
+        "trial.lx": "trial",
         "demo.lx": "demo",
     }
     clean_name = Path(path_part).name
@@ -343,7 +343,7 @@ def is_table_separator(line: str) -> bool:
 def convert_markdown(md_text: str, doc: DocSpec) -> Tuple[str, List[Dict[str, object]]]:
     lines = md_text.replace("\r\n", "\n").split("\n")
 
-    # Drop trailing manual markdown nav footer line on docs/*.md (replaced by Velvet pager cards)
+    # Drop trailing manual markdown nav footer line on docs/*.md (replaced by pager cards)
     if not doc.is_home:
         while lines and not lines[-1].strip():
             lines.pop()

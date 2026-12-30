@@ -10,7 +10,7 @@ invite "std/smut" as smut
 invite "std/session" as session
 from "std/pleasure" invite (PI as CIRCLE_PI, smooth)
 
-chastity MANOR_NAME = "Velvet Manor"
+chastity APP_NAME = "Lustyx"
 
 // --- 데코레이터 & 함수 ---
 @gag
@@ -45,7 +45,7 @@ contract VaultSpec {
 }
 
 dom role DomVault {
-    freeuse chastity TAG = "Velvet Vault"
+    freeuse chastity TAG = "Alili Vault"
     freeuse touch opened = 0
     locked chastity secret = "상위 Dom만의 비밀"
 
@@ -85,10 +85,10 @@ role SubVault sub DomVault binds VaultSpec {
 }
 
 foreplay {
-    moan(m"=== [1] 리터럴 & 연산자 ({MANOR_NAME}) ===")
+    moan(m"=== [1] 리터럴 & 연산자 ({APP_NAME}) ===")
     touch hex_val = 0xff
     touch bin_val = 0b1010
-    touch raw_path = r"C:\velvet\secrets\notes.lx"
+    touch raw_path = r"C:\lustyx\secrets\notes.lx"
     touch quo = 17 ~/ 5
     touch bits = (0b1100 & 0b1010) | (1 << 2)
     touch casted = Number("42") + 8
@@ -196,11 +196,11 @@ foreplay {
     moan("pleasure:", smooth(CIRCLE_PI, 4), pleasure.restrain(120, 0, 100))
     touch dt = glow.markdate(2026, 12, 25, 20, 0, 0)
     moan("afterglow:", glow.dresstime(glow.drift(dt, {"days": 1}), "%Y-%m-%d %H:%M"))
-    touch js = pillowtalk.murmur({"manor": MANOR_NAME, "ok": hard})
-    moan("pillowtalk:", pillowtalk.decipher(js)["manor"])
+    touch js = pillowtalk.murmur({"app": APP_NAME, "ok": hard})
+    moan("pillowtalk:", pillowtalk.decipher(js)["app"])
     touch note_file = "_lustyx_demo_note.txt"
     beg {
-        smut.inscribe(note_file, m"manor={MANOR_NAME}\n")
+        smut.inscribe(note_file, m"app={APP_NAME}\n")
         smut.scribble(note_file, "status=aftercare_ok\n")
         touch pages = smut.readpages(note_file)
         moan("smut:", pages, "| bytes:", smut.size(note_file))

@@ -52,7 +52,7 @@ def build_site(out_dir: Optional[Path] = None, *, quiet: bool = False) -> Path:
         shutil.copy2(user_agents_md, dist_root / "llms.txt")
 
     # Copy shared assets
-    shutil.copy2(SRC_ROOT / "styles" / "velvet.css", dist_root / "assets" / "velvet.css")
+    shutil.copy2(SRC_ROOT / "styles" / "alili.css", dist_root / "assets" / "alili.css")
     shutil.copy2(SRC_ROOT / "docs" / "docs.js", dist_root / "assets" / "docs.js")
     shutil.copy2(
         REPO_ROOT / "lustyx-vscode" / "icons" / "lustyx-dark.svg",
@@ -122,10 +122,10 @@ def build_site(out_dir: Optional[Path] = None, *, quiet: bool = False) -> Path:
     )
 
     # Compute content hashes for cache busting on all static CSS/JS assets
-    velvet_v = _asset_hash(dist_root / "assets" / "velvet.css")
+    alili_css_v = _asset_hash(dist_root / "assets" / "alili.css")
     docs_v = _asset_hash(dist_root / "assets" / "docs.js")
     doc_asset_versions: Dict[str, str] = {
-        "velvet.css": velvet_v,
+        "alili.css": alili_css_v,
         "docs.js": docs_v,
     }
     pg_css_v = _asset_hash(dist_root / "playground" / "playground.css")
@@ -147,7 +147,7 @@ def build_site(out_dir: Optional[Path] = None, *, quiet: bool = False) -> Path:
     if pg_index_out.is_file():
         pg_html = pg_index_out.read_text(encoding="utf-8")
         pg_replacements = (
-            ('href="../assets/velvet.css"', f'href="../assets/velvet.css?v={velvet_v}"'),
+            ('href="../assets/alili.css"', f'href="../assets/alili.css?v={alili_css_v}"'),
             ('href="./playground.css"', f'href="./playground.css?v={pg_css_v}"'),
             ('src="./vendor/lustyx-lang.js"', f'src="./vendor/lustyx-lang.js?v={lang_js_v}"'),
             ('src="./examples.js"', f'src="./examples.js?v={examples_v}"'),

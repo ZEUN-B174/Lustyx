@@ -219,7 +219,7 @@ assert.deepStrictEqual(
 }
 
 // 4. Parser 1:1 validation on all repo .lx files (0 parser syntax errors)
-for (const lxFile of ['hello.lx', 'hello_world.lx', 'demo.lx', 'velvet_trial.lx']) {
+for (const lxFile of ['hello.lx', 'hello_world.lx', 'demo.lx', 'trial.lx']) {
   const src = fs.readFileSync(path.join(REPO_ROOT, lxFile), 'utf8');
   const parsed = parser.parseLustyx(src);
   assert.strictEqual(
@@ -1524,7 +1524,7 @@ if (fs.existsSync(bundlePath)) {
   }
 
   // 10. Bundled repo .lx files must produce 0 analyzer errors (including hello_world.lx explicit ChastityViolationError demo)
-  for (const lxFile of ['hello.lx', 'hello_world.lx', 'demo.lx', 'velvet_trial.lx']) {
+  for (const lxFile of ['hello.lx', 'hello_world.lx', 'demo.lx', 'trial.lx']) {
     const src = fs.readFileSync(path.join(REPO_ROOT, lxFile), 'utf8');
     const errs = analyzer.analyzeDocument(src).diagnostics.filter((d) => d.severity === 'error');
     assert.strictEqual(errs.length, 0, `${lxFile} unexpected analyzer errors: ${JSON.stringify(errs)}`);
@@ -2839,7 +2839,7 @@ if (fs.existsSync(bundlePath)) {
     matchMedia: () => ({ matches: false }),
     requestAnimationFrame: (cb) => cb(),
     localStorage: { getItem: () => null, setItem: () => {} },
-    console,
+    console: { log() {}, warn() {}, error() {} },
   };
   winStub.window = winStub;
   winStub.globalThis = winStub;
@@ -2859,6 +2859,166 @@ if (fs.existsSync(bundlePath)) {
   assert.strictEqual(scrollCalls[1].top, 0);
   assert.strictEqual(scrollCalls[0].behavior, 'auto');
   assert.strictEqual(scrollCalls[1].behavior, 'auto');
+}
+
+// Verify web-only Easter eggs: F12 console banner & Docs search secret keywords (ko & en) + Playground banner
+{
+  const docsJsCode = fs.readFileSync(path.join(REPO_ROOT, 'web', 'src', 'docs', 'docs.js'), 'utf8');
+
+  async function createDocsSandbox(lang) {
+    const logs = [];
+    const inputListeners = {};
+    const triggerListeners = {};
+    const searchInputEl = {
+      value: '',
+      attrs: {},
+      focus() {},
+      addEventListener(type, fn) { inputListeners[type] = fn; },
+      setAttribute(k, v) { this.attrs[k] = v; },
+      removeAttribute(k) { delete this.attrs[k]; },
+    };
+    const searchResultsEl = { innerHTML: '', addEventListener() {}, querySelectorAll: () => [] };
+    const searchStatusEl = { textContent: '' };
+    const searchTriggerEl = { addEventListener(type, fn) { triggerListeners[type] = fn; } };
+    const searchBackdropEl = {
+      classes: new Set(),
+      classList: {
+        contains(c) { return searchBackdropEl.classes.has(c); },
+        add(c) { searchBackdropEl.classes.add(c); },
+        remove(c) { searchBackdropEl.classes.delete(c); },
+      },
+      setAttribute() {},
+      addEventListener() {},
+      querySelector: () => null,
+    };
+    const docStub = {
+      documentElement: {
+        dataset: { root: lang === 'en' ? '../' : './', langRoot: './' },
+        lang,
+        getAttribute: () => null,
+        setAttribute() {},
+        removeAttribute() {},
+      },
+      body: { classList: { contains: () => false, remove() {}, toggle: () => false } },
+      getElementById(id) {
+        if (id === 'search-input') return searchInputEl;
+        if (id === 'search-results') return searchResultsEl;
+        if (id === 'search-status') return searchStatusEl;
+        if (id === 'search-trigger') return searchTriggerEl;
+        if (id === 'search-backdrop') return searchBackdropEl;
+        return null;
+      },
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      addEventListener() {},
+    };
+    const sampleIndex = [
+      { title: 'safeword', url: 'docs/02-control-and-functions.html#safeword', pageTitle: 'Control', sectionPath: 'Control', level: 2, content: 'Loop break statement safeword.' },
+      { title: 'probe', url: 'docs/02-control-and-functions.html#probe', pageTitle: 'Control', sectionPath: 'Control', level: 2, content: 'Conditional branch probe.' },
+    ];
+    const winStub = {
+      document: docStub,
+      scrollTo() {},
+      matchMedia: () => ({ matches: false }),
+      requestAnimationFrame: (cb) => cb(),
+      setTimeout: (cb) => cb(),
+      localStorage: { getItem: () => null, setItem() {} },
+      fetch: async () => ({ ok: true, json: async () => sampleIndex }),
+      console: { log: (...args) => logs.push(args), warn() {}, error() {} },
+    };
+    winStub.window = winStub;
+    winStub.globalThis = winStub;
+    vm.runInNewContext(docsJsCode, winStub, { filename: 'docs.js' });
+    // Trigger search open to load search index
+    assert.strictEqual(typeof triggerListeners.click, 'function');
+    await triggerListeners.click();
+    return {
+      logs,
+      search(query) {
+        searchInputEl.value = query;
+        inputListeners.input();
+        return { html: searchResultsEl.innerHTML, status: searchStatusEl.textContent, activeDesc: searchInputEl.attrs['aria-activedescendant'] };
+      },
+    };
+  }
+
+  (async () => {
+    const koDocs = await createDocsSandbox('ko');
+    assert.strictEqual(koDocs.logs.length, 1, 'docs.js (ko) must log F12 banner exactly once');
+    assert.ok(String(koDocs.logs[0][0]).includes('Alili Edition'), 'docs.js (ko) banner must mention Alili Edition');
+    assert.ok(String(koDocs.logs[0][0]).includes('교수님'), 'docs.js (ko) banner must include Korean hint');
+
+    const profRes = koDocs.search('교수님');
+    assert.ok(profRes.html.includes('search-item-secret'), 'Searching 교수님 must render secret card even with 0 doc matches');
+    assert.ok(profRes.status.includes('숨겨진 항목 발견'), `Unexpected status for 교수님: ${profRes.status}`);
+    assert.strictEqual(profRes.activeDesc, 'search-option-0');
+
+    const swRes = koDocs.search('safeword');
+    assert.ok(swRes.html.includes('id="search-option-0" class="search-item search-item-secret selected"'), 'safeword secret card must be #search-option-0');
+    assert.ok(swRes.html.includes('id="search-option-1" class="search-item"'), 'regular safeword doc match must shift to #search-option-1');
+    assert.ok(swRes.status.includes('(+ ✨ 1)'), `Expected (+ ✨ 1) in status: ${swRes.status}`);
+
+    const normalRes = koDocs.search('probe');
+    assert.ok(!normalRes.html.includes('search-item-secret'), 'Normal query probe must not show secret card');
+
+    const enDocs = await createDocsSandbox('en');
+    assert.strictEqual(enDocs.logs.length, 1, 'docs.js (en) must log F12 banner exactly once');
+    assert.ok(String(enDocs.logs[0][0]).includes('professor'), 'docs.js (en) banner must be localized in English');
+    const enProf = enDocs.search('professor');
+    assert.ok(enProf.html.includes('Alert! Professor Detected'), 'English secret card must render for professor');
+    assert.ok(enProf.status.includes('Secret entry discovered'), `Unexpected en status: ${enProf.status}`);
+
+    // Playground app.js F12 banner check
+    const pgDir = path.join(REPO_ROOT, 'web', 'src', 'playground');
+    const pgLogs = [];
+    const dummyEl = () => ({
+      textContent: '', innerHTML: '', value: '', checked: false, disabled: false, style: {}, dataset: {},
+      classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
+      addEventListener() {}, setAttribute() {}, removeAttribute() {}, getAttribute: () => null,
+      appendChild() {}, querySelector: () => null, querySelectorAll: () => [], focus() {},
+    });
+    const pgWin = {
+      location: { hash: '', pathname: '/playground/', search: '', href: 'https://example.com/playground/' },
+      history: { replaceState() {} },
+      localStorage: { getItem: () => null, setItem() {} },
+      matchMedia: () => ({ matches: false, addEventListener() {} }),
+      addEventListener() {},
+      LUSTYX_EXAMPLES: { hello_world: { files: { 'main.lx': 'foreplay { moan(1) } aftercare\n' } } },
+      LustEditorFactory: { createLustEditor: async () => ({ getValue: () => '', setValue() {}, setLang() {}, setTheme() {} }) },
+      prompt: () => null,
+      atob: (s) => Buffer.from(s, 'base64').toString('binary'),
+      btoa: (s) => Buffer.from(s, 'binary').toString('base64'),
+      navigator: { clipboard: { writeText: async () => {} } },
+    };
+    const pgSandbox = {
+      window: pgWin,
+      document: {
+        documentElement: { lang: 'ko', getAttribute: () => null, setAttribute() {}, removeAttribute() {} },
+        body: dummyEl(),
+        getElementById: () => dummyEl(),
+        querySelector: () => dummyEl(),
+        querySelectorAll: () => [],
+        addEventListener() {},
+        createElement: () => dummyEl(),
+      },
+      TextEncoder, TextDecoder, Uint8Array, URLSearchParams,
+      Worker: class { postMessage() {} terminate() {} addEventListener() {} },
+      SharedArrayBuffer: undefined,
+      setTimeout, clearTimeout,
+      console: { log: (...args) => pgLogs.push(args), warn() {}, error() {} },
+      fetch: async () => ({ ok: false }),
+      prompt: () => null,
+      atob: pgWin.atob, btoa: pgWin.btoa, navigator: pgWin.navigator,
+    };
+    vm.runInNewContext(fs.readFileSync(path.join(pgDir, 'ui-i18n.js'), 'utf8'), pgSandbox, { filename: 'ui-i18n.js' });
+    vm.runInNewContext(fs.readFileSync(path.join(pgDir, 'share-zip.js'), 'utf8'), pgSandbox, { filename: 'share-zip.js' });
+    vm.runInNewContext(fs.readFileSync(path.join(pgDir, 'app.js'), 'utf8'), pgSandbox, { filename: 'app.js' });
+    assert.strictEqual(pgLogs.length, 1, 'app.js must log F12 Alili IDE banner on bootstrap');
+    assert.ok(String(pgLogs[0][0]).includes('Alili IDE'), 'app.js banner must mention Alili IDE');
+  })().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
 }
 
 console.log('test_js_analyzer.js: ALL v0.1.1 CHECKS PASSED');

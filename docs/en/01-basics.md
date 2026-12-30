@@ -31,10 +31,10 @@ Lustyx uses thematic terminology throughout the language. Across the documentati
 Like C's `main()`, Lustyx strictly separates **top-level declarations** from a **single main entry block `foreplay { ... } aftercare`**.
 
 ```lustyx
-chastity MANOR = "Velvet Manor"
+chastity APP = "Lustyx"
 
 pose greet(target) {
-    climax m"Welcome to {MANOR}, {target}"
+    climax m"Welcome to {APP}, {target}"
 }
 
 foreplay {
@@ -155,7 +155,7 @@ These 42 global names are reserved for built-in `Type` and `ErrorType` constants
 foreplay {
     touch a = 0xff
     touch ratio = 1.5e-2
-    touch path = r"C:\velvet\room"
+    touch path = r"C:\lustyx\notes"
     touch name = "Aria"
     moan(m"{name}'s room: {path}, code={a}, ratio={ratio} {{ok}}")
 } aftercare

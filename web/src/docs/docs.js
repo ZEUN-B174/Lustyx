@@ -6,6 +6,29 @@
   const langRoot = document.documentElement.dataset.langRoot || rootPrefix;
   const isEn = (document.documentElement.lang || '').toLowerCase().startsWith('en');
   const t = (ko, en) => (isEn ? en : ko);
+
+  function printAliliConsoleBanner() {
+    if (window.__LUSTYX_BANNER_SHOWN__ || typeof console === 'undefined' || typeof console.log !== 'function') {
+      return;
+    }
+    window.__LUSTYX_BANNER_SHOWN__ = true;
+    const title = '♥ Lustyx (.lx)  Alili Edition';
+    const line1 = t(
+      '여길 열어보다니 제법이네… 혹시 교수님은 아니시죠?',
+      "Peeking under the hood already? You're not my professor, right?"
+    );
+    const line2 = t(
+      '힌트: 문서 검색창(Ctrl+K)에 "교수님", "에르헤", "safeword", "import this"를 쳐 보세요.',
+      'Hint: Try searching "professor", "alili", "safeword", or "import this" in Docs (Ctrl+K).'
+    );
+    console.log(
+      `%c${title}%c\n${line1}\n%c${line2}`,
+      'color:#fff;background:linear-gradient(90deg,#ff4d8d,#a970ff);padding:4px 10px;border-radius:5px;font-weight:700;font-size:13px;',
+      'color:#c77dff;font-size:12px;line-height:1.6;',
+      'color:#ff9ec0;background:#141117;padding:2px 6px;border-radius:4px;font-size:11px;'
+    );
+  }
+  printAliliConsoleBanner();
   const announcer = document.getElementById('a11y-announcer');
   const THEME_STORAGE_KEY = 'lustyx-theme';
   const themeToggleBtn = document.getElementById('theme-toggle');
@@ -470,11 +493,85 @@
     return prefix + content.slice(start, end).trim() + suffix;
   }
 
+  const SECRET_SEARCH_ITEMS = [
+    {
+      triggers: ['교수님', 'professor', 'prof'],
+      badge: 'SECRET',
+      title: () => t('🚨 비상! 교수님 접근 감지', '🚨 Alert! Professor Detected'),
+      meta: () => t('긴급 은폐 프로토콜', 'Emergency Cover Protocol'),
+      snippet: () =>
+        t(
+          '교수님 제발 보지 마세요… 이건 그냥 순수 Python 표준 라이브러리 기반 트리 워킹 인터프리터 연구 과제입니다(아마도).',
+          'Professor, please look away… this is strictly a zero-dependency Python tree-walking interpreter research project (probably).'
+        ),
+      href: () => `${langRoot}docs/01-basics.html`,
+    },
+    {
+      triggers: ['safeword'],
+      badge: 'EASTER EGG',
+      title: () => t('💜 세이프워드 발동 — 휴식 시간', '💜 Safeword Invoked — Take a Breather'),
+      meta: () => 'Aftercare Protocol',
+      snippet: () =>
+        t(
+          '반복문만 빠져나오는 게 아니라 가끔은 코딩도 잠깐 멈추고 물 한 잔 마시고 와요. 애프터케어는 중요하니까.',
+          "Breaking out of loops isn't enough—step away from the keyboard for a moment and grab some water. Aftercare matters."
+        ),
+      href: () => `${langRoot}docs/02-control-and-functions.html`,
+    },
+    {
+      triggers: ['alili', 'erxe', '알릴리', '에르헤'],
+      badge: 'MASCOT',
+      title: () => t('♥ 에르헤 알릴리 (Erxe Alili) — ⴻⵔⵅⴻ ⴰⵍⵉⵍⵉ', '♥ Erxe Alili — ⴻⵔⵅⴻ ⴰⵍⵉⵍⵉ'),
+      meta: () => t('Lustyx 공식 마스코트 · 언어의 화신', 'Official Mascot · Incarnation of Lustyx'),
+      snippet: () =>
+        t(
+          '"죽고 나서까지 내가 만든 언어 유지보수하게 될 줄은 몰랐는데… 프로필 볼래?"',
+          '"Didn\'t expect to keep maintaining my own esolang in the afterlife… want to see my profile?"'
+        ),
+      href: () => `${langRoot}docs/mascot.html`,
+    },
+    {
+      triggers: ['import this', 'python', '파이썬'],
+      badge: 'SECRET',
+      title: () => t('🐍 여긴 파이썬이 아니야…', "🐍 This Isn't Python…"),
+      meta: () => t('Lustyx 문법 규칙', 'Lustyx Syntax Rules'),
+      snippet: () =>
+        t(
+          'if 말고 probe, return 말고 climax, .append() 말고 .slidein() — 그리고 foreplay 뒤엔 꼭 aftercare를 챙길 것.',
+          'probe over if, climax over return, .slidein() over .append() — and never skip aftercare after foreplay.'
+        ),
+      href: () => `${langRoot}docs/01-basics.html`,
+    },
+    {
+      triggers: ['42', 'konami', 'iddqd', 'xyzzy'],
+      badge: 'CHEAT',
+      title: () => t('✨ 숨겨진 치트 코드 발견', '✨ Hidden Cheat Code Discovered'),
+      meta: () => 'Lustyx · --no-limits',
+      snippet: () =>
+        t(
+          '삶과 우주, 그리고 모든 것의 해답은 42 — 하지만 Lustyx에선 foreplay { moan(40 + 2) } aftercare 로 증명해야 인정해 줘.',
+          'The answer to life, the universe, and everything is 42 — in Lustyx, prove it with foreplay { moan(40 + 2) } aftercare.'
+        ),
+      href: () => `${rootPrefix}playground/index.html${isEn ? '?lang=en' : ''}`,
+    },
+  ];
+
+  function findSecretSearchItem(normalizedQuery) {
+    if (!normalizedQuery) return null;
+    for (const entry of SECRET_SEARCH_ITEMS) {
+      if (entry.triggers.includes(normalizedQuery)) {
+        return entry;
+      }
+    }
+    return null;
+  }
+
   function renderResults(query) {
     if (!searchResults || !searchIndex) return;
     const raw = query.trim();
     const q = raw.toLowerCase();
     const terms = Array.from(new Set(q.split(/\s+/).filter(Boolean)));
+    const secretItem = terms.length > 0 ? findSecretSearchItem(q) : null;
 
     let itemsToShow = [];
     let totalMatches = 0;
@@ -504,22 +601,26 @@
           '제목과 본문 내용 전체를 검색합니다 · ↑↓ 이동 · Enter 열기',
           'Search headings and full content · ↑↓ to navigate · Enter to open'
         );
+      } else if (secretItem && totalMatches === 0) {
+        searchStatus.textContent = t('✨ 숨겨진 항목 발견', '✨ Secret entry discovered');
       } else if (totalMatches === 0) {
         searchStatus.textContent = t('검색 결과 0건', '0 results');
       } else if (totalMatches > itemsToShow.length) {
-        searchStatus.textContent = t(
-          `검색 결과 ${totalMatches}건 중 상위 ${itemsToShow.length}건 표시`,
-          `Showing top ${itemsToShow.length} of ${totalMatches} results`
-        );
+        searchStatus.textContent =
+          t(
+            `검색 결과 ${totalMatches}건 중 상위 ${itemsToShow.length}건 표시`,
+            `Showing top ${itemsToShow.length} of ${totalMatches} results`
+          ) + (secretItem ? ' (+ ✨ 1)' : '');
       } else {
-        searchStatus.textContent = t(
-          `검색 결과 ${totalMatches}건`,
-          `${totalMatches} ${totalMatches === 1 ? 'result' : 'results'}`
-        );
+        searchStatus.textContent =
+          t(
+            `검색 결과 ${totalMatches}건`,
+            `${totalMatches} ${totalMatches === 1 ? 'result' : 'results'}`
+          ) + (secretItem ? ' (+ ✨ 1)' : '');
       }
     }
 
-    if (itemsToShow.length === 0) {
+    if (!secretItem && itemsToShow.length === 0) {
       searchResults.innerHTML = `<div class="search-empty">${t(
         `"${escapeHtml(raw)}"에 해당하는 제목 또는 본문 내용이 없습니다.`,
         `No headings or content matched "${escapeHtml(raw)}".`
@@ -528,8 +629,24 @@
       return;
     }
 
-    searchResults.innerHTML = itemsToShow
+    const secretHtml = secretItem
+      ? `
+          <a id="search-option-0" class="search-item search-item-secret selected" role="option" aria-selected="true" href="${escapeHtml(secretItem.href())}">
+            <div class="search-item-top">
+              <span class="search-item-title">${escapeHtml(secretItem.title())}</span>
+              <span class="search-match-badge is-secret">${escapeHtml(secretItem.badge)}</span>
+            </div>
+            <span class="search-item-meta">${escapeHtml(secretItem.meta())}</span>
+            <span class="search-item-snippet">${escapeHtml(secretItem.snippet())}</span>
+          </a>
+        `
+      : '';
+
+    const offset = secretItem ? 1 : 0;
+    const regularHtml = itemsToShow
       .map(({ item, matchedContent }, idx) => {
+        const optionIdx = idx + offset;
+        const isFirst = optionIdx === 0;
         const titleHtml = highlightMatches(item.title, terms);
         const metaText = item.sectionPath || item.pageTitle || '';
         const metaHtml = highlightMatches(metaText, terms);
@@ -547,7 +664,7 @@
             : '';
 
         return `
-          <a id="search-option-${idx}" class="search-item${idx === 0 ? ' selected' : ''}" role="option" aria-selected="${idx === 0 ? 'true' : 'false'}" href="${langRoot}${item.url}">
+          <a id="search-option-${optionIdx}" class="search-item${isFirst ? ' selected' : ''}" role="option" aria-selected="${isFirst ? 'true' : 'false'}" href="${langRoot}${item.url}">
             <div class="search-item-top">
               <span class="search-item-title">${titleHtml}</span>
               ${badgeHtml}
@@ -558,7 +675,9 @@
         `;
       })
       .join('');
-    if (searchInput && itemsToShow.length > 0) {
+
+    searchResults.innerHTML = secretHtml + regularHtml;
+    if (searchInput && (secretItem || itemsToShow.length > 0)) {
       searchInput.setAttribute('aria-activedescendant', 'search-option-0');
     }
   }

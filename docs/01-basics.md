@@ -31,10 +31,10 @@ Lustyx는 언어 전반에 고유한 세계관 용어를 사용합니다. 문서
 Lustyx는 C언어의 `main()`처럼 **최상위 선언부**와 **유일한 메인 진입점 `foreplay { ... } aftercare`**로 구조를 엄격히 분리합니다.
 
 ```lustyx
-chastity MANOR = "Velvet Manor"
+chastity APP = "Lustyx"
 
 pose greet(target) {
-    climax m"Welcome to {MANOR}, {target}"
+    climax m"Welcome to {APP}, {target}"
 }
 
 foreplay {
@@ -155,7 +155,7 @@ foreplay {
 foreplay {
     touch a = 0xff
     touch ratio = 1.5e-2
-    touch path = r"C:\velvet\room"
+    touch path = r"C:\lustyx\notes"
     touch name = "Aria"
     moan(m"{name}의 방: {path}, 코드={a}, 비율={ratio} {{ok}}")
 } aftercare

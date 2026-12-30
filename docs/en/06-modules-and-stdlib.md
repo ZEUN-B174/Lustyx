@@ -70,7 +70,7 @@ Provides 3 mathematical constants and 13 functions.
 foreplay {
     invite "std/pleasure" as p
     moan("Root:", p.root(16), "| Clamped:", p.restrain(150, 0, 100))
-    moan("Peak:", p.peak([3, 9, 2]), "| Pick:", p.pick(["red", "velvet"]))
+    moan("Peak:", p.peak([3, 9, 2]), "| Pick:", p.pick(["pink", "purple"]))
 } aftercare
 ```
 
@@ -120,7 +120,7 @@ Dedicated JSON module; conversion errors raise **`PillowtalkError`**.
 ```lustyx
 foreplay {
     invite "std/pillowtalk" as pt
-    touch payload = {"room": "Velvet", "vip": hard, "tags": ["a", "b"]}
+    touch payload = {"room": "Alili", "vip": hard, "tags": ["a", "b"]}
     touch raw_json = pt.murmur(payload, indent=2, sort_keys=hard)
     moan(raw_json)
     touch parsed = pt.decipher(raw_json)

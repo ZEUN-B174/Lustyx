@@ -65,10 +65,10 @@ class TestWebRuntime(unittest.TestCase):
         self.assertTrue(res_demo["ok"], res_demo.get("fullError"))
         self.assertFalse(any(e["kind"] == "warning" for e in events_demo))
 
-        trial_code = (REPO_ROOT / "velvet_trial.lx").read_text(encoding="utf-8-sig")
+        trial_code = (REPO_ROOT / "trial.lx").read_text(encoding="utf-8-sig")
         res_trial, events_trial = self._run_code(
-            {"velvet_trial.lx": trial_code},
-            entry="velvet_trial.lx",
+            {"trial.lx": trial_code},
+            entry="trial.lx",
             inputs=["아리하", "1", "2", "3", "4", "safeword"],
         )
         self.assertTrue(res_trial["ok"], res_trial.get("fullError"))
@@ -287,7 +287,7 @@ class TestWebRuntime(unittest.TestCase):
             self.assertTrue((dist / "index.html").is_file())
             self.assertTrue((dist / "llms.txt").is_file())
             self.assertTrue((dist / "search-index.json").is_file())
-            self.assertTrue((dist / "assets" / "velvet.css").is_file())
+            self.assertTrue((dist / "assets" / "alili.css").is_file())
             self.assertTrue((dist / "playground" / "playground.css").is_file())
             self.assertTrue((dist / "playground" / "runtime" / "web_runner.py").is_file())
             self.assertTrue((dist / "playground" / "runtime" / "manifest.json").is_file())
@@ -675,7 +675,7 @@ class TestWebRuntime(unittest.TestCase):
             self.assertIn("family=Noto+Sans+Tifinagh", en_mascot_html)
             pg_html = (dist / "playground" / "index.html").read_text(encoding="utf-8")
             self.assertIn("family=Noto+Sans+Tifinagh", pg_html)
-            velvet_css = (dist / "assets" / "velvet.css").read_text(encoding="utf-8")
+            velvet_css = (dist / "assets" / "alili.css").read_text(encoding="utf-8")
             self.assertIn('"Noto Sans Tifinagh"', velvet_css)
 
             def _rel_luminance(hex_color: str) -> float:
@@ -695,8 +695,8 @@ class TestWebRuntime(unittest.TestCase):
 
             root_m = re.search(r":root\s*\{([^}]*)\}", velvet_css)
             light_m = re.search(r'html\[data-theme="light"\]\s*\{([^}]*)\}', velvet_css)
-            self.assertIsNotNone(root_m, "Missing :root block in velvet.css")
-            self.assertIsNotNone(light_m, 'Missing html[data-theme="light"] block in velvet.css')
+            self.assertIsNotNone(root_m, "Missing :root block in alili.css")
+            self.assertIsNotNone(light_m, 'Missing html[data-theme="light"] block in alili.css')
             dark_bg = _extract_var(root_m.group(1), "--bg-void")
             dark_censor = _extract_var(root_m.group(1), "--censor-bg")
             light_bg = _extract_var(light_m.group(1), "--bg-table")
@@ -778,7 +778,7 @@ class TestWebRuntime(unittest.TestCase):
                         f"Heading level jump in {hf.relative_to(dist)}: {hc.levels}",
                     )
 
-            velvet_css = (dist / "assets" / "velvet.css").read_text(encoding="utf-8")
+            velvet_css = (dist / "assets" / "alili.css").read_text(encoding="utf-8")
             self.assertIn(":focus-visible", velvet_css)
             self.assertIn("prefers-reduced-motion", velvet_css)
             self.assertIn(".markdown-body a:not(.btn):not(.heading-anchor)", velvet_css)
@@ -854,7 +854,7 @@ class TestWebRuntime(unittest.TestCase):
                 self.assertIn("localStorage.getItem('lustyx-theme')", page_html, rel)
                 self.assertIn("brand-logo-img", page_html, rel)
 
-            velvet_css = (dist / "assets" / "velvet.css").read_text(encoding="utf-8")
+            velvet_css = (dist / "assets" / "alili.css").read_text(encoding="utf-8")
             self.assertIn('html[data-theme="light"]', velvet_css)
 
             pg_css = (dist / "playground" / "playground.css").read_text(encoding="utf-8")
@@ -869,12 +869,12 @@ class TestWebRuntime(unittest.TestCase):
             dist = web_build.build_site(Path(tmp) / "dist", quiet=True)
             for rel in ("index.html", "en/index.html", "download.html", "docs/01-basics.html"):
                 page_html = (dist / rel).read_text(encoding="utf-8")
-                self.assertRegex(page_html, r"assets/velvet\.css\?v=[0-9a-f]{8}", rel)
+                self.assertRegex(page_html, r"assets/alili\.css\?v=[0-9a-f]{8}", rel)
                 self.assertRegex(page_html, r"assets/docs\.js\?v=[0-9a-f]{8}", rel)
 
             pg_html = (dist / "playground" / "index.html").read_text(encoding="utf-8")
             for pattern in (
-                r"\.\./assets/velvet\.css\?v=[0-9a-f]{8}",
+                r"\.\./assets/alili\.css\?v=[0-9a-f]{8}",
                 r"\./playground\.css\?v=[0-9a-f]{8}",
                 r"\./vendor/lustyx-lang\.js\?v=[0-9a-f]{8}",
                 r"\./examples\.js\?v=[0-9a-f]{8}",

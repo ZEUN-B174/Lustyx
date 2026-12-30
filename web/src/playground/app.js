@@ -546,8 +546,8 @@
       }
       if (editor) files[activeFile] = editor.getValue();
       files[raw] = tr(
-        `// ${raw} — invite "./${raw}" 로 불러올 수 있습니다.\nchastity GREETING = "Velvet"\n\npose greet(name) {\n    climax m"{GREETING}, {name}!"\n}\n`,
-        `// ${raw} — import via invite "./${raw}"\nchastity GREETING = "Velvet"\n\npose greet(name) {\n    climax m"{GREETING}, {name}!"\n}\n`
+        `// ${raw} — invite "./${raw}" 로 불러올 수 있습니다.\nchastity GREETING = "Hello"\n\npose greet(name) {\n    climax m"{GREETING}, {name}!"\n}\n`,
+        `// ${raw} — import via invite "./${raw}"\nchastity GREETING = "Hello"\n\npose greet(name) {\n    climax m"{GREETING}, {name}!"\n}\n`
       );
       activeFile = raw;
       renderFileTabs();
@@ -1502,9 +1502,31 @@
     });
   }
 
+  function printPlaygroundConsoleBanner() {
+    if (window.__LUSTYX_BANNER_SHOWN__ || typeof console === 'undefined' || typeof console.log !== 'function') {
+      return;
+    }
+    window.__LUSTYX_BANNER_SHOWN__ = true;
+    const isEnLang = currentLang === 'en';
+    const title = '♥ Lustyx (.lx)  Alili IDE';
+    const line1 = isEnLang
+      ? "Opening DevTools in the playground? You're not my professor, right?"
+      : '플레이그라운드에서 개발자 도구를 열다니… 혹시 교수님은 아니시죠?';
+    const line2 = isEnLang
+      ? 'Try running: foreplay { moan("Hello, Lustyx!") } aftercare'
+      : '에디터에서 한 번 실행해 보세요: foreplay { moan("Hello, Lustyx!") } aftercare';
+    console.log(
+      `%c${title}%c\n${line1}\n%c${line2}`,
+      'color:#fff;background:linear-gradient(90deg,#ff4d8d,#a970ff);padding:4px 10px;border-radius:5px;font-weight:700;font-size:13px;',
+      'color:#c77dff;font-size:12px;line-height:1.6;',
+      'color:#ff9ec0;background:#141117;padding:2px 6px;border-radius:4px;font-size:11px;'
+    );
+  }
+
   async function bootstrap() {
     applyTheme(currentTheme, { persist: false });
     applyUiLanguage(currentLang, { skipWorkerSync: true });
+    printPlaygroundConsoleBanner();
     await resolveInitialWorkspace();
     spawnWorker();
 

@@ -1,5 +1,5 @@
 // ============================================================
-// Velvet Trial (velvet_trial.lx) — Lustyx v0.1.1
+// Midnight Trial (trial.lx) — Lustyx v0.1.1
 // 인터랙티브 턴제 시련 시뮬레이터
 // ============================================================
 
@@ -10,8 +10,8 @@ contract TrialMaster {
     exposed pose set_mood(task_name, delay_ms)
 }
 
-dom role ManorDom {
-    exposed touch house = "Velvet Manor"
+dom role TrialHost {
+    exposed touch stage = "Lustyx Stage"
     exposed touch master_name = ""
     intimate touch base_intensity = 12
     locked touch dom_note = "끝까지 버텨낸 건 제법 기특하군. 오늘 밤은 특별히 포상을 주지."
@@ -26,7 +26,7 @@ dom role ManorDom {
     }
 
     exposed pose prepare_round(round_num) {
-        moan(m"\n[{self.master_name} @ {self.house}] 제 {round_num} 라운드를 시작한다.")
+        moan(m"\n[{self.master_name} @ {self.stage}] 제 {round_num} 라운드를 시작한다.")
         climax self.base_intensity + (round_num * 3)
     }
 
@@ -35,7 +35,7 @@ dom role ManorDom {
     }
 }
 
-role VelvetDom sub ManorDom binds TrialMaster {
+role MasterHost sub TrialHost binds TrialMaster {
     exposed touch motto = ""
     locked touch favor = 0
 
@@ -84,7 +84,7 @@ pose show_status(round_num, max_rounds, stamina, composure, obedience) {
 
 foreplay {
     moan("============================================================")
-    moan("              VELVET MANOR : 심야의 시련 (.lx)              ")
+    moan("                 LUSTYX : 심야의 시련 (.lx)                  ")
     moan("============================================================")
 
     touch player = swallow("도전자의 이름을 입력하세요 (엔터 시 '아리하'): ").undress()
@@ -101,11 +101,11 @@ foreplay {
     touch used_safeword = soft
     touch memory_logs = []
 
-    touch dom_master = VelvetDom("아르카나", "규율을 지키는 자에게만 자비가 허락된다.")
+    touch dom_master = MasterHost("아르카나", "규율을 지키는 자에게만 자비가 허락된다.")
 
     // 병렬 워커(partner)로 방 준비 연출
     moan(m"\n{player} 님을 맞이할 방을 준비하는 중...")
-    touch p1 = partner("curtain", dom_master.set_mood, "벨벳 커튼 닫기", 25)
+    touch p1 = partner("curtain", dom_master.set_mood, "커튼 닫기", 25)
     touch p2 = partner("candle", dom_master.set_mood, "촛불 점화", 15)
     touch p3 = partner("scroll", dom_master.set_mood, "규율서 펼치기", 20)
     whisper("준비 상태:", p1.status, "/", p2.status, "/", p3.status)

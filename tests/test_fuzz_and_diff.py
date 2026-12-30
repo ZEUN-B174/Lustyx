@@ -420,7 +420,7 @@ process.stdout.write(JSON.stringify(diffs));
         candidates: list[tuple[str, str]] = []
         for p in sorted(REPO_ROOT.glob("*.lx")):
             text = p.read_text(encoding="utf-8")
-            if p.name == "velvet_trial.lx" or "swallow" not in text:
+            if p.name == "trial.lx" or "swallow" not in text:
                 candidates.append((p.name, text))
 
         for name, code in _generate_grammar_programs(self.seed, count=44):
@@ -452,7 +452,7 @@ process.stdout.write(JSON.stringify(diffs));
 
         runnable: list[dict[str, str]] = []
         for name, code in candidates:
-            if name == "velvet_trial.lx":
+            if name == "trial.lx":
                 runnable.append({"name": name, "code": code})
                 continue
             try:

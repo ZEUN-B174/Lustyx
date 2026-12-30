@@ -356,7 +356,7 @@ def render_doc_page(
     is_en = doc.lang == "en"
     specs = all_specs if all_specs is not None else (DOC_SPECS_EN if is_en else DOC_SPECS)
     root_prefix, lang_root = _site_prefixes(doc)
-    v_css = f"?v={asset_versions['velvet.css']}" if asset_versions and "velvet.css" in asset_versions else ""
+    v_css = f"?v={asset_versions['alili.css']}" if asset_versions and "alili.css" in asset_versions else ""
     v_js = f"?v={asset_versions['docs.js']}" if asset_versions and "docs.js" in asset_versions else ""
     pg_href = f"{root_prefix}playground/index.html?lang=en" if is_en else f"{root_prefix}playground/index.html"
 
@@ -601,7 +601,7 @@ def render_doc_page(
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Noto+Sans+Tifinagh&display=swap" />
   <script>(function(){{try{{if(localStorage.getItem('lustyx-theme')==='light'){{document.documentElement.setAttribute('data-theme','light');}}}}catch(e){{}}}})();</script>
-  <link rel="stylesheet" href="{root_prefix}assets/velvet.css{v_css}" />
+  <link rel="stylesheet" href="{root_prefix}assets/alili.css{v_css}" />
 </head>
 <body>
   <a class="skip-link" href="#main-content">{skip_label}</a>

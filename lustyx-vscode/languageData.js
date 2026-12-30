@@ -57,7 +57,7 @@ const KEYWORDS = {
   binds: kw('binds', 'OOP', 'contract 규약 이행 선언', '쉼표로 구분된 하나 이상의 `contract` 메서드를 모두 `exposed`로 구현해야 합니다.', 'role Bot binds Greeter { }'),
   contract: kw('contract', 'OOP', '인터페이스 규약 선언 (`contract`)', '`role`이 반드시 `exposed`로 구현해야 할 메서드 시그니처를 정의합니다.', 'contract Greeter {\n    exposed pose greet(who)\n}'),
   exposed: kw('exposed', '접근제어', '공개 접근 제어자 (기본값)', '외부, 하인 클래스, 내부 어디서나 접근할 수 있습니다.', 'exposed touch name = "Aria"'),
-  intimate: kw('intimate', '접근제어', '상속 내부 접근 제어자 (protected)', '선언한 `role`과 이를 상속한 하인 `role` 내부에서만 접근할 수 있습니다.', 'intimate touch manor = "Velvet Manor"'),
+  intimate: kw('intimate', '접근제어', '상속 내부 접근 제어자 (protected)', '선언한 `role`과 이를 상속한 하인 `role` 내부에서만 접근할 수 있습니다.', 'intimate touch studio = "Lustyx Studio"'),
   locked: kw('locked', '접근제어', '비공개 접근 제어자 (private / 모듈 비공개)', '`role`에서는 본인 클래스 전용(주인·하인 클래스 간 완전 격리), 모듈 최상위(`foreplay` 바깥)에서는 외부 `invite` 비공개를 의미합니다.', 'locked touch collar_code = 1234'),
   obey: kw('obey', 'OOP', '주인 dom role 메서드 오버라이드 수식어', '주인 `dom role`에 오버라이드 가능한(비-`locked`) 메서드가 없으면 `DisobedienceError`가 발생합니다.', 'obey exposed pose serve() { }'),
   freeuse: kw('freeuse', 'OOP', '정적(클래스 레벨) 멤버 수식어', '`RoleName.member` 형태로 접근하는 클래스 정적 필드·메서드를 선언합니다.', 'freeuse touch count = 0'),
@@ -225,18 +225,18 @@ const COLLAR_METHODS = (owner) => [
 ];
 
 const STRING_METHODS = () => [
-  mth('scream', 'scream()', [], '대문자 변환', '모든 문자를 대문자로 바꿉니다.', '"velvet".scream()', 'String'),
-  mth('purr', 'purr()', [], '소문자 변환', '모든 문자를 소문자로 바꿉니다.', '"VELVET".purr()', 'String'),
+  mth('scream', 'scream()', [], '대문자 변환', '모든 문자를 대문자로 바꿉니다.', '"lustyx".scream()', 'String'),
+  mth('purr', 'purr()', [], '소문자 변환', '모든 문자를 소문자로 바꿉니다.', '"LUSTYX".purr()', 'String'),
   mth('undress', 'undress(chars = dry)', ['chars = dry'], '양끝 공백/문자 제거 (strip)', '양끝의 공백 또는 지정 문자들을 제거합니다.', '"  hi  ".undress()', 'String'),
   mth('tear', 'tear(sep = dry)', ['sep = dry'], '구분자로 분할 (split)', '문자열을 분할해 `List`로 반환합니다(`sep == ""` 불가).', '"a,b,c".tear(",")', 'List'),
   mth('swap', 'swap(old, new)', ['old', 'new'], '문자열 치환 (replace)', '`old`를 `new`로 치환한 새 문자열을 반환합니다.', '"hello".swap("l", "L")', 'String'),
-  mth('holds', 'holds(sub)', ['sub'], '부분 문자열 포함 여부', '`sub`가 포함되어 있으면 `hard`를 반환합니다.', '"velvet".holds("lve")', 'Bool'),
-  mth('leadswith', 'leadswith(prefix)', ['prefix'], '접두사 확인', '`prefix`로 시작하면 `hard`를 반환합니다.', '"velvet".leadswith("vel")', 'Bool'),
-  mth('trailswith', 'trailswith(suffix)', ['suffix'], '접미사 확인', '`suffix`로 끝나면 `hard`를 반환합니다.', '"velvet".trailswith("vet")', 'Bool'),
-  mth('peel', 'peel(start = 0, end = dry)', ['start = 0', 'end = dry'], '부분 문자열 슬라이싱', '`[start:end]` 구간의 문자열을 반환합니다.', '"velvet".peel(0, 3)', 'String'),
+  mth('holds', 'holds(sub)', ['sub'], '부분 문자열 포함 여부', '`sub`가 포함되어 있으면 `hard`를 반환합니다.', '"lustyx".holds("sty")', 'Bool'),
+  mth('leadswith', 'leadswith(prefix)', ['prefix'], '접두사 확인', '`prefix`로 시작하면 `hard`를 반환합니다.', '"lustyx".leadswith("lus")', 'Bool'),
+  mth('trailswith', 'trailswith(suffix)', ['suffix'], '접미사 확인', '`suffix`로 끝나면 `hard`를 반환합니다.', '"lustyx".trailswith("tyx")', 'Bool'),
+  mth('peel', 'peel(start = 0, end = dry)', ['start = 0', 'end = dry'], '부분 문자열 슬라이싱', '`[start:end]` 구간의 문자열을 반환합니다.', '"lustyx".peel(0, 3)', 'String'),
   mth('muffle', 'muffle(mask = "*")', ['mask = "*"'], '공백 제외 문자 마스킹', '공백 외의 모든 문자를 `mask`로 가립니다.', '"secret".muffle("#")', 'String'),
   mth('pant', 'pant(n)', ['n'], '문자열 n번 반복', '문자열을 `n`번 반복합니다(최대 10,000,000자 제한).', '"ah!".pant(3)', 'String'),
-  mth('depth', 'depth()', [], '문자열 길이 반환', '문자 개수를 반환합니다.', '"velvet".depth()', 'Number'),
+  mth('depth', 'depth()', [], '문자열 길이 반환', '문자 개수를 반환합니다.', '"lustyx".depth()', 'Number'),
 ];
 
 const METHODS_BY_TYPE = {

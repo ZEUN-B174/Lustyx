@@ -1451,6 +1451,24 @@ kbd {
   color: var(--tint-fg-soft);
 }
 
+.search-item.search-item-secret {
+  border: 1px solid var(--tint-border);
+  background: var(--tint-note-bg);
+}
+
+.search-item.search-item-secret:hover,
+.search-item.search-item-secret.selected {
+  background: var(--search-selected-bg);
+  border-color: var(--accent);
+}
+
+.search-match-badge.is-secret {
+  background: var(--tint-bg);
+  border-color: var(--tint-border);
+  color: var(--accent-rose);
+  letter-spacing: 0.04em;
+}
+
 .search-item-meta {
   font-size: 0.75rem;
   color: var(--text-muted);

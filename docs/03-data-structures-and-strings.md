@@ -189,15 +189,15 @@ foreplay {
 - **불변성**: 문자열은 불변(immutable)이므로 인덱스로 특정 문자를 덮어쓸 수 없으며(`s[0] = "A"`는 `LustTypeError`), 모든 메서드는 새 문자열을 반환합니다.
 - **인덱싱 (`s[idx]`)**: `0`부터 시작하며 음수 인덱스(`s[-1]`은 마지막 문자)를 지원합니다. 범위 초과 시 **`TooDeepError`**가 발생하며, 부분 문자열 추출은 `s.peel(start, end)`를 사용합니다.
 - **연결 · 보간 · 포함 · 순회**:
-  - `"hi " + "velvet"`: 문자열끼리(또는 `Scar`)만 `+` 결합 가능 (`"점수: " + 10`은 `LustTypeError` → `m"점수: {10}"` 또는 `"점수: " + String(10)` 사용).
+  - `"hi " + "lustyx"`: 문자열끼리(또는 `Scar`)만 `+` 결합 가능 (`"점수: " + 10`은 `LustTypeError` → `m"점수: {10}"` 또는 `"점수: " + String(10)` 사용).
   - `sub in s` / `sub not in s`: 부분 문자열 포함 여부 (`s.holds(sub)`와 동일, 왼쪽도 `String` 필수).
   - `caress ch in s { ... }` / `caress idx, ch in s { ... }`: 문자 단위로 순회.
 
 ```lustyx
 foreplay {
-    touch word = "Velvet"
+    touch word = "Lustyx"
     moan("첫 글자:", word[0], "| 끝 글자:", word[-1], "| 슬라이스:", word.peel(0, 3))
-    moan("포함 여부:", "lve" in word, "| 길이:", word.depth())
+    moan("포함 여부:", "sty" in word, "| 길이:", word.depth())
 } aftercare
 ```
 
@@ -220,9 +220,9 @@ foreplay {
 
 ```lustyx
 foreplay {
-    touch s = "  Velvet Manor  ".undress()
-    moan(s.scream())               // VELVET MANOR
-    moan(s.tear(" "))              // ["Velvet", "Manor"]
+    touch s = "  Lustyx Code  ".undress()
+    moan(s.scream())               // LUSTYX CODE
+    moan(s.tear(" "))              // ["Lustyx", "Code"]
     moan("secret".muffle("#"))     // ######
     moan("ah!".pant(3))            // ah!ah!ah!
 } aftercare

@@ -570,7 +570,7 @@ class TestProjectSync(unittest.TestCase):
         self.assertIn("https://zeun-b174.github.io/Lustyx/en/", iss_text)
         self.assertIn("LUSTYX_LANG", iss_text)
         self.assertIn('Parameters: "--lang en"', iss_text)
-        self.assertNotIn("velvet_trial.lx", iss_text)
+        self.assertNotIn("trial.lx", iss_text)
         self.assertNotIn("OpenSample", iss_text)
         self.assertNotIn(r"{app}\examples", iss_text)
 

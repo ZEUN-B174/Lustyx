@@ -189,15 +189,15 @@ foreplay {
 - **Immutability**: Strings are immutable (`s[0] = "A"` raises `LustTypeError`), and every method returns a new String.
 - **Indexing (`s[idx]`)**: 0-based with negative indexing (`s[-1]` is the last character). Out-of-bounds access raises **`TooDeepError`**. Use `s.peel(start, end)` for substring slicing.
 - **Concatenation, Interpolation, Containment, Iteration**:
-  - `"hi " + "velvet"`: Only String + String (or `Scar`) works (`"Score: " + 10` raises `LustTypeError` — use `m"Score: {10}"` or `"Score: " + String(10)`).
+  - `"hi " + "lustyx"`: Only String + String (or `Scar`) works (`"Score: " + 10` raises `LustTypeError` — use `m"Score: {10}"` or `"Score: " + String(10)`).
   - `sub in s` / `sub not in s`: Substring check (same as `s.holds(sub)`; left operand must be a `String`).
   - `caress ch in s { ... }` / `caress idx, ch in s { ... }`: Iterates character by character.
 
 ```lustyx
 foreplay {
-    touch word = "Velvet"
+    touch word = "Lustyx"
     moan("First:", word[0], "| Last:", word[-1], "| Slice:", word.peel(0, 3))
-    moan("Contains:", "lve" in word, "| Length:", word.depth())
+    moan("Contains:", "sty" in word, "| Length:", word.depth())
 } aftercare
 ```
 
@@ -220,9 +220,9 @@ foreplay {
 
 ```lustyx
 foreplay {
-    touch s = "  Velvet Manor  ".undress()
-    moan(s.scream())               // VELVET MANOR
-    moan(s.tear(" "))              // ["Velvet", "Manor"]
+    touch s = "  Lustyx Code  ".undress()
+    moan(s.scream())               // LUSTYX CODE
+    moan(s.tear(" "))              // ["Lustyx", "Code"]
     moan("secret".muffle("#"))     // ######
     moan("ah!".pant(3))            // ah!ah!ah!
 } aftercare

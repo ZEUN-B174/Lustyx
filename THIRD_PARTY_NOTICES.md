@@ -24,7 +24,7 @@
 
 ## 2. 폰트 (저장소 직접 포함 없음)
 
-`web/src/styles/velvet.css` 및 `web/src/playground/monaco-lustyx.js`의 `font-family` 선언에는 아래 폰트 이름이 나열되어 있습니다.
+`web/src/styles/alili.css` 및 `web/src/playground/monaco-lustyx.js`의 `font-family` 선언에는 아래 폰트 이름이 나열되어 있습니다.
 
 - 산세리프: `Pretendard Variable` (jsDelivr CDN, Dynamic Subset — 위 1절 참조), `Pretendard`, `SUIT`, `Noto Sans KR`, `Noto Sans Tifinagh` (Google Fonts CDN — 위 1절 참조), 시스템 기본 폰트
 - 고정폭: `JetBrains Mono` (Google Fonts CDN — 위 1절 참조), `Cascadia Code`, `Fira Code`, `D2Coding`, `Noto Sans Tifinagh` (Google Fonts CDN — 위 1절 참조), 시스템 모노스페이스 폰트

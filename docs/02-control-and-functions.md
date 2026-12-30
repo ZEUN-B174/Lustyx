@@ -92,7 +92,7 @@ foreplay {
 
 ```lustyx
 foreplay {
-    caress idx, ch in "velvet" {
+    caress idx, ch in "lustyx" {
         probe ch == "e" {
             deeper
         }

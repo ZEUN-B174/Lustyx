@@ -10,7 +10,7 @@ from .config import LUSTYX_SHORT_VERSION, REPO_ROOT
 def get_playground_examples() -> Dict[str, dict]:
     hello_code = (REPO_ROOT / "hello.lx").read_text(encoding="utf-8-sig")
     hello_world_code = (REPO_ROOT / "hello_world.lx").read_text(encoding="utf-8-sig")
-    velvet_trial_code = (REPO_ROOT / "velvet_trial.lx").read_text(encoding="utf-8-sig")
+    trial_code = (REPO_ROOT / "trial.lx").read_text(encoding="utf-8-sig")
     demo_code = (REPO_ROOT / "demo.lx").read_text(encoding="utf-8-sig")
 
     multifile_main = """// 멀티파일 invite / from ... invite 데모
@@ -22,20 +22,20 @@ foreplay {
     moan("=== 멀티파일 모듈 invite 실행 ===")
     moan(house_motto())
 
-    touch guest = atelier.VelvetGuest("Aria", 3)
+    touch guest = atelier.Guest("Aria", 3)
     moan(m"환영합니다: {guest}")
     guest.toast()
 } aftercare
 """
     multifile_atelier = """// atelier.lx — main.lx에서 invite되는 커스텀 모듈
-chastity MANOR_NAME = "Velvet Manor"
+chastity STUDIO_NAME = "Lustyx Studio"
 locked touch internal_secret = "외부 비공개"
 
 pose house_motto() {
-    climax m"[{MANOR_NAME}] 완벽한 몰입, 철저한 애프터케어."
+    climax m"[{STUDIO_NAME}] 완벽한 몰입, 철저한 애프터케어."
 }
 
-role VelvetGuest {
+role Guest {
     exposed touch name = "Guest"
     exposed touch tier = 1
 
@@ -45,7 +45,7 @@ role VelvetGuest {
 
     exposed pose toast() {
         whisper("멀티파일 모듈 메서드 호출됨")
-        moan(m"{self.name}님이 {MANOR_NAME} 라운지에서 건배합니다!")
+        moan(m"{self.name}님이 {STUDIO_NAME} 라운지에서 건배합니다!")
     }
 }
 """
@@ -61,8 +61,8 @@ pose prepare_token(label) {
 
 foreplay {
     touch lock = cuffs()
-    touch p1 = partner("Aria", prepare_token, "velvet")
-    touch p2 = partner("Luna", prepare_token, "manor")
+    touch p1 = partner("Aria", prepare_token, "alili")
+    touch p2 = partner("Luna", prepare_token, "aria")
     moan("파트너 결과:", p1.finish(), p2.finish())
 
     touch pool = orgy(["Sera", "Kira"])
@@ -170,7 +170,7 @@ invite "std/smut" as smut
 invite "std/session" as session
 from "std/pleasure" invite (PI as CIRCLE_PI, smooth)
 
-chastity MANOR_NAME = "Velvet Manor"
+chastity APP_NAME = "Lustyx"
 
 // --- Decorators & Functions ---
 @gag
@@ -205,7 +205,7 @@ contract VaultSpec {
 }
 
 dom role DomVault {
-    freeuse chastity TAG = "Velvet Vault"
+    freeuse chastity TAG = "Alili Vault"
     freeuse touch opened = 0
     locked chastity secret = "Parent Dom's private secret"
 
@@ -245,10 +245,10 @@ role SubVault sub DomVault binds VaultSpec {
 }
 
 foreplay {
-    moan(m"=== [1] Literals & Operators ({MANOR_NAME}) ===")
+    moan(m"=== [1] Literals & Operators ({APP_NAME}) ===")
     touch hex_val = 0xff
     touch bin_val = 0b1010
-    touch raw_path = r"C:\velvet\secrets\notes.lx"
+    touch raw_path = r"C:\lustyx\secrets\notes.lx"
     touch quo = 17 ~/ 5
     touch bits = (0b1100 & 0b1010) | (1 << 2)
     touch casted = Number("42") + 8
@@ -356,11 +356,11 @@ foreplay {
     moan("pleasure:", smooth(CIRCLE_PI, 4), pleasure.restrain(120, 0, 100))
     touch dt = glow.markdate(2026, 12, 25, 20, 0, 0)
     moan("afterglow:", glow.dresstime(glow.drift(dt, {"days": 1}), "%Y-%m-%d %H:%M"))
-    touch js = pillowtalk.murmur({"manor": MANOR_NAME, "ok": hard})
-    moan("pillowtalk:", pillowtalk.decipher(js)["manor"])
+    touch js = pillowtalk.murmur({"app": APP_NAME, "ok": hard})
+    moan("pillowtalk:", pillowtalk.decipher(js)["app"])
     touch note_file = "_lustyx_demo_note.txt"
     beg {
-        smut.inscribe(note_file, m"manor={MANOR_NAME}\n")
+        smut.inscribe(note_file, m"app={APP_NAME}\n")
         smut.scribble(note_file, "status=aftercare_ok\n")
         touch pages = smut.readpages(note_file)
         moan("smut:", pages, "| bytes:", smut.size(note_file))
@@ -373,8 +373,8 @@ foreplay {
 } aftercare
 """
 
-    velvet_trial_code_en = r"""// ============================================================
-// Velvet Trial (velvet_trial.lx) — Lustyx v0.1.1
+    trial_code_en = r"""// ============================================================
+// Midnight Trial (trial.lx) — Lustyx v0.1.1
 // Interactive Turn-Based Trial Simulator
 // ============================================================
 
@@ -385,8 +385,8 @@ contract TrialMaster {
     exposed pose set_mood(task_name, delay_ms)
 }
 
-dom role ManorDom {
-    exposed touch house = "Velvet Manor"
+dom role TrialHost {
+    exposed touch stage = "Lustyx Stage"
     exposed touch master_name = ""
     intimate touch base_intensity = 12
     locked touch dom_note = "Enduring to the very end is impressive. You have earned a special reward tonight."
@@ -401,7 +401,7 @@ dom role ManorDom {
     }
 
     exposed pose prepare_round(round_num) {
-        moan(m"\n[{self.master_name} @ {self.house}] Round {round_num} begins.")
+        moan(m"\n[{self.master_name} @ {self.stage}] Round {round_num} begins.")
         climax self.base_intensity + (round_num * 3)
     }
 
@@ -410,7 +410,7 @@ dom role ManorDom {
     }
 }
 
-role VelvetDom sub ManorDom binds TrialMaster {
+role MasterHost sub TrialHost binds TrialMaster {
     exposed touch motto = ""
     locked touch favor = 0
 
@@ -459,7 +459,7 @@ pose show_status(round_num, max_rounds, stamina, composure, obedience) {
 
 foreplay {
     moan("============================================================")
-    moan("            VELVET MANOR : MIDNIGHT TRIAL (.lx)             ")
+    moan("               LUSTYX : MIDNIGHT TRIAL (.lx)                ")
     moan("============================================================")
 
     touch player = swallow("Enter challenger name (press Enter for 'Ariha'): ").undress()
@@ -476,11 +476,11 @@ foreplay {
     touch used_safeword = soft
     touch memory_logs = []
 
-    touch dom_master = VelvetDom("Arcana", "Mercy is granted only to those who keep discipline.")
+    touch dom_master = MasterHost("Arcana", "Mercy is granted only to those who keep discipline.")
 
     // Prepare the chamber using parallel partner workers
     moan(m"\nPreparing the chamber for {player}...")
-    touch p1 = partner("curtain", dom_master.set_mood, "Drawing velvet curtains", 25)
+    touch p1 = partner("curtain", dom_master.set_mood, "Drawing curtains", 25)
     touch p2 = partner("candle", dom_master.set_mood, "Lighting the candles", 15)
     touch p3 = partner("scroll", dom_master.set_mood, "Unrolling the rules scroll", 20)
     whisper("Worker states:", p1.status, "/", p2.status, "/", p3.status)
@@ -654,21 +654,21 @@ foreplay {
     moan("=== Running multi-file module invite ===")
     moan(house_motto())
 
-    touch guest = atelier.VelvetGuest("Aria", 3)
+    touch guest = atelier.Guest("Aria", 3)
     moan(m"Welcome: {guest}")
     guest.toast()
 } aftercare
 """
 
     multifile_atelier_en = r"""// atelier.lx — Custom module imported by main.lx
-chastity MANOR_NAME = "Velvet Manor"
+chastity STUDIO_NAME = "Lustyx Studio"
 locked touch internal_secret = "private to module"
 
 pose house_motto() {
-    climax m"[{MANOR_NAME}] Total immersion, thorough aftercare."
+    climax m"[{STUDIO_NAME}] Total immersion, thorough aftercare."
 }
 
-role VelvetGuest {
+role Guest {
     exposed touch name = "Guest"
     exposed touch tier = 1
 
@@ -678,7 +678,7 @@ role VelvetGuest {
 
     exposed pose toast() {
         whisper("Multi-file module method invoked")
-        moan(m"{self.name} raises a glass in the {MANOR_NAME} lounge!")
+        moan(m"{self.name} raises a glass in the {STUDIO_NAME} lounge!")
     }
 }
 """
@@ -695,8 +695,8 @@ pose prepare_token(label) {
 
 foreplay {
     touch lock = cuffs()
-    touch p1 = partner("Aria", prepare_token, "velvet")
-    touch p2 = partner("Luna", prepare_token, "manor")
+    touch p1 = partner("Aria", prepare_token, "alili")
+    touch p2 = partner("Luna", prepare_token, "aria")
     moan("Partner results:", p1.finish(), p2.finish())
 
     touch pool = orgy(["Sera", "Kira"])
@@ -732,12 +732,12 @@ foreplay {
             "note": "hello_world.lx 풀 기능 예제를 불러왔습니다.",
             "note_en": "Loaded hello_world.lx full feature example.",
         },
-        "velvet_trial": {
-            "entry": "velvet_trial.lx",
-            "files": {"velvet_trial.lx": velvet_trial_code},
-            "files_en": {"velvet_trial.lx": velvet_trial_code_en},
-            "note": "velvet_trial.lx 대화형 게임을 불러왔습니다. 실행 후 콘솔에서 직접 입력해 보세요!",
-            "note_en": "Loaded velvet_trial.lx interactive game. Click Run and interact in the console!",
+        "trial": {
+            "entry": "trial.lx",
+            "files": {"trial.lx": trial_code},
+            "files_en": {"trial.lx": trial_code_en},
+            "note": "trial.lx 대화형 게임을 불러왔습니다. 실행 후 콘솔에서 직접 입력해 보세요!",
+            "note_en": "Loaded trial.lx interactive game. Click Run and interact in the console!",
         },
         "demo": {
             "entry": "demo.lx",

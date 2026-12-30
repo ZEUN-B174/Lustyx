@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "lustyx"
 dynamic = ["version"]
-description = "Lustyx (.lx) — zero-dependency Python tree-walking interpreter with OOP, concurrency, modules, and Velvet Manor Web IDE"
+description = "Lustyx (.lx) — zero-dependency Python tree-walking interpreter with OOP, concurrency, modules, and Alili Web IDE"
 readme = "README.md"
 requires-python = ">=3.11"
 license = {text = "MIT"}

@@ -74,7 +74,7 @@ python -m lustyx -i hello.lx               # 실행 후 상태 유지한 채 REP
 ```lustyx
 foreplay {
     invite "std/pleasure" as p
-    chastity TITLE = "Velvet Manor"
+    chastity TITLE = "Lustyx"
 
     contract Greeter {
         exposed pose greet(target)
@@ -96,7 +96,7 @@ foreplay {
         moan(m"{idx + 1}. {host.greet(guest)}")
     }
 
-    touch tags = harem(["vip", "velvet", "vip"])
+    touch tags = harem(["vip", "alili", "vip"])
     moan("고유 태그 수:", tags.depth())
     moan("원주율:", p.smooth(p.PI, 4))
 } aftercare

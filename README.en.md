@@ -74,7 +74,7 @@ python -m lustyx -i hello.lx               # Run script and drop into REPL keepi
 ```lustyx
 foreplay {
     invite "std/pleasure" as p
-    chastity TITLE = "Velvet Manor"
+    chastity TITLE = "Lustyx"
 
     contract Greeter {
         exposed pose greet(target)
@@ -96,7 +96,7 @@ foreplay {
         moan(m"{idx + 1}. {host.greet(guest)}")
     }
 
-    touch tags = harem(["vip", "velvet", "vip"])
+    touch tags = harem(["vip", "alili", "vip"])
     moan("Unique tags:", tags.depth())
     moan("Pi:", p.smooth(p.PI, 4))
 } aftercare

@@ -1706,7 +1706,7 @@ class TestCLIReplAndExamples(unittest.TestCase):
         self.assertNotIn("[WARNING]", r_demo.stderr)
 
         r_trial = subprocess.run(
-            [sys.executable, "-m", "lustyx", "velvet_trial.lx"],
+            [sys.executable, "-m", "lustyx", "trial.lx"],
             input="아리하\n1\n2\n3\n4\nsafeword\n",
             cwd=REPO_ROOT, capture_output=True, text=True, encoding="utf-8",
         )

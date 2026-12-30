@@ -70,7 +70,7 @@ foreplay {
 foreplay {
     invite "std/pleasure" as p
     moan("근:", p.root(16), "| 클램프:", p.restrain(150, 0, 100))
-    moan("최대:", p.peak([3, 9, 2]), "| 선택:", p.pick(["red", "velvet"]))
+    moan("최대:", p.peak([3, 9, 2]), "| 선택:", p.pick(["pink", "purple"]))
 } aftercare
 ```
 
@@ -120,7 +120,7 @@ JSON 변환 전용 모듈이며 변환 실패 시 **`PillowtalkError`**가 발�
 ```lustyx
 foreplay {
     invite "std/pillowtalk" as pt
-    touch payload = {"room": "Velvet", "vip": hard, "tags": ["a", "b"]}
+    touch payload = {"room": "Alili", "vip": hard, "tags": ["a", "b"]}
     touch raw_json = pt.murmur(payload, indent=2, sort_keys=hard)
     moan(raw_json)
     touch parsed = pt.decipher(raw_json)

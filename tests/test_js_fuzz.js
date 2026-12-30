@@ -103,7 +103,7 @@ function fail(seed, suite, sampleName, details) {
 
 function collectSamples() {
   const samples = [];
-  for (const file of ['demo.lx', 'hello.lx', 'hello_world.lx', 'syntaxtest.lx', 'velvet_trial.lx']) {
+  for (const file of ['demo.lx', 'hello.lx', 'hello_world.lx', 'syntaxtest.lx', 'trial.lx']) {
     const fullPath = path.join(REPO_ROOT, file);
     if (fs.existsSync(fullPath)) {
       samples.push({

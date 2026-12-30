@@ -44,7 +44,7 @@ foreplay {
     }
 
     role Maid sub Servant {
-        exposed touch title = "Velvet Maid"
+        exposed touch title = "Alili Maid"
     }
 
     touch m = Maid("Aria", title="Head Maid")
@@ -93,7 +93,7 @@ foreplay {
 foreplay {
     dom role Servant {
         locked touch collar_code = 1111
-        intimate touch manor = "Velvet Manor"
+        intimate touch studio = "Lustyx Studio"
 
         exposed pose check_master_code() {
             climax self.collar_code
@@ -104,12 +104,12 @@ foreplay {
         locked touch collar_code = 9999
 
         exposed pose check_both() {
-            climax m"{self.manor}: maid={self.collar_code}, servant={self.check_master_code()}"
+            climax m"{self.studio}: maid={self.collar_code}, servant={self.check_master_code()}"
         }
     }
 
     touch m = Maid()
-    moan(m.check_both())   // Velvet Manor: maid=9999, servant=1111
+    moan(m.check_both())   // Lustyx Studio: maid=9999, servant=1111
 } aftercare
 ```
 
