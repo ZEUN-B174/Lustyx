@@ -16,11 +16,11 @@ def get_playground_examples() -> Dict[str, dict]:
     multifile_main = """// 멀티파일 invite / from ... invite 데모
 // 상단의 'atelier.lx' 탭도 클릭해서 함께 수정해 보세요!
 invite "./atelier.lx" as atelier
-from "./atelier.lx" invite house_motto
+from "./atelier.lx" invite atelier_motto
 
 foreplay {
     moan("=== 멀티파일 모듈 invite 실행 ===")
-    moan(house_motto())
+    moan(atelier_motto())
 
     touch guest = atelier.Guest("Aria", 3)
     moan(m"환영합니다: {guest}")
@@ -28,11 +28,11 @@ foreplay {
 } aftercare
 """
     multifile_atelier = """// atelier.lx — main.lx에서 invite되는 커스텀 모듈
-chastity STUDIO_NAME = "Lustyx Studio"
+chastity ATELIER_NAME = "Lustyx Atelier"
 locked touch internal_secret = "외부 비공개"
 
-pose house_motto() {
-    climax m"[{STUDIO_NAME}] 완벽한 몰입, 철저한 애프터케어."
+pose atelier_motto() {
+    climax m"[{ATELIER_NAME}] 완벽한 몰입, 철저한 애프터케어."
 }
 
 role Guest {
@@ -45,7 +45,7 @@ role Guest {
 
     exposed pose toast() {
         whisper("멀티파일 모듈 메서드 호출됨")
-        moan(m"{self.name}님이 {STUDIO_NAME} 라운지에서 건배합니다!")
+        moan(m"{self.name}님이 {ATELIER_NAME}에서 건배합니다!")
     }
 }
 """
@@ -61,8 +61,8 @@ pose prepare_token(label) {
 
 foreplay {
     touch lock = cuffs()
-    touch p1 = partner("Aria", prepare_token, "alili")
-    touch p2 = partner("Luna", prepare_token, "aria")
+    touch p1 = partner("Aria", prepare_token, "alpha")
+    touch p2 = partner("Luna", prepare_token, "beta")
     moan("파트너 결과:", p1.finish(), p2.finish())
 
     touch pool = orgy(["Sera", "Kira"])
@@ -205,7 +205,7 @@ contract VaultSpec {
 }
 
 dom role DomVault {
-    freeuse chastity TAG = "Alili Vault"
+    freeuse chastity TAG = "Lustyx Vault"
     freeuse touch opened = 0
     locked chastity secret = "Parent Dom's private secret"
 
@@ -648,11 +648,11 @@ foreplay {
     multifile_main_en = r"""// Multi-file invite / from ... invite demo
 // Click the 'atelier.lx' tab above to inspect and edit the module!
 invite "./atelier.lx" as atelier
-from "./atelier.lx" invite house_motto
+from "./atelier.lx" invite atelier_motto
 
 foreplay {
     moan("=== Running multi-file module invite ===")
-    moan(house_motto())
+    moan(atelier_motto())
 
     touch guest = atelier.Guest("Aria", 3)
     moan(m"Welcome: {guest}")
@@ -661,11 +661,11 @@ foreplay {
 """
 
     multifile_atelier_en = r"""// atelier.lx — Custom module imported by main.lx
-chastity STUDIO_NAME = "Lustyx Studio"
+chastity ATELIER_NAME = "Lustyx Atelier"
 locked touch internal_secret = "private to module"
 
-pose house_motto() {
-    climax m"[{STUDIO_NAME}] Total immersion, thorough aftercare."
+pose atelier_motto() {
+    climax m"[{ATELIER_NAME}] Total immersion, thorough aftercare."
 }
 
 role Guest {
@@ -678,7 +678,7 @@ role Guest {
 
     exposed pose toast() {
         whisper("Multi-file module method invoked")
-        moan(m"{self.name} raises a glass in the {STUDIO_NAME} lounge!")
+        moan(m"{self.name} raises a glass at {ATELIER_NAME}!")
     }
 }
 """
@@ -695,8 +695,8 @@ pose prepare_token(label) {
 
 foreplay {
     touch lock = cuffs()
-    touch p1 = partner("Aria", prepare_token, "alili")
-    touch p2 = partner("Luna", prepare_token, "aria")
+    touch p1 = partner("Aria", prepare_token, "alpha")
+    touch p2 = partner("Luna", prepare_token, "beta")
     moan("Partner results:", p1.finish(), p2.finish())
 
     touch pool = orgy(["Sera", "Kira"])

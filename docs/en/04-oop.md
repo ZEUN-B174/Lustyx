@@ -44,7 +44,7 @@ foreplay {
     }
 
     role Maid sub Servant {
-        exposed touch title = "Alili Maid"
+        exposed touch title = "Junior Maid"
     }
 
     touch m = Maid("Aria", title="Head Maid")

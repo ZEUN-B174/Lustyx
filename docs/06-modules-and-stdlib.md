@@ -120,7 +120,7 @@ JSON 변환 전용 모듈이며 변환 실패 시 **`PillowtalkError`**가 발�
 ```lustyx
 foreplay {
     invite "std/pillowtalk" as pt
-    touch payload = {"room": "Alili", "vip": hard, "tags": ["a", "b"]}
+    touch payload = {"room": "Suite-A", "vip": hard, "tags": ["a", "b"]}
     touch raw_json = pt.murmur(payload, indent=2, sort_keys=hard)
     moan(raw_json)
     touch parsed = pt.decipher(raw_json)

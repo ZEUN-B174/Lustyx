@@ -157,7 +157,7 @@ foreplay {
     touch ratio = 1.5e-2
     touch path = r"C:\lustyx\notes"
     touch name = "Aria"
-    moan(m"{name}'s room: {path}, code={a}, ratio={ratio} {{ok}}")
+    moan(m"{name}'s path: {path}, code={a}, ratio={ratio} {{ok}}")
 } aftercare
 ```
 

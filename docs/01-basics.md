@@ -157,7 +157,7 @@ foreplay {
     touch ratio = 1.5e-2
     touch path = r"C:\lustyx\notes"
     touch name = "Aria"
-    moan(m"{name}의 방: {path}, 코드={a}, 비율={ratio} {{ok}}")
+    moan(m"{name}의 경로: {path}, 코드={a}, 비율={ratio} {{ok}}")
 } aftercare
 ```
 

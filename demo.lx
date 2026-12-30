@@ -45,7 +45,7 @@ contract VaultSpec {
 }
 
 dom role DomVault {
-    freeuse chastity TAG = "Alili Vault"
+    freeuse chastity TAG = "Lustyx Vault"
     freeuse touch opened = 0
     locked chastity secret = "상위 Dom만의 비밀"
 
