@@ -84,7 +84,7 @@ foreplay {
 """
 
     hello_world_code_en = r"""// ============================================================
-// Hello, World! — Lustyx (.lx) v0.1.1 Over-Engineered Edition
+// Hello, World! — Lustyx (.lx) v0.1.2 Over-Engineered Edition
 // ============================================================
 
 chastity TARGET = "World"
@@ -159,7 +159,7 @@ foreplay {
 """
 
     demo_code_en = r"""// ============================================================
-// Lustyx (.lx) v0.1.1 Comprehensive Feature Demo
+// Lustyx (.lx) v0.1.2 Comprehensive Feature Demo
 // Run locally: python -m lustyx --lang en <file.lx>
 // ============================================================
 
@@ -374,7 +374,7 @@ foreplay {
 """
 
     trial_code_en = r"""// ============================================================
-// Midnight Trial (trial.lx) — Lustyx v0.1.1
+// Midnight Trial (trial.lx) — Lustyx v0.1.2
 // Interactive Turn-Based Trial Simulator
 // ============================================================
 
