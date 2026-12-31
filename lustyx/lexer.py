@@ -41,6 +41,9 @@ SINGLE_OPS: dict[str, str] = {
     ",": "COMMA", ".": "DOT", ";": "SEMI", "@": "AT",
 }
 
+MAX_SYNTAX_DEPTH = 100
+MAX_INT_LITERAL_BITS = 100_000
+
 _SIMPLE_ESCAPES = {"n": "\n", "t": "\t", "r": "\r", "\\": "\\", '"': '"', "'": "'", "0": "\0"}
 
 
@@ -72,7 +75,9 @@ def _scan_block_comment_end(source: str, pos: int) -> int:
     return -1 if pos + 1 >= n else pos + 2
 
 
-def _scan_moan_end(source: str, pos: int) -> tuple[int, str]:
+def _scan_moan_end(source: str, pos: int, _depth: int = 0) -> tuple[int, str]:
+    if _depth >= MAX_SYNTAX_DEPTH:
+        return pos, "depth"
     n = len(source)
     start = pos
     pos += 1  # 'm'
@@ -91,7 +96,7 @@ def _scan_moan_end(source: str, pos: int) -> tuple[int, str]:
             if pos + 1 < n and source[pos + 1] == "{":
                 pos += 2
                 continue
-            end_pos, err_kind = _scan_moan_expr_end(source, pos + 1)
+            end_pos, err_kind = _scan_moan_expr_end(source, pos + 1, _depth + 1)
             if err_kind:
                 return end_pos, err_kind
             pos = end_pos
@@ -100,7 +105,7 @@ def _scan_moan_end(source: str, pos: int) -> tuple[int, str]:
     return start, "moan"
 
 
-def _scan_non_code_span(source: str, pos: int) -> Optional[tuple[int, str]]:
+def _scan_non_code_span(source: str, pos: int, _depth: int = 0) -> Optional[tuple[int, str]]:
     n = len(source)
     ch = source[pos]
     nxt = source[pos + 1] if pos + 1 < n else "\0"
@@ -110,7 +115,7 @@ def _scan_non_code_span(source: str, pos: int) -> Optional[tuple[int, str]]:
         end_pos = _scan_quoted_end(source, q_pos, quote)
         return (pos, "escape" if end_pos == -2 else "str") if end_pos < 0 else (end_pos, "")
     if is_ident_start and ch == "m" and nxt in ('"', "'"):
-        return _scan_moan_end(source, pos)
+        return _scan_moan_end(source, pos, _depth)
     if ch == "/" and nxt == "/":
         pos += 2
         while pos < n and source[pos] != "\n":
@@ -122,11 +127,13 @@ def _scan_non_code_span(source: str, pos: int) -> Optional[tuple[int, str]]:
     return None
 
 
-def _scan_moan_expr_end(source: str, pos: int) -> tuple[int, str]:
+def _scan_moan_expr_end(source: str, pos: int, _depth: int = 0) -> tuple[int, str]:
+    if _depth > MAX_SYNTAX_DEPTH:
+        return pos, "depth"
     n = len(source)
     depth = 1
     while pos < n and depth > 0:
-        span = _scan_non_code_span(source, pos)
+        span = _scan_non_code_span(source, pos, _depth)
         if span is not None:
             next_pos, err_kind = span
             if err_kind:
@@ -145,11 +152,12 @@ def _scan_moan_expr_end(source: str, pos: int) -> tuple[int, str]:
 class Lexer:
     """Lustyx 소스 코드를 토큰 스트림으로 변환합니다."""
 
-    def __init__(self, source: str, *, start_line: int = 1) -> None:
+    def __init__(self, source: str, *, start_line: int = 1, _nest_depth: int = 0) -> None:
         self.source = source
         self.length = len(source)
         self.pos = 0
         self.line = start_line
+        self._nest_depth = _nest_depth
 
     def _peek(self, offset: int = 0) -> str:
         idx = self.pos + offset
@@ -226,7 +234,15 @@ class Lexer:
     def _scan_moan_expr_source(self, start_line: int) -> tuple[str, int]:
         expr_start_line = self.line
         old_pos = self.pos
-        end_pos, err_kind = _scan_moan_expr_end(self.source, old_pos)
+        end_pos, err_kind = _scan_moan_expr_end(self.source, old_pos, _depth=self._nest_depth + 1)
+        if err_kind == "depth":
+            raise LustSyntaxError(
+                msg(
+                    f"구문 중첩 깊이가 허용 한도({MAX_SYNTAX_DEPTH})를 초과했습니다.",
+                    f"Syntax nesting depth exceeded the allowed limit ({MAX_SYNTAX_DEPTH}).",
+                ),
+                expr_start_line,
+            )
         if err_kind == "escape":
             raise LustSyntaxError(msg("문자열 이스케이프 시퀀스가 끝나지 않았습니다.", "Unterminated string escape sequence."), start_line)
         if err_kind == "str":
@@ -303,7 +319,27 @@ class Lexer:
                 digits.append(self._advance())
             if self.pos < self.length and (self._peek().isalnum() or self._peek() == "_"):
                 raise LustSyntaxError(msg(f"잘못된 0{prefix} 진수 리터럴입니다.", f"Invalid 0{prefix} numeric literal."), start_line)
-            return Token("NUMBER", int(_clean_digits("".join(digits), msg(f"잘못된 0{prefix} 진수 리터럴입니다.", f"Invalid 0{prefix} numeric literal.")), base), start_line, self.line)
+            clean_d = _clean_digits("".join(digits), msg(f"잘못된 0{prefix} 진수 리터럴입니다.", f"Invalid 0{prefix} numeric literal."))
+            stripped = clean_d.lstrip("0")
+            bits_per_digit = {16: 4, 2: 1, 8: 3}[base]
+            if stripped and (len(stripped) - 1) * bits_per_digit >= MAX_INT_LITERAL_BITS:
+                raise LustSyntaxError(
+                    msg(
+                        f"정수 리터럴이 허용 크기({MAX_INT_LITERAL_BITS:,}비트)를 초과했습니다.",
+                        f"Integer literal exceeded the allowed size ({MAX_INT_LITERAL_BITS:,} bits).",
+                    ),
+                    start_line,
+                )
+            val = int(clean_d, base)
+            if val.bit_length() > MAX_INT_LITERAL_BITS:
+                raise LustSyntaxError(
+                    msg(
+                        f"정수 리터럴이 허용 크기({MAX_INT_LITERAL_BITS:,}비트)를 초과했습니다.",
+                        f"Integer literal exceeded the allowed size ({MAX_INT_LITERAL_BITS:,} bits).",
+                    ),
+                    start_line,
+                )
+            return Token("NUMBER", val, start_line, self.line)
 
         is_float = False
         while self.pos < self.length and (_is_ascii_digit(self._peek()) or self._peek() == "_"):
@@ -336,8 +372,22 @@ class Lexer:
             )
         try:
             val: int | float = float(clean) if is_float else int(clean)
-        except ValueError as err:
-            raise LustSyntaxError(msg(f"잘못된 숫자 리터럴입니다: '{raw}' ({err})", f"Invalid numeric literal: '{raw}' ({err})."), start_line)
+        except ValueError:
+            if not is_float and len(clean) > 4000:
+                raise LustSyntaxError(
+                    msg(
+                        "정수 리터럴의 자릿수가 허용 한도를 초과했습니다.",
+                        "Integer literal digit count exceeded the allowed limit.",
+                    ),
+                    start_line,
+                ) from None
+            raise LustSyntaxError(
+                msg(
+                    f"잘못된 숫자 리터럴입니다: '{raw[:64]}'",
+                    f"Invalid numeric literal: '{raw[:64]}'.",
+                ),
+                start_line,
+            ) from None
         return Token("NUMBER", val, start_line, self.line)
 
     def _read_ident(self) -> Token:

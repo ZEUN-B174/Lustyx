@@ -53,7 +53,41 @@ def ensure_dict_key(key: Any, line: Optional[int] = None) -> Any:
     raise TabooKeyError(msg(f"딕셔너리 키로 쓸 수 없는 금기 타입입니다: {lust_type_name(key)}", f"Taboo type cannot be used as a Dict key: {lust_type_name(key)}."), line)
 
 
-def _lust_equal(a: Any, b: Any, _seen: Optional[set[tuple[int, int]]] = None) -> bool:
+MAX_COLLECTION_DEPTH = 256
+MAX_STRING_LENGTH = 10_000_000
+
+
+def ensure_string_length(
+    length: int,
+    line: Optional[int] = None,
+    *,
+    label: Optional[str] = None,
+    limit: int = MAX_STRING_LENGTH,
+) -> None:
+    if length > limit:
+        if label:
+            raise LustRuntimeError(
+                msg(
+                    f"{label} 결과 문자열 길이가 허용 한도({limit}자)를 초과합니다.",
+                    f"{label} result length exceeds the allowed limit ({limit} chars).",
+                ),
+                line,
+            )
+        raise LustRuntimeError(
+            msg(
+                f"문자열 길이가 허용 한도({limit}자)를 초과합니다.",
+                f"String length exceeds the allowed limit ({limit} chars).",
+            ),
+            line,
+        )
+
+
+def _lust_equal(
+    a: Any,
+    b: Any,
+    _seen: Optional[set[tuple[int, int]]] = None,
+    _depth: int = 0,
+) -> bool:
     """Bool(hard/soft)과 Number(1/0)를 엄격히 구분하는 재귀 동등 비교."""
     if (isinstance(a, float) and math.isnan(a)) or (isinstance(b, float) and math.isnan(b)):
         return False
@@ -64,25 +98,34 @@ def _lust_equal(a: Any, b: Any, _seen: Optional[set[tuple[int, int]]] = None) ->
     if isinstance(a, (int, float)) and isinstance(b, (int, float)):
         return a == b
     if (isinstance(a, list) and isinstance(b, list)) or (isinstance(a, LustDict) and isinstance(b, LustDict)):
+        if _depth >= MAX_COLLECTION_DEPTH:
+            raise OverstimulatedError(msg("동등 비교 중첩 깊이가 허용 한도를 초과했습니다.", "Equality comparison nesting depth exceeded the allowed limit."))
         pair = (id(a), id(b))
         seen = set() if _seen is None else _seen
         if pair in seen:
             return True
         seen.add(pair)
         try:
+            next_depth = _depth + 1
             if isinstance(a, list):
                 a_snap = list(a)
                 b_snap = list(b)
                 if len(a_snap) != len(b_snap):
                     return False
-                return all(_lust_equal(x, y, seen) for x, y in zip(a_snap, b_snap))
+                for x, y in zip(a_snap, b_snap):
+                    if not _lust_equal(x, y, seen, next_depth):
+                        return False
+                return True
             with a._lock:
                 a_snap = list(a._data.items())
             with b._lock:
                 b_snap = dict(b._data)
             if len(a_snap) != len(b_snap):
                 return False
-            return all(k in b_snap and _lust_equal(v, b_snap[k], seen) for k, v in a_snap)
+            for k, v in a_snap:
+                if k not in b_snap or not _lust_equal(v, b_snap[k], seen, next_depth):
+                    return False
+            return True
         except RecursionError:
             raise OverstimulatedError(msg("동등 비교 중첩 깊이가 허용 한도를 초과했습니다.", "Equality comparison nesting depth exceeded the allowed limit.")) from None
         finally:
@@ -305,9 +348,12 @@ class LustHarem(_CollarMixin):
             del self._data[lk]
 
     def discard(self, item: Any, line: Optional[int] = None) -> bool:
-        lk = _LustKey(ensure_dict_key(item, line))
         with self._lock:
             self.ensure_uncollared(line)
+            try:
+                lk = _LustKey(ensure_dict_key(item, line))
+            except TabooKeyError:
+                return False
             if lk in self._data:
                 del self._data[lk]
                 return True
@@ -553,12 +599,27 @@ def format_lust_value(
     _in_container: bool = False,
     _line: Optional[int] = None,
     _allow_voice: bool = True,
+    _depth: int = 0,
+    _budget: Optional[list[int]] = None,
 ) -> str:
+    budget = [0] if _budget is None else _budget
     if _in_container and isinstance(value, str):
-        return json.dumps(value, ensure_ascii=False)
-    if value is True: return "hard"
-    if value is False: return "soft"
-    if value is None: return "dry"
+        rendered = json.dumps(value, ensure_ascii=False)
+        budget[0] += len(rendered)
+        ensure_string_length(budget[0], _line)
+        return rendered
+    if value is True:
+        budget[0] += 4
+        ensure_string_length(budget[0], _line)
+        return "hard"
+    if value is False:
+        budget[0] += 4
+        ensure_string_length(budget[0], _line)
+        return "soft"
+    if value is None:
+        budget[0] += 3
+        ensure_string_length(budget[0], _line)
+        return "dry"
     if _allow_voice and isinstance(value, LustInstance) and value._interpreter is not None:
         moan_m = None
         for cls in reversed(value.role.lineage()):
@@ -573,31 +634,82 @@ def format_lust_value(
             rendered = value._interpreter.call_function(BoundMethod(value, moan_m), [], _line)
             if not isinstance(rendered, str):
                 raise LustTypeError(msg(f"'{value.role.name}.voice()'는 문자열(String)을 반환해야 합니다.", f"'{value.role.name}.voice()' must return a String."), _line)
+            budget[0] += len(rendered)
+            ensure_string_length(budget[0], _line)
             return rendered
-    if isinstance(value, LustScar): return value.summary
-    if isinstance(value, LustType): return f"<Type {value.name}>"
-    if isinstance(value, LustErrorType): return f"<ErrorType {value.name}>"
+    if isinstance(value, LustScar):
+        rendered = value.summary
+        budget[0] += len(rendered)
+        ensure_string_length(budget[0], _line)
+        return rendered
+    if isinstance(value, LustType):
+        rendered = f"<Type {value.name}>"
+        budget[0] += len(rendered)
+        ensure_string_length(budget[0], _line)
+        return rendered
+    if isinstance(value, LustErrorType):
+        rendered = f"<ErrorType {value.name}>"
+        budget[0] += len(rendered)
+        ensure_string_length(budget[0], _line)
+        return rendered
     if isinstance(value, LustHarem):
-        return "harem([" + ", ".join(format_lust_value(v, _in_container=True, _line=_line, _allow_voice=_allow_voice) for v in value.to_list()) + "])"
+        if _depth >= MAX_COLLECTION_DEPTH:
+            raise OverstimulatedError(msg("문자열 변환 중첩 깊이가 허용 한도를 초과했습니다.", "String conversion nesting depth exceeded the allowed limit."), _line)
+        items = value.to_list()
+        budget[0] += 9  # "harem([" + "])"
+        if len(items) > 1:
+            budget[0] += 2 * (len(items) - 1)
+        ensure_string_length(budget[0], _line)
+        parts: list[str] = []
+        next_depth = _depth + 1
+        for v in items:
+            parts.append(format_lust_value(v, _in_container=True, _line=_line, _allow_voice=_allow_voice, _depth=next_depth, _budget=budget))
+        return "harem([" + ", ".join(parts) + "])"
     if isinstance(value, (list, LustDict)):
+        if _depth >= MAX_COLLECTION_DEPTH:
+            raise OverstimulatedError(msg("문자열 변환 중첩 깊이가 허용 한도를 초과했습니다.", "String conversion nesting depth exceeded the allowed limit."), _line)
         seen = set() if _seen is None else _seen
         obj_id = id(value)
         if obj_id in seen:
+            budget[0] += 5
+            ensure_string_length(budget[0], _line)
             return "[...]" if isinstance(value, list) else "{...}"
         seen.add(obj_id)
         try:
+            next_depth = _depth + 1
             if isinstance(value, list):
-                return "[" + ", ".join(format_lust_value(v, seen, _in_container=True, _line=_line, _allow_voice=_allow_voice) for v in list(value)) + "]"
-            items = [f"{format_lust_value(k, seen, _in_container=True, _line=_line, _allow_voice=_allow_voice)}: {format_lust_value(v, seen, _in_container=True, _line=_line, _allow_voice=_allow_voice)}" for k, v in value.items()]
+                snap = list(value)
+                budget[0] += 2  # "[]"
+                if len(snap) > 1:
+                    budget[0] += 2 * (len(snap) - 1)
+                ensure_string_length(budget[0], _line)
+                parts = []
+                for v in snap:
+                    parts.append(format_lust_value(v, seen, _in_container=True, _line=_line, _allow_voice=_allow_voice, _depth=next_depth, _budget=budget))
+                return "[" + ", ".join(parts) + "]"
+            entries = value.items()
+            budget[0] += 2  # "{}"
+            if len(entries) > 1:
+                budget[0] += 2 * (len(entries) - 1)
+            budget[0] += 2 * len(entries)  # ": "
+            ensure_string_length(budget[0], _line)
+            items = []
+            for k, v in entries:
+                ks = format_lust_value(k, seen, _in_container=True, _line=_line, _allow_voice=_allow_voice, _depth=next_depth, _budget=budget)
+                vs = format_lust_value(v, seen, _in_container=True, _line=_line, _allow_voice=_allow_voice, _depth=next_depth, _budget=budget)
+                items.append(f"{ks}: {vs}")
             return "{" + ", ".join(items) + "}"
         except RecursionError:
             raise OverstimulatedError(msg("문자열 변환 중첩 깊이가 허용 한도를 초과했습니다.", "String conversion nesting depth exceeded the allowed limit."), _line) from None
         finally:
             seen.discard(obj_id)
     try:
-        return str(value)
+        rendered = str(value)
     except ValueError:
         raise LustRuntimeError(msg("정수의 자릿수가 문자열 변환 허용 한도를 초과했습니다.", "Integer digit count exceeded the string conversion limit."), _line)
+    budget[0] += len(rendered)
+    ensure_string_length(budget[0], _line)
+    return rendered
 
 
 def _safe_error_repr(val: Any) -> str:

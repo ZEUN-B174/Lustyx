@@ -44,6 +44,8 @@ def _preview_value(
     *,
     _max_items: int = 24,
     _max_str: int = 160,
+    _depth: int = 0,
+    _max_depth: int = 16,
 ) -> str:
     if val is None:
         return "dry"
@@ -63,14 +65,17 @@ def _preview_value(
         return f"<ErrorType {val.name}>"
     if isinstance(val, LustHarem):
         obj_id = id(val)
-        if obj_id in _seen:
+        if obj_id in _seen or _depth >= _max_depth:
             return "harem([...])"
         _seen.add(obj_id)
         try:
             with val._lock:
                 sample = [k.value for k in islice(val._data, _max_items + 1)]
             truncated = len(sample) > _max_items
-            parts = [_preview_value(v, _seen, _max_items=_max_items, _max_str=_max_str) for v in sample[:_max_items]]
+            parts = [
+                _preview_value(v, _seen, _max_items=_max_items, _max_str=_max_str, _depth=_depth + 1, _max_depth=_max_depth)
+                for v in sample[:_max_items]
+            ]
             if truncated:
                 parts.append("…")
             return "harem([" + ", ".join(parts) + "])"
@@ -78,14 +83,17 @@ def _preview_value(
             _seen.discard(obj_id)
     if isinstance(val, (list, LustDict)):
         obj_id = id(val)
-        if obj_id in _seen:
+        if obj_id in _seen or _depth >= _max_depth:
             return "[...]" if isinstance(val, list) else "{...}"
         _seen.add(obj_id)
         try:
             if isinstance(val, list):
                 truncated = len(val) > _max_items
                 sample = val[:_max_items]
-                parts = [_preview_value(v, _seen, _max_items=_max_items, _max_str=_max_str) for v in sample]
+                parts = [
+                    _preview_value(v, _seen, _max_items=_max_items, _max_str=_max_str, _depth=_depth + 1, _max_depth=_max_depth)
+                    for v in sample
+                ]
                 if truncated:
                     parts.append("…")
                 return "[" + ", ".join(parts) + "]"
@@ -93,8 +101,8 @@ def _preview_value(
                 sample_items = [(k.value, v) for k, v in islice(val._data.items(), _max_items + 1)]
             truncated = len(sample_items) > _max_items
             parts = [
-                f"{_preview_value(k, _seen, _max_items=_max_items, _max_str=_max_str)}: "
-                f"{_preview_value(v, _seen, _max_items=_max_items, _max_str=_max_str)}"
+                f"{_preview_value(k, _seen, _max_items=_max_items, _max_str=_max_str, _depth=_depth + 1, _max_depth=_max_depth)}: "
+                f"{_preview_value(v, _seen, _max_items=_max_items, _max_str=_max_str, _depth=_depth + 1, _max_depth=_max_depth)}"
                 for k, v in sample_items[:_max_items]
             ]
             if truncated:

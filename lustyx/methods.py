@@ -24,6 +24,7 @@ from .containers import (
     _lust_equal,
     _safe_error_repr,
     ensure_dict_key,
+    ensure_string_length,
     format_lust_value,
     is_truthy,
     lust_type_name,
@@ -231,7 +232,19 @@ def _resolve_list_method(interp: Interpreter, obj: LustList, attr: str) -> Optio
             if not isinstance(sep, str):
                 raise LustTypeError(msg("lace()의 구분자(sep)는 문자열(String)이어야 합니다.", "lace() separator (sep) must be a String."))
             call_line = interp._current_call_line()
-            return sep.join(format_lust_value(x, _line=call_line) for x in list(obj))
+            snap = list(obj)
+            if not snap:
+                return ""
+            sep_len = len(sep)
+            total_len = sep_len * (len(snap) - 1)
+            ensure_string_length(total_len, call_line, label="lace()", limit=interp.MAX_PANT_LENGTH)
+            parts: list[str] = []
+            for x in snap:
+                piece = format_lust_value(x, _line=call_line)
+                total_len += len(piece)
+                ensure_string_length(total_len, call_line, label="lace()", limit=interp.MAX_PANT_LENGTH)
+                parts.append(piece)
+            return sep.join(parts)
         fn = _lace
     elif attr == "peel":
         fn = lambda start=0, end=None: slice_peel(obj, start, end)
@@ -251,7 +264,13 @@ def _resolve_dict_method(interp: Interpreter, obj: LustDict, attr: str) -> Optio
     elif attr == "holds":
         fn = lambda k: container_contains(obj, k)
     elif attr == "peek":
-        fn = lambda k, default=None: obj.get(ensure_dict_key(k), default)
+        def _peek(k: Any, default: Any = None) -> Any:
+            try:
+                key = ensure_dict_key(k)
+            except TabooKeyError:
+                return default
+            return obj.get(key, default)
+        fn = _peek
     elif attr == "unfasten":
         fn = lambda k: obj.pop_required(ensure_dict_key(k))
     elif attr == "entangle":
@@ -356,6 +375,13 @@ def _resolve_string_method(interp: Interpreter, obj: str, attr: str) -> Optional
         def _swap(old: Any, new: Any) -> str:
             if not isinstance(old, str) or not isinstance(new, str):
                 raise LustTypeError(msg("swap()의 인자는 모두 문자열(String)이어야 합니다.", "All arguments to swap() must be Strings."))
+            if old == "":
+                new_len = len(obj) + (len(obj) + 1) * len(new)
+            elif len(new) > len(old):
+                new_len = len(obj) + obj.count(old) * (len(new) - len(old))
+            else:
+                new_len = len(obj)
+            ensure_string_length(new_len, label="swap()", limit=interp.MAX_PANT_LENGTH)
             return obj.replace(old, new)
         fn = _swap
     elif attr == "holds":
@@ -378,6 +404,10 @@ def _resolve_string_method(interp: Interpreter, obj: str, attr: str) -> Optional
         def _muffle(mask: Any = "*") -> str:
             if not isinstance(mask, str):
                 raise LustTypeError(msg("muffle()의 마스킹 문자는 문자열(String)이어야 합니다.", "muffle() mask must be a String."))
+            if len(mask) > 1:
+                non_ws = sum(1 for ch in obj if not ch.isspace())
+                new_len = (len(obj) - non_ws) + non_ws * len(mask)
+                ensure_string_length(new_len, label="muffle()", limit=interp.MAX_PANT_LENGTH)
             return "".join(ch if ch.isspace() else mask for ch in obj)
         fn = _muffle
     elif attr == "pant":

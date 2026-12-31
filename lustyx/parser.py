@@ -13,7 +13,7 @@ from .ast_nodes import (
     UnaryExpr, VarDeclStmt, VarExpr,
 )
 from .errors import LustSyntaxError, OverstimulatedError, RESERVED_GLOBAL_TYPE_NAMES, RUNTIME_ERROR_TYPES
-from .lexer import KEYWORDS, Lexer, Token
+from .lexer import KEYWORDS, Lexer, MAX_SYNTAX_DEPTH, Token
 from .containers import ParamSpec
 from .oop import ContractMethodSig
 from .i18n import msg
@@ -33,10 +33,25 @@ _TOP_LEVEL_DECL_KINDS: frozenset[str] = frozenset(
 )
 
 
+_BINOP_PREC: dict[str, int] = {
+    "PIPE": 1,
+    "CARET": 2,
+    "AMP": 3,
+    "LSHIFT": 4,
+    "RSHIFT": 4,
+    "PLUS": 5,
+    "MINUS": 5,
+    "STAR": 6,
+    "SLASH": 6,
+    "FLOORDIV": 6,
+    "MOD": 6,
+}
+
+
 class Parser:
     """토큰 스트림을 AST로 파싱합니다."""
 
-    def __init__(self, tokens: list[Token], *, interactive: bool = False) -> None:
+    def __init__(self, tokens: list[Token], *, interactive: bool = False, _nest_depth: int = 0) -> None:
         self.tokens = tokens
         self.pos = 0
         self.interactive = interactive
@@ -44,8 +59,23 @@ class Parser:
         self._func_depth = 0
         self._block_depth = 0
         self._paren_depth = 0
+        self._nest_depth = _nest_depth
         self._in_foreplay = False
         self._seen_foreplay = False
+
+    def _enter_depth(self, line: int) -> None:
+        self._nest_depth += 1
+        if self._nest_depth > MAX_SYNTAX_DEPTH:
+            raise LustSyntaxError(
+                msg(
+                    f"구문 중첩 깊이가 허용 한도({MAX_SYNTAX_DEPTH})를 초과했습니다.",
+                    f"Syntax nesting depth exceeded the allowed limit ({MAX_SYNTAX_DEPTH}).",
+                ),
+                line,
+            )
+
+    def _exit_depth(self) -> None:
+        self._nest_depth -= 1
 
     def _current(self) -> Token: return self.tokens[self.pos]
     def _peek(self, offset: int = 1) -> Token:
@@ -113,7 +143,8 @@ class Parser:
         return expr
 
     def _parse_block(self) -> list[Any]:
-        self._expect("LBRACE", msg("'{'가 필요합니다.", "Expected '{'."))
+        open_tok = self._expect("LBRACE", msg("'{'가 필요합니다.", "Expected '{'."))
+        self._enter_depth(open_tok.line)
         self._block_depth += 1
         saved_paren = self._paren_depth
         self._paren_depth = 0
@@ -127,6 +158,7 @@ class Parser:
         finally:
             self._paren_depth = saved_paren
             self._block_depth -= 1
+            self._exit_depth()
         return stmts
 
     def _parse_loop_block(self) -> list[Any]:
@@ -266,12 +298,16 @@ class Parser:
         if not self._match("PROBE"):
             raise LustSyntaxError(msg("'probe'가 필요합니다.", "Expected 'probe'."), self._current().line)
         tok = self._previous()
-        cond = self._parse_expression()
-        then_body = self._parse_block()
-        else_body = None
-        if self._match("DENY"):
-            else_body = [self._parse_probe()] if self._check("PROBE") else self._parse_block()
-        return ProbeStmt(cond, then_body, else_body, tok.line)
+        self._enter_depth(tok.line)
+        try:
+            cond = self._parse_expression()
+            then_body = self._parse_block()
+            else_body = None
+            if self._match("DENY"):
+                else_body = [self._parse_probe()] if self._check("PROBE") else self._parse_block()
+            return ProbeStmt(cond, then_body, else_body, tok.line)
+        finally:
+            self._exit_depth()
 
     def _parse_fantasy(self) -> FantasyStmt:
         tok = self._expect("FANTASY", msg("'fantasy'가 필요합니다.", "Expected 'fantasy'."))
@@ -319,7 +355,8 @@ class Parser:
         return CaressStmt(first, second, iterable, self._parse_loop_block(), tok.line)
 
     def _parse_params(self) -> list[ParamSpec]:
-        self._expect("LPAREN", msg("매개변수 목록을 여는 '('가 필요합니다.", "Expected '(' to open parameter list."))
+        open_tok = self._expect("LPAREN", msg("매개변수 목록을 여는 '('가 필요합니다.", "Expected '(' to open parameter list."))
+        self._enter_depth(open_tok.line)
         params: list[ParamSpec] = []
         seen_names: set[str] = set()
         seen_default = False
@@ -343,6 +380,7 @@ class Parser:
             self._expect("RPAREN", msg("매개변수 목록을 닫는 ')'가 필요합니다.", "Expected ')' to close parameter list."))
         finally:
             self._paren_depth -= 1
+            self._exit_depth()
         return params
 
     def _parse_position(self, *, gag: bool, blindfold: bool, allow_keyword_name: bool = False) -> PositionDecl:
@@ -598,13 +636,6 @@ class Parser:
 
     # --- Expression Precedence ---
 
-    def _parse_left_assoc(self, sub_fn: Callable[[], Any], *kinds: str) -> Any:
-        expr = sub_fn()
-        while self._match(*kinds):
-            tok = self._previous()
-            expr = BinaryExpr(tok.value, expr, sub_fn(), tok.line)
-        return expr
-
     def _parse_expression(self) -> Any:
         if self._check("IDENT") and self._peek(1).kind == "ARROW":
             param_tok = self._advance_token()
@@ -618,24 +649,61 @@ class Parser:
         cond = self._parse_or()
         if self._match("QUESTION"):
             tok = self._previous()
-            t_expr = self._parse_expression()
-            self._expect("COLON", msg("삼항 연산자 '?' 뒤에 ':'가 필요합니다.", "Expected ':' after ternary operator '?'."))
-            return TernaryExpr(cond, t_expr, self._parse_expression(), tok.line)
+            self._enter_depth(tok.line)
+            try:
+                t_expr = self._parse_expression()
+                self._expect("COLON", msg("삼항 연산자 '?' 뒤에 ':'가 필요합니다.", "Expected ':' after ternary operator '?'."))
+                return TernaryExpr(cond, t_expr, self._parse_expression(), tok.line)
+            finally:
+                self._exit_depth()
         return cond
 
     def _parse_or(self) -> Any:
-        return self._parse_left_assoc(self._parse_and, "OR")
+        # Iterative precedence parser for: or (1) < and (2) < prefix not < ==, != (3)
+        or_values: list[Any] = []
+        or_ops: list[Token] = []
+        and_values: list[Any] = []
+        and_ops: list[Token] = []
 
-    def _parse_and(self) -> Any:
-        return self._parse_left_assoc(self._parse_not, "AND")
+        while True:
+            nots: list[Token] = []
+            while self._match("NOT"):
+                tok = self._previous()
+                if self._nest_depth + len(nots) + 1 > MAX_SYNTAX_DEPTH:
+                    raise LustSyntaxError(
+                        msg(
+                            f"구문 중첩 깊이가 허용 한도({MAX_SYNTAX_DEPTH})를 초과했습니다.",
+                            f"Syntax nesting depth exceeded the allowed limit ({MAX_SYNTAX_DEPTH}).",
+                        ),
+                        tok.line,
+                    )
+                nots.append(tok)
+            val = self._parse_comparison()
+            while self._match("EQ", "NEQ"):
+                eq_tok = self._previous()
+                val = BinaryExpr(eq_tok.value, val, self._parse_comparison(), eq_tok.line)
+            for nt in reversed(nots):
+                val = UnaryExpr("not", val, nt.line)
+            and_values.append(val)
 
-    def _parse_not(self) -> Any:
-        if self._match("NOT"):
-            return UnaryExpr("not", self._parse_not(), self._previous().line)
-        return self._parse_equality()
+            if self._match("AND"):
+                and_ops.append(self._previous())
+                continue
+            and_res = and_values[0]
+            for op_tok, rhs in zip(and_ops, and_values[1:]):
+                and_res = BinaryExpr(op_tok.value, and_res, rhs, op_tok.line)
+            and_values.clear()
+            and_ops.clear()
+            or_values.append(and_res)
+            if self._match("OR"):
+                or_ops.append(self._previous())
+                continue
+            break
 
-    def _parse_equality(self) -> Any:
-        return self._parse_left_assoc(self._parse_comparison, "EQ", "NEQ")
+        res = or_values[0]
+        for op_tok, rhs in zip(or_ops, or_values[1:]):
+            res = BinaryExpr(op_tok.value, res, rhs, op_tok.line)
+        return res
 
     def _parse_comparison(self) -> Any:
         expr = self._parse_range()
@@ -665,26 +733,70 @@ class Parser:
             expr = RangeExpr(expr, end_expr, tok.kind != "EDGING", step_expr, tok.line)
         return expr
 
-    def _parse_bitor(self) -> Any: return self._parse_left_assoc(self._parse_bitxor, "PIPE")
-    def _parse_bitxor(self) -> Any: return self._parse_left_assoc(self._parse_bitand, "CARET")
-    def _parse_bitand(self) -> Any: return self._parse_left_assoc(self._parse_shift, "AMP")
-    def _parse_shift(self) -> Any: return self._parse_left_assoc(self._parse_term, "LSHIFT", "RSHIFT")
-    def _parse_term(self) -> Any:
-        expr = self._parse_factor()
-        while self._current().kind in ("PLUS", "MINUS") and (self._paren_depth > 0 or self._same_line_as_prev()):
-            tok = self._advance_token()
-            expr = BinaryExpr(tok.value, expr, self._parse_factor(), tok.line)
-        return expr
-    def _parse_factor(self) -> Any: return self._parse_left_assoc(self._parse_unary, "STAR", "SLASH", "FLOORDIV", "MOD")
+    def _parse_bitor(self) -> Any:
+        values: list[Any] = [self._parse_unary()]
+        ops: list[tuple[Token, int]] = []
+        while True:
+            tok = self._current()
+            prec = _BINOP_PREC.get(tok.kind)
+            if prec is None:
+                break
+            if tok.kind in ("PLUS", "MINUS") and not (self._paren_depth > 0 or self._same_line_as_prev()):
+                break
+            self._advance_token()
+            while ops and ops[-1][1] >= prec:
+                op_tok, _ = ops.pop()
+                right = values.pop()
+                left = values.pop()
+                values.append(BinaryExpr(op_tok.value, left, right, op_tok.line))
+            ops.append((tok, prec))
+            values.append(self._parse_unary())
+        while ops:
+            op_tok, _ = ops.pop()
+            right = values.pop()
+            left = values.pop()
+            values.append(BinaryExpr(op_tok.value, left, right, op_tok.line))
+        return values[0]
 
     def _parse_unary(self) -> Any:
-        if self._match("PLUS", "MINUS", "TILDE"):
-            tok = self._previous()
-            return UnaryExpr(tok.value, self._parse_unary(), tok.line)
-        expr = self._parse_postfix()
-        if self._match("POW"):
-            return BinaryExpr("**", expr, self._parse_unary(), self._previous().line)
-        return expr
+        pow_stack: list[tuple[Token, Any, list[Token]]] = []
+        total_depth = 0
+        while True:
+            prefix_toks: list[Token] = []
+            while self._match("PLUS", "MINUS", "TILDE"):
+                tok = self._previous()
+                total_depth += 1
+                if self._nest_depth + total_depth > MAX_SYNTAX_DEPTH:
+                    raise LustSyntaxError(
+                        msg(
+                            f"구문 중첩 깊이가 허용 한도({MAX_SYNTAX_DEPTH})를 초과했습니다.",
+                            f"Syntax nesting depth exceeded the allowed limit ({MAX_SYNTAX_DEPTH}).",
+                        ),
+                        tok.line,
+                    )
+                prefix_toks.append(tok)
+            expr = self._parse_postfix()
+            if self._match("POW"):
+                pow_tok = self._previous()
+                total_depth += 1
+                if self._nest_depth + total_depth > MAX_SYNTAX_DEPTH:
+                    raise LustSyntaxError(
+                        msg(
+                            f"구문 중첩 깊이가 허용 한도({MAX_SYNTAX_DEPTH})를 초과했습니다.",
+                            f"Syntax nesting depth exceeded the allowed limit ({MAX_SYNTAX_DEPTH}).",
+                        ),
+                        pow_tok.line,
+                    )
+                pow_stack.append((pow_tok, expr, prefix_toks))
+                continue
+            for tok in reversed(prefix_toks):
+                expr = UnaryExpr(tok.value, expr, tok.line)
+            while pow_stack:
+                pow_tok, base_expr, base_prefixes = pow_stack.pop()
+                expr = BinaryExpr("**", base_expr, expr, pow_tok.line)
+                for tok in reversed(base_prefixes):
+                    expr = UnaryExpr(tok.value, expr, tok.line)
+            return expr
 
     def _parse_postfix(self) -> Any:
         expr = self._parse_primary()
@@ -695,15 +807,21 @@ class Parser:
                 expr = MemberExpr(expr, attr, tok.line)
             elif self._check("LPAREN") and self._same_line_as_prev():
                 lp = self._advance_token()
-                expr = CallExpr(expr, self._parse_call_args(), lp.line)
+                self._enter_depth(lp.line)
+                try:
+                    expr = CallExpr(expr, self._parse_call_args(), lp.line)
+                finally:
+                    self._exit_depth()
             elif self._check("LBRACKET") and self._same_line_as_prev():
                 lb = self._advance_token()
+                self._enter_depth(lb.line)
                 self._paren_depth += 1
                 try:
                     idx_expr = self._parse_expression()
                     self._expect("RBRACKET", msg("인덱스를 닫는 ']'가 필요합니다.", "Expected ']' to close index expression."))
                 finally:
                     self._paren_depth -= 1
+                    self._exit_depth()
                 expr = IndexExpr(expr, idx_expr, lb.line)
             else:
                 break
@@ -787,9 +905,13 @@ class Parser:
         return False
 
     def _parse_lambda_body(self, params: list[ParamSpec], line: int) -> OneNightExpr:
-        if self._check("LBRACE") and not self._looks_like_dict_literal():
-            return OneNightExpr(params, self._parse_func_block(), True, line)
-        return OneNightExpr(params, self._parse_expression(), False, line)
+        self._enter_depth(line)
+        try:
+            if self._check("LBRACE") and not self._looks_like_dict_literal():
+                return OneNightExpr(params, self._parse_func_block(), True, line)
+            return OneNightExpr(params, self._parse_expression(), False, line)
+        finally:
+            self._exit_depth()
 
     def _parse_primary(self) -> Any:
         tok = self._current()
@@ -798,10 +920,22 @@ class Parser:
         if self._match("SOFT"): return LiteralExpr(False, tok.line)
         if self._match("DRY"): return LiteralExpr(None, tok.line)
         if self._match("MOAN_STRING"):
-            parts = [
-                ("lit", p) if k == "lit" else ("expr", Parser(Lexer(p[0], start_line=p[1]).tokenize()).parse_single_expr())
-                for k, p in tok.value
-            ]
+            self._enter_depth(tok.line)
+            try:
+                parts = [
+                    ("lit", p)
+                    if k == "lit"
+                    else (
+                        "expr",
+                        Parser(
+                            Lexer(p[0], start_line=p[1], _nest_depth=self._nest_depth).tokenize(),
+                            _nest_depth=self._nest_depth,
+                        ).parse_single_expr(),
+                    )
+                    for k, p in tok.value
+                ]
+            finally:
+                self._exit_depth()
             return MoanStringExpr(parts, tok.line)
         if self._match("IDENT", "SELF"): return VarExpr(tok.value, tok.line)
         if self._match("MASTER"):
@@ -809,8 +943,24 @@ class Parser:
                 raise LustSyntaxError(msg("'master'는 'master.메서드(...)' 형태로만 사용할 수 있습니다.", "'master' can only be used in the form 'master.method(...)'."), tok.line)
             return VarExpr(tok.value, tok.line)
         if self._check("LBRACE"):
-            return self._parse_dict()
+            tok = self._advance_token()
+            self._enter_depth(tok.line)
+            entries: list[tuple[Any, Any]] = []
+            self._paren_depth += 1
+            try:
+                while not self._check("RBRACE"):
+                    key_expr = self._parse_expression()
+                    self._expect("COLON", msg("딕셔너리 키와 값 사이에 ':'가 필요합니다.", "Expected ':' between Dict key and value."))
+                    entries.append((key_expr, self._parse_expression()))
+                    if not self._match("COMMA"):
+                        break
+                self._expect("RBRACE", msg("딕셔너리를 닫는 '}'가 필요합니다.", "Expected '}' to close Dict literal."))
+            finally:
+                self._paren_depth -= 1
+                self._exit_depth()
+            return DictExpr(entries, tok.line)
         if self._match("LBRACKET"):
+            self._enter_depth(tok.line)
             elements: list[Any] = []
             self._paren_depth += 1
             try:
@@ -821,20 +971,24 @@ class Parser:
                 self._expect("RBRACKET", msg("리스트를 닫는 ']'가 필요합니다.", "Expected ']' to close List literal."))
             finally:
                 self._paren_depth -= 1
+                self._exit_depth()
             return ListExpr(elements, tok.line)
         if self._match("LPAREN"):
+            self._enter_depth(tok.line)
             self._paren_depth += 1
             try:
                 expr = self._parse_expression()
                 self._expect("RPAREN", msg("괄호를 닫는 ')'가 필요합니다.", "Expected ')' to close parenthesized expression."))
             finally:
                 self._paren_depth -= 1
+                self._exit_depth()
             return expr
         tok_desc = msg("파일 끝(EOF)", "end of file (EOF)") if tok.kind == "EOF" else f"'{tok.value}'"
         raise LustSyntaxError(msg(f"예상치 못한 토큰입니다: {tok_desc}", f"Unexpected token: {tok_desc}."), tok.line)
 
     def _parse_dict(self) -> DictExpr:
         tok = self._expect("LBRACE", msg("딕셔너리를 여는 '{'가 필요합니다.", "Expected '{' to open Dict literal."))
+        self._enter_depth(tok.line)
         entries: list[tuple[Any, Any]] = []
         self._paren_depth += 1
         try:
@@ -847,6 +1001,7 @@ class Parser:
             self._expect("RBRACE", msg("딕셔너리를 닫는 '}'가 필요합니다.", "Expected '}' to close Dict literal."))
         finally:
             self._paren_depth -= 1
+            self._exit_depth()
         return DictExpr(entries, tok.line)
 
 

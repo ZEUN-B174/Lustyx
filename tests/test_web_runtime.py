@@ -1237,6 +1237,34 @@ class TestWebRuntime(unittest.TestCase):
         self.assertIn("값1 ", highlighter.highlight_lustyx("touch 값1 = 10"))
         self.assertIn('<span class="tok-func">계산</span>', highlighter.highlight_lustyx("계산(1)"))
 
+        # Issue #49: _safe_preview and WebRuntime handle deeply nested lists cleanly
+        deep_list: list = [1]
+        for _ in range(500):
+            deep_list = [deep_list]
+        preview = web_runner._safe_preview(deep_list)
+        self.assertIn("[...]", preview)
+        with tempfile.TemporaryDirectory() as tmp:
+            rt = web_runner.WebRuntime(workspace_root=tmp, single_thread=True)
+            res = json.loads(
+                rt.run_workspace(
+                    json.dumps(
+                        {
+                            "main.lx": (
+                                "foreplay {\n"
+                                "  touch a = [1]\n"
+                                "  caress i in 0 edging 500 { a = [a] }\n"
+                                "  moan(a)\n"
+                                "} aftercare\n"
+                            )
+                        }
+                    ),
+                    "main.lx",
+                )
+            )
+            self.assertFalse(res["ok"])
+            self.assertEqual(res["errorType"], "OverstimulatedError")
+            self.assertIn("inspector", res)
+
 
 if __name__ == "__main__":
     unittest.main()

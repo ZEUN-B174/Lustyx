@@ -34,9 +34,10 @@ from .stdlib import build_std_modules
 from .concurrency import LustCuffs, LustOrgy, LustPartner, _to_valid_timeout_secs
 from .containers import (
     CALLABLE_CAST_TYPES, LustBuiltin, LustDict, LustErrorType, LustFunction,
-    LustHarem, LustList, LustModule, LustScar, LustType, ParamSpec,
-    _is_callable, _is_int, _is_number, _lust_equal, _safe_error_repr,
-    ensure_dict_key, format_lust_value, is_truthy, lust_type_name,
+    LustHarem, LustList, LustModule, LustScar, LustType, MAX_STRING_LENGTH,
+    ParamSpec, _is_callable, _is_int, _is_number, _lust_equal,
+    _safe_error_repr, ensure_dict_key, ensure_string_length,
+    format_lust_value, is_truthy, lust_type_name,
 )
 from .oop import (
     BoundMethod, LustContract, LustInstance, LustRole, MasterProxy,
@@ -53,6 +54,7 @@ class _TlsState(threading.local):
         super().__init__()
         self.gag_depth: int = 0
         self.call_depth: int = 0
+        self.expr_depth: int = 0
         self.frame_stack: list[CallFrame] = []
         self.active_errors: list[LustRuntimeError] = []
         self.file_stack: list[Any] = []
@@ -68,8 +70,9 @@ class Interpreter:
     MAX_RANGE_SIZE = 100_000
     MAX_CALL_DEPTH = 150
     MAX_ALLOWED_CALL_DEPTH = 500
+    MAX_EXPR_DEPTH = 256
     MAX_SAFE_PY_RECURSION_LIMIT = 6000
-    MAX_PANT_LENGTH = 10_000_000
+    MAX_PANT_LENGTH = MAX_STRING_LENGTH
     MAX_BIT_LIMIT = 100_000
     MAX_ORGY_PARTNERS = 256
     MAX_SMUT_FILE_BYTES = 10 * 1024 * 1024
@@ -127,14 +130,14 @@ class Interpreter:
     def _snapshot_tls(self) -> tuple[Any, ...]:
         t = self._tls
         return (
-            t.gag_depth, t.call_depth, t.frame_stack, t.active_errors,
+            t.gag_depth, t.call_depth, t.expr_depth, t.frame_stack, t.active_errors,
             t.file_stack, t.class_stack, t.module_depth, t.allow_root_redeclare,
         )
 
     def _restore_tls(self, snap: tuple[Any, ...]) -> None:
         t = self._tls
         (
-            t.gag_depth, t.call_depth, t.frame_stack, t.active_errors,
+            t.gag_depth, t.call_depth, t.expr_depth, t.frame_stack, t.active_errors,
             t.file_stack, t.class_stack, t.module_depth, t.allow_root_redeclare,
         ) = snap
 
@@ -149,6 +152,7 @@ class Interpreter:
     ) -> None:
         self._tls.gag_depth = gag_depth
         self._tls.call_depth = call_depth
+        self._tls.expr_depth = 0
         self._tls.frame_stack = []
         self._tls.active_errors = []
         self._tls.file_stack = list(file_stack) if file_stack else []
@@ -784,7 +788,10 @@ class Interpreter:
         def _inc(cur: Any, label: str) -> Any:
             if not _is_number(cur):
                 raise LustTypeError(msg(f"'{stmt.op}'는 숫자 {label}에만 사용할 수 있습니다.", f"'{stmt.op}' can only be used on numeric {label}s."), stmt.line)
-            return cur + delta
+            res = cur + delta
+            if _is_int(res):
+                return self._check_int_bit_limit(res, stmt.line)
+            return res
 
         if isinstance(stmt.target, VarExpr):
             env.mutate(stmt.target.name, lambda cur: _inc(cur, msg("변수", "variable")), stmt.line)
@@ -860,6 +867,17 @@ class Interpreter:
             raise val._exc
         raise self._attach_error_context(SpankError(format_lust_value(val, _line=stmt.line), stmt.line), stmt.line)
 
+    def _check_int_bit_limit(self, val: int, line: int) -> int:
+        if val.bit_length() > self.MAX_BIT_LIMIT:
+            raise LustRuntimeError(
+                msg(
+                    f"정수 연산 결과가 허용 한도({self.MAX_BIT_LIMIT:,}비트)를 초과했습니다.",
+                    f"Integer operation result exceeded the allowed limit ({self.MAX_BIT_LIMIT:,} bits).",
+                ),
+                line,
+            )
+        return val
+
     # --- Expressions ---
 
     def eval_expr(self, expr: Any, env: Environment) -> Any:
@@ -868,41 +886,62 @@ class Interpreter:
             return expr.value
         if expr_type is VarExpr:
             return env.get(expr.name, expr.line)
-        if expr_type is BinaryExpr:
-            if expr.op == "and":
-                left = self.eval_expr(expr.left, env)
-                return self.eval_expr(expr.right, env) if is_truthy(left) else left
-            if expr.op == "or":
-                left = self.eval_expr(expr.left, env)
-                return left if is_truthy(left) else self.eval_expr(expr.right, env)
-            left, right = self.eval_expr(expr.left, env), self.eval_expr(expr.right, env)
-            if expr.op == "in": return self._eval_in(left, right, expr.line)
-            if expr.op == "not in": return not self._eval_in(left, right, expr.line)
-            return self._eval_binary(expr.op, left, right, expr.line)
-        if expr_type is CallExpr:
-            callee = self.eval_expr(expr.callee, env)
-            pos_args: list[Any] = []
-            kw_args: dict[str, Any] = {}
-            for arg in expr.args:
-                if isinstance(arg, KeywordArg):
-                    if arg.name in kw_args:
-                        raise LustTypeError(msg(f"키워드 인자 '{arg.name}'가 중복 전달되었습니다.", f"Duplicate keyword argument: '{arg.name}'."), arg.line)
-                    kw_args[arg.name] = self.eval_expr(arg.value, env)
-                else:
-                    pos_args.append(self.eval_expr(arg, env))
-            return self.call_function(callee, pos_args, expr.line, kwargs=kw_args)
-        if expr_type is TernaryExpr:
-            return self.eval_expr(expr.true_expr if is_truthy(self.eval_expr(expr.condition, env)) else expr.false_expr, env)
-        handler = self._EXPR_DISPATCH.get(expr_type)
-        if handler is None:
-            raise LustRuntimeError(msg(f"알 수 없는 표현식입니다: {expr_type.__name__}", f"Unknown expression type: {expr_type.__name__}."), getattr(expr, "line", None))
-        return handler(self, expr, env)
+        self._tls.expr_depth += 1
+        if self._tls.expr_depth > self.MAX_EXPR_DEPTH:
+            self._tls.expr_depth -= 1
+            err_line = getattr(expr, "line", None)
+            raise self._attach_error_context(
+                OverstimulatedError(
+                    msg(
+                        "표현식 평가 중첩 깊이가 허용 한도를 초과했습니다.",
+                        "Expression evaluation nesting depth exceeded the allowed limit.",
+                    ),
+                    err_line,
+                ),
+                err_line,
+            )
+        try:
+            if expr_type is BinaryExpr:
+                if expr.op == "and":
+                    left = self.eval_expr(expr.left, env)
+                    return self.eval_expr(expr.right, env) if is_truthy(left) else left
+                if expr.op == "or":
+                    left = self.eval_expr(expr.left, env)
+                    return left if is_truthy(left) else self.eval_expr(expr.right, env)
+                left, right = self.eval_expr(expr.left, env), self.eval_expr(expr.right, env)
+                if expr.op == "in": return self._eval_in(left, right, expr.line)
+                if expr.op == "not in": return not self._eval_in(left, right, expr.line)
+                return self._eval_binary(expr.op, left, right, expr.line)
+            if expr_type is CallExpr:
+                callee = self.eval_expr(expr.callee, env)
+                pos_args: list[Any] = []
+                kw_args: dict[str, Any] = {}
+                for arg in expr.args:
+                    if isinstance(arg, KeywordArg):
+                        if arg.name in kw_args:
+                            raise LustTypeError(msg(f"키워드 인자 '{arg.name}'가 중복 전달되었습니다.", f"Duplicate keyword argument: '{arg.name}'."), arg.line)
+                        kw_args[arg.name] = self.eval_expr(arg.value, env)
+                    else:
+                        pos_args.append(self.eval_expr(arg, env))
+                return self.call_function(callee, pos_args, expr.line, kwargs=kw_args)
+            if expr_type is TernaryExpr:
+                return self.eval_expr(expr.true_expr if is_truthy(self.eval_expr(expr.condition, env)) else expr.false_expr, env)
+            handler = self._EXPR_DISPATCH.get(expr_type)
+            if handler is None:
+                raise LustRuntimeError(msg(f"알 수 없는 표현식입니다: {expr_type.__name__}", f"Unknown expression type: {expr_type.__name__}."), getattr(expr, "line", None))
+            return handler(self, expr, env)
+        finally:
+            self._tls.expr_depth -= 1
 
     def _eval_moan_string(self, expr: MoanStringExpr, env: Environment) -> str:
-        return "".join(
-            p if k == "lit" else format_lust_value(self.eval_expr(p, env), _line=getattr(p, "line", expr.line))
-            for k, p in expr.parts
-        )
+        pieces: list[str] = []
+        total_len = 0
+        for k, p in expr.parts:
+            piece = p if k == "lit" else format_lust_value(self.eval_expr(p, env), _line=getattr(p, "line", expr.line))
+            total_len += len(piece)
+            ensure_string_length(total_len, expr.line, limit=self.MAX_PANT_LENGTH)
+            pieces.append(piece)
+        return "".join(pieces)
 
     def _eval_list(self, expr: ListExpr, env: Environment) -> LustList:
         return LustList(self.eval_expr(el, env) for el in expr.elements)
@@ -983,13 +1022,26 @@ class Interpreter:
         if op == "==": return _lust_equal(left, right)
         if op == "!=": return not _lust_equal(left, right)
         if op == "+":
-            if isinstance(left, str) and isinstance(right, str): return left + right
-            if isinstance(left, str) and isinstance(right, LustScar): return left + right.summary
-            if isinstance(left, LustScar) and isinstance(right, str): return left.summary + right
+            if isinstance(left, str) and isinstance(right, str):
+                ensure_string_length(len(left) + len(right), line, limit=self.MAX_PANT_LENGTH)
+                return left + right
+            if isinstance(left, str) and isinstance(right, LustScar):
+                right_s = right.summary
+                ensure_string_length(len(left) + len(right_s), line, limit=self.MAX_PANT_LENGTH)
+                return left + right_s
+            if isinstance(left, LustScar) and isinstance(right, str):
+                left_s = left.summary
+                ensure_string_length(len(left_s) + len(right), line, limit=self.MAX_PANT_LENGTH)
+                return left_s + right
             if isinstance(left, list) and isinstance(right, list): return LustList(list(left) + list(right))
             if _is_number(left) and _is_number(right):
-                try: return left + right
-                except OverflowError: raise LustRuntimeError(msg("수치 연산 결과가 허용 범위를 초과했습니다.", "Numeric operation result overflowed the allowed range."), line)
+                try:
+                    res = left + right
+                except OverflowError:
+                    raise LustRuntimeError(msg("수치 연산 결과가 허용 범위를 초과했습니다.", "Numeric operation result overflowed the allowed range."), line)
+                if _is_int(res):
+                    return self._check_int_bit_limit(res, line)
+                return res
             raise LustTypeError(msg("더하기(+)는 같은 타입(숫자/문자열/리스트)끼리만 가능합니다.", "Addition (+) is only supported between matching types (Number, String, or List)."), line)
         if op in ("<", "<=", ">", ">="):
             if (_is_number(left) and _is_number(right)) or (isinstance(left, str) and isinstance(right, str)):
@@ -1011,8 +1063,24 @@ class Interpreter:
             if not (_is_number(left) and _is_number(right)):
                 raise LustTypeError(msg(f"연산자 '{op}'는 숫자끼리만 사용할 수 있습니다.", f"Operator '{op}' can only be used on Numbers."), line)
             try:
-                if op == "-": return left - right
-                if op == "*": return left * right
+                if op == "-":
+                    res = left - right
+                    if _is_int(res):
+                        return self._check_int_bit_limit(res, line)
+                    return res
+                if op == "*":
+                    if _is_int(left) and _is_int(right) and left != 0 and right != 0 and (left.bit_length() + right.bit_length() - 1) > self.MAX_BIT_LIMIT:
+                        raise LustRuntimeError(
+                            msg(
+                                f"정수 연산 결과가 허용 한도({self.MAX_BIT_LIMIT:,}비트)를 초과했습니다.",
+                                f"Integer operation result exceeded the allowed limit ({self.MAX_BIT_LIMIT:,} bits).",
+                            ),
+                            line,
+                        )
+                    res = left * right
+                    if _is_int(res):
+                        return self._check_int_bit_limit(res, line)
+                    return res
                 if op in ("/", "~/", "%") and right == 0:
                     raise LustRuntimeError(msg("0으로 나머지를 구할 수 없습니다.", "Modulo by zero is not allowed.") if op == "%" else msg("0으로 나눌 수 없습니다.", "Division by zero is not allowed."), line)
                 if op == "/": return left / right
@@ -1026,6 +1094,8 @@ class Interpreter:
                     raise LustRuntimeError(msg("0을 음수 거듭제곱할 수 없습니다.", "Cannot raise 0 to a negative power."), line)
                 if isinstance(res, complex):
                     raise LustRuntimeError(msg("음수의 실수 거듭제곱(복소수)은 지원하지 않습니다.", "Raising a negative number to a fractional power (complex result) is not supported."), line)
+                if _is_int(res):
+                    return self._check_int_bit_limit(res, line)
                 return res
             except (OverflowError, MemoryError):
                 raise LustRuntimeError(msg("수치 연산 결과가 허용 범위를 초과했습니다.", "Numeric operation result overflowed the allowed range."), line)
@@ -1222,6 +1292,8 @@ class Interpreter:
             if fn.blindfold: raise BlindfoldedError() from None
             raise self._attach_error_context(err, line)
         self._tls.call_depth = next_depth
+        prev_expr_depth = self._tls.expr_depth
+        self._tls.expr_depth = 0
         caller_frame, prev_caller_line = self._push_frame(fn_label, fn.source_file, None, line)
         self._tls.file_stack.append(fn.source_path if fn.source_path is not None else fn.source_file)
         self._tls.class_stack.append(owner_class)
@@ -1250,6 +1322,7 @@ class Interpreter:
             self._tls.class_stack.pop()
             self._tls.file_stack.pop()
             self._pop_frame(caller_frame, prev_caller_line)
+            self._tls.expr_depth = prev_expr_depth
             self._tls.call_depth -= 1
 
     def call_function(

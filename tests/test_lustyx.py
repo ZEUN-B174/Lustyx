@@ -2796,6 +2796,166 @@ class TestCLIReplAndExamples(unittest.TestCase):
                         f'foreplay {{ beg {{ touch x = 1 }} punish (LustRuntimeError as {bad_name}) {{ moan(1) }} }} aftercare\n'
                     )
 
+    def test_issue49_deep_nesting_limits_and_edge_cases(self) -> None:
+        from lustyx.cli import inspect_repl_input
+
+        # 1. Deep non-cyclic nested lists/dicts raise OverstimulatedError / PillowtalkError cleanly
+        for depth in (500, 8000):
+            for op in (
+                'moan(a)',
+                'String(a)',
+                'm"{a}"',
+                'a.lace(",")',
+                'spank a',
+                'touch eq = a == b',
+            ):
+                with self.subTest(nested_depth=depth, op=op):
+                    src = (
+                        f'foreplay {{\n'
+                        f'  touch a = [1]\n'
+                        f'  touch b = [1]\n'
+                        f'  caress i in 0 edging {depth} {{ a = [a]; b = [b] }}\n'
+                        f'  {op}\n'
+                        f'}} aftercare\n'
+                    )
+                    with self.assertRaises(OverstimulatedError):
+                        Interpreter().run_source(src)
+
+        # Catchable by beg/punish and self-equality remains hard
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            Interpreter().run_source(
+                'foreplay {\n'
+                '  touch a = [1]\n'
+                '  caress i in 0 edging 500 { a = [a] }\n'
+                '  touch caught = soft\n'
+                '  beg { spank a } punish (OverstimulatedError as e) { caught = hard }\n'
+                '  moan(caught, a == a)\n'
+                '} aftercare\n'
+            )
+        self.assertEqual(out.getvalue().strip(), "hard hard")
+
+        with self.assertRaises(PillowtalkError):
+            Interpreter().run_source(
+                'invite "std/pillowtalk" as pt\n'
+                'foreplay {\n'
+                '  touch a = [1]\n'
+                '  caress i in 0 edging 500 { a = [a] }\n'
+                '  pt.murmur(a)\n'
+                '} aftercare\n'
+            )
+        with self.assertRaises(PillowtalkError):
+            Interpreter().run_source(
+                'invite "std/pillowtalk" as pt\n'
+                'foreplay {\n'
+                '  touch s = "[".pant(500) + "1" + "]".pant(500)\n'
+                '  pt.decipher(s)\n'
+                '} aftercare\n'
+            )
+
+        # 2. Deeply nested syntax rejected by check_syntax / run_source / inspect_repl_input
+        deep_syntax_cases = [
+            "foreplay { touch x = " + "(" * 1100 + "1" + ")" * 1100 + " } aftercare",
+            "foreplay { touch x = " + "[" * 1500 + "1" + "]" * 1500 + " } aftercare",
+            'foreplay { touch x = ' + '{"a":' * 1500 + '1' + '}' * 1500 + ' } aftercare',
+            'foreplay { touch x = 1; moan(' + 'm"{' * 1500 + 'x' + '}"' * 1500 + ') } aftercare',
+            "foreplay { " + "probe hard { " * 1500 + "touch x = 1" + " }" * 1500 + " } aftercare",
+            "foreplay { touch x = " + "-" * 30000 + "1 } aftercare",
+            "foreplay { touch x = " + "not " * 300 + "hard } aftercare",
+            "foreplay { touch x = " + "2 ** " * 300 + "1 } aftercare",
+        ]
+        for bad_src in deep_syntax_cases:
+            with self.subTest(bad_syntax=bad_src[:48]):
+                with self.assertRaises(LustSyntaxError):
+                    check_syntax(bad_src)
+                with self.assertRaises(LustSyntaxError):
+                    Interpreter().run_source(bad_src)
+                inspect_repl_input(bad_src)
+
+        # Left-skewed expression chain raises OverstimulatedError at runtime
+        left_chain = "foreplay { touch x = " + " + ".join(["1"] * 500) + " } aftercare"
+        with self.assertRaises(OverstimulatedError):
+            Interpreter().run_source(left_chain)
+
+        # 3. String length 10,000,000 limit across sibling paths
+        str_limit_cases = [
+            '"a".pant(10000001)',
+            '"a".pant(6000000) + "a".pant(6000000)',
+            '"a".pant(100000).swap("a", "b".pant(200))',
+            '"a".pant(1000).swap("", "b".pant(20000))',
+            '"a".pant(100000).muffle("b".pant(200))',
+            '["a".pant(6000000), "a".pant(6000000)].lace(",")',
+            'm"{\'a\'.pant(6000000)}{\'b\'.pant(6000000)}"',
+            'String(["a".pant(6000000), "b".pant(6000000)])',
+        ]
+        for expr in str_limit_cases:
+            with self.subTest(str_limit=expr):
+                with self.assertRaises(LustRuntimeError):
+                    Interpreter().run_source(f"foreplay {{ touch _ = {expr} }} aftercare\n")
+
+        # 4. Integer 100,000-bit limit across operators and hex literals
+        int_limit_cases = [
+            "1 << 100000",
+            "2 ** 99999",
+            "touch x = 1 << 99999\ntouch y = x * x",
+            "touch x = (1 << 99999) + ((1 << 99999) - 1)\ntouch y = x + x",
+            "touch x = (1 << 99999) + ((1 << 99999) - 1)\ntouch y = (-x) - x",
+            "touch x = (1 << 99999) + ((1 << 99999) - 1)\nx harder",
+        ]
+        for snippet in int_limit_cases:
+            with self.subTest(int_limit=snippet):
+                with self.assertRaises(LustRuntimeError):
+                    Interpreter().run_source(f"foreplay {{\n{snippet}\n}} aftercare\n")
+        with self.assertRaises(LustSyntaxError):
+            check_syntax("foreplay { touch x = 0x" + "f" * 26000 + " } aftercare")
+
+        # 5. No raw Python internal error strings leaked
+        forbidden = (
+            "sys.set_int_max_str_digits",
+            "Python int too large",
+            "int too large to convert to float",
+            "C int",
+        )
+        leak_cases = [
+            'invite "std/pillowtalk" as pt\nforeplay { pt.murmur(10 ** 5000) } aftercare\n',
+            'invite "std/pillowtalk" as pt\nforeplay { pt.decipher("9".pant(5000)) } aftercare\n',
+            'invite "std/afterglow" as ag\nforeplay { ag.drift(0, {"days": 10 ** 50}) } aftercare\n',
+            'invite "std/pleasure" as p\nforeplay { p.root(10 ** 500) } aftercare\n',
+            'invite "std/pleasure" as p\nforeplay { p.wave(10 ** 500) } aftercare\n',
+        ]
+        for src in leak_cases:
+            with self.subTest(leak_case=src.splitlines()[-1]):
+                with self.assertRaises(LustRuntimeError) as ctx:
+                    Interpreter().run_source(src)
+                for bad_tok in forbidden:
+                    self.assertNotIn(bad_tok, ctx.exception.raw_message)
+
+        with self.assertRaises(LustSyntaxError) as sctx:
+            check_syntax("foreplay { touch x = " + "9" * 5000 + " } aftercare")
+        for bad_tok in forbidden:
+            self.assertNotIn(bad_tok, sctx.exception.raw_message)
+
+        # 6. Dict.peek and Harem.release consistency on NaN / taboo keys
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            Interpreter().run_source(
+                'foreplay {\n'
+                '  touch nan = (1e308 * 10) - (1e308 * 10)\n'
+                '  touch d = {1: "a"}\n'
+                '  touch h = harem([1, 2])\n'
+                '  moan(d.holds(nan), nan in d, d.peek(nan, "ok"), d.peek([1], "ok"))\n'
+                '  moan(h.release(nan), h.release([1]))\n'
+                '  h.collar("k")\n'
+                '  touch blocked = soft\n'
+                '  beg { h.release(nan) } punish (CollarViolationError as e) { blocked = hard }\n'
+                '  moan(blocked)\n'
+                '} aftercare\n'
+            )
+        self.assertEqual(
+            out.getvalue().strip().splitlines(),
+            ["soft soft ok ok", "soft soft", "hard"],
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

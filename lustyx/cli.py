@@ -100,6 +100,8 @@ def inspect_repl_input(source: str) -> dict[str, object]:
             if span is not None:
                 next_pos, err_kind = span
                 if err_kind:
+                    if err_kind == "depth":
+                        return {"complete": True, "expected": [], "unclosedKind": None}
                     if err_kind in ("str", "escape"):
                         ch_at = source[next_pos] if next_pos < n else ""
                         quote = source[next_pos + 1] if ch_at in ("r", "R", "m") and next_pos + 1 < n else ch_at

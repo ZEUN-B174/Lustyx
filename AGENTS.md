@@ -71,6 +71,7 @@ python -m unittest discover -s tests -v    # 전체 회귀 테스트 스위트 �
 - 다중 영역 변경은 한 번에 크게 묶지 말고 영역별(`lustyx/` · `lustyx-vscode/` · `web/`)로 작게 끊어 단계별로 검증하세요.
 - 버그 수정 시 `tests/test_project_sync.py`의 문자열 존재 검사(`assertIn`)로 대체하지 말고, 수정 전 코드에서 실제로 실패하는 **실행 테스트**(`test_lustyx.py`, `test_js_analyzer.js`의 `app.js` Node `vm` 실행, `test_web_runtime.py`)를 추가하세요(`test_project_sync.py`는 메타데이터·버전·BOM/EOL·파일 목록 동기화 전용).
 - 버그 수정 후 같은 성격의 **형제 경로**(`run_workspace`↔`repl_eval`, `Definition`↔`Hover`↔`SignatureHelp`, `punish` 양쪽 분기 등)를 함께 확인하고, 커밋 전 `python web/build.py; node tests/test_js_analyzer.js; python -m unittest discover -s tests` 3종 세트를 통과시키세요.
+- 릴리즈 바이너리는 Nuitka로 네이티브 C 스택에 컴파일되므로, `lustyx/` 및 `web/runtime/`의 모든 재귀 순회는 `except RecursionError`에만 의존하지 말고 반드시 명시적 깊이 상한(또는 반복 스택)을 두세요.
 
 ---
 
