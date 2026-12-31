@@ -123,7 +123,7 @@ def render_json_ld(doc: DocSpec, canonical_url: str) -> str:
 _DOWNLOAD_COPY: Dict[str, Dict[str, str]] = {
     "ko": {
         "title": "Lustyx (.lx) 다운로드",
-        "intro": "Python 설치 없이 바로 실행되는 네이티브 실행 파일, VS Code 확장, AI 에이전트용 규칙서(<code>AGENTS.md</code>)를 한곳에서 내려받을 수 있습니다.",
+        "intro": "Python 설치 없이 바로 실행되는 네이티브 실행 파일, VS Code 확장, Android 앱(<code>.apk</code>), AI 에이전트용 규칙서(<code>AGENTS.md</code>)를 한곳에서 내려받을 수 있습니다.",
         "h_recommended": "Windows 설치 마법사 (GUI)",
         "badge_rec": "Windows x64 권장",
         "badge_noadmin": "관리자 권한 불필요",
@@ -143,6 +143,8 @@ _DOWNLOAD_COPY: Dict[str, Dict[str, str]] = {
         "win_rec_label": "Windows (권장)",
         "win_rec_desc": "x64 GUI 설치 마법사 (<code>PATH</code>·<code>.lx</code> 연결 포함)",
         "win_port_desc": "x64 무설치 단독 실행 파일 (ARM64 에뮬레이션 호환)",
+        "android_label": "Android (앱)",
+        "android_arch": "ARM64 / x86_64 (Android 7.0+ APK)",
         "sum_label": "무결성 검증",
         "sum_desc": "전체 릴리스 자산 SHA-256 체크섬",
         "h_quick": "터미널 한 줄 설치",
@@ -156,6 +158,11 @@ _DOWNLOAD_COPY: Dict[str, Dict[str, str]] = {
         "vscode_dl": "lustyx-vscode.vsix 다운로드",
         "vscode_guide": "상세 설치 가이드",
         "vscode_lang": "bash (수동 설치)",
+        "h_android": "Android 앱 (.apk)",
+        "android_desc": "Android 7.0+ (<code>minSdk 24</code>, <code>arm64-v8a</code> / <code>x86_64</code>) 지원. Chaquopy Python 3.13 오프라인 런타임, Sora Editor 기반 TextMate 문법 강조·자동 완성, 공식 예제, 대화형 <code>swallow()</code> 입력을 내장합니다.",
+        "android_dl": "lustyx-android.apk 다운로드",
+        "android_repo": "Lustyx-android 저장소",
+        "android_note": 'Play Store 외부에서 설치하는 앱이므로 기기 설정에서 <em>출처를 알 수 없는 앱 설치 허용</em>이 필요합니다. 설치 전 <a href="{dl_base}/SHA256SUMS.txt">SHA256SUMS.txt</a>로 무결성을 확인하세요.',
         "h_ai": "AI 에이전트 가이드 (AGENTS.md · /llms.txt)",
         "ai_desc": "사용자 <code>.lx</code> 프로젝트 루트에 <code>AGENTS.md</code>로 저장하거나, AI 프롬프트에 <code>{site_base}/llms.txt</code> 링크를 넘기면 파이썬/JS 문법 혼동 없이 정확한 Lustyx 코드를 작성·검증할 수 있습니다.",
         "ai_dl": "AGENTS.md 다운로드",
@@ -165,7 +172,7 @@ _DOWNLOAD_COPY: Dict[str, Dict[str, str]] = {
     },
     "en": {
         "title": "Download Lustyx (.lx)",
-        "intro": "Download standalone native executables (no Python required), the VS Code extension, and the AI agent ruleset (<code>AGENTS.md</code>) all in one place.",
+        "intro": "Download standalone native executables (no Python required), the VS Code extension, the Android app (<code>.apk</code>), and the AI agent ruleset (<code>AGENTS.md</code>) all in one place.",
         "h_recommended": "Windows Installer (GUI)",
         "badge_rec": "Windows x64 Recommended",
         "badge_noadmin": "No Admin Required",
@@ -185,6 +192,8 @@ _DOWNLOAD_COPY: Dict[str, Dict[str, str]] = {
         "win_rec_label": "Windows (Recommended)",
         "win_rec_desc": "x64 GUI Installer (includes <code>PATH</code> &amp; <code>.lx</code> file association)",
         "win_port_desc": "x64 Portable Executable (ARM64 emulation compatible)",
+        "android_label": "Android (App)",
+        "android_arch": "ARM64 / x86_64 (Android 7.0+ APK)",
         "sum_label": "Checksums",
         "sum_desc": "SHA-256 checksums for all release assets",
         "h_quick": "One-Line Terminal Install",
@@ -198,6 +207,11 @@ _DOWNLOAD_COPY: Dict[str, Dict[str, str]] = {
         "vscode_dl": "Download lustyx-vscode.vsix",
         "vscode_guide": "Installation Guide",
         "vscode_lang": "bash (manual install)",
+        "h_android": "Android App (.apk)",
+        "android_desc": "Supports Android 7.0+ (<code>minSdk 24</code>, <code>arm64-v8a</code> / <code>x86_64</code>). Bundles an offline Chaquopy Python 3.13 runtime, Sora Editor with TextMate highlighting &amp; autocomplete, official examples, and interactive <code>swallow()</code> input.",
+        "android_dl": "Download lustyx-android.apk",
+        "android_repo": "Lustyx-android Repository",
+        "android_note": 'Because this app is distributed outside Google Play, enable <em>Install unknown apps</em> in your device settings. Verify integrity against <a href="{dl_base}/SHA256SUMS.txt">SHA256SUMS.txt</a> before installing.',
         "h_ai": "AI Agent Guide (AGENTS.md · /en/llms.txt)",
         "ai_desc": "Save as <code>AGENTS.md</code> in your <code>.lx</code> project root or pass <code>{site_base}/en/llms.txt</code> to an AI assistant so it writes valid Lustyx code without Python/JS syntax mix-ups.",
         "ai_dl": "Download AGENTS.md",
@@ -223,6 +237,7 @@ def render_download_content(lang: str = "ko") -> Tuple[str, List[Dict[str, objec
         {"level": 2, "id": "binaries", "title": c["h_binaries_toc"]},
         {"level": 2, "id": "quick-install", "title": c["h_quick"]},
         {"level": 2, "id": "vscode-extension", "title": c["h_vscode"]},
+        {"level": 2, "id": "android-app", "title": c["h_android"]},
         {"level": 2, "id": "ai-agent-guide", "title": c["h_ai"]},
     ]
 
@@ -289,6 +304,11 @@ def render_download_content(lang: str = "ko") -> Tuple[str, List[Dict[str, objec
         <td><a href="{dl_base}/lustyx-linux-arm64"><code>lustyx-linux-arm64</code></a></td>
       </tr>
       <tr>
+        <td>{c["android_label"]}</td>
+        <td>{c["android_arch"]}</td>
+        <td><a href="{dl_base}/lustyx-android.apk"><code>lustyx-android.apk</code></a></td>
+      </tr>
+      <tr>
         <td>{c["sum_label"]}</td>
         <td>{c["sum_desc"]}</td>
         <td><a href="{dl_base}/SHA256SUMS.txt"><code>SHA256SUMS.txt</code></a></td>
@@ -328,6 +348,16 @@ def render_download_content(lang: str = "ko") -> Tuple[str, List[Dict[str, objec
     <div class="code-actions"><button class="code-btn" type="button" data-action="copy-code" aria-label="{c["copy_aria"]}">{c["copy_btn"]}</button></div>
   </div>
   <pre tabindex="0"><code>{html.escape(vsix_cmd)}</code></pre>
+</div>
+
+<h2 id="android-app">{c["h_android"]}<a class="heading-anchor" href="#android-app" aria-label="{c["sec_link"]}">#</a></h2>
+<div class="dl-card">
+  <p>{c["android_desc"]}</p>
+  <div class="dl-actions">
+    <a class="btn btn-primary" href="{dl_base}/lustyx-android.apk">{svg_download}<span>{c["android_dl"]}</span></a>
+    <a class="btn btn-ghost" href="https://github.com/ZEUN-B174/Lustyx-android" target="_blank" rel="noopener"><span>{c["android_repo"]}</span>{svg_external}</a>
+  </div>
+  <p class="dl-note">{c["android_note"].format(dl_base=dl_base)}</p>
 </div>
 
 <h2 id="ai-agent-guide">{c["h_ai"]}<a class="heading-anchor" href="#ai-agent-guide" aria-label="{c["sec_link"]}">#</a></h2>

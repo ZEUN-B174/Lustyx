@@ -475,6 +475,12 @@ jobs:
 
           > 수동 설치: `lustyx-vscode.vsix`를 내려받아 `code --install-extension lustyx-vscode.vsix --force` 또는 VS Code 확장 패널 `...` -> `Install from VSIX...`로 설치하세요.
 
+          #### Android 앱 (APK)
+
+          - 다운로드: [lustyx-android.apk](https://github.com/__REPO__/releases/download/__TAG__/lustyx-android.apk)
+          - 소스 저장소: [ZEUN-B174/Lustyx-android](https://github.com/ZEUN-B174/Lustyx-android)
+          - Android 7.0+ (`minSdk 24`, `arm64-v8a` / `x86_64`) 지원. Chaquopy Python 3.13 오프라인 런타임, Sora Editor 기반 TextMate 문법 강조·자동 완성, 공식 예제, 대화형 `swallow()` 입력을 내장합니다.
+
           #### 포함 파일
 
           | 플랫폼 | 아키텍처 / 형태 | 파일명 |
@@ -486,12 +492,14 @@ jobs:
           | macOS | Apple Silicon (ARM64) | `lustyx-macos-arm64` |
           | macOS | Intel (x64) | `lustyx-macos-x64` |
           | VS Code 확장 | 전체 플랫폼 | `lustyx-vscode.vsix` |
+          | Android (앱) | ARM64 / x86_64 (Android 7.0+ APK) | `lustyx-android.apk` |
           | 무결성 체크섬 | 전체 자산 SHA-256 | `SHA256SUMS.txt` |
 
           #### 참고 사항
           - **Linux glibc 요구 사항**: 사전 빌드된 Linux 바이너리는 Ubuntu 22.04 환경에서 빌드되어 **glibc 2.35+**(Ubuntu 22.04+, Debian 12+ 등)가 필요합니다. 구버전 glibc 배포판이나 Alpine/musl에서는 `python3 -m lustyx`로 실행하세요.
           - **Windows SmartScreen**: 코드 서명 인증서가 없는 오픈소스 바이너리이므로 첫 실행 시 경고가 표시될 수 있습니다. *추가 정보 → 실행*을 선택하거나 `SHA256SUMS.txt`로 무결성을 확인하세요.
           - **macOS Gatekeeper**: `install.sh`가 자동으로 격리 속성(`com.apple.quarantine`)을 정리합니다. 수동으로 받은 경우 `xattr -d com.apple.quarantine ./lustyx-macos-*` 후 실행하세요.
+          - **Android APK**: Play Store 외부에서 설치하는 앱이므로 기기 설정에서 *출처를 알 수 없는 앱 설치 허용*이 필요합니다. 설치 전 `SHA256SUMS.txt`로 무결성을 확인하세요.
 
           ---
 
@@ -531,6 +539,12 @@ jobs:
 
           > Manual install: download `lustyx-vscode.vsix` and run `code --install-extension lustyx-vscode.vsix --force` or use VS Code Extensions panel `...` -> `Install from VSIX...`.
 
+          #### Android App (APK)
+
+          - Download: [lustyx-android.apk](https://github.com/__REPO__/releases/download/__TAG__/lustyx-android.apk)
+          - Source repository: [ZEUN-B174/Lustyx-android](https://github.com/ZEUN-B174/Lustyx-android)
+          - Supports Android 7.0+ (`minSdk 24`, `arm64-v8a` / `x86_64`). Bundles an offline Chaquopy Python 3.13 runtime, Sora Editor with TextMate highlighting & autocomplete, official examples, and interactive `swallow()` input.
+
           #### Included Assets
 
           | Platform | Architecture | Filename |
@@ -542,12 +556,14 @@ jobs:
           | macOS | Apple Silicon (ARM64) | `lustyx-macos-arm64` |
           | macOS | Intel (x64) | `lustyx-macos-x64` |
           | VS Code Extension | All platforms | `lustyx-vscode.vsix` |
+          | Android (App) | ARM64 / x86_64 (Android 7.0+ APK) | `lustyx-android.apk` |
           | Checksums | SHA-256 for all assets | `SHA256SUMS.txt` |
 
           #### Notes
           - **Linux glibc requirement**: Prebuilt Linux binaries are built on Ubuntu 22.04 and require **glibc 2.35+** (Ubuntu 22.04+, Debian 12+, etc.). On older glibc distros or Alpine/musl, run from source with `python3 -m lustyx`.
           - **Windows SmartScreen**: As an unsigned open-source binary, Windows may display a warning on first run. Choose *More info -> Run anyway*, or verify integrity against `SHA256SUMS.txt`.
           - **macOS Gatekeeper**: `install.sh` automatically clears `com.apple.quarantine`. For manual downloads, run `xattr -d com.apple.quarantine ./lustyx-macos-*` before executing.
+          - **Android APK**: Because this app is distributed outside Google Play, enable *Install unknown apps* in your device settings. Verify integrity against `SHA256SUMS.txt` before installing.
           EOF
 
           python3 - <<'PY'

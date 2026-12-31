@@ -354,12 +354,15 @@ class TestWebRuntime(unittest.TestCase):
                 "lustyx-setup-windows-x64.exe",
                 "lustyx-windows-x64.exe",
                 "lustyx-vscode.vsix",
+                "lustyx-android.apk",
                 'download="AGENTS.md"',
                 'data-action="copy-llms"',
                 './docs/AGENTS-users.html',
                 './llms.txt',
             ):
                 self.assertIn(needle, dl_html, needle)
+            dl_en_html = (dist / "en" / "download.html").read_text(encoding="utf-8")
+            self.assertIn("lustyx-android.apk", dl_en_html)
 
             agents_html = (dist / "docs" / "AGENTS-users.html").read_text(encoding="utf-8")
             for needle in (

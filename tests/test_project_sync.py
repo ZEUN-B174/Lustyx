@@ -655,6 +655,7 @@ class TestProjectSync(unittest.TestCase):
             "glibc 2.35+",
             "#### 포함 파일",
             "| VS Code Extension | All platforms | `lustyx-vscode.vsix` |",
+            "| Android (App) | ARM64 / x86_64 (Android 7.0+ APK) | `lustyx-android.apk` |",
             "| Checksums | SHA-256 for all assets | `SHA256SUMS.txt` |",
         ):
             self.assertIn(needle, release_text, needle)

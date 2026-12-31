@@ -163,8 +163,8 @@ DOWNLOAD_SPEC = DocSpec(
     out_rel="download.html",
     nav_num="DL",
     nav_title="다운로드",
-    page_title="다운로드 (.exe · CLI · VS Code · AGENTS.md) — Lustyx",
-    description="Windows 설치 마법사(.exe), macOS/Linux 단독 실행 파일, VS Code 확장(.vsix), AI 에이전트용 AGENTS.md를 한곳에서 내려받으세요.",
+    page_title="다운로드 (.exe · CLI · VS Code · Android · AGENTS.md) — Lustyx",
+    description="Windows 설치 마법사(.exe), macOS/Linux 단독 실행 파일, VS Code 확장(.vsix), Android 앱(.apk), AI 에이전트용 AGENTS.md를 한곳에서 내려받으세요.",
     is_download=True,
 )
 
@@ -288,8 +288,8 @@ DOWNLOAD_SPEC_EN = DocSpec(
     out_rel="en/download.html",
     nav_num="DL",
     nav_title="Download",
-    page_title="Download (.exe · CLI · VS Code · AGENTS.md) — Lustyx",
-    description="Download the Windows installer (.exe), standalone binaries for macOS/Linux, VS Code extension (.vsix), and AGENTS.md.",
+    page_title="Download (.exe · CLI · VS Code · Android · AGENTS.md) — Lustyx",
+    description="Download the Windows installer (.exe), standalone binaries for macOS/Linux, VS Code extension (.vsix), Android app (.apk), and AGENTS.md.",
     is_download=True,
     lang="en",
 )
