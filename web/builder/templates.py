@@ -125,8 +125,18 @@ _DOWNLOAD_COPY: Dict[str, Dict[str, str]] = {
         "title": "Lustyx (.lx) 다운로드",
         "intro": "Python 설치 없이 바로 실행되는 네이티브 실행 파일, VS Code 확장, Android 앱(<code>.apk</code>), AI 에이전트용 규칙서(<code>AGENTS.md</code>)를 한곳에서 내려받을 수 있습니다.",
         "h_recommended": "Windows 설치 마법사 (GUI)",
+        "h_recommended_toc": "추천 다운로드",
         "badge_rec": "Windows x64 권장",
         "badge_noadmin": "관리자 권한 불필요",
+        "badge_android_rec": "Android 권장",
+        "badge_android_min": "Android 7.0+",
+        "h_recommended_android": "Android 앱 (APK)",
+        "badge_ios_rec": "iOS / iPadOS 권장",
+        "badge_ios_noinstall": "설치 불필요",
+        "h_recommended_ios": "웹 플레이그라운드 (브라우저 바로 실행)",
+        "ios_hero_desc": "iOS / iPadOS에서는 <code>.apk</code>나 <code>.exe</code>를 설치할 수 없습니다. 브라우저에서 Pyodide WASM 기반 Lustyx 웹 플레이그라운드를 별도 설치 없이 바로 실행해 보세요.",
+        "ios_pg_btn": "웹 플레이그라운드 열기",
+        "ios_note": "데스크톱(Windows / macOS / Linux) 및 Android APK 다운로드는 아래 섹션에서 계속 이용할 수 있습니다.",
         "hero_desc": "사용자 범위로 설치되며 <code>PATH</code> 자동 등록, <code>.lx</code> 전용 아이콘(<code>lustyx-file.ico</code>) 및 더블클릭 실행 연결, 시작 메뉴(REPL·문서), Windows 앱 제거를 모두 자동으로 설정합니다.",
         "dl_setup": "lustyx-setup-windows-x64.exe 다운로드",
         "dl_portable": "무설치 단독 .exe",
@@ -174,8 +184,18 @@ _DOWNLOAD_COPY: Dict[str, Dict[str, str]] = {
         "title": "Download Lustyx (.lx)",
         "intro": "Download standalone native executables (no Python required), the VS Code extension, the Android app (<code>.apk</code>), and the AI agent ruleset (<code>AGENTS.md</code>) all in one place.",
         "h_recommended": "Windows Installer (GUI)",
+        "h_recommended_toc": "Recommended",
         "badge_rec": "Windows x64 Recommended",
         "badge_noadmin": "No Admin Required",
+        "badge_android_rec": "Android Recommended",
+        "badge_android_min": "Android 7.0+",
+        "h_recommended_android": "Android App (APK)",
+        "badge_ios_rec": "iOS / iPadOS Recommended",
+        "badge_ios_noinstall": "No Install Needed",
+        "h_recommended_ios": "Web Playground (Run in Browser)",
+        "ios_hero_desc": "iOS / iPadOS cannot install <code>.apk</code> or <code>.exe</code> files. Run Lustyx directly in your browser with the Pyodide WASM Web Playground — zero setup required.",
+        "ios_pg_btn": "Open Web Playground",
+        "ios_note": "Desktop (Windows / macOS / Linux) and Android APK downloads remain available in the sections below.",
         "hero_desc": "Installs per-user and automatically configures <code>PATH</code>, the custom <code>.lx</code> icon (<code>lustyx-file.ico</code>), double-click execution, Start Menu shortcuts (REPL, docs), and standard Windows uninstall support.",
         "dl_setup": "Download lustyx-setup-windows-x64.exe",
         "dl_portable": "Portable standalone .exe",
@@ -225,7 +245,9 @@ _DOWNLOAD_COPY: Dict[str, Dict[str, str]] = {
 def render_download_content(lang: str = "ko") -> Tuple[str, List[Dict[str, object]]]:
     c = _DOWNLOAD_COPY["en" if lang == "en" else "ko"]
     dl_base = f"{GITHUB_REPO_URL}/releases/latest/download"
+    pg_href = "../playground/index.html?lang=en" if lang == "en" else "./playground/index.html"
     svg_download = ICONS["download"]
+    svg_play = ICONS["play"]
     svg_copy = ICONS["copy"]
     svg_external = ICONS["external"]
     svg_arrow_right = ICONS["arrow_right"]
@@ -233,7 +255,7 @@ def render_download_content(lang: str = "ko") -> Tuple[str, List[Dict[str, objec
 
     headings: List[Dict[str, object]] = [
         {"level": 1, "id": "download-title", "title": c["title"]},
-        {"level": 2, "id": "dl-recommended-title", "title": c["h_recommended"]},
+        {"level": 2, "id": "dl-recommended", "title": c["h_recommended_toc"]},
         {"level": 2, "id": "binaries", "title": c["h_binaries_toc"]},
         {"level": 2, "id": "quick-install", "title": c["h_quick"]},
         {"level": 2, "id": "vscode-extension", "title": c["h_vscode"]},
@@ -245,21 +267,54 @@ def render_download_content(lang: str = "ko") -> Tuple[str, List[Dict[str, objec
 <h1 id="download-title">{c["title"]}</h1>
 <p>{c["intro"]}</p>
 
-<section class="dl-hero-card" aria-labelledby="dl-recommended-title">
-  <div class="dl-badge-row">
-    <span class="dl-badge is-primary">{c["badge_rec"]}</span>
-    <span class="dl-badge">v{html.escape(LUSTYX_VERSION)}</span>
-    <span class="dl-badge">{c["badge_noadmin"]}</span>
-  </div>
-  <h2 id="dl-recommended-title" class="dl-hero-title">{c["h_recommended"]}</h2>
-  <p class="dl-hero-desc">{c["hero_desc"]}</p>
-  <div class="dl-actions">
-    <a class="btn btn-primary" href="{dl_base}/lustyx-setup-windows-x64.exe">{svg_download}<span>{c["dl_setup"]}</span></a>
-    <a class="btn btn-ghost" href="{dl_base}/lustyx-windows-x64.exe">{c["dl_portable"]}</a>
-    <a class="btn btn-ghost" href="{GITHUB_REPO_URL}/releases" target="_blank" rel="noopener"><span>{c["dl_releases"]}</span>{svg_external}</a>
-  </div>
-  <p class="dl-note">{c["smartscreen"].format(dl_base=dl_base)}</p>
-</section>
+<div id="dl-recommended">
+  <section class="dl-hero-card" data-hero-os="default" aria-labelledby="dl-recommended-title">
+    <div class="dl-badge-row">
+      <span class="dl-badge is-primary">{c["badge_rec"]}</span>
+      <span class="dl-badge">v{html.escape(LUSTYX_VERSION)}</span>
+      <span class="dl-badge">{c["badge_noadmin"]}</span>
+    </div>
+    <h2 id="dl-recommended-title" class="dl-hero-title">{c["h_recommended"]}</h2>
+    <p class="dl-hero-desc">{c["hero_desc"]}</p>
+    <div class="dl-actions">
+      <a class="btn btn-primary" href="{dl_base}/lustyx-setup-windows-x64.exe">{svg_download}<span>{c["dl_setup"]}</span></a>
+      <a class="btn btn-ghost" href="{dl_base}/lustyx-windows-x64.exe">{c["dl_portable"]}</a>
+      <a class="btn btn-ghost" href="{GITHUB_REPO_URL}/releases" target="_blank" rel="noopener"><span>{c["dl_releases"]}</span>{svg_external}</a>
+    </div>
+    <p class="dl-note">{c["smartscreen"].format(dl_base=dl_base)}</p>
+  </section>
+
+  <section class="dl-hero-card" data-hero-os="android" aria-labelledby="dl-recommended-android-title">
+    <div class="dl-badge-row">
+      <span class="dl-badge is-primary">{c["badge_android_rec"]}</span>
+      <span class="dl-badge">v{html.escape(LUSTYX_VERSION)}</span>
+      <span class="dl-badge">{c["badge_android_min"]}</span>
+    </div>
+    <h2 id="dl-recommended-android-title" class="dl-hero-title">{c["h_recommended_android"]}</h2>
+    <p class="dl-hero-desc">{c["android_desc"]}</p>
+    <div class="dl-actions">
+      <a class="btn btn-primary" href="{dl_base}/lustyx-android.apk">{svg_download}<span>{c["android_dl"]}</span></a>
+      <a class="btn btn-ghost" href="https://github.com/ZEUN-B174/Lustyx-android" target="_blank" rel="noopener"><span>{c["android_repo"]}</span>{svg_external}</a>
+      <a class="btn btn-ghost" href="{GITHUB_REPO_URL}/releases" target="_blank" rel="noopener"><span>{c["dl_releases"]}</span>{svg_external}</a>
+    </div>
+    <p class="dl-note">{c["android_note"].format(dl_base=dl_base)}</p>
+  </section>
+
+  <section class="dl-hero-card" data-hero-os="ios" aria-labelledby="dl-recommended-ios-title">
+    <div class="dl-badge-row">
+      <span class="dl-badge is-primary">{c["badge_ios_rec"]}</span>
+      <span class="dl-badge">v{html.escape(LUSTYX_VERSION)}</span>
+      <span class="dl-badge">{c["badge_ios_noinstall"]}</span>
+    </div>
+    <h2 id="dl-recommended-ios-title" class="dl-hero-title">{c["h_recommended_ios"]}</h2>
+    <p class="dl-hero-desc">{c["ios_hero_desc"]}</p>
+    <div class="dl-actions">
+      <a class="btn btn-primary" href="{pg_href}">{svg_play}<span>{c["ios_pg_btn"]}</span></a>
+      <a class="btn btn-ghost" href="{GITHUB_REPO_URL}/releases" target="_blank" rel="noopener"><span>{c["dl_releases"]}</span>{svg_external}</a>
+    </div>
+    <p class="dl-note">{c["ios_note"]}</p>
+  </section>
+</div>
 
 <h2 id="binaries">{c["h_binaries"]}<a class="heading-anchor" href="#binaries" aria-label="{c["sec_link"]}">#</a></h2>
 <p>{c["bin_intro"]}</p>
@@ -448,7 +503,7 @@ def render_doc_page(
             else "순수 Python 표준 라이브러리 기반 인터프리터와 브라우저 내장 웹 IDE를 한곳에서 만나보세요. 문서의 모든 예제 코드 블록에서 <strong>실행</strong> 버튼을 누르면 즉시 웹 플레이그라운드에서 실행됩니다."
         )
         hero_pg = "Open Web Playground" if is_en else "웹 플레이그라운드 열기"
-        hero_dl = "Download (.exe)" if is_en else "다운로드 (.exe)"
+        hero_dl = "Download (PC · Android)" if is_en else "다운로드 (PC · Android)"
         hero_start = "Start with Basics" if is_en else "기초 문법 시작하기"
         hero_kw = "46 Keywords" if is_en else "46 키워드"
         hero_exc = "27 Custom Exceptions" if is_en else "27 커스텀 예외"
@@ -561,7 +616,7 @@ def render_doc_page(
     sidebar_aria = "Documentation navigation" if is_en else "문서 목차"
     sidebar_guide_title = "Official Guide" if is_en else "공식 가이드"
     sidebar_run_title = "Links" if is_en else "바로가기"
-    sidebar_dl_label = "Download (.exe · CLI)" if is_en else "다운로드 (.exe · CLI)"
+    sidebar_dl_label = "Download (PC · Android)" if is_en else "다운로드 (PC · Android)"
     sidebar_gh_label = "GitHub Repository" if is_en else "GitHub 저장소"
     pager_aria = "Document navigation" if is_en else "문서 이동"
     toc_aria = "Table of contents" if is_en else "페이지 목차"
@@ -631,6 +686,7 @@ def render_doc_page(
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Noto+Sans+Tifinagh&display=swap" />
   <script>(function(){{try{{if(localStorage.getItem('lustyx-theme')==='light'){{document.documentElement.setAttribute('data-theme','light');}}}}catch(e){{}}}})();</script>
+  {"""<script>(function(){try{var ua=navigator.userAgent||'',pl=(navigator.userAgentData&&navigator.userAgentData.platform)||navigator.platform||'';if(/Android/i.test(ua)||/^Android$/i.test(pl)){document.documentElement.setAttribute('data-os','android');}else if(/iPhone|iPad|iPod/i.test(ua)||(pl==='MacIntel'&&navigator.maxTouchPoints>1)){document.documentElement.setAttribute('data-os','ios');}}catch(e){}})();</script>""" if doc.is_download else ""}
   <link rel="stylesheet" href="{root_prefix}assets/alili.css{v_css}" />
 </head>
 <body>

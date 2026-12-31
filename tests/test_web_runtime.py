@@ -355,6 +355,11 @@ class TestWebRuntime(unittest.TestCase):
                 "lustyx-windows-x64.exe",
                 "lustyx-vscode.vsix",
                 "lustyx-android.apk",
+                'data-hero-os="default"',
+                'data-hero-os="android"',
+                'data-hero-os="ios"',
+                "setAttribute('data-os'",
+                'href="./playground/index.html"',
                 'download="AGENTS.md"',
                 'data-action="copy-llms"',
                 './docs/AGENTS-users.html',
@@ -362,7 +367,15 @@ class TestWebRuntime(unittest.TestCase):
             ):
                 self.assertIn(needle, dl_html, needle)
             dl_en_html = (dist / "en" / "download.html").read_text(encoding="utf-8")
-            self.assertIn("lustyx-android.apk", dl_en_html)
+            for needle in (
+                "lustyx-android.apk",
+                'data-hero-os="default"',
+                'data-hero-os="android"',
+                'data-hero-os="ios"',
+                "setAttribute('data-os'",
+                'href="../playground/index.html?lang=en"',
+            ):
+                self.assertIn(needle, dl_en_html, needle)
 
             agents_html = (dist / "docs" / "AGENTS-users.html").read_text(encoding="utf-8")
             for needle in (

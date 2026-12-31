@@ -1197,6 +1197,21 @@ kbd {
   box-shadow: var(--shadow-card);
 }
 
+.dl-hero-card[data-hero-os="android"],
+.dl-hero-card[data-hero-os="ios"] {
+  display: none;
+}
+
+html[data-os="android"] .dl-hero-card[data-hero-os="default"],
+html[data-os="ios"] .dl-hero-card[data-hero-os="default"] {
+  display: none;
+}
+
+html[data-os="android"] .dl-hero-card[data-hero-os="android"],
+html[data-os="ios"] .dl-hero-card[data-hero-os="ios"] {
+  display: block;
+}
+
 .dl-badge-row {
   display: flex;
   flex-wrap: wrap;
@@ -1258,7 +1273,7 @@ kbd {
   background: var(--bg-surface);
 }
 
-.markdown-body .dl-card > p {
+.markdown-body .dl-card > p:not(.dl-note) {
   margin: 0 0 14px;
   color: var(--text-secondary);
 }
