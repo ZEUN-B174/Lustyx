@@ -1,5 +1,5 @@
 ﻿#ifndef AppVersion
-  #define AppVersion "0.1.2"
+  #define AppVersion "0.1.3"
 #endif
 #ifndef SourceDistDir
   #define SourceDistDir "..\..\dist-standalone\__main__.dist"

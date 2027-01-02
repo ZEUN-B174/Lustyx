@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Lustyx (.lx) v0.1.2 Language Metadata
+ * Lustyx (.lx) v0.1.3 Language Metadata
  * Aligned with lustyx/ (errors.py, lexer.py, values.py, interpreter.py).
  */
 
@@ -397,7 +397,7 @@ const STDLIB = {
       mth('retreat', 'retreat(code = 0)', ['code = 0'], '종료 코드로 즉시 종료', '0~255 종료 코드로 `LustExit`를 발생시킵니다(`punish`로 포착 불가).', 'session.retreat(0)', 'Dry'),
       mth('ishost', 'ishost()', [], '메인 실행 여부 확인', '정의 파일 기준(진입 스크립트 파일이면 `hard`, `invite`된 모듈 파일이면 메인에서 호출해도 `soft`)으로 반환합니다.', 'probe session.ishost() { ... }', 'Bool'),
       mth('args', 'args()', [], 'CLI 스크립트 인자 리스트', '실행 시 스크립트에 전달된 인자 리스트의 복사본을 반환합니다.', 'session.args()', 'List'),
-      mth('edition', 'edition()', [], '인터프리터 버전 문자열', '현재 Lustyx 버전(`"0.1.2"`)을 반환합니다.', 'session.edition()', 'String'),
+      mth('edition', 'edition()', [], '인터프리터 버전 문자열', '현재 Lustyx 버전(`"0.1.3"`)을 반환합니다.', 'session.edition()', 'String'),
       mth('platform', 'platform()', [], '실행 플랫폼 문자열', '`"windows"`, `"linux"`, `"macos"`, 웹에서는 `"web"`을 반환합니다.', 'session.platform()', 'String'),
       mth('env', 'env(name, default = dry)', ['name', 'default = dry'], '환경변수 읽기', '환경변수 `name`의 값을 읽기 전용으로 조회합니다(없으면 `default`).', 'session.env("PATH")'),
     ],
@@ -786,7 +786,7 @@ const EN_STDLIB = {
       retreat: ['Exit with status code', 'Raises `LustExit` with exit code 0-255 (uncatchable by `punish`).'],
       ishost: ['Check if main entry file', 'Returns `hard` when called from the entry script, or `soft` when called from code defined in an imported module (even if invoked from the entry script).'],
       args: ['CLI script arguments', 'Returns a fresh List copy of CLI arguments passed to the script.'],
-      edition: ['Interpreter version', 'Returns the current Lustyx version string (`"0.1.2"`).'],
+      edition: ['Interpreter version', 'Returns the current Lustyx version string (`"0.1.3"`).'],
       platform: ['Runtime platform string', 'Returns `"windows"`, `"linux"`, `"macos"`, or `"web"`.'],
       env: ['Read environment variable', 'Reads environment variable `name` (read-only) or returns `default`.'],
     },

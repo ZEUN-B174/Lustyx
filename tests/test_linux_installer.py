@@ -72,7 +72,7 @@ class TestLinuxInstaller(unittest.TestCase):
     def tearDown(self) -> None:
         self._tmp.cleanup()
 
-    def _build_run(self, version: str = "0.1.2", arch: str = "x64", extra_so: str = "libmock.so") -> Path:
+    def _build_run(self, version: str = "0.1.3", arch: str = "x64", extra_so: str = "libmock.so") -> Path:
         bundle_dir = self.tmp_root / f"bundle-{version}"
         _create_mock_bundle(bundle_dir, version=version, extra_so=extra_so)
         out_run = self.tmp_root / f"lustyx-setup-linux-{arch}-{version}.run"
@@ -94,11 +94,11 @@ class TestLinuxInstaller(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr)
 
     def test_self_extractor_check_version_help_and_extract(self) -> None:
-        run_file = self._build_run(version="0.1.2", arch="x64")
+        run_file = self._build_run(version="0.1.3", arch="x64")
 
         ver = subprocess.run([str(run_file), "--version"], capture_output=True, text=True)
         self.assertEqual(ver.returncode, 0, ver.stderr)
-        self.assertIn("Lustyx 0.1.2 (x64 installer)", ver.stdout)
+        self.assertIn("Lustyx 0.1.3 (x64 installer)", ver.stdout)
 
         hlp = subprocess.run([str(run_file), "--help"], capture_output=True, text=True)
         self.assertEqual(hlp.returncode, 0, hlp.stderr)
@@ -115,7 +115,7 @@ class TestLinuxInstaller(unittest.TestCase):
         self.assertTrue((extract_dir / "uninstall.sh").is_file())
         self.assertTrue((extract_dir / "lustyx-run.sh").is_file())
         self.assertTrue((extract_dir / "bundle" / "lustyx").is_file())
-        self.assertEqual((extract_dir / "VERSION").read_text(encoding="utf-8").strip(), "0.1.2")
+        self.assertEqual((extract_dir / "VERSION").read_text(encoding="utf-8").strip(), "0.1.3")
 
         # Flip one byte in the embedded payload and confirm --check fails
         corrupted = self.tmp_root / "corrupted.run"
@@ -128,7 +128,7 @@ class TestLinuxInstaller(unittest.TestCase):
         self.assertIn("mismatch", bad_chk.stderr.lower())
 
     def test_unattended_install_en_desktop_and_uninstall(self) -> None:
-        run_file = self._build_run(version="0.1.2", arch="x64")
+        run_file = self._build_run(version="0.1.3", arch="x64")
         home = self.tmp_root / "home-en"
         home.mkdir()
         bashrc = home / ".bashrc"
@@ -151,13 +151,13 @@ class TestLinuxInstaller(unittest.TestCase):
         self.assertTrue((install_dir / "bin" / "lustyx-run.sh").is_file())
         self.assertTrue((install_dir / "uninstall.sh").is_file())
         self.assertTrue((install_dir / "LICENSE").is_file())
-        self.assertEqual((install_dir / "VERSION").read_text(encoding="utf-8").strip(), "0.1.2")
+        self.assertEqual((install_dir / "VERSION").read_text(encoding="utf-8").strip(), "0.1.3")
         self.assertTrue((install_dir / "install-manifest.env").is_file())
 
         # Symlink execution works
         exec_res = subprocess.run([str(bin_link), "--version"], env=env, capture_output=True, text=True)
         self.assertEqual(exec_res.returncode, 0, exec_res.stderr)
-        self.assertEqual(exec_res.stdout.strip(), "Lustyx 0.1.2")
+        self.assertEqual(exec_res.stdout.strip(), "Lustyx 0.1.3")
 
         # lustyx-run.sh forwards exit code 0 and non-zero without hanging
         run_ok = subprocess.run(
@@ -232,7 +232,7 @@ class TestLinuxInstaller(unittest.TestCase):
         self.assertNotIn("# Lustyx-Wizard-Lang", rc_after)
 
     def test_korean_install_preserves_unmanaged_lang_and_cleans_legacy_script(self) -> None:
-        run_file = self._build_run(version="0.1.2", arch="x64")
+        run_file = self._build_run(version="0.1.3", arch="x64")
 
         # 1. Unmanaged LUSTYX_LANG is NOT overwritten by English install
         home_manual = self.tmp_root / "home-manual"
@@ -275,7 +275,7 @@ class TestLinuxInstaller(unittest.TestCase):
         install_dir = home / ".local" / "share" / "lustyx"
 
         v_old = self._build_run(version="0.1.0", extra_so="libold.so")
-        v_cur = self._build_run(version="0.1.2", extra_so="libcur.so")
+        v_cur = self._build_run(version="0.1.3", extra_so="libcur.so")
         v_new = self._build_run(version="9.9.9", extra_so="libnew.so")
 
         r1 = subprocess.run([str(v_old), "--yes", "--lang", "en"], env=env, capture_output=True, text=True)
@@ -283,10 +283,10 @@ class TestLinuxInstaller(unittest.TestCase):
         self.assertIn("Fresh install (0.1.0)", r1.stdout)
         self.assertTrue((install_dir / "bin" / "libold.so").is_file())
 
-        # Upgrade 0.1.0 -> 0.1.2 clears stale libold.so
+        # Upgrade 0.1.0 -> 0.1.3 clears stale libold.so
         r2 = subprocess.run([str(v_cur), "--yes", "--lang", "en"], env=env, capture_output=True, text=True)
         self.assertEqual(r2.returncode, 0, r2.stderr)
-        self.assertIn("Update (0.1.0 -> 0.1.2)", r2.stdout)
+        self.assertIn("Update (0.1.0 -> 0.1.3)", r2.stdout)
         self.assertFalse((install_dir / "bin" / "libold.so").exists())
         self.assertTrue((install_dir / "bin" / "libcur.so").is_file())
 
@@ -298,20 +298,20 @@ class TestLinuxInstaller(unittest.TestCase):
             text=True,
         )
         self.assertEqual(r3.returncode, 0, r3.stderr)
-        self.assertIn("Reinstall / Modify options (0.1.2)", r3.stdout)
+        self.assertIn("Reinstall / Modify options (0.1.3)", r3.stdout)
         self.assertFalse((home / ".local" / "share" / "mime" / "packages" / "lustyx.xml").exists())
         self.assertFalse((home / ".local" / "share" / "applications" / "lustyx-repl.desktop").exists())
         self.assertNotIn("# Lustyx-Wizard-PATH", (home / ".bashrc").read_text(encoding="utf-8"))
 
-        # Install 9.9.9 then downgrade to 0.1.2
+        # Install 9.9.9 then downgrade to 0.1.3
         r4 = subprocess.run([str(v_new), "--yes", "--lang", "en"], env=env, capture_output=True, text=True)
         self.assertEqual(r4.returncode, 0, r4.stderr)
         r5 = subprocess.run([str(v_cur), "--yes", "--lang", "en"], env=env, capture_output=True, text=True)
         self.assertEqual(r5.returncode, 0, r5.stderr)
-        self.assertIn("Overwrite with older version (9.9.9 -> 0.1.2)", r5.stdout)
+        self.assertIn("Overwrite with older version (9.9.9 -> 0.1.3)", r5.stdout)
 
     def test_interactive_cli_wizard_end_to_end(self) -> None:
-        run_file = self._build_run(version="0.1.2", arch="x64")
+        run_file = self._build_run(version="0.1.3", arch="x64")
         home = self.tmp_root / "home-cli"
         home.mkdir()
         custom_dir = home / "custom-lustyx"
@@ -342,7 +342,7 @@ class TestLinuxInstaller(unittest.TestCase):
         self.assertFalse(custom_dir.exists())
 
     def test_custom_bin_dir_cleans_legacy_default_cli_install(self) -> None:
-        run_file = self._build_run(version="0.1.2", arch="x64")
+        run_file = self._build_run(version="0.1.3", arch="x64")
         home = self.tmp_root / "home-custom-bin"
         legacy_bin = home / ".local" / "bin" / "lustyx"
         legacy_bin.parent.mkdir(parents=True)
@@ -372,10 +372,10 @@ class TestLinuxInstaller(unittest.TestCase):
         self.assertTrue(new_link.is_symlink())
         ver = subprocess.run([str(new_link), "--version"], env=env, capture_output=True, text=True)
         self.assertEqual(ver.returncode, 0, ver.stderr)
-        self.assertEqual(ver.stdout.strip(), "Lustyx 0.1.2")
+        self.assertEqual(ver.stdout.strip(), "Lustyx 0.1.3")
 
     def test_path_normalization_safety_and_desktop_exec_escaping(self) -> None:
-        run_file = self._build_run(version="0.1.2", arch="x64")
+        run_file = self._build_run(version="0.1.3", arch="x64")
         home = self.tmp_root / "home-paths"
         home.mkdir()
         env = _make_isolated_env(home)
@@ -451,7 +451,7 @@ class TestLinuxInstaller(unittest.TestCase):
         self.assertFalse(special_dir.exists())
 
     def test_corrupted_installer_fails_before_extract_on_normal_run(self) -> None:
-        run_file = self._build_run(version="0.1.2", arch="x64")
+        run_file = self._build_run(version="0.1.3", arch="x64")
         corrupted = self.tmp_root / "corrupted-exec.run"
         raw = bytearray(run_file.read_bytes())
         raw[-1] ^= 0xFF
@@ -476,7 +476,7 @@ class TestLinuxInstaller(unittest.TestCase):
         self.assertNotIn(r'$(cat "$lic_file")\n\n', wizard_src)
 
     def test_mimeapps_cleanup_on_no_assoc_and_uninstall(self) -> None:
-        run_file = self._build_run(version="0.1.2", arch="x64")
+        run_file = self._build_run(version="0.1.3", arch="x64")
         home = self.tmp_root / "home-mimeapps"
         config_home = home / ".config"
         config_home.mkdir(parents=True)
@@ -503,7 +503,7 @@ class TestLinuxInstaller(unittest.TestCase):
         self.assertNotIn("text/x-lustyx=lustyx-run.desktop", after_uninst)
 
     def test_install_sh_wizard_conflict_detection_and_lang_dedup(self) -> None:
-        run_file = self._build_run(version="0.1.2", arch="x64")
+        run_file = self._build_run(version="0.1.3", arch="x64")
         install_sh = REPO_ROOT / "install.sh"
         home = self.tmp_root / "home-conflict"
         home.mkdir()
@@ -527,7 +527,7 @@ class TestLinuxInstaller(unittest.TestCase):
 
         # install.sh --from-local --lang ko warns about wizard and replaces # Lustyx-Wizard-Lang without duplicating
         mock_bin = self.tmp_root / "mock-cli-lustyx"
-        mock_bin.write_text('#!/bin/sh\necho "Lustyx 0.1.3"\n', encoding="utf-8")
+        mock_bin.write_text('#!/bin/sh\necho "Lustyx 0.1.4"\n', encoding="utf-8")
         os.chmod(mock_bin, 0o755)
         cli_inst = subprocess.run(
             ["sh", str(install_sh), "--from-local", str(mock_bin), "--lang", "ko"],
@@ -548,7 +548,7 @@ class TestLinuxInstaller(unittest.TestCase):
         # Mock Nuitka standalone bundle with subdir and shared-lib symlink
         bundle_dir = self.tmp_root / "bundle-sym"
         (bundle_dir / "sub").mkdir(parents=True)
-        _create_mock_bundle(bundle_dir, version="0.1.2")
+        _create_mock_bundle(bundle_dir, version="0.1.3")
         (bundle_dir / "libfoo.so.1.0").write_bytes(b"ELF-mock")
         os.symlink("libfoo.so.1.0", bundle_dir / "libfoo.so.1")
         (bundle_dir / "sub" / "helper.so").write_bytes(b"helper")
@@ -556,7 +556,7 @@ class TestLinuxInstaller(unittest.TestCase):
         run_file = self.builder.build_linux_installer(
             source_dir=bundle_dir,
             output_path=self.tmp_root / "lustyx setup x64.run",
-            version="0.1.2",
+            version="0.1.3",
             arch="x64",
             repo_root=REPO_ROOT,
         )
@@ -609,7 +609,7 @@ class TestLinuxInstaller(unittest.TestCase):
         self.assertFalse(bs_dir.exists())
 
     def test_mocked_gui_and_tui_backends_and_cancel(self) -> None:
-        run_file = self._build_run(version="0.1.2", arch="x64")
+        run_file = self._build_run(version="0.1.3", arch="x64")
 
         def _make_minimal_bin(target_dir: Path) -> None:
             target_dir.mkdir(parents=True)

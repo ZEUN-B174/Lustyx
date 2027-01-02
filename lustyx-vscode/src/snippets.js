@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Lustyx (.lx) v0.1.2 Context-Aware Code Snippets (Pure JS)
+ * Lustyx (.lx) v0.1.3 Context-Aware Code Snippets (Pure JS)
  * Shared between VS Code (lustyx-vscode/) and Monaco (web playground).
  * Must NOT require Node-only or VS Code-only modules.
  */

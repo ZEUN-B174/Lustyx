@@ -1,4 +1,4 @@
-# Lustyx (`.lx`) v0.1.2
+# Lustyx (`.lx`) v0.1.3
 
 [한국어](README.md) | **English**
 
@@ -71,7 +71,7 @@ python -m lustyx -i hello.lx               # Run script and drop into REPL keepi
 
 ---
 
-## Lustyx v0.1.2 at a Glance
+## Lustyx v0.1.3 at a Glance
 
 ```lustyx
 foreplay {

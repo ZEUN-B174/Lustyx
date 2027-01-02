@@ -16,7 +16,7 @@
     irm https://raw.githubusercontent.com/ZEUN-B174/Lustyx/main/install.ps1 | iex
 
 .EXAMPLE
-    $env:LUSTYX_VERSION = "v0.1.2"
+    $env:LUSTYX_VERSION = "v0.1.3"
     irm https://raw.githubusercontent.com/ZEUN-B174/Lustyx/main/install.ps1 | iex
 
 .EXAMPLE
