@@ -117,6 +117,24 @@ compute_stream_sha256() {{
     fi
 }}
 
+verify_payload_checksum() {{
+    archive_line="$1"
+    require_tool="$2"
+    if ! command -v sha256sum >/dev/null 2>&1 && ! command -v shasum >/dev/null 2>&1; then
+        if [ "$require_tool" -eq 1 ]; then
+            echo "[Lustyx] Neither sha256sum nor shasum is available." >&2
+            exit 1
+        fi
+        return 0
+    fi
+    ACTUAL_SHA="$(tail -n "+$archive_line" "$0" | compute_stream_sha256 | tr '[:upper:]' '[:lower:]')"
+    if [ "$ACTUAL_SHA" != "$PAYLOAD_SHA256" ]; then
+        echo "[Lustyx] Payload checksum mismatch (expected $PAYLOAD_SHA256, got $ACTUAL_SHA)." >&2
+        exit 1
+    fi
+    return 0
+}}
+
 if [ $# -ge 1 ]; then
     case "$1" in
         --version)
@@ -129,11 +147,7 @@ if [ $# -ge 1 ]; then
                 echo "[Lustyx] Installer archive marker not found." >&2
                 exit 1
             fi
-            ACTUAL_SHA="$(tail -n "+$ARCHIVE_LINE" "$0" | compute_stream_sha256 | tr '[:upper:]' '[:lower:]')"
-            if [ "$ACTUAL_SHA" != "$PAYLOAD_SHA256" ]; then
-                echo "[Lustyx] Payload checksum mismatch (expected $PAYLOAD_SHA256, got $ACTUAL_SHA)." >&2
-                exit 1
-            fi
+            verify_payload_checksum "$ARCHIVE_LINE" 1
             echo "[Lustyx] Installer payload verified (SHA-256 OK)."
             exit 0
             ;;
@@ -148,6 +162,7 @@ if [ $# -ge 1 ]; then
                 echo "[Lustyx] Installer archive marker not found." >&2
                 exit 1
             fi
+            verify_payload_checksum "$ARCHIVE_LINE" 0
             mkdir -p "$OUT_DIR"
             tail -n "+$ARCHIVE_LINE" "$0" | tar -xzf - -C "$OUT_DIR"
             echo "[Lustyx] Extracted payload to: $OUT_DIR"
@@ -165,6 +180,7 @@ if [ -z "$ARCHIVE_LINE" ]; then
     echo "[Lustyx] Installer archive marker not found." >&2
     exit 1
 fi
+verify_payload_checksum "$ARCHIVE_LINE" 0
 
 TMP_DIR="$(mktemp -d "${{TMPDIR:-/tmp}}/lustyx-setup.XXXXXX")"
 cleanup() {{

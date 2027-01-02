@@ -69,21 +69,63 @@ detect_system_lang() {
     fi
 }
 
+normalize_abs_path() {
+    raw_path="$1"
+    [ -n "$raw_path" ] || return 1
+    case "$raw_path" in
+        *'
+'*) return 1 ;;
+    esac
+    case "$raw_path" in
+        "~")
+            [ -n "${HOME:-}" ] || return 1
+            raw_path="$HOME"
+            ;;
+        "~/"*)
+            [ -n "${HOME:-}" ] || return 1
+            raw_path="$HOME/${raw_path#"~/"}"
+            ;;
+        /*) ;;
+        *)
+            raw_path="$(pwd)/$raw_path"
+            ;;
+    esac
+    awk -v p="$raw_path" 'BEGIN {
+        n = split(p, parts, "/")
+        top = 0
+        for (i = 1; i <= n; i++) {
+            seg = parts[i]
+            if (seg == "" || seg == ".") continue
+            if (seg == "..") {
+                if (top > 0) top--
+                continue
+            }
+            stack[++top] = seg
+        }
+        if (top == 0) {
+            print "/"
+        } else {
+            out = ""
+            for (i = 1; i <= top; i++) out = out "/" stack[i]
+            print out
+        }
+    }'
+}
+
 is_safe_target_dir() {
-    dir="$1"
+    dir="$(normalize_abs_path "$1" 2>/dev/null || true)"
     [ -n "$dir" ] || return 1
     case "$dir" in
         /|/bin|/boot|/dev|/etc|/home|/lib|/lib64|/opt|/proc|/root|/run|/sbin|/sys|/tmp|/usr|/usr/bin|/usr/local|/usr/local/bin|/usr/local/share|/usr/share|/var)
             return 1
             ;;
     esac
-    if [ -n "${HOME:-}" ] && [ "$dir" = "$HOME" ]; then
-        return 1
+    if [ -n "${HOME:-}" ]; then
+        norm_home="$(normalize_abs_path "$HOME" 2>/dev/null || printf '%s' "$HOME")"
+        if [ "$dir" = "$norm_home" ]; then
+            return 1
+        fi
     fi
-    case "$dir" in
-        *'
-'*) return 1 ;;
-    esac
     return 0
 }
 
@@ -234,6 +276,17 @@ fi
 
 INSTALL_DIR="${CUSTOM_INSTALL_DIR:-$DEFAULT_INSTALL_DIR}"
 BIN_DIR="${CUSTOM_BIN_DIR:-$DEFAULT_BIN_DIR}"
+
+NORM_INSTALL_DIR="$(normalize_abs_path "$INSTALL_DIR" 2>/dev/null || true)"
+if [ -n "$NORM_INSTALL_DIR" ]; then
+    INSTALL_DIR="$NORM_INSTALL_DIR"
+fi
+NORM_BIN_DIR="$(normalize_abs_path "$BIN_DIR" 2>/dev/null || true)"
+if [ -z "$NORM_BIN_DIR" ] || [ "$NORM_BIN_DIR" = "/" ]; then
+    echo "[Lustyx] Invalid binary link directory: $BIN_DIR" >&2
+    exit 1
+fi
+BIN_DIR="$NORM_BIN_DIR"
 
 if [ "$DO_UNINSTALL" -eq 1 ]; then
     UNINST_SCRIPT="$INSTALL_DIR/uninstall.sh"
@@ -526,7 +579,7 @@ ui_yesno_default_yes() {
     prompt_text="$3"
     case "$UI_BACKEND" in
         zenity)
-            zenity --question --title="$title" --text="$body" --ok-label="$MSG_NEXT" --cancel-label="$MSG_BACK" --width=500 2>/dev/null
+            zenity --question --no-markup --title="$title" --text="$body" --ok-label="$MSG_NEXT" --cancel-label="$MSG_BACK" --width=500 2>/dev/null
             ;;
         kdialog)
             kdialog --title "$title" --yesno "$body" 2>/dev/null
@@ -561,7 +614,10 @@ ui_license() {
             kdialog --title "$MSG_LICENSE_TITLE" --yesno "$MSG_LICENSE_Q" 2>/dev/null
             ;;
         whiptail)
-            whiptail --title "$MSG_LICENSE_TITLE" --scrolltext --yesno "$(cat "$lic_file")\n\n$MSG_LICENSE_Q" 22 76
+            lic_body="$(cat "$lic_file")
+
+$MSG_LICENSE_Q"
+            whiptail --title "$MSG_LICENSE_TITLE" --scrolltext --yesno "$lic_body" 22 76
             ;;
         dialog)
             dialog --title "$MSG_LICENSE_TITLE" --textbox "$lic_file" 20 76 || return 1
@@ -726,7 +782,7 @@ ask_toggle() {
 ui_show_error() {
     text="$1"
     case "$UI_BACKEND" in
-        zenity) zenity --error --title="$MSG_TITLE" --text="$text" --width=440 2>/dev/null || true ;;
+        zenity) zenity --error --no-markup --title="$MSG_TITLE" --text="$text" --width=440 2>/dev/null || true ;;
         kdialog) kdialog --title "$MSG_TITLE" --error "$text" 2>/dev/null || true ;;
         whiptail) whiptail --title "$MSG_TITLE" --msgbox "$text" 10 64 || true ;;
         dialog) dialog --title "$MSG_TITLE" --msgbox "$text" 10 64 || true ;;
@@ -740,7 +796,7 @@ ui_show_complete() {
         return 0
     fi
     case "$UI_BACKEND" in
-        zenity) zenity --info --title="$MSG_DONE_TITLE" --text="$text" --ok-label="$MSG_OK" --width=520 2>/dev/null || true ;;
+        zenity) zenity --info --no-markup --title="$MSG_DONE_TITLE" --text="$text" --ok-label="$MSG_OK" --width=520 2>/dev/null || true ;;
         kdialog) kdialog --title "$MSG_DONE_TITLE" --msgbox "$text" 2>/dev/null || true ;;
         whiptail) whiptail --title "$MSG_DONE_TITLE" --msgbox "$text" 18 72 || true ;;
         dialog) dialog --title "$MSG_DONE_TITLE" --msgbox "$text" 18 72 || true ;;
@@ -870,6 +926,10 @@ escape_dq() {
     printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g; s/\$/\\$/g; s/`/\\`/g'
 }
 
+escape_desktop_exec_arg() {
+    printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g; s/`/\\`/g; s/\$/\\$/g; s/%/%%/g'
+}
+
 resolve_desktop_dir() {
     DESKTOP_DIR=""
     if command -v xdg-user-dir >/dev/null 2>&1; then
@@ -962,8 +1022,9 @@ ${MSG_SUMMARY_SCOPE}: ${SCOPE_LABEL}"
             exit 0
         }
         entered_dir="$(printf '%s' "$entered_dir" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
-        if is_safe_target_dir "$entered_dir"; then
-            INSTALL_DIR="$entered_dir"
+        norm_entered="$(normalize_abs_path "$entered_dir" 2>/dev/null || true)"
+        if [ -n "$norm_entered" ] && is_safe_target_dir "$norm_entered"; then
+            INSTALL_DIR="$norm_entered"
             break
         fi
         ui_show_error "${MSG_DIR_INVALID} ${entered_dir}"
@@ -1130,12 +1191,13 @@ if [ "$OPT_ASSOC" = "1" ]; then
 EOF
 
     mkdir -p "$DATA_DIR/applications"
+    ESC_RUN_SH="$(escape_desktop_exec_arg "${INSTALL_DIR}/bin/lustyx-run.sh")"
     cat > "$DATA_DIR/applications/lustyx-run.desktop" <<EOF
 [Desktop Entry]
 Type=Application
 Name=${MSG_RUN_NAME}
 Comment=${MSG_LX_COMMENT}
-Exec="${INSTALL_DIR}/bin/lustyx-run.sh" %f
+Exec="${ESC_RUN_SH}" %f
 Icon=lustyx
 Terminal=true
 NoDisplay=true
@@ -1152,9 +1214,11 @@ else
 fi
 
 # 6. Application menu entries
-REPL_EXEC="\"${INSTALL_DIR}/bin/lustyx\""
+ESC_LUSTYX_BIN="$(escape_desktop_exec_arg "${INSTALL_DIR}/bin/lustyx")"
+ESC_UNINST_SH="$(escape_desktop_exec_arg "${INSTALL_DIR}/uninstall.sh")"
+REPL_EXEC="\"${ESC_LUSTYX_BIN}\""
 if [ "$LANG_UI" = "en" ]; then
-    REPL_EXEC="\"${INSTALL_DIR}/bin/lustyx\" --lang en"
+    REPL_EXEC="\"${ESC_LUSTYX_BIN}\" --lang en"
 fi
 
 if [ "$OPT_MENU" = "1" ]; then
@@ -1186,7 +1250,7 @@ EOF
 Type=Application
 Name=${MSG_UNINST_NAME}
 Comment=Remove Lustyx
-Exec="${INSTALL_DIR}/uninstall.sh"
+Exec="${ESC_UNINST_SH}"
 Icon=lustyx
 Terminal=false
 Categories=Development;Utility;

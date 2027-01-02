@@ -47,16 +47,62 @@ detect_system_lang() {
     fi
 }
 
+normalize_abs_path() {
+    raw_path="$1"
+    [ -n "$raw_path" ] || return 1
+    case "$raw_path" in
+        *'
+'*) return 1 ;;
+    esac
+    case "$raw_path" in
+        "~")
+            [ -n "${HOME:-}" ] || return 1
+            raw_path="$HOME"
+            ;;
+        "~/"*)
+            [ -n "${HOME:-}" ] || return 1
+            raw_path="$HOME/${raw_path#"~/"}"
+            ;;
+        /*) ;;
+        *)
+            raw_path="$(pwd)/$raw_path"
+            ;;
+    esac
+    awk -v p="$raw_path" 'BEGIN {
+        n = split(p, parts, "/")
+        top = 0
+        for (i = 1; i <= n; i++) {
+            seg = parts[i]
+            if (seg == "" || seg == ".") continue
+            if (seg == "..") {
+                if (top > 0) top--
+                continue
+            }
+            stack[++top] = seg
+        }
+        if (top == 0) {
+            print "/"
+        } else {
+            out = ""
+            for (i = 1; i <= top; i++) out = out "/" stack[i]
+            print out
+        }
+    }'
+}
+
 is_safe_target_dir() {
-    dir="$1"
+    dir="$(normalize_abs_path "$1" 2>/dev/null || true)"
     [ -n "$dir" ] || return 1
     case "$dir" in
         /|/bin|/boot|/dev|/etc|/home|/lib|/lib64|/opt|/proc|/root|/run|/sbin|/sys|/tmp|/usr|/usr/bin|/usr/local|/usr/local/bin|/usr/local/share|/usr/share|/var)
             return 1
             ;;
     esac
-    if [ -n "${HOME:-}" ] && [ "$dir" = "$HOME" ]; then
-        return 1
+    if [ -n "${HOME:-}" ]; then
+        norm_home="$(normalize_abs_path "$HOME" 2>/dev/null || printf '%s' "$HOME")"
+        if [ "$dir" = "$norm_home" ]; then
+            return 1
+        fi
     fi
     return 0
 }
@@ -267,7 +313,7 @@ ${MSG_SCOPE_LABEL}: ${SCOPE}"
 
     case "$UI_BACKEND" in
         zenity)
-            zenity --question --title="$MSG_TITLE" --text="$body" --ok-label="$MSG_YES" --cancel-label="$MSG_NO" --width=440 2>/dev/null
+            zenity --question --no-markup --title="$MSG_TITLE" --text="$body" --ok-label="$MSG_YES" --cancel-label="$MSG_NO" --width=440 2>/dev/null
             ;;
         kdialog)
             kdialog --title "$MSG_TITLE" --yesno "$body" 2>/dev/null
@@ -296,7 +342,7 @@ show_info() {
     fi
     case "$UI_BACKEND" in
         zenity)
-            zenity --info --title="$MSG_TITLE" --text="$text" --ok-label="$MSG_OK" --width=400 2>/dev/null || true
+            zenity --info --no-markup --title="$MSG_TITLE" --text="$text" --ok-label="$MSG_OK" --width=400 2>/dev/null || true
             ;;
         kdialog)
             kdialog --title "$MSG_TITLE" --msgbox "$text" 2>/dev/null || true

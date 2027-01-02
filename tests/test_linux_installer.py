@@ -372,6 +372,107 @@ class TestLinuxInstaller(unittest.TestCase):
         self.assertEqual(ver.returncode, 0, ver.stderr)
         self.assertEqual(ver.stdout.strip(), "Lustyx 0.1.2")
 
+    def test_path_normalization_safety_and_desktop_exec_escaping(self) -> None:
+        run_file = self._build_run(version="0.1.2", arch="x64")
+        home = self.tmp_root / "home-paths"
+        home.mkdir()
+        env = _make_isolated_env(home)
+
+        # 1. Trailing slash and dotdot resolving to $HOME must be rejected
+        for bad_dir in (f"{home}/", f"{home}/sub/.."):
+            bad = subprocess.run(
+                [str(run_file), "--yes", "--lang", "en", "--dir", bad_dir],
+                env=env,
+                capture_output=True,
+                text=True,
+            )
+            self.assertNotEqual(bad.returncode, 0, f"Expected failure for {bad_dir}")
+            self.assertFalse((home / "bin").exists())
+            self.assertFalse((home / "install-manifest.env").exists())
+
+        # 2. Relative --dir and --bin-dir resolve to absolute paths (no broken relative symlink)
+        work_dir = self.tmp_root / "rel-cwd"
+        work_dir.mkdir()
+        rel_res = subprocess.run(
+            [str(run_file), "--yes", "--lang", "en", "--dir", "./rel-lustyx", "--bin-dir", "./rel-bin"],
+            cwd=work_dir,
+            env=env,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(rel_res.returncode, 0, rel_res.stdout + rel_res.stderr)
+        rel_link = work_dir / "rel-bin" / "lustyx"
+        self.assertTrue(rel_link.is_symlink())
+        self.assertTrue(os.path.isabs(os.readlink(rel_link)), os.readlink(rel_link))
+        self.assertTrue(rel_link.exists())
+        repl_desktop = (home / ".local" / "share" / "applications" / "lustyx-repl.desktop").read_text(encoding="utf-8")
+        self.assertIn(f'Exec="{(work_dir / "rel-lustyx" / "bin" / "lustyx")}"', repl_desktop)
+
+        # 3. Tilde expansion ~/tilde-lustyx installs under $HOME
+        tilde_res = subprocess.run(
+            [str(run_file), "--yes", "--lang", "en", "--dir", "~/tilde-lustyx"],
+            cwd=work_dir,
+            env=env,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(tilde_res.returncode, 0, tilde_res.stdout + tilde_res.stderr)
+        self.assertTrue((home / "tilde-lustyx" / "bin" / "lustyx").is_file())
+        self.assertFalse((work_dir / "~").exists())
+
+        # 4. Special characters (spaces, %, $) are escaped properly in .desktop Exec=
+        special_dir = home / "lustyx 100% $dir"
+        sp_res = subprocess.run(
+            [str(run_file), "--yes", "--lang", "en", "--dir", str(special_dir)],
+            env=env,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(sp_res.returncode, 0, sp_res.stdout + sp_res.stderr)
+        run_desktop = (home / ".local" / "share" / "applications" / "lustyx-run.desktop").read_text(encoding="utf-8")
+        self.assertIn("100%%", run_desktop)
+        self.assertIn(r"\$dir", run_desktop)
+        repl_sp = (home / ".local" / "share" / "applications" / "lustyx-repl.desktop").read_text(encoding="utf-8")
+        self.assertIn("100%%", repl_sp)
+        self.assertIn(r"\$dir", repl_sp)
+        uninst_sp = (home / ".local" / "share" / "applications" / "lustyx-uninstall.desktop").read_text(encoding="utf-8")
+        self.assertIn("100%%", uninst_sp)
+        self.assertIn(r"\$dir", uninst_sp)
+
+        uninst = subprocess.run(
+            [str(special_dir / "uninstall.sh"), "--yes"],
+            env=env,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(uninst.returncode, 0, uninst.stdout + uninst.stderr)
+        self.assertFalse(special_dir.exists())
+
+    def test_corrupted_installer_fails_before_extract_on_normal_run(self) -> None:
+        run_file = self._build_run(version="0.1.2", arch="x64")
+        corrupted = self.tmp_root / "corrupted-exec.run"
+        raw = bytearray(run_file.read_bytes())
+        raw[-1] ^= 0xFF
+        corrupted.write_bytes(bytes(raw))
+        os.chmod(corrupted, 0o755)
+
+        home = self.tmp_root / "home-corrupt"
+        home.mkdir()
+        env = _make_isolated_env(home)
+        res = subprocess.run([str(corrupted), "--yes", "--lang", "en"], env=env, capture_output=True, text=True)
+        self.assertNotEqual(res.returncode, 0)
+        self.assertIn("mismatch", res.stderr.lower())
+        self.assertFalse((home / ".local" / "share" / "lustyx").exists())
+
+    def test_ui_escaping_invariants_for_zenity_and_whiptail(self) -> None:
+        wizard_src = (LINUX_INSTALLER_DIR / "wizard.sh").read_text(encoding="utf-8")
+        uninst_src = (LINUX_INSTALLER_DIR / "uninstall.sh").read_text(encoding="utf-8")
+        for flag in ("--question", "--error", "--info"):
+            self.assertIn(f"zenity {flag} --no-markup", wizard_src)
+        for flag in ("--question", "--info"):
+            self.assertIn(f"zenity {flag} --no-markup", uninst_src)
+        self.assertNotIn(r'$(cat "$lic_file")\n\n', wizard_src)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -18,7 +18,7 @@ function expandWorkspaceVar(rawPath, workspaceFolders) {
   if (!rawPath || typeof rawPath !== 'string') return '';
   let resolved = rawPath.trim();
   if (!resolved) return '';
-  if (resolved.startsWith('~')) {
+  if (resolved === '~' || resolved.startsWith('~/') || resolved.startsWith('~\\')) {
     resolved = path.join(os.homedir(), resolved.slice(1));
   }
   if (workspaceFolders && workspaceFolders.length > 0 && resolved.includes('${workspaceFolder}')) {
@@ -140,9 +140,10 @@ function resolveExecutableRuntime(options = {}) {
       path.join(programFiles, 'Lustyx', 'bin')
     );
   } else {
+    const xdgDataHome = env.XDG_DATA_HOME || path.join(os.homedir(), '.local', 'share');
     defaultDirs.push(
       path.join(os.homedir(), '.local', 'bin'),
-      path.join(os.homedir(), '.local', 'share', 'lustyx', 'bin'),
+      path.join(xdgDataHome, 'lustyx', 'bin'),
       '/usr/local/bin',
       '/opt/lustyx/bin',
       '/opt/homebrew/bin'
