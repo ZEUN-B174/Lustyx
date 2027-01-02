@@ -339,6 +339,39 @@ class TestLinuxInstaller(unittest.TestCase):
         self.assertEqual(uninst.returncode, 0, uninst.stdout + uninst.stderr)
         self.assertFalse(custom_dir.exists())
 
+    def test_custom_bin_dir_cleans_legacy_default_cli_install(self) -> None:
+        run_file = self._build_run(version="0.1.2", arch="x64")
+        home = self.tmp_root / "home-custom-bin"
+        legacy_bin = home / ".local" / "bin" / "lustyx"
+        legacy_bin.parent.mkdir(parents=True)
+        legacy_bin.write_text('#!/bin/sh\necho "Lustyx 0.1.1"\n', encoding="utf-8")
+        os.chmod(legacy_bin, 0o755)
+        cache_dir = home / ".cache" / "Lustyx" / "cache" / "0.1.1"
+        cache_dir.mkdir(parents=True)
+        (cache_dir / "data").write_text("old", encoding="utf-8")
+        bashrc = home / ".bashrc"
+        bashrc.write_text('export LUSTYX_LANG="en" # Lustyx-Lang\n', encoding="utf-8")
+
+        custom_bin = home / "custom-bin"
+        env = _make_isolated_env(home, lang="ko_KR.UTF-8")
+
+        res = subprocess.run(
+            [str(run_file), "--yes", "--lang", "ko", "--bin-dir", str(custom_bin)],
+            env=env,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        self.assertFalse(legacy_bin.exists())
+        self.assertFalse(cache_dir.exists())
+        self.assertNotIn("# Lustyx-Lang", bashrc.read_text(encoding="utf-8"))
+
+        new_link = custom_bin / "lustyx"
+        self.assertTrue(new_link.is_symlink())
+        ver = subprocess.run([str(new_link), "--version"], env=env, capture_output=True, text=True)
+        self.assertEqual(ver.returncode, 0, ver.stderr)
+        self.assertEqual(ver.stdout.strip(), "Lustyx 0.1.2")
+
 
 if __name__ == "__main__":
     unittest.main()

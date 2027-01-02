@@ -814,17 +814,56 @@ remove_marked_lines_from_file() {
     return 0
 }
 
-cleanup_profiles() {
-    marker="$1"
+cleanup_profiles_for_home() {
+    target_home="$1"
+    marker="$2"
+    [ -n "$target_home" ] || return 0
     for candidate in \
-        "$HOME/.zshrc" \
-        "$HOME/.bash_profile" \
-        "$HOME/.bashrc" \
-        "$HOME/.config/fish/config.fish" \
-        "$HOME/.profile"
+        "$target_home/.zshrc" \
+        "$target_home/.bash_profile" \
+        "$target_home/.bashrc" \
+        "$target_home/.config/fish/config.fish" \
+        "$target_home/.profile"
     do
         remove_marked_lines_from_file "$candidate" "$marker" >/dev/null 2>&1 || true
     done
+}
+
+cleanup_profiles() {
+    cleanup_profiles_for_home "$HOME" "$1"
+}
+
+resolve_legacy_home() {
+    LEGACY_HOME=""
+    if [ "$SCOPE" = "user" ]; then
+        LEGACY_HOME="$HOME"
+    elif [ "$SCOPE" = "system" ] && [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ]; then
+        if command -v getent >/dev/null 2>&1; then
+            LEGACY_HOME="$(getent passwd "$SUDO_USER" 2>/dev/null | cut -d: -f6 || true)"
+        fi
+        if [ -z "$LEGACY_HOME" ] && [ -f /etc/passwd ]; then
+            LEGACY_HOME="$(awk -F: -v u="$SUDO_USER" '$1 == u { print $6; exit }' /etc/passwd 2>/dev/null || true)"
+        fi
+    fi
+}
+
+cleanup_legacy_cli_at() {
+    legacy_bin="$1"
+    cache_parent="$2"
+    if [ -f "$legacy_bin" ] && [ ! -L "$legacy_bin" ]; then
+        legacy_ver="$("$legacy_bin" --version 2>/dev/null || true)"
+        case "$legacy_ver" in
+            *"Lustyx "*)
+                rm -f "$legacy_bin"
+                LEGACY_SCRIPT_CLEANED=1
+                if [ -n "$cache_parent" ] && [ -d "$cache_parent/cache" ]; then
+                    rm -rf "$cache_parent/cache" 2>/dev/null || true
+                    rmdir "$cache_parent" 2>/dev/null || true
+                fi
+                log_msg "[Lustyx] Removed legacy install.sh binary: $legacy_bin"
+                ;;
+        esac
+    fi
 }
 
 escape_dq() {
@@ -982,22 +1021,19 @@ fi
 
 log_msg "[Lustyx] $MODE_LINE"
 
-# 1. Cleanup legacy install.sh standalone binary (user scope)
+# 1. Cleanup legacy install.sh standalone binary (user & sudo/custom --bin-dir parity)
 LEGACY_SCRIPT_CLEANED=0
-if [ "$SCOPE" = "user" ] && [ -f "$BIN_DIR/lustyx" ] && [ ! -L "$BIN_DIR/lustyx" ]; then
-    legacy_ver="$("$BIN_DIR/lustyx" --version 2>/dev/null || true)"
-    case "$legacy_ver" in
-        *"Lustyx "*)
-            rm -f "$BIN_DIR/lustyx"
-            LEGACY_SCRIPT_CLEANED=1
-            CACHE_PARENT="${XDG_CACHE_HOME:-$HOME/.cache}/Lustyx"
-            if [ -d "$CACHE_PARENT/cache" ]; then
-                rm -rf "$CACHE_PARENT/cache" 2>/dev/null || true
-                rmdir "$CACHE_PARENT" 2>/dev/null || true
-            fi
-            log_msg "[Lustyx] Replaced legacy install.sh binary: $BIN_DIR/lustyx"
-            ;;
-    esac
+resolve_legacy_home
+if [ "$SCOPE" = "user" ]; then
+    cleanup_legacy_cli_at "$BIN_DIR/lustyx" "${XDG_CACHE_HOME:-$HOME/.cache}/Lustyx"
+fi
+if [ -n "$LEGACY_HOME" ] && [ "$LEGACY_HOME/.local/bin" != "$BIN_DIR" ]; then
+    if [ "$SCOPE" = "user" ]; then
+        LEGACY_CACHE_PARENT="${XDG_CACHE_HOME:-$HOME/.cache}/Lustyx"
+    else
+        LEGACY_CACHE_PARENT="$LEGACY_HOME/.cache/Lustyx"
+    fi
+    cleanup_legacy_cli_at "$LEGACY_HOME/.local/bin/lustyx" "$LEGACY_CACHE_PARENT"
 fi
 
 # 2. Atomic staging into <INSTALL_DIR>/.staging.<pid>
@@ -1264,6 +1300,8 @@ if [ "$SCOPE" = "user" ]; then
         fi
         MANAGED_LANG="0"
     fi
+elif [ "$LEGACY_SCRIPT_CLEANED" -eq 1 ] && [ -n "$LEGACY_HOME" ]; then
+    cleanup_profiles_for_home "$LEGACY_HOME" "$LEGACY_LANG_MARKER"
 fi
 
 # 9. Write installation manifest for uninstaller
