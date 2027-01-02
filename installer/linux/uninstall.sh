@@ -68,7 +68,8 @@ normalize_abs_path() {
             raw_path="$(pwd)/$raw_path"
             ;;
     esac
-    awk -v p="$raw_path" 'BEGIN {
+    LUSTYX_NORM_PATH="$raw_path" awk 'BEGIN {
+        p = ENVIRON["LUSTYX_NORM_PATH"]
         n = split(p, parts, "/")
         top = 0
         for (i = 1; i <= n; i++) {

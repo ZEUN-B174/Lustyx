@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import importlib.util
 import os
+import pty
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -541,6 +543,192 @@ class TestLinuxInstaller(unittest.TestCase):
         self.assertEqual(rc_text.count("LUSTYX_LANG="), 1, rc_text)
         self.assertNotIn("# Lustyx-Wizard-Lang", rc_text)
         self.assertIn('export LUSTYX_LANG="ko" # Lustyx-Lang', rc_text)
+
+    def test_fish_shell_spaces_symlinks_and_backslash_path(self) -> None:
+        # Mock Nuitka standalone bundle with subdir and shared-lib symlink
+        bundle_dir = self.tmp_root / "bundle-sym"
+        (bundle_dir / "sub").mkdir(parents=True)
+        _create_mock_bundle(bundle_dir, version="0.1.2")
+        (bundle_dir / "libfoo.so.1.0").write_bytes(b"ELF-mock")
+        os.symlink("libfoo.so.1.0", bundle_dir / "libfoo.so.1")
+        (bundle_dir / "sub" / "helper.so").write_bytes(b"helper")
+
+        run_file = self.builder.build_linux_installer(
+            source_dir=bundle_dir,
+            output_path=self.tmp_root / "lustyx setup x64.run",
+            version="0.1.2",
+            arch="x64",
+            repo_root=REPO_ROOT,
+        )
+
+        home_fish = self.tmp_root / "home with space & eq=1"
+        home_fish.mkdir()
+        env_fish = _make_isolated_env(home_fish, shell="/usr/bin/fish")
+        env_fish["XDG_CONFIG_HOME"] = str(home_fish / ".config")
+
+        inst = subprocess.run([str(run_file), "--yes", "--lang", "en"], env=env_fish, capture_output=True, text=True)
+        self.assertEqual(inst.returncode, 0, inst.stdout + inst.stderr)
+
+        fish_cfg = home_fish / ".config" / "fish" / "config.fish"
+        cfg_text = fish_cfg.read_text(encoding="utf-8")
+        self.assertIn("# Lustyx-Wizard-PATH", cfg_text)
+        self.assertIn('set -gx LUSTYX_LANG "en" # Lustyx-Wizard-Lang', cfg_text)
+
+        inst_so = home_fish / ".local" / "share" / "lustyx" / "bin" / "libfoo.so.1"
+        self.assertTrue(inst_so.is_symlink())
+        self.assertEqual(os.readlink(inst_so), "libfoo.so.1.0")
+        self.assertTrue((home_fish / ".local" / "share" / "lustyx" / "bin" / "sub" / "helper.so").is_file())
+
+        uninst = subprocess.run(
+            [str(home_fish / ".local" / "share" / "lustyx" / "uninstall.sh"), "--yes"],
+            env=env_fish,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(uninst.returncode, 0, uninst.stdout + uninst.stderr)
+        self.assertFalse((home_fish / ".local" / "share" / "lustyx").exists())
+        self.assertNotIn("# Lustyx-Wizard-PATH", fish_cfg.read_text(encoding="utf-8"))
+        self.assertNotIn("# Lustyx-Wizard-Lang", fish_cfg.read_text(encoding="utf-8"))
+
+        # Literal backslash + t in --dir must NOT be interpreted as a tab by awk
+        home_bs = self.tmp_root / "home-bs"
+        home_bs.mkdir()
+        bs_dir = home_bs / r"dir\tname"
+        env_bs = _make_isolated_env(home_bs)
+        rb = subprocess.run(
+            [str(run_file), "--yes", "--lang", "en", "--dir", str(bs_dir)],
+            env=env_bs,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(rb.returncode, 0, rb.stdout + rb.stderr)
+        self.assertTrue(bs_dir.is_dir(), [p.name for p in home_bs.iterdir()])
+        self.assertFalse((home_bs / "dir\tname").exists())
+        ru = subprocess.run([str(bs_dir / "uninstall.sh"), "--yes"], env=env_bs, capture_output=True, text=True)
+        self.assertEqual(ru.returncode, 0, ru.stdout + ru.stderr)
+        self.assertFalse(bs_dir.exists())
+
+    def test_mocked_gui_and_tui_backends_and_cancel(self) -> None:
+        run_file = self._build_run(version="0.1.2", arch="x64")
+
+        def _make_minimal_bin(target_dir: Path) -> None:
+            target_dir.mkdir(parents=True)
+            for cmd in (
+                "sh", "awk", "sed", "grep", "cat", "cp", "mv", "rm", "mkdir", "chmod",
+                "ln", "mktemp", "tail", "tar", "gzip", "tr", "id", "basename", "dirname",
+                "sha256sum", "readlink", "rmdir",
+            ):
+                found = shutil.which(cmd)
+                if found:
+                    os.symlink(found, target_dir / cmd)
+
+        # 1. zenity (full flow + cancel)
+        fake_zen = self.tmp_root / "fake-zenity"
+        _make_minimal_bin(fake_zen)
+        h_zen = self.tmp_root / "home-zenity"
+        h_zen.mkdir()
+        zen_script = fake_zen / "zenity"
+        zen_script.write_text(
+            f"""#!/bin/sh
+case "$1" in
+  --list)
+    case "$*" in
+      *--radiolist*) echo "en" ;;
+      *--checklist*) echo "path|assoc|menu" ;;
+    esac
+    ;;
+  --entry) echo "{h_zen}/zen-lustyx" ;;
+esac
+exit 0
+""",
+            encoding="utf-8",
+        )
+        os.chmod(zen_script, 0o755)
+        env_zen = _make_isolated_env(h_zen)
+        env_zen["PATH"] = f"{fake_zen}:/usr/bin:/bin"
+        env_zen["DISPLAY"] = ":0"
+        env_zen["XDG_CURRENT_DESKTOP"] = "GNOME"
+        rz = subprocess.run([str(run_file), "--ui", "gui"], env=env_zen, capture_output=True, text=True)
+        self.assertEqual(rz.returncode, 0, rz.stdout + rz.stderr)
+        self.assertTrue((h_zen / "zen-lustyx" / "bin" / "lustyx").is_file())
+
+        # Cancel at step 1 exits 0 without installing anything
+        fake_zen_c = self.tmp_root / "fake-zenity-cancel"
+        _make_minimal_bin(fake_zen_c)
+        zen_cancel = fake_zen_c / "zenity"
+        zen_cancel.write_text("#!/bin/sh\nexit 1\n", encoding="utf-8")
+        os.chmod(zen_cancel, 0o755)
+        h_cancel = self.tmp_root / "home-cancel"
+        h_cancel.mkdir()
+        env_cancel = _make_isolated_env(h_cancel)
+        env_cancel["PATH"] = str(fake_zen_c)
+        env_cancel["DISPLAY"] = ":0"
+        rc = subprocess.run([str(run_file), "--ui", "gui"], env=env_cancel, capture_output=True, text=True)
+        self.assertEqual(rc.returncode, 0, rc.stdout + rc.stderr)
+        self.assertFalse((h_cancel / ".local" / "share" / "lustyx").exists())
+
+        # 2. kdialog (full flow)
+        fake_kde = self.tmp_root / "fake-kdialog"
+        _make_minimal_bin(fake_kde)
+        h_kde = self.tmp_root / "home-kdialog"
+        h_kde.mkdir()
+        kde_script = fake_kde / "kdialog"
+        kde_script.write_text(
+            f"""#!/bin/sh
+case "$*" in
+  *--radiolist*) echo "en" ;;
+  *--checklist*) printf "path\\nassoc\\nmenu\\n" ;;
+  *--inputbox*) echo "{h_kde}/kde-lustyx" ;;
+esac
+exit 0
+""",
+            encoding="utf-8",
+        )
+        os.chmod(kde_script, 0o755)
+        env_kde = _make_isolated_env(h_kde)
+        env_kde["PATH"] = str(fake_kde)
+        env_kde["DISPLAY"] = ":0"
+        env_kde["XDG_CURRENT_DESKTOP"] = "KDE"
+        rk = subprocess.run([str(run_file), "--ui", "gui"], env=env_kde, capture_output=True, text=True)
+        self.assertEqual(rk.returncode, 0, rk.stdout + rk.stderr)
+        self.assertTrue((h_kde / "kde-lustyx" / "bin" / "lustyx").is_file())
+
+        # 3. whiptail & dialog via real PTY (output on stderr)
+        for tool in ("whiptail", "dialog"):
+            fake_tui = self.tmp_root / f"fake-{tool}"
+            _make_minimal_bin(fake_tui)
+            h_tui = self.tmp_root / f"home-{tool}"
+            h_tui.mkdir()
+            tui_script = fake_tui / tool
+            tui_script.write_text(
+                f"""#!/bin/sh
+case "$*" in
+  *--radiolist*) echo "en" >&2 ;;
+  *--checklist*) echo '"path" "assoc" "menu"' >&2 ;;
+  *--inputbox*) echo "{h_tui}/{tool}-lustyx" >&2 ;;
+esac
+exit 0
+""",
+                encoding="utf-8",
+            )
+            os.chmod(tui_script, 0o755)
+            env_tui = _make_isolated_env(h_tui)
+            env_tui["PATH"] = str(fake_tui)
+            pid, fd = pty.fork()
+            if pid == 0:
+                os.execve(str(run_file), [str(run_file), "--ui", "tui"], env_tui)
+            try:
+                while True:
+                    try:
+                        if not os.read(fd, 4096):
+                            break
+                    except OSError:
+                        break
+            finally:
+                os.close(fd)
+            _, status = os.waitpid(pid, 0)
+            self.assertEqual(os.waitstatus_to_exitcode(status), 0, f"{tool} exited non-zero")
+            self.assertTrue((h_tui / f"{tool}-lustyx" / "bin" / "lustyx").is_file(), tool)
 
 
 if __name__ == "__main__":
