@@ -609,7 +609,7 @@ jobs:
 
           - 다운로드: [lustyx-android.apk](https://github.com/__REPO__/releases/download/__TAG__/lustyx-android.apk)
           - 소스 저장소: [ZEUN-B174/Lustyx-android](https://github.com/ZEUN-B174/Lustyx-android)
-          - Android 7.0+ (`minSdk 24`, `arm64-v8a` / `x86_64`) 지원. Chaquopy Python 3.13 오프라인 런타임, Sora Editor 기반 TextMate 문법 강조·자동 완성, 공식 예제, 대화형 `swallow()` 입력을 내장합니다.
+          - Android 7.0+ (`minSdk 24`, `arm64-v8a` / `x86_64`) 지원. Chaquopy Python 3.13 오프라인 런타임, Sora Editor 기반 TextMate 문법 강조·자동 완성, 실시간 정적 분석·진단 및 Quick Fix, 공식 예제, 대화형 `swallow()` 입력을 내장합니다.
 
           #### 포함 파일
 
@@ -681,7 +681,7 @@ jobs:
 
           - Download: [lustyx-android.apk](https://github.com/__REPO__/releases/download/__TAG__/lustyx-android.apk)
           - Source repository: [ZEUN-B174/Lustyx-android](https://github.com/ZEUN-B174/Lustyx-android)
-          - Supports Android 7.0+ (`minSdk 24`, `arm64-v8a` / `x86_64`). Bundles an offline Chaquopy Python 3.13 runtime, Sora Editor with TextMate highlighting & autocomplete, official examples, and interactive `swallow()` input.
+          - Supports Android 7.0+ (`minSdk 24`, `arm64-v8a` / `x86_64`). Bundles an offline Chaquopy Python 3.13 runtime, Sora Editor with TextMate highlighting & autocomplete, real-time static diagnostics & Quick Fixes, official examples, and interactive `swallow()` input.
 
           #### Included Assets
 
