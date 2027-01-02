@@ -219,6 +219,18 @@ log_msg() {
     fi
 }
 
+cleanup_mimeapps_default() {
+    [ "$SCOPE" = "user" ] || return 0
+    mimeapps_file="${XDG_CONFIG_HOME:-$HOME/.config}/mimeapps.list"
+    [ -f "$mimeapps_file" ] || return 0
+    grep -Eq '^text/x-lustyx=lustyx-run\.desktop;?$' "$mimeapps_file" || return 0
+
+    tmp_mime="$(mktemp "${TMPDIR:-/tmp}/lustyx-mimeapps.XXXXXX")"
+    grep -Ev '^text/x-lustyx=lustyx-run\.desktop;?$' "$mimeapps_file" > "$tmp_mime" || true
+    cat "$tmp_mime" > "$mimeapps_file"
+    rm -f "$tmp_mime"
+}
+
 select_ui_backend() {
     if [ "$ASSUME_YES" -eq 1 ]; then
         UI_BACKEND="cli"
@@ -471,6 +483,7 @@ if [ "$SCOPE" = "user" ]; then
     if [ "$MANAGED_LANG" = "1" ]; then
         cleanup_profiles "$LANG_WIZARD_MARKER"
     fi
+    cleanup_mimeapps_default
 fi
 
 # 8. Remove install directory itself (run from outside the directory)

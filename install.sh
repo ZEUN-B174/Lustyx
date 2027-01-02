@@ -21,6 +21,7 @@ NO_PATH="${LUSTYX_NO_PATH:-0}"
 UNINSTALL="${LUSTYX_UNINSTALL:-0}"
 
 LANG_MARKER="# Lustyx-Lang"
+WIZARD_LANG_MARKER="# Lustyx-Wizard-Lang"
 
 print_usage() {
     cat <<'EOF'
@@ -115,6 +116,55 @@ cleanup_managed_lang_profiles() {
     done
 }
 
+find_wizard_dir_from_link() {
+    link_path="$1"
+    [ -L "$link_path" ] || return 1
+    if command -v readlink >/dev/null 2>&1; then
+        resolved="$(readlink -f "$link_path" 2>/dev/null || readlink "$link_path" 2>/dev/null || true)"
+    else
+        return 1
+    fi
+    case "$resolved" in
+        */bin/lustyx)
+            cand_dir="${resolved%/bin/lustyx}"
+            if [ -f "$cand_dir/uninstall.sh" ]; then
+                printf '%s' "$cand_dir"
+                return 0
+            fi
+            ;;
+    esac
+    return 1
+}
+
+warn_conflicting_wizard_installs() {
+    extra_dir="${1:-}"
+    if [ "$(uname -s)" != "Linux" ] && [ -z "$extra_dir" ]; then
+        return 0
+    fi
+    seen=""
+    found=""
+    for cand in "$extra_dir" "${XDG_DATA_HOME:-$HOME/.local/share}/lustyx" "/opt/lustyx"; do
+        [ -n "$cand" ] || continue
+        [ -f "$cand/uninstall.sh" ] || continue
+        case ":$seen:" in
+            *":$cand:"*) continue ;;
+        esac
+        seen="${seen}:${cand}"
+        if [ -z "$found" ]; then
+            found="  - $cand (uninstall: $cand/uninstall.sh)"
+        else
+            found="$found
+  - $cand (uninstall: $cand/uninstall.sh)"
+        fi
+    done
+    if [ -n "$found" ]; then
+        echo ""
+        echo "[Lustyx] WARNING: Another Lustyx installation (from Linux Setup Wizard) was detected:" >&2
+        printf '%s\n' "$found" >&2
+        echo "  To avoid version conflicts between terminal and desktop shortcuts, uninstall the Setup Wizard version with its uninstall.sh." >&2
+    fi
+}
+
 configure_persistent_lang() {
     lang_val="$1"
     explicit="$2"
@@ -130,18 +180,22 @@ configure_persistent_lang() {
     # If LUSTYX_LANG came only from the environment and the user already manages it manually, keep theirs.
     if [ "$explicit" -eq 0 ] && [ -f "$PROFILE_FILE" ]; then
         if ! grep -Fq -- "$LANG_MARKER" "$PROFILE_FILE" && \
+           ! grep -Fq -- "$WIZARD_LANG_MARKER" "$PROFILE_FILE" && \
            grep -Eq '^[[:space:]]*(export[[:space:]]+LUSTYX_LANG=|LUSTYX_LANG=|set[[:space:]]+-gx[[:space:]]+LUSTYX_LANG[[:space:]])' "$PROFILE_FILE"; then
             return 1
         fi
     fi
 
-    if [ -f "$PROFILE_FILE" ] && grep -Fq -- "$LANG_EXPORT_LINE" "$PROFILE_FILE"; then
+    if [ -f "$PROFILE_FILE" ] && grep -Fq -- "$LANG_EXPORT_LINE" "$PROFILE_FILE" && ! grep -Fq -- "$WIZARD_LANG_MARKER" "$PROFILE_FILE"; then
         LANG_PROFILE_UPDATED="$PROFILE_FILE"
         return 0
     fi
 
     if [ -f "$PROFILE_FILE" ] && grep -Fq -- "$LANG_MARKER" "$PROFILE_FILE"; then
         remove_marked_lines_from_file "$PROFILE_FILE" "$LANG_MARKER" || true
+    fi
+    if [ -f "$PROFILE_FILE" ] && grep -Fq -- "$WIZARD_LANG_MARKER" "$PROFILE_FILE"; then
+        remove_marked_lines_from_file "$PROFILE_FILE" "$WIZARD_LANG_MARKER" || true
     fi
 
     append_line_cleanly "$PROFILE_FILE" "$LANG_EXPORT_LINE"
@@ -199,6 +253,14 @@ done
 
 if [ "$UNINSTALL" = "1" ] || [ "$UNINSTALL" = "true" ] || [ "$UNINSTALL" = "yes" ]; then
     target="$INSTALL_DIR/lustyx"
+    WIZARD_DIR="$(find_wizard_dir_from_link "$target" || true)"
+    if [ -n "$WIZARD_DIR" ]; then
+        echo "[Lustyx] '$target' is managed by the Linux Setup Wizard ($WIZARD_DIR)."
+        echo "  Please run the Setup Wizard uninstaller instead:"
+        echo "    \"$WIZARD_DIR/uninstall.sh\""
+        echo "  (No files were removed.)"
+        exit 0
+    fi
     if [ -e "$target" ] || [ -L "$target" ]; then
         rm -f "$target"
         echo "[Lustyx] Removed: $target"
@@ -345,6 +407,7 @@ fi
 
 mkdir -p "$INSTALL_DIR"
 DEST_BIN="$INSTALL_DIR/lustyx"
+PREEXISTING_WIZARD_DIR="$(find_wizard_dir_from_link "$DEST_BIN" || true)"
 
 TMP_DEST="$(mktemp "$INSTALL_DIR/.lustyx.tmp.XXXXXX")"
 cp "$STAGED_BIN" "$TMP_DEST"
@@ -407,6 +470,8 @@ LANG_PROFILE_UPDATED=""
 if [ -n "$NORMALIZED_LANG" ]; then
     configure_persistent_lang "$NORMALIZED_LANG" "$LANG_EXPLICIT" || true
 fi
+
+warn_conflicting_wizard_installs "$PREEXISTING_WIZARD_DIR"
 
 echo ""
 echo "[Lustyx] Installation complete!"

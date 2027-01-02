@@ -473,6 +473,75 @@ class TestLinuxInstaller(unittest.TestCase):
             self.assertIn(f"zenity {flag} --no-markup", uninst_src)
         self.assertNotIn(r'$(cat "$lic_file")\n\n', wizard_src)
 
+    def test_mimeapps_cleanup_on_no_assoc_and_uninstall(self) -> None:
+        run_file = self._build_run(version="0.1.2", arch="x64")
+        home = self.tmp_root / "home-mimeapps"
+        config_home = home / ".config"
+        config_home.mkdir(parents=True)
+        mimeapps = config_home / "mimeapps.list"
+        env = _make_isolated_env(home)
+        env["XDG_CONFIG_HOME"] = str(config_home)
+
+        initial_content = "[Default Applications]\ntext/plain=org.example.Editor.desktop\ntext/x-lustyx=lustyx-run.desktop\n"
+        mimeapps.write_text(initial_content, encoding="utf-8")
+
+        # 1. Reinstall with --no-assoc cleans only text/x-lustyx entry
+        res1 = subprocess.run([str(run_file), "--yes", "--lang", "en", "--no-assoc"], env=env, capture_output=True, text=True)
+        self.assertEqual(res1.returncode, 0, res1.stderr)
+        after_no_assoc = mimeapps.read_text(encoding="utf-8")
+        self.assertIn("text/plain=org.example.Editor.desktop", after_no_assoc)
+        self.assertNotIn("text/x-lustyx=lustyx-run.desktop", after_no_assoc)
+
+        # 2. Seed again and verify uninstall.sh cleans only text/x-lustyx entry
+        mimeapps.write_text(initial_content, encoding="utf-8")
+        uninst = subprocess.run([str(home / ".local" / "share" / "lustyx" / "uninstall.sh"), "--yes"], env=env, capture_output=True, text=True)
+        self.assertEqual(uninst.returncode, 0, uninst.stderr)
+        after_uninst = mimeapps.read_text(encoding="utf-8")
+        self.assertIn("text/plain=org.example.Editor.desktop", after_uninst)
+        self.assertNotIn("text/x-lustyx=lustyx-run.desktop", after_uninst)
+
+    def test_install_sh_wizard_conflict_detection_and_lang_dedup(self) -> None:
+        run_file = self._build_run(version="0.1.2", arch="x64")
+        install_sh = REPO_ROOT / "install.sh"
+        home = self.tmp_root / "home-conflict"
+        home.mkdir()
+        bashrc = home / ".bashrc"
+        bashrc.write_text("# user header\n", encoding="utf-8")
+        env = _make_isolated_env(home)
+
+        # Install wizard in English (writes # Lustyx-Wizard-Lang)
+        wiz = subprocess.run([str(run_file), "--yes", "--lang", "en"], env=env, capture_output=True, text=True)
+        self.assertEqual(wiz.returncode, 0, wiz.stderr)
+        bin_link = home / ".local" / "bin" / "lustyx"
+        self.assertTrue(bin_link.is_symlink())
+        self.assertIn("# Lustyx-Wizard-Lang", bashrc.read_text(encoding="utf-8"))
+
+        # install.sh --uninstall must refuse to orphan wizard files
+        uninst = subprocess.run(["sh", str(install_sh), "--uninstall"], env=env, capture_output=True, text=True)
+        self.assertEqual(uninst.returncode, 0, uninst.stdout + uninst.stderr)
+        self.assertIn("uninstall.sh", uninst.stdout)
+        self.assertTrue(bin_link.is_symlink())
+        self.assertTrue((home / ".local" / "share" / "lustyx" / "uninstall.sh").is_file())
+
+        # install.sh --from-local --lang ko warns about wizard and replaces # Lustyx-Wizard-Lang without duplicating
+        mock_bin = self.tmp_root / "mock-cli-lustyx"
+        mock_bin.write_text('#!/bin/sh\necho "Lustyx 0.1.3"\n', encoding="utf-8")
+        os.chmod(mock_bin, 0o755)
+        cli_inst = subprocess.run(
+            ["sh", str(install_sh), "--from-local", str(mock_bin), "--lang", "ko"],
+            env=env,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(cli_inst.returncode, 0, cli_inst.stdout + cli_inst.stderr)
+        self.assertIn("WARNING: Another Lustyx installation (from Linux Setup Wizard) was detected", cli_inst.stderr)
+        self.assertIn("uninstall.sh", cli_inst.stderr)
+
+        rc_text = bashrc.read_text(encoding="utf-8")
+        self.assertEqual(rc_text.count("LUSTYX_LANG="), 1, rc_text)
+        self.assertNotIn("# Lustyx-Wizard-Lang", rc_text)
+        self.assertIn('export LUSTYX_LANG="ko" # Lustyx-Lang', rc_text)
+
 
 if __name__ == "__main__":
     unittest.main()

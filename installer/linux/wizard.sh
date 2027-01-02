@@ -922,6 +922,18 @@ cleanup_legacy_cli_at() {
     fi
 }
 
+cleanup_mimeapps_default() {
+    [ "$SCOPE" = "user" ] || return 0
+    mimeapps_file="${XDG_CONFIG_HOME:-$HOME/.config}/mimeapps.list"
+    [ -f "$mimeapps_file" ] || return 0
+    grep -Eq '^text/x-lustyx=lustyx-run\.desktop;?$' "$mimeapps_file" || return 0
+
+    tmp_mime="$(mktemp "${TMPDIR:-/tmp}/lustyx-mimeapps.XXXXXX")"
+    grep -Ev '^text/x-lustyx=lustyx-run\.desktop;?$' "$mimeapps_file" > "$tmp_mime" || true
+    cat "$tmp_mime" > "$mimeapps_file"
+    rm -f "$tmp_mime"
+}
+
 escape_dq() {
     printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g; s/\$/\\$/g; s/`/\\`/g'
 }
@@ -1211,6 +1223,7 @@ else
     for icon_size in 16 24 32 48 64 128 256; do
         rm -f "$DATA_DIR/icons/hicolor/${icon_size}x${icon_size}/mimetypes/text-x-lustyx.png"
     done
+    cleanup_mimeapps_default
 fi
 
 # 6. Application menu entries

@@ -216,7 +216,7 @@ python -m unittest discover -s tests -v    # 전체 회귀 테스트 스위트 �
 - **`lustyx-vscode/` ↔ 웹 플레이그라운드**: `extension.js`, `src/providers.js`, `intellisense.js` ↔ `web/src/playground/monaco-lustyx.js`
 - **`lustyx/` 예외 메시지 값 포맷팅**: `format_lust_value()` 대신 `_safe_error_repr()` 사용 (`SpankError`/`SwearError` 사용자 페이로드 제외)
 - **`m"..."` 보간 스캐닝·문법 변경**: `lustyx/lexer.py` · `lustyx-vscode/src/lexer.js` · `analyzer.js` · `lustyx.tmLanguage.json` · `web/builder/highlighter.py`
-- **Windows 설치 계약 변경**: `install.ps1` 레지스트리/환경변수 계약 ↔ `installer/windows/lustyx.iss` 동시 확인
+- **Windows/Linux 설치 계약 변경**: `install.ps1` ↔ `installer/windows/lustyx.iss`, `install.sh` ↔ `installer/linux/wizard.sh`·`uninstall.sh` 동시 확인
 
 ### 한/영 번역 고정·금지 용어표
 | 한국어 표현 | 권장 영어 표기 | 금지 (오역 주의) |
