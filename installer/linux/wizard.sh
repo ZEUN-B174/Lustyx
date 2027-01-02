@@ -1198,6 +1198,7 @@ if [ "$OPT_ASSOC" = "1" ]; then
     <comment>${MSG_LX_COMMENT}</comment>
     <sub-class-of type="text/plain"/>
     <icon name="text-x-lustyx"/>
+    <generic-icon name="text-x-lustyx"/>
     <glob pattern="*.lx"/>
   </mime-type>
 </mime-info>

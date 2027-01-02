@@ -189,6 +189,7 @@ class TestLinuxInstaller(unittest.TestCase):
         # MIME XML and .desktop files
         mime_xml = (data_dir / "mime" / "packages" / "lustyx.xml").read_text(encoding="utf-8")
         self.assertIn("text/x-lustyx", mime_xml)
+        self.assertIn('<generic-icon name="text-x-lustyx"/>', mime_xml)
         self.assertIn('pattern="*.lx"', mime_xml)
 
         repl_desktop = (data_dir / "applications" / "lustyx-repl.desktop").read_text(encoding="utf-8")
