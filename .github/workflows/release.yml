@@ -552,7 +552,7 @@ jobs:
           cat release-assets/SHA256SUMS.txt
 
           cat > release_notes.tmpl <<'EOF'
-          ## Lustyx (`.lx`) __TAG__
+          ## Lustyx __TAG__
 
           **[한국어](#ko)** | **[English](#en)**
 

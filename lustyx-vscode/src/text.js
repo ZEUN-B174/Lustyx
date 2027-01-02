@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Lustyx (.lx) v0.1.3 Text, Range & Masking Utilities (Pure JS)
+ * Lustyx v0.1.3 Text, Range & Masking Utilities (Pure JS)
  * Extracted from analyzer.js — zero internal dependencies.
  */
 

@@ -1,4 +1,4 @@
-"""Comprehensive regression test suite for Lustyx (.lx) v0.1.3."""
+"""Comprehensive regression test suite for Lustyx v0.1.3."""
 
 from __future__ import annotations
 

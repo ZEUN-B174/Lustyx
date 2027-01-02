@@ -2,7 +2,7 @@
 
 ![Erxe Alili Profile](../../assets/erxe-alili-profile.png)
 
-**Erxe Alili** is the official mascot of the Lustyx (`.lx`) project.
+**Erxe Alili** is the official mascot of the Lustyx project.
 
 ---
 
@@ -18,7 +18,7 @@
 | Gender | Trans woman |
 | Dynamic | Switch |
 | MBTI | INFP |
-| Role | Official mascot of Lustyx (`.lx`) |
+| Role | Official mascot of Lustyx |
 | Project Appearances | Windows executable icon (`lustyx.exe`), VS Code extension icon, VS Code themes (`Alili Dark` / `Alili Light`), and Official Docs `Alili Edition` |
 
 ---

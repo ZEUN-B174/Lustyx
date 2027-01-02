@@ -1,4 +1,4 @@
-# Lustyx (`.lx`) VS Code Extension (v0.1.3)
+# Lustyx VS Code Extension (v0.1.3)
 
 [한국어](README.md) | **English**
 

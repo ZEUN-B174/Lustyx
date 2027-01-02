@@ -1,4 +1,4 @@
-"""Modular static site builder package for Lustyx (.lx)."""
+"""Modular static site builder package for Lustyx."""
 
 from .config import (
     DIST_ROOT,

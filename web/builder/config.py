@@ -61,8 +61,8 @@ DOC_SPECS: List[DocSpec] = [
         out_rel="index.html",
         nav_num="00",
         nav_title="소개 & 치트시트",
-        page_title="Lustyx (.lx) — 공식 문서 & 웹 인터프리터",
-        description="순수 Python 표준 라이브러리 기반 커스텀 언어 Lustyx (.lx) 공식 문서 및 브라우저 Pyodide WASM 웹 플레이그라운드.",
+        page_title="Lustyx — 공식 문서 & 웹 인터프리터",
+        description="순수 Python 표준 라이브러리 기반 커스텀 언어 Lustyx 공식 문서 및 브라우저 Pyodide WASM 웹 플레이그라운드.",
         is_home=True,
     ),
     DocSpec(
@@ -72,7 +72,7 @@ DOC_SPECS: List[DocSpec] = [
         nav_num="01",
         nav_title="기초 문법 & 용어",
         page_title="01. 기초 문법 & 용어 대조표 — Lustyx",
-        description="Lustyx (.lx) 기초 문법 가이드: 용어 대조표(Glossary), 변수·상수(touch/chastity), 리터럴, Moan-string, 연산자 및 형변환(as).",
+        description="Lustyx 기초 문법 가이드: 용어 대조표(Glossary), 변수·상수(touch/chastity), 리터럴, Moan-string, 연산자 및 형변환(as).",
     ),
     DocSpec(
         slug="02-control-and-functions",
@@ -81,7 +81,7 @@ DOC_SPECS: List[DocSpec] = [
         nav_num="02",
         nav_title="제어문 · 함수 · 예외",
         page_title="02. 제어문 · 포지션(함수) · 예외 처리 — Lustyx",
-        description="Lustyx (.lx) 제어문(probe/fantasy/thrust/caress), 함수(pose), 화살표 람다(->), 데코레이터 및 beg/punish/soothe 예외 처리.",
+        description="Lustyx 제어문(probe/fantasy/thrust/caress), 함수(pose), 화살표 람다(->), 데코레이터 및 beg/punish/soothe 예외 처리.",
     ),
     DocSpec(
         slug="03-data-structures-and-strings",
@@ -90,7 +90,7 @@ DOC_SPECS: List[DocSpec] = [
         nav_num="03",
         nav_title="자료구조 & 문자열",
         page_title="03. 자료구조 (List · Dict · Harem) & 문자열 — Lustyx",
-        description="Lustyx (.lx) List·Dict·Harem·String 기본 문법(인덱싱/수정/순회), 전용 메서드 68종과 불변 잠금(collar/uncollar) 가이드.",
+        description="Lustyx List·Dict·Harem·String 기본 문법(인덱싱/수정/순회), 전용 메서드 68종과 불변 잠금(collar/uncollar) 가이드.",
     ),
     DocSpec(
         slug="04-oop",
@@ -99,7 +99,7 @@ DOC_SPECS: List[DocSpec] = [
         nav_num="04",
         nav_title="객체지향 (Role · Contract)",
         page_title="04. 객체지향 (Role · 상속 · Contract) — Lustyx",
-        description="Lustyx (.lx) 객체지향 가이드: dom role, sub 상속, contract 규약, exposed/intimate/locked 접근 제어와 freeuse 정적 멤버.",
+        description="Lustyx 객체지향 가이드: dom role, sub 상속, contract 규약, exposed/intimate/locked 접근 제어와 freeuse 정적 멤버.",
     ),
     DocSpec(
         slug="05-concurrency-and-safety",
@@ -108,7 +108,7 @@ DOC_SPECS: List[DocSpec] = [
         nav_num="05",
         nav_title="동시성 & 안전장치",
         page_title="05. 동시성 (Cuffs · Partner · Orgy) & 안전장치 — Lustyx",
-        description="Lustyx (.lx) 동시성(cuffs 뮤텍스, partner 워커, orgy 스레드 풀)과 실행 상한 안전장치(safewords) 가이드.",
+        description="Lustyx 동시성(cuffs 뮤텍스, partner 워커, orgy 스레드 풀)과 실행 상한 안전장치(safewords) 가이드.",
     ),
     DocSpec(
         slug="06-modules-and-stdlib",
@@ -117,7 +117,7 @@ DOC_SPECS: List[DocSpec] = [
         nav_num="06",
         nav_title="모듈 & 표준 라이브러리",
         page_title="06. 모듈 (invite) & 표준 라이브러리 — Lustyx",
-        description="Lustyx (.lx) 모듈 시스템(invite / from ... invite)과 5개 내장 표준 모듈(std/pleasure, afterglow, pillowtalk, smut, session) 레퍼런스.",
+        description="Lustyx 모듈 시스템(invite / from ... invite)과 5개 내장 표준 모듈(std/pleasure, afterglow, pillowtalk, smut, session) 레퍼런스.",
     ),
     DocSpec(
         slug="07-errors-and-repl",
@@ -126,7 +126,7 @@ DOC_SPECS: List[DocSpec] = [
         nav_num="07",
         nav_title="예외 사전 & CLI / REPL",
         page_title="07. 예외(흉터) 사전 & CLI / REPL — Lustyx",
-        description="Lustyx (.lx) 27종 커스텀 예외 계층, NoAftercareWarning 경고, CLI 옵션 및 대화형 REPL 사용 가이드.",
+        description="Lustyx 27종 커스텀 예외 계층, NoAftercareWarning 경고, CLI 옵션 및 대화형 REPL 사용 가이드.",
     ),
     DocSpec(
         slug="mascot",
@@ -135,7 +135,7 @@ DOC_SPECS: List[DocSpec] = [
         nav_num=ICONS["star"],
         nav_title="공식 마스코트 (에르헤 알릴리)",
         page_title="공식 마스코트 — 에르헤 알릴리 (Erxe Alili) — Lustyx",
-        description="Lustyx (.lx) 공식 마스코트 에르헤 알릴리(Erxe Alili) 프로필, 외형 특징 및 향후 설정 안내.",
+        description="Lustyx 공식 마스코트 에르헤 알릴리(Erxe Alili) 프로필, 외형 특징 및 향후 설정 안내.",
     ),
     DocSpec(
         slug="vscode-extension",
@@ -144,7 +144,7 @@ DOC_SPECS: List[DocSpec] = [
         nav_num="VS",
         nav_title="VS Code 확장 안내",
         page_title="VS Code 확장 안내 — Lustyx",
-        description="Lustyx (.lx) 전용 VS Code 확장 기능(문법 강조, IntelliSense, 실시간 파서 진단, Quick Fix, 원클릭 실행) 안내.",
+        description="Lustyx 전용 VS Code 확장 기능(문법 강조, IntelliSense, 실시간 파서 진단, Quick Fix, 원클릭 실행) 안내.",
     ),
     DocSpec(
         slug="AGENTS-users",
@@ -153,7 +153,7 @@ DOC_SPECS: List[DocSpec] = [
         nav_num="AI",
         nav_title="AI 에이전트 가이드",
         page_title="AI 에이전트 가이드 (사용자용) — Lustyx",
-        description="전역 CLI(lustyx) 환경에서 AI 에이전트가 정확한 Lustyx (.lx) 코드를 작성·검증하기 위한 규칙서 및 /llms.txt 안내.",
+        description="전역 CLI(lustyx) 환경에서 AI 에이전트가 정확한 Lustyx 코드를 작성·검증하기 위한 규칙서 및 /llms.txt 안내.",
     ),
 ]
 
@@ -175,8 +175,8 @@ DOC_SPECS_EN: List[DocSpec] = [
         out_rel="en/index.html",
         nav_num="00",
         nav_title="Overview & Cheat Sheet",
-        page_title="Lustyx (.lx) — Official Docs & Web Interpreter",
-        description="Official documentation and browser Pyodide WASM Web Playground for Lustyx (.lx), a custom language with a zero-dependency pure-Python interpreter.",
+        page_title="Lustyx — Official Docs & Web Interpreter",
+        description="Official documentation and browser Pyodide WASM Web Playground for Lustyx, a custom language with a zero-dependency pure-Python interpreter.",
         is_home=True,
         lang="en",
     ),
@@ -187,7 +187,7 @@ DOC_SPECS_EN: List[DocSpec] = [
         nav_num="01",
         nav_title="Basics & Glossary",
         page_title="01. Basics & Glossary — Lustyx",
-        description="Lustyx (.lx) basics: glossary, variables/constants (touch/chastity), literals, moan-strings, operators, and casting (as).",
+        description="Lustyx basics: glossary, variables/constants (touch/chastity), literals, moan-strings, operators, and casting (as).",
         lang="en",
     ),
     DocSpec(
@@ -197,7 +197,7 @@ DOC_SPECS_EN: List[DocSpec] = [
         nav_num="02",
         nav_title="Control Flow, Functions & Errors",
         page_title="02. Control Flow, Functions & Exceptions — Lustyx",
-        description="Lustyx (.lx) control flow (probe/fantasy/thrust/caress), functions (pose), arrow lambdas (->), decorators, and beg/punish/soothe.",
+        description="Lustyx control flow (probe/fantasy/thrust/caress), functions (pose), arrow lambdas (->), decorators, and beg/punish/soothe.",
         lang="en",
     ),
     DocSpec(
@@ -207,7 +207,7 @@ DOC_SPECS_EN: List[DocSpec] = [
         nav_num="03",
         nav_title="Data Structures & Strings",
         page_title="03. Data Structures (List · Dict · Harem) & Strings — Lustyx",
-        description="Lustyx (.lx) List, Dict, Harem, and String fundamentals, 68 dedicated methods, and collar/uncollar locking.",
+        description="Lustyx List, Dict, Harem, and String fundamentals, 68 dedicated methods, and collar/uncollar locking.",
         lang="en",
     ),
     DocSpec(
@@ -217,7 +217,7 @@ DOC_SPECS_EN: List[DocSpec] = [
         nav_num="04",
         nav_title="OOP (Role & Contract)",
         page_title="04. Object-Oriented Programming (Role · Inheritance · Contract) — Lustyx",
-        description="Lustyx (.lx) OOP guide: dom role, sub inheritance, contracts, exposed/intimate/locked visibility, and freeuse static members.",
+        description="Lustyx OOP guide: dom role, sub inheritance, contracts, exposed/intimate/locked visibility, and freeuse static members.",
         lang="en",
     ),
     DocSpec(
@@ -227,7 +227,7 @@ DOC_SPECS_EN: List[DocSpec] = [
         nav_num="05",
         nav_title="Concurrency & Safety Limits",
         page_title="05. Concurrency (Cuffs · Partner · Orgy) & Safety Limits — Lustyx",
-        description="Lustyx (.lx) concurrency (cuffs mutex, partner workers, orgy thread pool) and runtime safety limits (safewords).",
+        description="Lustyx concurrency (cuffs mutex, partner workers, orgy thread pool) and runtime safety limits (safewords).",
         lang="en",
     ),
     DocSpec(
@@ -237,7 +237,7 @@ DOC_SPECS_EN: List[DocSpec] = [
         nav_num="06",
         nav_title="Modules & Standard Library",
         page_title="06. Modules (invite) & Standard Library — Lustyx",
-        description="Lustyx (.lx) module system (invite / from ... invite) and 5 built-in standard modules (pleasure, afterglow, pillowtalk, smut, session).",
+        description="Lustyx module system (invite / from ... invite) and 5 built-in standard modules (pleasure, afterglow, pillowtalk, smut, session).",
         lang="en",
     ),
     DocSpec(
@@ -247,7 +247,7 @@ DOC_SPECS_EN: List[DocSpec] = [
         nav_num="07",
         nav_title="Error Reference & CLI / REPL",
         page_title="07. Error Reference (Scar) & CLI / REPL — Lustyx",
-        description="Lustyx (.lx) 27-class custom exception hierarchy, NoAftercareWarning, CLI flags (--lang), and interactive REPL guide.",
+        description="Lustyx 27-class custom exception hierarchy, NoAftercareWarning, CLI flags (--lang), and interactive REPL guide.",
         lang="en",
     ),
     DocSpec(
@@ -257,7 +257,7 @@ DOC_SPECS_EN: List[DocSpec] = [
         nav_num=ICONS["star"],
         nav_title="Official Mascot (Erxe Alili)",
         page_title="Official Mascot — Erxe Alili — Lustyx",
-        description="Profile, visual design, lore, and fan-work guidelines for Lustyx (.lx) official mascot Erxe Alili.",
+        description="Profile, visual design, lore, and fan-work guidelines for Lustyx official mascot Erxe Alili.",
         lang="en",
     ),
     DocSpec(
@@ -267,7 +267,7 @@ DOC_SPECS_EN: List[DocSpec] = [
         nav_num="VS",
         nav_title="VS Code Extension",
         page_title="VS Code Extension Guide — Lustyx",
-        description="Official Lustyx (.lx) VS Code extension: syntax highlighting, IntelliSense, real-time parser diagnostics, Quick Fixes, and one-click run.",
+        description="Official Lustyx VS Code extension: syntax highlighting, IntelliSense, real-time parser diagnostics, Quick Fixes, and one-click run.",
         lang="en",
     ),
     DocSpec(
@@ -277,7 +277,7 @@ DOC_SPECS_EN: List[DocSpec] = [
         nav_num="AI",
         nav_title="AI Agent Guide",
         page_title="AI Agent Guide (Users) — Lustyx",
-        description="Ruleset and /en/llms.txt reference for AI agents writing and verifying Lustyx (.lx) scripts via the global CLI.",
+        description="Ruleset and /en/llms.txt reference for AI agents writing and verifying Lustyx scripts via the global CLI.",
         lang="en",
     ),
 ]

@@ -1,6 +1,6 @@
 # Third-Party Notices
 
-이 문서는 Lustyx (`.lx`) 저장소(`web/`, `docs/`, `lustyx-vscode/`, `assets/`, `installer/` 등)에서 사용 중인 외부 라이브러리, 폰트 및 배포 빌드 도구의 출처와 라이선스를 정리합니다.
+이 문서는 Lustyx 저장소(`web/`, `docs/`, `lustyx-vscode/`, `assets/`, `installer/` 등)에서 사용 중인 외부 라이브러리, 폰트 및 배포 빌드 도구의 출처와 라이선스를 정리합니다.
 
 - **소스 코드·인터프리터·VS Code 확장·문서 텍스트:** [MIT License](LICENSE) (`Copyright (c) 2026 ZEUN (ZEUN-B174)`)
 - **마스코트·로고·브랜딩 이미지 에셋:** 자체 저작물(1st-party, All Rights Reserved + 2차 창작 가이드라인) — [docs/mascot.md](docs/mascot.md#라이선스--2차-창작-가이드라인) 참조

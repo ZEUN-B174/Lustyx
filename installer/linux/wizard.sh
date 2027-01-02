@@ -1,5 +1,5 @@
 #!/bin/sh
-# Interactive Linux Setup Wizard for Lustyx (.lx).
+# Interactive Linux Setup Wizard for Lustyx.
 # UI backend auto-fallback: zenity / kdialog (GUI) -> whiptail / dialog (TUI) -> POSIX sh (CLI).
 
 set -eu

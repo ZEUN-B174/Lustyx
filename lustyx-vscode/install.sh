@@ -1,5 +1,5 @@
 #!/bin/sh
-# Installer and uninstaller for the Lustyx (.lx) VS Code extension.
+# Installer and uninstaller for the Lustyx VS Code extension.
 #
 # Usage:
 #   sh lustyx-vscode/install.sh

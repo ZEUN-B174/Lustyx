@@ -381,7 +381,7 @@ def convert_markdown(md_text: str, doc: DocSpec) -> Tuple[str, List[Dict[str, ob
             code_body = "\n".join(code_lines)
             is_lust = lang in ("lustyx", "lx", "lust")
             rendered_code = highlight_lustyx(code_body) if is_lust else html.escape(code_body)
-            lang_label = "lustyx (.lx)" if is_lust else (lang or "text")
+            lang_label = "lustyx" if is_lust else (lang or "text")
             is_en_doc = doc.lang == "en"
             run_aria = "Run code in Web Playground" if is_en_doc else "웹 플레이그라운드에서 코드 실행"
             run_label = "Run" if is_en_doc else "실행"

@@ -84,7 +84,7 @@ pose show_status(round_num, max_rounds, stamina, composure, obedience) {
 
 foreplay {
     moan("============================================================")
-    moan("                 LUSTYX : 심야의 시련 (.lx)                  ")
+    moan("                    LUSTYX : 심야의 시련                    ")
     moan("============================================================")
 
     touch player = swallow("도전자의 이름을 입력하세요 (엔터 시 '아리하'): ").undress()

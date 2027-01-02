@@ -1,5 +1,5 @@
 #!/bin/sh
-# Uninstaller for Lustyx (.lx) Linux Setup Wizard installations.
+# Uninstaller for Lustyx Linux Setup Wizard installations.
 
 set -eu
 

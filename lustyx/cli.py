@@ -20,7 +20,7 @@ from .parser import check_syntax
 
 
 REPL_HELP_TEXT = """\
-Lustyx (.lx) v0.1 REPL 도움말
+Lustyx v0.1 REPL 도움말
 ----------------------------------
 REPL 명령어:
   help, .help     이 도움말 표시
@@ -46,7 +46,7 @@ REPL 명령어:
 
 
 REPL_HELP_TEXT_EN = """\
-Lustyx (.lx) v0.1 REPL Help
+Lustyx v0.1 REPL Help
 ----------------------------------
 REPL commands:
   help, .help     Show this help message
@@ -176,7 +176,7 @@ def run_repl(debug: bool = True, interp: Optional[Interpreter] = None) -> int:
     """대화형 Lustyx REPL을 실행합니다."""
     if interp is None:
         interp = Interpreter(debug=debug)
-    print(f"Lustyx (.lx) {__version__} Interactive REPL")
+    print(f"Lustyx {__version__} Interactive REPL")
     print(
         msg(
             "도움말은 'help', 세션 초기화는 'reset', 종료하려면 'exit' 또는 'quit'을 입력하세요.\n",
@@ -317,8 +317,8 @@ def build_arg_parser() -> argparse.ArgumentParser:
         allow_abbrev=False,
         formatter_class=argparse.RawDescriptionHelpFormatter,
         description=msg(
-            f"Lustyx (.lx) {__version__} — 트리 워킹 인터프리터",
-            f"Lustyx (.lx) {__version__} — Tree-walking interpreter",
+            f"Lustyx {__version__} — 트리 워킹 인터프리터",
+            f"Lustyx {__version__} — Tree-walking interpreter",
         ),
         epilog=msg(
             "실행 예시:\n"

@@ -577,10 +577,10 @@ class TestWebRuntime(unittest.TestCase):
 
             home_html = (dist / "index.html").read_text(encoding="utf-8")
             self.assertEqual(len(re.findall(r"<h1\b", home_html)), 1)
-            self.assertRegex(home_html, r'<h2 id="lustyx-lx-[^"]+" class="doc-lead-heading">')
+            self.assertRegex(home_html, r'<h2 id="lustyx-v[^"]+" class="doc-lead-heading">')
             search_idx = json.loads((dist / "search-index.json").read_text(encoding="utf-8"))
             self.assertFalse(
-                any(entry["url"].startswith("index.html#lustyx-lx-") for entry in search_idx)
+                any(entry["url"].startswith("index.html#lustyx-v") for entry in search_idx)
             )
 
     def test_audit_v122_web_regressions(self) -> None:

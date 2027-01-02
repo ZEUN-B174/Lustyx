@@ -12,7 +12,7 @@
       return;
     }
     window.__LUSTYX_BANNER_SHOWN__ = true;
-    const title = '♥ Lustyx (.lx)  Alili Edition';
+    const title = '♥ Lustyx  Alili Edition';
     const line1 = t(
       '여길 열어보다니 제법이네… 혹시 교수님은 아니시죠?',
       "Peeking under the hood already? You're not my professor, right?"

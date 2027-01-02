@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Global installer and uninstaller for Lustyx (.lx) on Windows.
+    Global installer and uninstaller for Lustyx on Windows.
 
 .DESCRIPTION
     Downloads the standalone lustyx-windows-x64.exe from GitHub Releases

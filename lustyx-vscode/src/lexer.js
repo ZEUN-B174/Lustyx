@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Lustyx (.lx) v0.1.3 Lexer (Pure JS)
+ * Lustyx v0.1.3 Lexer (Pure JS)
  * Extracted from parser.js — matches lustyx/lexer.py 1:1.
  */
 

@@ -1508,7 +1508,7 @@
     }
     window.__LUSTYX_BANNER_SHOWN__ = true;
     const isEnLang = currentLang === 'en';
-    const title = '♥ Lustyx (.lx)  Alili IDE';
+    const title = '♥ Lustyx  Alili IDE';
     const line1 = isEnLang
       ? "Opening DevTools in the playground? You're not my professor, right?"
       : '플레이그라운드에서 개발자 도구를 열다니… 혹시 교수님은 아니시죠?';

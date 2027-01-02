@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Lustyx (.lx) Static Documentation + Web Playground Site Builder (Facade)
+Lustyx Static Documentation + Web Playground Site Builder (Facade)
 ========================================================================
 외부 패키지 의존성 0개(Python 표준 라이브러리 전용)로 루트의 README.md, docs/*.md,
 lustyx/ 패키지, 예제 .lx 파일, lustyx-vscode 자산을 통합 빌드해 web/dist/를 생성합니다.

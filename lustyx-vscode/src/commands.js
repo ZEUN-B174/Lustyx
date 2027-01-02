@@ -51,7 +51,7 @@ async function resolveTargetFileUri(resourceUri) {
   if (!uri || !(uri instanceof vscode.Uri)) {
     const editor = vscode.window.activeTextEditor;
     if (!editor) {
-      vscode.window.showWarningMessage(tr('실행할 Lustyx (.lx) 파일을 먼저 열거나 선택하세요.', 'Open or select a Lustyx (.lx) file first.'));
+      vscode.window.showWarningMessage(tr('실행할 Lustyx 파일을 먼저 열거나 선택하세요.', 'Open or select a Lustyx file first.'));
       return null;
     }
     uri = editor.document.uri;

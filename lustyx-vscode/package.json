@@ -1,7 +1,7 @@
 {
   "name": "lustyx-lang",
-  "displayName": "Lustyx (.lx) Language Support",
-  "description": "Full language support for Lustyx (.lx) v0.1.3: syntax highlighting, IntelliSense autocomplete, hover docs, signature help, strict parser-backed diagnostics with Quick Fix, one-click lustyx CLI/Python file runner, Go to Definition, Outline, snippets, icon, and Alili Dark & Light themes.",
+  "displayName": "Lustyx Language Support",
+  "description": "Full language support for Lustyx v0.1.3: syntax highlighting, IntelliSense autocomplete, hover docs, signature help, strict parser-backed diagnostics with Quick Fix, one-click lustyx CLI/Python file runner, Go to Definition, Outline, snippets, icon, and Alili Dark & Light themes.",
   "version": "0.1.3",
   "publisher": "ZEUN",
   "icon": "icons/lustyx-icon.png",

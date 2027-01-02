@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Installer and uninstaller for the Lustyx (.lx) VS Code extension.
+    Installer and uninstaller for the Lustyx VS Code extension.
 
 .DESCRIPTION
     Builds a .vsix package from the local lustyx-vscode folder (or downloads

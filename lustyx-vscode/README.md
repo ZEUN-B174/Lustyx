@@ -1,4 +1,4 @@
-# Lustyx (`.lx`) VS Code Extension (v0.1.3)
+# Lustyx VS Code Extension (v0.1.3)
 **한국어** | [English Guide](https://zeun-b174.github.io/Lustyx/en/docs/vscode-extension.html)
 
 Lustyx **v0.1.3** 전용 VS Code 확장 패키지입니다. 외부 의존성(`node_modules`) 없이 순수 JavaScript로 동작합니다.

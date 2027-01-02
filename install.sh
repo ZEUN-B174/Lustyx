@@ -1,5 +1,5 @@
 #!/bin/sh
-# Global installer and uninstaller for Lustyx (.lx) on macOS and Linux.
+# Global installer and uninstaller for Lustyx on macOS and Linux.
 #
 # Usage:
 #   curl -fsSL https://raw.githubusercontent.com/ZEUN-B174/Lustyx/main/install.sh | sh

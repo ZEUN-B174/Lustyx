@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a self-extracting Linux (.run) Setup Wizard for Lustyx (.lx)."""
+"""Build a self-extracting Linux (.run) Setup Wizard for Lustyx."""
 
 from __future__ import annotations
 
@@ -80,7 +80,7 @@ def _add_file(tf: tarfile.TarFile, path: Path, arcname: str, mode: int | None = 
 
 def _render_stub(version: str, arch: str, payload_sha256: str) -> bytes:
     stub = f"""#!/bin/sh
-# Self-extracting Linux Setup Wizard for Lustyx (.lx) v{version} ({arch}).
+# Self-extracting Linux Setup Wizard for Lustyx v{version} ({arch}).
 set -eu
 
 LUSTYX_VERSION="{version}"

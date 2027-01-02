@@ -1,4 +1,4 @@
-# Lustyx (`.lx`) v0.1.3
+# Lustyx v0.1.3
 
 **한국어** | [English](README.en.md)
 

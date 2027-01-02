@@ -84,7 +84,7 @@ foreplay {
 """
 
     hello_world_code_en = r"""// ============================================================
-// Hello, World! — Lustyx (.lx) v0.1.3 Over-Engineered Edition
+// Hello, World! — Lustyx v0.1.3 Over-Engineered Edition
 // ============================================================
 
 chastity TARGET = "World"
@@ -159,7 +159,7 @@ foreplay {
 """
 
     demo_code_en = r"""// ============================================================
-// Lustyx (.lx) v0.1.3 Comprehensive Feature Demo
+// Lustyx v0.1.3 Comprehensive Feature Demo
 // Run locally: python -m lustyx --lang en <file.lx>
 // ============================================================
 
@@ -459,7 +459,7 @@ pose show_status(round_num, max_rounds, stamina, composure, obedience) {
 
 foreplay {
     moan("============================================================")
-    moan("               LUSTYX : MIDNIGHT TRIAL (.lx)                ")
+    moan("                  LUSTYX : MIDNIGHT TRIAL                   ")
     moan("============================================================")
 
     touch player = swallow("Enter challenger name (press Enter for 'Ariha'): ").undress()

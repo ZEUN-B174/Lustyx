@@ -29,7 +29,7 @@ def render_json_ld(doc: DocSpec, canonical_url: str) -> str:
         "@type": "WebSite",
         "@id": website_id,
         "name": SITE_NAME,
-        "alternateName": ["Lustyx (.lx)", "Lustyx Official Docs" if is_en else "Lustyx 공식 문서"],
+        "alternateName": "Lustyx Official Docs" if is_en else "Lustyx 공식 문서",
         "url": home_url,
         "inLanguage": lang_tag,
         "description": DOC_SPECS_EN[0].description if is_en else DOC_SPECS[0].description,
@@ -40,7 +40,6 @@ def render_json_ld(doc: DocSpec, canonical_url: str) -> str:
             {
                 "@type": "SoftwareApplication",
                 "name": SITE_NAME,
-                "alternateName": "Lustyx (.lx)",
                 "applicationCategory": "DeveloperApplication",
                 "operatingSystem": "Windows, macOS, Linux, Web",
                 "softwareVersion": LUSTYX_VERSION,
@@ -56,7 +55,6 @@ def render_json_ld(doc: DocSpec, canonical_url: str) -> str:
             {
                 "@type": "SoftwareApplication",
                 "name": SITE_NAME,
-                "alternateName": "Lustyx (.lx)",
                 "applicationCategory": "DeveloperApplication",
                 "operatingSystem": "Windows, macOS, Linux",
                 "softwareVersion": LUSTYX_VERSION,
@@ -122,7 +120,7 @@ def render_json_ld(doc: DocSpec, canonical_url: str) -> str:
 
 _DOWNLOAD_COPY: Dict[str, Dict[str, str]] = {
     "ko": {
-        "title": "Lustyx (.lx) 다운로드",
+        "title": "Lustyx 다운로드",
         "intro": "Python 설치 없이 바로 실행되는 네이티브 실행 파일, VS Code 확장, Android 앱(<code>.apk</code>), AI 에이전트용 규칙서(<code>AGENTS.md</code>)를 한곳에서 내려받을 수 있습니다.",
         "h_recommended": "Windows 설치 마법사 (GUI)",
         "h_recommended_toc": "추천 다운로드",
@@ -192,7 +190,7 @@ _DOWNLOAD_COPY: Dict[str, Dict[str, str]] = {
         "ai_raw": "/llms.txt 원문",
     },
     "en": {
-        "title": "Download Lustyx (.lx)",
+        "title": "Download Lustyx",
         "intro": "Download standalone native executables (no Python required), the VS Code extension, the Android app (<code>.apk</code>), and the AI agent ruleset (<code>AGENTS.md</code>) all in one place.",
         "h_recommended": "Windows Installer (GUI)",
         "h_recommended_toc": "Recommended",
@@ -560,7 +558,7 @@ def render_doc_page(
         hero_html = f"""
         <section class="hero-banner">
           <div class="hero-eyebrow">{hero_eyebrow}</div>
-          <h1 class="hero-title">Lustyx (.lx)</h1>
+          <h1 class="hero-title">Lustyx</h1>
           <p class="hero-desc">{hero_desc}</p>
           <div class="hero-actions">
             <a class="btn btn-primary" href="{pg_href}">{svg_play}<span>{hero_pg}</span></a>

@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Lustyx (.lx) VS Code Extension — Activation Entry Point
+ * Lustyx VS Code Extension — Activation Entry Point
  * Modules live under ./src/ (state.js, providers.js, commands.js) and ./intellisense.js.
  */
 
