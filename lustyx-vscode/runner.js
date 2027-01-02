@@ -129,7 +129,7 @@ function resolveExecutableRuntime(options = {}) {
     };
   }
 
-  // 2. Default global install directories (install.ps1 / install.sh)
+  // 2. Default global install directories (Setup Wizards / install.ps1 / install.sh)
   const defaultDirs = [];
   if (platform === 'win32') {
     const localAppData = env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local');
@@ -140,7 +140,13 @@ function resolveExecutableRuntime(options = {}) {
       path.join(programFiles, 'Lustyx', 'bin')
     );
   } else {
-    defaultDirs.push(path.join(os.homedir(), '.local', 'bin'), '/usr/local/bin', '/opt/homebrew/bin');
+    defaultDirs.push(
+      path.join(os.homedir(), '.local', 'bin'),
+      path.join(os.homedir(), '.local', 'share', 'lustyx', 'bin'),
+      '/usr/local/bin',
+      '/opt/lustyx/bin',
+      '/opt/homebrew/bin'
+    );
   }
   for (const dir of defaultDirs) {
     for (const bin of binNames) {
@@ -178,7 +184,7 @@ function resolveExecutableRuntime(options = {}) {
     mode: 'executable',
     missing: 'executable',
     reason:
-      tr("설치된 'lustyx' 실행 파일을 찾지 못했습니다. install.ps1(또는 install.sh)로 설치하거나 설정 'lustyx.runner.executablePath'를 지정하세요.", "Could not find an installed 'lustyx' executable. Install it via install.ps1 / install.sh or set 'lustyx.runner.executablePath'."),
+      tr("설치된 'lustyx' 실행 파일을 찾지 못했습니다. 설치 마법사(Windows/Linux) 또는 install.ps1 / install.sh로 설치하거나 설정 'lustyx.runner.executablePath'를 지정하세요.", "Could not find an installed 'lustyx' executable. Install it via the Windows/Linux Setup Wizard or install.ps1 / install.sh, or set 'lustyx.runner.executablePath'."),
   };
 }
 

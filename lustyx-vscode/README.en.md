@@ -7,8 +7,8 @@ Official VS Code extension for **Lustyx v0.1.2**, written in pure JavaScript wit
 ## Features
 
 - **Syntax Highlighting & Bracket/Comment Support**: Highlights all 46 keywords, 11 global built-in functions (`moan`, `whimper`, `whisper`, `swallow`, `refractory`, `taste`, `harem`, `cuffs`, `partner`, `orgy`, `swear`), 68 collection/string methods (`List`/`Dict`/`Harem`/`String`), concurrency & `Scar` members, `~/` & bitwise operators, `r"..."` raw strings, `m"..."` moan-string interpolations, `@gag`/`@blindfold`, and `//` + `/* */` comments.
-- **One-Click Execution (exe / Python) · Code Runner Sync · Syntax Check (`--check`)**:
-  - Choose **Run File**, **Run with exe (`lustyx`)**, **Run with Python (`python -m lustyx`)**, or **Check Syntax (`--check`)** from the **`Lustyx ▶` submenu** in Explorer, Editor, and Tab context menus.
+- **One-Click Execution (lustyx CLI / Python) · Code Runner Sync · Syntax Check (`--check`)**:
+  - Choose **Run File**, **Run with `lustyx` CLI**, **Run with Python (`python -m lustyx`)**, or **Check Syntax (`--check`)** from the **`Lustyx ▶` submenu** in Explorer, Editor, and Tab context menus.
   - Integrates cleanly into VS Code's standard Run dropdown (`▶ ▾`, `editor/title/run`) with full `swallow()` stdin and UTF-8 support.
   - **Code Runner Integration**: Automatically registers `.lx` in `code-runner.executorMapByFileExtension` when `formulahendry.code-runner` is installed (`Ctrl+Alt+N`), plus a manual sync command (`Lustyx: Sync .lx executor to Code Runner`).
   - Guided fallback prompts when no runtime is detected (pick executable/package, switch runtime, or open settings).
@@ -80,7 +80,7 @@ Or open the Extensions view (`Ctrl+Shift+X`) → `...` menu → **`Install from 
 - `lustyx.diagnostics.enable` (default `true`): Enable real-time static diagnostics and Quick Fixes for `.lx` files.
 - `lustyx.diagnostics.checkUndefined` (default `true`): Warn on undefined identifiers and variable assignments without `touch`.
 - `lustyx.runner.mode` (default `"auto"`): Default runtime for the Run button (`"auto"` / `"executable"` / `"python"`).
-- `lustyx.runner.executablePath` (default `""`): Path to the `lustyx` binary (auto-discovered on `PATH` and default install paths if empty).
+- `lustyx.runner.executablePath` (default `""`): Path to the `lustyx` binary (auto-discovered on `PATH` and default Windows/Linux Setup Wizard and `install.ps1`/`install.sh` install paths if empty).
 - `lustyx.runner.pythonPath` (default `""`): Path to Python executable (auto-discovered if empty).
 - `lustyx.runner.interpreterPath` (default `""`): Path to the `lustyx` package root or `lustyx/__main__.py` (supports `${workspaceFolder}`).
 - `lustyx.runner.quiet` (default `false`): Pass `-q` (`--quiet`) to suppress `whisper()` output.

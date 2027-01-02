@@ -1,8 +1,8 @@
 {
   "command.runFile.title": "Lustyx: 파일 실행",
   "command.runFile.shortTitle": "Lustyx 파일 실행",
-  "command.runFileExecutable.title": "Lustyx: 파일 실행 (exe / lustyx)",
-  "command.runFileExecutable.shortTitle": "Lustyx 파일 실행 (exe)",
+  "command.runFileExecutable.title": "Lustyx: 파일 실행 (lustyx CLI)",
+  "command.runFileExecutable.shortTitle": "Lustyx 파일 실행 (lustyx)",
   "command.runFilePython.title": "Lustyx: 파일 실행 (Python / python -m lustyx)",
   "command.runFilePython.shortTitle": "Lustyx 파일 실행 (Python)",
   "command.checkFile.title": "Lustyx: 문법 검사 (--check)",

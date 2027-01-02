@@ -101,7 +101,7 @@ function getOrCreateLustTerminal(cwd) {
 async function promptMissingRuntime(requestedMode, failedResult, context, targetUri) {
   const runnerOpts = getRunnerOptions(context.extensionPath, targetUri.fsPath);
   const btnRunPy = tr('Python으로 실행', 'Run with Python');
-  const btnRunExe = tr('exe로 실행', 'Run with exe');
+  const btnRunExe = tr('lustyx로 실행', 'Run with lustyx');
   const btnPickPkg = tr('lustyx 패키지 선택...', 'Select lustyx package...');
   const btnPickExe = tr('실행 파일 선택...', 'Select executable...');
   const btnOpenSettings = tr('설정 열기', 'Open Settings');
@@ -322,7 +322,7 @@ async function checkLustyxFile(context, resourceUri) {
   const cmdParts = buildRunCommandParts(resolved, filePath, { check: true, lang });
   const exe = cmdParts[0];
   const args = cmdParts.slice(1);
-  const modeLabel = resolved.mode === 'python' ? 'Python' : 'exe';
+  const modeLabel = resolved.mode === 'python' ? 'Python' : 'lustyx';
 
   const execEnv = { ...process.env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8', LUSTYX_LANG: lang };
   if (resolved.packageRoot) {
