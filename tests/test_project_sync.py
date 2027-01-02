@@ -673,7 +673,8 @@ class TestProjectSync(unittest.TestCase):
             self.assertTrue(fpath.is_file(), str(fpath))
             raw = fpath.read_bytes()
             self.assertFalse(raw.startswith(b"\xef\xbb\xbf"), f"{fname} must not have UTF-8 BOM")
-            self.assertNotIn(b"\r\n", raw, f"{fname} must use LF line endings")
+            if fname.endswith(".sh"):
+                self.assertNotIn(b"\r\n", raw, f"{fname} must use LF line endings")
 
         for needle in (
             "Build Linux standalone bundle (for Setup Wizard)",

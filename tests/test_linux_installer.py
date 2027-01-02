@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import importlib.util
 import os
-import pty
 import shutil
 import subprocess
 import sys
@@ -694,6 +693,8 @@ exit 0
         self.assertTrue((h_kde / "kde-lustyx" / "bin" / "lustyx").is_file())
 
         # 3. whiptail & dialog via real PTY (output on stderr)
+        import pty
+
         for tool in ("whiptail", "dialog"):
             fake_tui = self.tmp_root / f"fake-{tool}"
             _make_minimal_bin(fake_tui)
