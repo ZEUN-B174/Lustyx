@@ -21,6 +21,8 @@ A pure-Python recursive-descent interpreter implementing core computer science c
 Downloads and verifies (SHA-256) a standalone binary for Windows (x64), Linux (x64 / ARM64), or macOS (Apple Silicon / Intel), making `lustyx` available from any directory.
 
 > **Windows GUI Installer (Recommended for non-developers):** Prefer installing without a terminal? Download and run `lustyx-setup-windows-x64.exe` from [GitHub Releases](https://github.com/ZEUN-B174/Lustyx/releases/latest). It installs per-user without admin privileges and automatically sets up `PATH`, the custom purple-heart `.lx` file icon (`lustyx-file.ico`), double-click execution, Start Menu shortcuts (REPL, docs), cleanup of prior `install.ps1` installs, and standard Windows uninstall support.
+>
+> **Linux Setup Wizard (`.run`):** Download `lustyx-setup-linux-x64.run` (or `lustyx-setup-linux-arm64.run`) from [GitHub Releases](https://github.com/ZEUN-B174/Lustyx/releases/latest) and run `chmod +x lustyx-setup-linux-x64.run && ./lustyx-setup-linux-x64.run`. It auto-selects `zenity`/`kdialog` GUI -> `whiptail`/`dialog` TUI -> POSIX `sh` CLI, installs per-user (`~/.local`) by default or system-wide (`/opt/lustyx`) with `sudo`, and configures `.lx` MIME/icon association, app menu shortcuts, `PATH`/`LUSTYX_LANG`, and `uninstall.sh`.
 
 ```powershell
 # Windows (PowerShell)

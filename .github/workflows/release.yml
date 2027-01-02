@@ -388,6 +388,130 @@ jobs:
           mkdir -p release-dist
           cp "./dist/${{ matrix.binary_name }}" "./release-dist/${{ matrix.asset_name }}"
 
+      - name: Build Linux standalone bundle (for Setup Wizard)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import re
+          import shutil
+          import subprocess
+          import sys
+          from pathlib import Path
+          import lustyx
+
+          m = re.match(r"\d+(?:\.\d+){0,3}", lustyx.__version__)
+          product_version = m.group(0) if m else "0.0.0"
+
+          out_root = Path("dist-standalone")
+          if out_root.exists():
+              shutil.rmtree(out_root)
+
+          cmd = [
+              sys.executable, "-m", "nuitka",
+              "--standalone",
+              "--product-name=Lustyx",
+              f"--product-version={product_version}",
+              "--no-deployment-flag=self-execution",
+              "--include-package=lustyx",
+              "--output-dir=dist-standalone",
+              "--update-check=never",
+              "--assume-yes-for-downloads",
+              "lustyx/__main__.py",
+          ]
+          subprocess.run(cmd, check=True)
+
+          preferred = out_root / "__main__.dist"
+          if preferred.is_dir():
+              dist_dir = preferred
+          else:
+              candidates = sorted(p for p in out_root.iterdir() if p.is_dir() and p.name.endswith(".dist"))
+              if len(candidates) != 1:
+                  raise RuntimeError(f"Expected exactly 1 *.dist directory under {out_root}, found: {candidates}")
+              dist_dir = candidates[0]
+
+          dst_bin = dist_dir / "lustyx"
+          for src_name in ("__main__.bin", "__main__"):
+              src_bin = dist_dir / src_name
+              if src_bin.is_file():
+                  if dst_bin.exists():
+                      dst_bin.unlink()
+                  src_bin.rename(dst_bin)
+                  break
+          if not dst_bin.is_file():
+              raise FileNotFoundError(f"Standalone lustyx binary not found in {dist_dir}")
+          dst_bin.chmod(0o755)
+          print(f"Prepared standalone bundle: {dist_dir} (bin={dst_bin})")
+          PY
+          if [ -d dist-standalone/__main__.dist ]; then
+            STANDALONE_DIR="dist-standalone/__main__.dist"
+          else
+            STANDALONE_DIR="$(find dist-standalone -maxdepth 1 -type d -name '*.dist' | head -n 1)"
+          fi
+          ver="$("./${STANDALONE_DIR}/lustyx" --version)"
+          case "$ver" in
+            *"Lustyx "[0-9]*.[0-9]*.[0-9]*) ;;
+            *) echo "Unexpected standalone --version output: $ver" >&2; exit 1 ;;
+          esac
+          stdin_out="$(printf 'foreplay { moan(40 + 2) } aftercare\n' | "./${STANDALONE_DIR}/lustyx" -)"
+          if [ "$stdin_out" != "42" ]; then
+            echo "Unexpected standalone stdin output: $stdin_out" >&2
+            exit 1
+          fi
+          "./${STANDALONE_DIR}/lustyx" --check demo.lx
+          out="$("./${STANDALONE_DIR}/lustyx" hello.lx)"
+          if [ "$out" != "Hello, World!" ]; then
+            echo "Unexpected standalone hello.lx output: $out" >&2
+            exit 1
+          fi
+          en_help="$("./${STANDALONE_DIR}/lustyx" --lang en --help)"
+          case "$en_help" in
+            *"Tree-walking interpreter"*) ;;
+            *) echo "Standalone English --help smoke test failed: $en_help" >&2; exit 1 ;;
+          esac
+
+      - name: Build Linux installer wizard (.run)
+        if: runner.os == 'Linux'
+        shell: bash
+        env:
+          ASSET_NAME: ${{ matrix.asset_name }}
+        run: |
+          set -euo pipefail
+          case "$ASSET_NAME" in
+            lustyx-linux-x64) ARCH="x64" ;;
+            lustyx-linux-arm64) ARCH="arm64" ;;
+            *) echo "Unsupported Linux asset name: $ASSET_NAME" >&2; exit 1 ;;
+          esac
+          if [ -d dist-standalone/__main__.dist ]; then
+            STANDALONE_DIR="dist-standalone/__main__.dist"
+          else
+            STANDALONE_DIR="$(find dist-standalone -maxdepth 1 -type d -name '*.dist' | head -n 1)"
+          fi
+          APP_VERSION="$(python -c 'import lustyx; print(lustyx.__version__)')"
+          SETUP_OUT="release-dist/lustyx-setup-linux-${ARCH}.run"
+          python installer/linux/build_installer.py \
+            --source-dir "$STANDALONE_DIR" \
+            --output "$SETUP_OUT" \
+            --version "$APP_VERSION" \
+            --arch "$ARCH"
+          test -s "$SETUP_OUT"
+          "$SETUP_OUT" --check
+          TMP_HOME="$(mktemp -d)"
+          trap 'rm -rf "$TMP_HOME"' EXIT
+          HOME="$TMP_HOME" XDG_DATA_HOME="$TMP_HOME/.local/share" XDG_CACHE_HOME="$TMP_HOME/.cache" \
+            "$SETUP_OUT" --yes --lang en --no-path
+          HOME="$TMP_HOME" "$TMP_HOME/.local/bin/lustyx" --version
+          out="$(HOME="$TMP_HOME" "$TMP_HOME/.local/bin/lustyx" hello.lx)"
+          if [ "$out" != "Hello, World!" ]; then
+            echo "Unexpected installed hello.lx output: $out" >&2
+            exit 1
+          fi
+          HOME="$TMP_HOME" XDG_DATA_HOME="$TMP_HOME/.local/share" XDG_CACHE_HOME="$TMP_HOME/.cache" \
+            "$TMP_HOME/.local/share/lustyx/uninstall.sh" --yes
+          test ! -e "$TMP_HOME/.local/share/lustyx"
+          test ! -e "$TMP_HOME/.local/bin/lustyx"
+
       - name: Upload built binary artifact
         uses: actions/upload-artifact@v4
         with:
@@ -447,6 +571,12 @@ jobs:
           - 다운로드: [lustyx-setup-windows-x64.exe](https://github.com/__REPO__/releases/download/__TAG__/lustyx-setup-windows-x64.exe)
           - 관리자 권한 없이 사용자 범위로 설치되며, PATH 자동 등록, `.lx` 전용 보라색 하트 파일 아이콘(`lustyx-file.ico`)·더블클릭 실행 연결, 시작 메뉴(REPL·문서), 기존 `install.ps1` 설치본 자동 정리 및 Windows 앱 제거를 지원합니다.
 
+          #### Linux 설치 마법사 (`.run`)
+
+          - 다운로드: [lustyx-setup-linux-x64.run](https://github.com/__REPO__/releases/download/__TAG__/lustyx-setup-linux-x64.run) · [lustyx-setup-linux-arm64.run](https://github.com/__REPO__/releases/download/__TAG__/lustyx-setup-linux-arm64.run)
+          - 실행 방법: `chmod +x lustyx-setup-linux-x64.run && ./lustyx-setup-linux-x64.run` (`arm64` 환경은 파일명 변경)
+          - `zenity`/`kdialog` GUI → `whiptail`/`dialog` TUI → CLI 자동 폴백을 지원합니다. 일반 실행 시 사용자 범위(`~/.local`), `sudo` 실행 시 시스템 전역(`/opt/lustyx`)으로 설치되며 `.lx` MIME/아이콘 연결, 앱 메뉴 바로 가기, `PATH`/`LUSTYX_LANG` 설정 및 제거 스크립트(`uninstall.sh`)를 포함합니다.
+
           #### 빠른 전역 설치
 
           **Windows (PowerShell)**
@@ -487,6 +617,8 @@ jobs:
           | --- | --- | --- |
           | Windows (설치 마법사) | x64 (GUI, `.lx` 연결 + PATH) | `lustyx-setup-windows-x64.exe` |
           | Windows | x64 (ARM64 에뮬레이션 호환) | `lustyx-windows-x64.exe` |
+          | Linux (설치 마법사) | x64 (`.run`, GUI/TUI/CLI + `.lx` 연결) | `lustyx-setup-linux-x64.run` |
+          | Linux (설치 마법사) | ARM64 (`.run`, GUI/TUI/CLI + `.lx` 연결) | `lustyx-setup-linux-arm64.run` |
           | Linux | x64 (x86_64, glibc 2.35+) | `lustyx-linux-x64` |
           | Linux | ARM64 (aarch64, glibc 2.35+) | `lustyx-linux-arm64` |
           | macOS | Apple Silicon (ARM64) | `lustyx-macos-arm64` |
@@ -510,6 +642,12 @@ jobs:
 
           - Download: [lustyx-setup-windows-x64.exe](https://github.com/__REPO__/releases/download/__TAG__/lustyx-setup-windows-x64.exe)
           - Installs per-user without admin privileges; automatically configures `PATH`, `LUSTYX_LANG=en` (for English installs), the purple-heart `.lx` file icon (`lustyx-file.ico`), double-click execution, Start Menu shortcuts (REPL, English docs), cleanup of prior `install.ps1` installs, and standard Windows uninstall.
+
+          #### Linux Setup Wizard (`.run`)
+
+          - Download: [lustyx-setup-linux-x64.run](https://github.com/__REPO__/releases/download/__TAG__/lustyx-setup-linux-x64.run) · [lustyx-setup-linux-arm64.run](https://github.com/__REPO__/releases/download/__TAG__/lustyx-setup-linux-arm64.run)
+          - Run: `chmod +x lustyx-setup-linux-x64.run && ./lustyx-setup-linux-x64.run` (use the `arm64` file on ARM64 systems)
+          - Automatically selects `zenity`/`kdialog` GUI -> `whiptail`/`dialog` TUI -> POSIX `sh` CLI. Installs per-user (`~/.local`) by default or system-wide (`/opt/lustyx`) when run with `sudo`, with `.lx` MIME/icon association, app menu shortcuts, `PATH`/`LUSTYX_LANG` profile setup, and `uninstall.sh`.
 
           #### Quick Global Install (CLI)
 
@@ -551,6 +689,8 @@ jobs:
           | --- | --- | --- |
           | Windows (Setup Wizard) | x64 (GUI, `.lx` assoc + PATH) | `lustyx-setup-windows-x64.exe` |
           | Windows | x64 (ARM64 emulation compatible) | `lustyx-windows-x64.exe` |
+          | Linux (Setup Wizard) | x64 (`.run`, GUI/TUI/CLI + `.lx` assoc) | `lustyx-setup-linux-x64.run` |
+          | Linux (Setup Wizard) | ARM64 (`.run`, GUI/TUI/CLI + `.lx` assoc) | `lustyx-setup-linux-arm64.run` |
           | Linux | x64 (x86_64, glibc 2.35+) | `lustyx-linux-x64` |
           | Linux | ARM64 (aarch64, glibc 2.35+) | `lustyx-linux-arm64` |
           | macOS | Apple Silicon (ARM64) | `lustyx-macos-arm64` |

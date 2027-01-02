@@ -1,0 +1,344 @@
+"""Execution tests for the Linux self-extracting (.run) Setup Wizard."""
+
+from __future__ import annotations
+
+import importlib.util
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+LINUX_INSTALLER_DIR = REPO_ROOT / "installer" / "linux"
+PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+EXPECTED_ICON_SIZES = (16, 24, 32, 48, 64, 128, 256)
+
+
+def _load_builder():
+    builder_path = LINUX_INSTALLER_DIR / "build_installer.py"
+    spec = importlib.util.spec_from_file_location("lustyx_linux_builder", builder_path)
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _create_mock_bundle(bundle_dir: Path, version: str, extra_so: str = "libmock.so") -> None:
+    bundle_dir.mkdir(parents=True, exist_ok=True)
+    bin_path = bundle_dir / "lustyx"
+    bin_path.write_text(
+        f"""#!/bin/sh
+if [ "${{1:-}}" = "--version" ]; then
+    echo "Lustyx {version}"
+    exit 0
+fi
+if [ "${{1:-}}" = "--fail" ]; then
+    exit 7
+fi
+echo "MOCK_LUSTYX {version} $*"
+""",
+        encoding="utf-8",
+    )
+    os.chmod(bin_path, 0o755)
+    (bundle_dir / extra_so).write_bytes(b"mock-shared-lib")
+
+
+def _make_isolated_env(home_dir: Path, *, shell: str = "/bin/bash", lang: str = "en_US.UTF-8") -> dict[str, str]:
+    data_home = home_dir / ".local" / "share"
+    cache_home = home_dir / ".cache"
+    return {
+        "PATH": "/usr/local/bin:/usr/bin:/bin",
+        "HOME": str(home_dir),
+        "XDG_DATA_HOME": str(data_home),
+        "XDG_CACHE_HOME": str(cache_home),
+        "SHELL": shell,
+        "LANG": lang,
+        "LC_ALL": lang,
+        "LUSTYX_RUN_NO_PAUSE": "1",
+    }
+
+
+@unittest.skipIf(sys.platform == "win32", "Linux installer execution tests require a POSIX environment")
+class TestLinuxInstaller(unittest.TestCase):
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.tmp_root = Path(self._tmp.name)
+        self.builder = _load_builder()
+
+    def tearDown(self) -> None:
+        self._tmp.cleanup()
+
+    def _build_run(self, version: str = "0.1.2", arch: str = "x64", extra_so: str = "libmock.so") -> Path:
+        bundle_dir = self.tmp_root / f"bundle-{version}"
+        _create_mock_bundle(bundle_dir, version=version, extra_so=extra_so)
+        out_run = self.tmp_root / f"lustyx-setup-linux-{arch}-{version}.run"
+        return self.builder.build_linux_installer(
+            source_dir=bundle_dir,
+            output_path=out_run,
+            version=version,
+            arch=arch,
+            repo_root=REPO_ROOT,
+        )
+
+    def test_shell_scripts_pass_posix_syntax_check(self) -> None:
+        scripts = [
+            str(LINUX_INSTALLER_DIR / "wizard.sh"),
+            str(LINUX_INSTALLER_DIR / "uninstall.sh"),
+            str(LINUX_INSTALLER_DIR / "lustyx-run.sh"),
+        ]
+        proc = subprocess.run(["sh", "-n", *scripts], capture_output=True, text=True)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+
+    def test_self_extractor_check_version_help_and_extract(self) -> None:
+        run_file = self._build_run(version="0.1.2", arch="x64")
+
+        ver = subprocess.run([str(run_file), "--version"], capture_output=True, text=True)
+        self.assertEqual(ver.returncode, 0, ver.stderr)
+        self.assertIn("Lustyx 0.1.2 (x64 installer)", ver.stdout)
+
+        hlp = subprocess.run([str(run_file), "--help"], capture_output=True, text=True)
+        self.assertEqual(hlp.returncode, 0, hlp.stderr)
+        self.assertIn("--extract-only", hlp.stdout)
+
+        chk = subprocess.run([str(run_file), "--check"], capture_output=True, text=True)
+        self.assertEqual(chk.returncode, 0, chk.stderr)
+        self.assertIn("SHA-256 OK", chk.stdout)
+
+        extract_dir = self.tmp_root / "extracted"
+        ext = subprocess.run([str(run_file), "--extract-only", str(extract_dir)], capture_output=True, text=True)
+        self.assertEqual(ext.returncode, 0, ext.stderr)
+        self.assertTrue((extract_dir / "wizard.sh").is_file())
+        self.assertTrue((extract_dir / "uninstall.sh").is_file())
+        self.assertTrue((extract_dir / "lustyx-run.sh").is_file())
+        self.assertTrue((extract_dir / "bundle" / "lustyx").is_file())
+        self.assertEqual((extract_dir / "VERSION").read_text(encoding="utf-8").strip(), "0.1.2")
+
+        # Flip one byte in the embedded payload and confirm --check fails
+        corrupted = self.tmp_root / "corrupted.run"
+        raw = bytearray(run_file.read_bytes())
+        raw[-1] ^= 0xFF
+        corrupted.write_bytes(bytes(raw))
+        os.chmod(corrupted, 0o755)
+        bad_chk = subprocess.run([str(corrupted), "--check"], capture_output=True, text=True)
+        self.assertNotEqual(bad_chk.returncode, 0)
+        self.assertIn("mismatch", bad_chk.stderr.lower())
+
+    def test_unattended_install_en_desktop_and_uninstall(self) -> None:
+        run_file = self._build_run(version="0.1.2", arch="x64")
+        home = self.tmp_root / "home-en"
+        home.mkdir()
+        bashrc = home / ".bashrc"
+        bashrc.write_text("# user personal config\nexport FOO=bar\n", encoding="utf-8")
+        env = _make_isolated_env(home)
+
+        install = subprocess.run(
+            [str(run_file), "--yes", "--lang", "en", "--desktop-icon"],
+            env=env,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(install.returncode, 0, install.stdout + install.stderr)
+
+        install_dir = home / ".local" / "share" / "lustyx"
+        data_dir = home / ".local" / "share"
+        bin_link = home / ".local" / "bin" / "lustyx"
+        self.assertTrue(bin_link.is_symlink())
+        self.assertTrue((install_dir / "bin" / "lustyx").is_file())
+        self.assertTrue((install_dir / "bin" / "lustyx-run.sh").is_file())
+        self.assertTrue((install_dir / "uninstall.sh").is_file())
+        self.assertTrue((install_dir / "LICENSE").is_file())
+        self.assertEqual((install_dir / "VERSION").read_text(encoding="utf-8").strip(), "0.1.2")
+        self.assertTrue((install_dir / "install-manifest.env").is_file())
+
+        # Symlink execution works
+        exec_res = subprocess.run([str(bin_link), "--version"], env=env, capture_output=True, text=True)
+        self.assertEqual(exec_res.returncode, 0, exec_res.stderr)
+        self.assertEqual(exec_res.stdout.strip(), "Lustyx 0.1.2")
+
+        # lustyx-run.sh forwards exit code 0 and non-zero without hanging
+        run_ok = subprocess.run(
+            [str(install_dir / "bin" / "lustyx-run.sh"), "hello.lx"],
+            env=env,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(run_ok.returncode, 0, run_ok.stderr)
+        self.assertIn("Execution finished.", run_ok.stdout)
+
+        run_fail = subprocess.run(
+            [str(install_dir / "bin" / "lustyx-run.sh"), "--fail"],
+            env=env,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(run_fail.returncode, 7)
+        self.assertIn("exited with code 7", run_fail.stdout)
+
+        # Icons installed for all 7 sizes with valid PNG headers
+        for size in EXPECTED_ICON_SIZES:
+            app_png = data_dir / "icons" / "hicolor" / f"{size}x{size}" / "apps" / "lustyx.png"
+            mime_png = data_dir / "icons" / "hicolor" / f"{size}x{size}" / "mimetypes" / "text-x-lustyx.png"
+            self.assertTrue(app_png.is_file(), str(app_png))
+            self.assertTrue(app_png.read_bytes().startswith(PNG_SIGNATURE))
+            self.assertTrue(mime_png.is_file(), str(mime_png))
+            self.assertTrue(mime_png.read_bytes().startswith(PNG_SIGNATURE))
+
+        # MIME XML and .desktop files
+        mime_xml = (data_dir / "mime" / "packages" / "lustyx.xml").read_text(encoding="utf-8")
+        self.assertIn("text/x-lustyx", mime_xml)
+        self.assertIn('pattern="*.lx"', mime_xml)
+
+        repl_desktop = (data_dir / "applications" / "lustyx-repl.desktop").read_text(encoding="utf-8")
+        self.assertIn("--lang en", repl_desktop)
+        docs_desktop = (data_dir / "applications" / "lustyx-docs.desktop").read_text(encoding="utf-8")
+        self.assertIn("https://zeun-b174.github.io/Lustyx/en/", docs_desktop)
+        self.assertTrue((data_dir / "applications" / "lustyx-run.desktop").is_file())
+        self.assertTrue((data_dir / "applications" / "lustyx-uninstall.desktop").is_file())
+        self.assertTrue((home / "Desktop" / "lustyx-repl.desktop").is_file())
+
+        # Shell profile markers added while keeping user config
+        rc_text = bashrc.read_text(encoding="utf-8")
+        self.assertIn("export FOO=bar", rc_text)
+        self.assertIn("# Lustyx-Wizard-PATH", rc_text)
+        self.assertIn('export LUSTYX_LANG="en" # Lustyx-Wizard-Lang', rc_text)
+
+        # Uninstall via installer --uninstall --yes
+        uninst = subprocess.run(
+            [str(run_file), "--uninstall", "--yes"],
+            env=env,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(uninst.returncode, 0, uninst.stdout + uninst.stderr)
+        self.assertFalse(install_dir.exists())
+        self.assertFalse(bin_link.exists())
+        self.assertFalse((data_dir / "mime" / "packages" / "lustyx.xml").exists())
+        self.assertFalse((data_dir / "applications" / "lustyx-repl.desktop").exists())
+        self.assertFalse((data_dir / "applications" / "lustyx-run.desktop").exists())
+        self.assertFalse((data_dir / "applications" / "lustyx-docs.desktop").exists())
+        self.assertFalse((data_dir / "applications" / "lustyx-uninstall.desktop").exists())
+        self.assertFalse((home / "Desktop" / "lustyx-repl.desktop").exists())
+        for size in EXPECTED_ICON_SIZES:
+            self.assertFalse((data_dir / "icons" / "hicolor" / f"{size}x{size}" / "apps" / "lustyx.png").exists())
+            self.assertFalse((data_dir / "icons" / "hicolor" / f"{size}x{size}" / "mimetypes" / "text-x-lustyx.png").exists())
+
+        rc_after = bashrc.read_text(encoding="utf-8")
+        self.assertIn("export FOO=bar", rc_after)
+        self.assertNotIn("# Lustyx-Wizard-PATH", rc_after)
+        self.assertNotIn("# Lustyx-Wizard-Lang", rc_after)
+
+    def test_korean_install_preserves_unmanaged_lang_and_cleans_legacy_script(self) -> None:
+        run_file = self._build_run(version="0.1.2", arch="x64")
+
+        # 1. Unmanaged LUSTYX_LANG is NOT overwritten by English install
+        home_manual = self.tmp_root / "home-manual"
+        home_manual.mkdir()
+        rc_manual = home_manual / ".bashrc"
+        rc_manual.write_text('export LUSTYX_LANG="ko"\n', encoding="utf-8")
+        env_manual = _make_isolated_env(home_manual)
+        res = subprocess.run([str(run_file), "--yes", "--lang", "en"], env=env_manual, capture_output=True, text=True)
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertEqual(rc_manual.read_text(encoding="utf-8").count("LUSTYX_LANG"), 1)
+        self.assertIn('export LUSTYX_LANG="ko"', rc_manual.read_text(encoding="utf-8"))
+        self.assertNotIn("# Lustyx-Wizard-Lang", rc_manual.read_text(encoding="utf-8"))
+
+        # 2. Legacy install.sh binary + cache + # Lustyx-Lang cleaned when migrating via Korean install
+        home_legacy = self.tmp_root / "home-legacy"
+        legacy_bin = home_legacy / ".local" / "bin" / "lustyx"
+        legacy_bin.parent.mkdir(parents=True)
+        legacy_bin.write_text('#!/bin/sh\necho "Lustyx 0.1.1"\n', encoding="utf-8")
+        os.chmod(legacy_bin, 0o755)
+        cache_dir = home_legacy / ".cache" / "Lustyx" / "cache" / "0.1.1"
+        cache_dir.mkdir(parents=True)
+        (cache_dir / "data").write_text("old", encoding="utf-8")
+        rc_legacy = home_legacy / ".bashrc"
+        rc_legacy.write_text('export LUSTYX_LANG="en" # Lustyx-Lang\n', encoding="utf-8")
+        env_legacy = _make_isolated_env(home_legacy, lang="ko_KR.UTF-8")
+
+        mig = subprocess.run([str(run_file), "--yes", "--lang", "ko"], env=env_legacy, capture_output=True, text=True)
+        self.assertEqual(mig.returncode, 0, mig.stdout + mig.stderr)
+        self.assertTrue(legacy_bin.is_symlink())
+        self.assertFalse(cache_dir.exists())
+        self.assertNotIn("# Lustyx-Lang", rc_legacy.read_text(encoding="utf-8"))
+        docs_desktop = (home_legacy / ".local" / "share" / "applications" / "lustyx-docs.desktop").read_text(encoding="utf-8")
+        self.assertIn("https://zeun-b174.github.io/Lustyx/\n", docs_desktop)
+        self.assertNotIn("/en/", docs_desktop)
+
+    def test_upgrade_reinstall_downgrade_stale_cleanup_and_option_toggle(self) -> None:
+        home = self.tmp_root / "home-ver"
+        home.mkdir()
+        env = _make_isolated_env(home)
+        install_dir = home / ".local" / "share" / "lustyx"
+
+        v_old = self._build_run(version="0.1.0", extra_so="libold.so")
+        v_cur = self._build_run(version="0.1.2", extra_so="libcur.so")
+        v_new = self._build_run(version="9.9.9", extra_so="libnew.so")
+
+        r1 = subprocess.run([str(v_old), "--yes", "--lang", "en"], env=env, capture_output=True, text=True)
+        self.assertEqual(r1.returncode, 0, r1.stderr)
+        self.assertIn("Fresh install (0.1.0)", r1.stdout)
+        self.assertTrue((install_dir / "bin" / "libold.so").is_file())
+
+        # Upgrade 0.1.0 -> 0.1.2 clears stale libold.so
+        r2 = subprocess.run([str(v_cur), "--yes", "--lang", "en"], env=env, capture_output=True, text=True)
+        self.assertEqual(r2.returncode, 0, r2.stderr)
+        self.assertIn("Update (0.1.0 -> 0.1.2)", r2.stdout)
+        self.assertFalse((install_dir / "bin" / "libold.so").exists())
+        self.assertTrue((install_dir / "bin" / "libcur.so").is_file())
+
+        # Reinstall with options disabled removes MIME, menu, and PATH marker
+        r3 = subprocess.run(
+            [str(v_cur), "--yes", "--lang", "en", "--no-assoc", "--no-menu", "--no-path"],
+            env=env,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(r3.returncode, 0, r3.stderr)
+        self.assertIn("Reinstall / Modify options (0.1.2)", r3.stdout)
+        self.assertFalse((home / ".local" / "share" / "mime" / "packages" / "lustyx.xml").exists())
+        self.assertFalse((home / ".local" / "share" / "applications" / "lustyx-repl.desktop").exists())
+        self.assertNotIn("# Lustyx-Wizard-PATH", (home / ".bashrc").read_text(encoding="utf-8"))
+
+        # Install 9.9.9 then downgrade to 0.1.2
+        r4 = subprocess.run([str(v_new), "--yes", "--lang", "en"], env=env, capture_output=True, text=True)
+        self.assertEqual(r4.returncode, 0, r4.stderr)
+        r5 = subprocess.run([str(v_cur), "--yes", "--lang", "en"], env=env, capture_output=True, text=True)
+        self.assertEqual(r5.returncode, 0, r5.stderr)
+        self.assertIn("Overwrite with older version (9.9.9 -> 0.1.2)", r5.stdout)
+
+    def test_interactive_cli_wizard_end_to_end(self) -> None:
+        run_file = self._build_run(version="0.1.2", arch="x64")
+        home = self.tmp_root / "home-cli"
+        home.mkdir()
+        custom_dir = home / "custom-lustyx"
+        env = _make_isolated_env(home)
+
+        # Answers: lang=2(en), proceed=Y, agree=Y, dir=custom_dir,
+        #          path=Y, assoc=Y, menu=Y, desktop=y, lang_persist=Y, ready=Y
+        answers = f"2\nY\nY\n{custom_dir}\nY\nY\nY\ny\nY\nY\n"
+        res = subprocess.run(
+            [str(run_file), "--ui", "cli"],
+            env=env,
+            input=answers,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        self.assertTrue((custom_dir / "bin" / "lustyx").is_file())
+        self.assertTrue((home / ".local" / "bin" / "lustyx").is_symlink())
+        self.assertTrue((home / "Desktop" / "lustyx-repl.desktop").is_file())
+
+        uninst = subprocess.run(
+            [str(custom_dir / "uninstall.sh"), "--yes"],
+            env=env,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(uninst.returncode, 0, uninst.stdout + uninst.stderr)
+        self.assertFalse(custom_dir.exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

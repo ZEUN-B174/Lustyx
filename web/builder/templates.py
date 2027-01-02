@@ -128,6 +128,13 @@ _DOWNLOAD_COPY: Dict[str, Dict[str, str]] = {
         "h_recommended_toc": "추천 다운로드",
         "badge_rec": "Windows x64 권장",
         "badge_noadmin": "관리자 권한 불필요",
+        "badge_linux_rec": "Linux 권장",
+        "badge_linux_ui": "GUI / TUI / CLI 자동 폴백",
+        "h_recommended_linux": "Linux 설치 마법사 (.run)",
+        "linux_hero_desc": "<code>zenity</code>/<code>kdialog</code> GUI → <code>whiptail</code>/<code>dialog</code> TUI → POSIX <code>sh</code> CLI를 자동 선택합니다. 일반 실행 시 사용자 범위(<code>~/.local</code>), <code>sudo</code> 실행 시 전역(<code>/opt/lustyx</code>)으로 설치되며 <code>.lx</code> MIME/아이콘 연결, 앱 메뉴, <code>PATH</code> 및 <code>uninstall.sh</code>를 제공합니다.",
+        "dl_linux_x64": "lustyx-setup-linux-x64.run 다운로드",
+        "dl_linux_arm64": "ARM64 (.run)",
+        "linux_note": '실행 방법: <code>chmod +x lustyx-setup-linux-x64.run &amp;&amp; ./lustyx-setup-linux-x64.run</code> · Ubuntu 22.04+ (glibc 2.35+) 권장 · <a href="{dl_base}/SHA256SUMS.txt">SHA256SUMS.txt</a>로 무결성을 확인하세요.',
         "badge_android_rec": "Android 권장",
         "badge_android_min": "Android 7.0+",
         "h_recommended_android": "Android 앱 (APK)",
@@ -153,6 +160,10 @@ _DOWNLOAD_COPY: Dict[str, Dict[str, str]] = {
         "win_rec_label": "Windows (권장)",
         "win_rec_desc": "x64 GUI 설치 마법사 (<code>PATH</code>·<code>.lx</code> 연결 포함)",
         "win_port_desc": "x64 무설치 단독 실행 파일 (ARM64 에뮬레이션 호환)",
+        "linux_setup_x64_label": "Linux (설치 마법사)",
+        "linux_setup_x64_desc": "x64 <code>.run</code> (GUI/TUI/CLI + <code>.lx</code> 연결)",
+        "linux_setup_arm64_label": "Linux (설치 마법사)",
+        "linux_setup_arm64_desc": "ARM64 <code>.run</code> (GUI/TUI/CLI + <code>.lx</code> 연결)",
         "android_label": "Android (앱)",
         "android_arch": "ARM64 / x86_64 (Android 7.0+ APK)",
         "sum_label": "무결성 검증",
@@ -187,6 +198,13 @@ _DOWNLOAD_COPY: Dict[str, Dict[str, str]] = {
         "h_recommended_toc": "Recommended",
         "badge_rec": "Windows x64 Recommended",
         "badge_noadmin": "No Admin Required",
+        "badge_linux_rec": "Linux Recommended",
+        "badge_linux_ui": "GUI / TUI / CLI Auto-Fallback",
+        "h_recommended_linux": "Linux Setup Wizard (.run)",
+        "linux_hero_desc": "Auto-selects <code>zenity</code>/<code>kdialog</code> GUI → <code>whiptail</code>/<code>dialog</code> TUI → POSIX <code>sh</code> CLI. Installs per-user (<code>~/.local</code>) by default or system-wide (<code>/opt/lustyx</code>) with <code>sudo</code>, configuring <code>.lx</code> MIME/icon association, app menu shortcuts, <code>PATH</code>, and <code>uninstall.sh</code>.",
+        "dl_linux_x64": "Download lustyx-setup-linux-x64.run",
+        "dl_linux_arm64": "ARM64 (.run)",
+        "linux_note": 'Run: <code>chmod +x lustyx-setup-linux-x64.run &amp;&amp; ./lustyx-setup-linux-x64.run</code> · Requires glibc 2.35+ (Ubuntu 22.04+) · Verify integrity via <a href="{dl_base}/SHA256SUMS.txt">SHA256SUMS.txt</a>.',
         "badge_android_rec": "Android Recommended",
         "badge_android_min": "Android 7.0+",
         "h_recommended_android": "Android App (APK)",
@@ -212,6 +230,10 @@ _DOWNLOAD_COPY: Dict[str, Dict[str, str]] = {
         "win_rec_label": "Windows (Recommended)",
         "win_rec_desc": "x64 GUI Installer (includes <code>PATH</code> &amp; <code>.lx</code> file association)",
         "win_port_desc": "x64 Portable Executable (ARM64 emulation compatible)",
+        "linux_setup_x64_label": "Linux (Setup Wizard)",
+        "linux_setup_x64_desc": "x64 <code>.run</code> (GUI/TUI/CLI + <code>.lx</code> assoc)",
+        "linux_setup_arm64_label": "Linux (Setup Wizard)",
+        "linux_setup_arm64_desc": "ARM64 <code>.run</code> (GUI/TUI/CLI + <code>.lx</code> assoc)",
         "android_label": "Android (App)",
         "android_arch": "ARM64 / x86_64 (Android 7.0+ APK)",
         "sum_label": "Checksums",
@@ -284,6 +306,22 @@ def render_download_content(lang: str = "ko") -> Tuple[str, List[Dict[str, objec
     <p class="dl-note">{c["smartscreen"].format(dl_base=dl_base)}</p>
   </section>
 
+  <section class="dl-hero-card" data-hero-os="linux" aria-labelledby="dl-recommended-linux-title">
+    <div class="dl-badge-row">
+      <span class="dl-badge is-primary">{c["badge_linux_rec"]}</span>
+      <span class="dl-badge">v{html.escape(LUSTYX_VERSION)}</span>
+      <span class="dl-badge">{c["badge_linux_ui"]}</span>
+    </div>
+    <h2 id="dl-recommended-linux-title" class="dl-hero-title">{c["h_recommended_linux"]}</h2>
+    <p class="dl-hero-desc">{c["linux_hero_desc"]}</p>
+    <div class="dl-actions">
+      <a class="btn btn-primary" href="{dl_base}/lustyx-setup-linux-x64.run">{svg_download}<span>{c["dl_linux_x64"]}</span></a>
+      <a class="btn btn-ghost" href="{dl_base}/lustyx-setup-linux-arm64.run">{c["dl_linux_arm64"]}</a>
+      <a class="btn btn-ghost" href="{GITHUB_REPO_URL}/releases" target="_blank" rel="noopener"><span>{c["dl_releases"]}</span>{svg_external}</a>
+    </div>
+    <p class="dl-note">{c["linux_note"].format(dl_base=dl_base)}</p>
+  </section>
+
   <section class="dl-hero-card" data-hero-os="android" aria-labelledby="dl-recommended-android-title">
     <div class="dl-badge-row">
       <span class="dl-badge is-primary">{c["badge_android_rec"]}</span>
@@ -347,6 +385,16 @@ def render_download_content(lang: str = "ko") -> Tuple[str, List[Dict[str, objec
         <td>macOS</td>
         <td>Intel (x64)</td>
         <td><a href="{dl_base}/lustyx-macos-x64"><code>lustyx-macos-x64</code></a></td>
+      </tr>
+      <tr>
+        <td>{c["linux_setup_x64_label"]}</td>
+        <td>{c["linux_setup_x64_desc"]}</td>
+        <td><a href="{dl_base}/lustyx-setup-linux-x64.run"><code>lustyx-setup-linux-x64.run</code></a></td>
+      </tr>
+      <tr>
+        <td>{c["linux_setup_arm64_label"]}</td>
+        <td>{c["linux_setup_arm64_desc"]}</td>
+        <td><a href="{dl_base}/lustyx-setup-linux-arm64.run"><code>lustyx-setup-linux-arm64.run</code></a></td>
       </tr>
       <tr>
         <td>Linux</td>
@@ -686,7 +734,7 @@ def render_doc_page(
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Noto+Sans+Tifinagh&display=swap" />
   <script>(function(){{try{{if(localStorage.getItem('lustyx-theme')==='light'){{document.documentElement.setAttribute('data-theme','light');}}}}catch(e){{}}}})();</script>
-  {"""<script>(function(){try{var ua=navigator.userAgent||'',pl=(navigator.userAgentData&&navigator.userAgentData.platform)||navigator.platform||'';if(/Android/i.test(ua)||/^Android$/i.test(pl)){document.documentElement.setAttribute('data-os','android');}else if(/iPhone|iPad|iPod/i.test(ua)||(pl==='MacIntel'&&navigator.maxTouchPoints>1)){document.documentElement.setAttribute('data-os','ios');}}catch(e){}})();</script>""" if doc.is_download else ""}
+  {"""<script>(function(){try{var ua=navigator.userAgent||'',pl=(navigator.userAgentData&&navigator.userAgentData.platform)||navigator.platform||'';if(/Android/i.test(ua)||/^Android$/i.test(pl)){document.documentElement.setAttribute('data-os','android');}else if(/iPhone|iPad|iPod/i.test(ua)||(pl==='MacIntel'&&navigator.maxTouchPoints>1)){document.documentElement.setAttribute('data-os','ios');}else if(/Linux/i.test(ua)||/^Linux/i.test(pl)){document.documentElement.setAttribute('data-os','linux');}}catch(e){}})();</script>""" if doc.is_download else ""}
   <link rel="stylesheet" href="{root_prefix}assets/alili.css{v_css}" />
 </head>
 <body>

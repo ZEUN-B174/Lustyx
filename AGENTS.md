@@ -34,6 +34,7 @@ docs/01~07-*.md        # 주제별 상세 문법 레퍼런스
 docs/AGENTS-users.md   # 사용자 .lx 프로젝트용 AI 에이전트 가이드 (전역 CLI lustyx 기준)
 assets/                # 프로젝트 아이콘·마스코트 자산 (lustyx.ico, lustyx-file.ico, erxe-alili-profile.png)
 installer/windows/     # Windows Inno Setup 설치 마법사 (lustyx.iss, lustyx-run.cmd)
+installer/linux/       # Linux 자가압축 .run 설치 마법사 (wizard.sh, uninstall.sh, lustyx-run.sh, build_installer.py)
 lustyx-vscode/         # VS Code 확장 (문법 강조, 스니펫, 테마, build_vsix.py, install.ps1/.sh)
 web/                   # 공식 문서 정적 사이트 빌더 및 Pyodide 웹 플레이그라운드
 tools/                 # 언어 스펙 동기화 유틸리티 (sync_spec.py)
@@ -63,7 +64,7 @@ python -m unittest discover -s tests -v    # 전체 회귀 테스트 스위트 �
 
 ### 필수 검증 규칙
 - `.lx` 파일을 생성·수정했다면 반드시 `python -m lustyx --check <파일.lx>`와 `python -m lustyx <파일.lx>`로 직접 실행해 **종료 코드 0** 및 의도치 않은 `[WARNING]`(`NoAftercareWarning`) 미발생을 확인하세요.
-- `installer/windows/lustyx.iss`를 수정했다면 반드시 **UTF-8 BOM + CRLF**를 유지해야 하며(`.sh` 및 `.github/workflows/*.yml`은 **LF 전용, BOM 없음**), 편집 도구·에디터 저장 후 BOM/EOL이 벗겨지지 않도록 `python -m unittest tests.test_project_sync -v`로 확인하세요.
+- `installer/windows/lustyx.iss`를 수정했다면 반드시 **UTF-8 BOM + CRLF**를 유지해야 하며(`installer/linux/`의 `.sh`/`.py`, 루트 `.sh` 및 `.github/workflows/*.yml`은 **LF 전용, BOM 없음**), 편집 도구·에디터 저장 후 BOM/EOL이 벗겨지지 않도록 `python -m unittest tests.test_project_sync -v`로 확인하세요.
 - `lustyx/`를 수정했다면:
   1. 외부 의존성 0개 원칙과 파이썬 내장 메서드 누수 차단 원칙을 유지하세요.
   2. `python -m unittest discover -s tests -v` 및 주요 `.lx` 예제를 모두 실행해 회귀가 없는지 확인하세요.

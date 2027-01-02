@@ -21,6 +21,8 @@
 Windows(x64), Linux(x64 / ARM64), macOS(Apple Silicon / Intel) 단일 실행 파일을 SHA-256 검증 후 전역 설치합니다. 설치 후 어느 폴더에서나 `lustyx` 명령으로 실행할 수 있습니다.
 
 > **Windows 설치 마법사 (GUI, 비개발자 권장):** 터미널 없이 설치하려면 [GitHub Releases](https://github.com/ZEUN-B174/Lustyx/releases/latest)에서 `lustyx-setup-windows-x64.exe`를 내려받아 실행하세요. 관리자 권한 없이 사용자 범위로 설치되며 PATH 자동 등록, `.lx` 전용 보라색 하트 파일 아이콘(`lustyx-file.ico`)·더블클릭 실행 연결, 시작 메뉴(REPL·문서), 기존 `install.ps1` 설치본 자동 정리 및 Windows 앱 제거를 지원합니다.
+>
+> **Linux 설치 마법사 (`.run`):** [GitHub Releases](https://github.com/ZEUN-B174/Lustyx/releases/latest)에서 `lustyx-setup-linux-x64.run`(또는 `lustyx-setup-linux-arm64.run`)을 받아 `chmod +x lustyx-setup-linux-x64.run && ./lustyx-setup-linux-x64.run`으로 실행하세요. `zenity`/`kdialog` GUI → `whiptail`/`dialog` TUI → CLI 자동 폴백을 지원하며, 기본 사용자 범위(`~/.local`) 또는 `sudo` 실행 시 전역(`/opt/lustyx`) 설치, `.lx` MIME/아이콘 연결, 앱 메뉴, `PATH`/`LUSTYX_LANG` 설정 및 `uninstall.sh` 제거를 제공합니다.
 
 ```powershell
 # Windows (PowerShell)

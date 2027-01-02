@@ -353,9 +353,12 @@ class TestWebRuntime(unittest.TestCase):
             for needle in (
                 "lustyx-setup-windows-x64.exe",
                 "lustyx-windows-x64.exe",
+                "lustyx-setup-linux-x64.run",
+                "lustyx-setup-linux-arm64.run",
                 "lustyx-vscode.vsix",
                 "lustyx-android.apk",
                 'data-hero-os="default"',
+                'data-hero-os="linux"',
                 'data-hero-os="android"',
                 'data-hero-os="ios"',
                 "setAttribute('data-os'",
@@ -368,8 +371,11 @@ class TestWebRuntime(unittest.TestCase):
                 self.assertIn(needle, dl_html, needle)
             dl_en_html = (dist / "en" / "download.html").read_text(encoding="utf-8")
             for needle in (
+                "lustyx-setup-linux-x64.run",
+                "lustyx-setup-linux-arm64.run",
                 "lustyx-android.apk",
                 'data-hero-os="default"',
+                'data-hero-os="linux"',
                 'data-hero-os="android"',
                 'data-hero-os="ios"',
                 "setAttribute('data-os'",

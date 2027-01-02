@@ -666,6 +666,28 @@ class TestProjectSync(unittest.TestCase):
         self.assertNotIn("brew install ccache", release_text)
         self.assertNotIn("ubuntu-24.04-arm", release_text)
 
+        # Linux self-extracting .run Setup Wizard checks
+        linux_dir = REPO_ROOT / "installer" / "linux"
+        for fname in ("wizard.sh", "uninstall.sh", "lustyx-run.sh", "build_installer.py"):
+            fpath = linux_dir / fname
+            self.assertTrue(fpath.is_file(), str(fpath))
+            raw = fpath.read_bytes()
+            self.assertFalse(raw.startswith(b"\xef\xbb\xbf"), f"{fname} must not have UTF-8 BOM")
+            self.assertNotIn(b"\r\n", raw, f"{fname} must use LF line endings")
+
+        for needle in (
+            "Build Linux standalone bundle (for Setup Wizard)",
+            "Build Linux installer wizard (.run)",
+            "lustyx-setup-linux-x64.run",
+            "lustyx-setup-linux-arm64.run",
+            "installer/linux/build_installer.py",
+        ):
+            self.assertIn(needle, release_text, needle)
+        linux_standalone_start = release_text.index("Build Linux standalone bundle (for Setup Wizard)")
+        linux_standalone_end = release_text.index("Build Linux installer wizard (.run)")
+        linux_standalone_body = release_text[linux_standalone_start:linux_standalone_end]
+        self.assertNotIn("--output-filename", linux_standalone_body, "Nuitka --standalone rejects --output-filename")
+
         ci_raw = (REPO_ROOT / ".github" / "workflows" / "ci.yml").read_bytes()
         self.assertNotIn(b"\r\n", ci_raw, "ci.yml must use LF line endings")
         ci_text = ci_raw.decode("utf-8")

@@ -1197,16 +1197,19 @@ kbd {
   box-shadow: var(--shadow-card);
 }
 
+.dl-hero-card[data-hero-os="linux"],
 .dl-hero-card[data-hero-os="android"],
 .dl-hero-card[data-hero-os="ios"] {
   display: none;
 }
 
+html[data-os="linux"] .dl-hero-card[data-hero-os="default"],
 html[data-os="android"] .dl-hero-card[data-hero-os="default"],
 html[data-os="ios"] .dl-hero-card[data-hero-os="default"] {
   display: none;
 }
 
+html[data-os="linux"] .dl-hero-card[data-hero-os="linux"],
 html[data-os="android"] .dl-hero-card[data-hero-os="android"],
 html[data-os="ios"] .dl-hero-card[data-hero-os="ios"] {
   display: block;
