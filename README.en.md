@@ -63,10 +63,10 @@ curl -fsSL https://raw.githubusercontent.com/ZEUN-B174/Lustyx/main/install.sh | 
 git clone https://github.com/ZEUN-B174/Lustyx.git
 cd Lustyx
 python -m lustyx --lang en                 # Interactive REPL (English messages)
-python -m lustyx --lang en hello.lx        # Run a .lx script
-python -m lustyx -                         # Execute code from stdin
-python -m lustyx --check demo.lx           # Syntax check only
-python -m lustyx -i hello.lx               # Run script and drop into REPL keeping state
+python -m lustyx --lang en examples/hello.lx # Run a .lx script
+python -m lustyx -                           # Execute code from stdin
+python -m lustyx --check examples/demo.lx    # Syntax check only
+python -m lustyx -i examples/hello.lx        # Run script and drop into REPL keeping state
 ```
 
 ---

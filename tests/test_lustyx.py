@@ -1683,7 +1683,7 @@ class TestCLIReplAndExamples(unittest.TestCase):
 
     def test_bundled_examples(self) -> None:
         r_hello = subprocess.run(
-            [sys.executable, "-m", "lustyx", "hello.lx"],
+            [sys.executable, "-m", "lustyx", "examples/hello.lx"],
             cwd=REPO_ROOT, capture_output=True, text=True, encoding="utf-8",
         )
         self.assertEqual(r_hello.returncode, 0, r_hello.stderr)
@@ -1691,7 +1691,7 @@ class TestCLIReplAndExamples(unittest.TestCase):
         self.assertEqual(r_hello.stderr, "")
 
         r_hw = subprocess.run(
-            [sys.executable, "-m", "lustyx", "-q", "hello_world.lx"],
+            [sys.executable, "-m", "lustyx", "-q", "examples/hello_world.lx"],
             cwd=REPO_ROOT, capture_output=True, text=True, encoding="utf-8",
         )
         self.assertEqual(r_hw.returncode, 0, r_hw.stderr)
@@ -1699,14 +1699,14 @@ class TestCLIReplAndExamples(unittest.TestCase):
         self.assertNotIn("[WARNING]", r_hw.stderr)
 
         r_demo = subprocess.run(
-            [sys.executable, "-m", "lustyx", "demo.lx"],
+            [sys.executable, "-m", "lustyx", "examples/demo.lx"],
             cwd=REPO_ROOT, capture_output=True, text=True, encoding="utf-8",
         )
         self.assertEqual(r_demo.returncode, 0, r_demo.stderr)
         self.assertNotIn("[WARNING]", r_demo.stderr)
 
         r_trial = subprocess.run(
-            [sys.executable, "-m", "lustyx", "trial.lx"],
+            [sys.executable, "-m", "lustyx", "examples/trial.lx"],
             input="아리하\n1\n2\n3\n4\nsafeword\n",
             cwd=REPO_ROOT, capture_output=True, text=True, encoding="utf-8",
         )

@@ -63,10 +63,10 @@ curl -fsSL https://raw.githubusercontent.com/ZEUN-B174/Lustyx/main/install.sh | 
 git clone https://github.com/ZEUN-B174/Lustyx.git
 cd Lustyx
 python -m lustyx                           # 대화형 REPL 실행
-python -m lustyx hello.lx                  # .lx 스크립트 실행
+python -m lustyx examples/hello.lx         # .lx 스크립트 실행
 python -m lustyx -                         # 표준 입력(stdin)에서 코드 실행
-python -m lustyx --check demo.lx           # 문법 검사 전용
-python -m lustyx -i hello.lx               # 실행 후 상태 유지한 채 REPL 진입
+python -m lustyx --check examples/demo.lx  # 문법 검사 전용
+python -m lustyx -i examples/hello.lx      # 실행 후 상태 유지한 채 REPL 진입
 ```
 
 ---

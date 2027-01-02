@@ -13,9 +13,6 @@ venv/
 *.vsix
 lustyx-vscode/node_modules/
 
-# Lustyx syntax test code
-syntaxtest.lx
-
 # Static web build output
 web/dist/
 

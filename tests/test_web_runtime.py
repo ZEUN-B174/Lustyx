@@ -46,12 +46,12 @@ class TestWebRuntime(unittest.TestCase):
         return res, events
 
     def test_examples_single_thread_mode(self) -> None:
-        hello_code = (REPO_ROOT / "hello.lx").read_text(encoding="utf-8-sig")
+        hello_code = (REPO_ROOT / "examples" / "hello.lx").read_text(encoding="utf-8-sig")
         res, events = self._run_code({"hello.lx": hello_code}, entry="hello.lx")
         self.assertTrue(res["ok"], res.get("fullError"))
         self.assertEqual([e["text"] for e in events if e["kind"] == "moan"], ["Hello, World!"])
 
-        hw_code = (REPO_ROOT / "hello_world.lx").read_text(encoding="utf-8-sig")
+        hw_code = (REPO_ROOT / "examples" / "hello_world.lx").read_text(encoding="utf-8-sig")
         res_hw, events_hw = self._run_code({"hello_world.lx": hw_code}, entry="hello_world.lx", debug=False)
         self.assertTrue(res_hw["ok"], res_hw.get("fullError"))
         self.assertEqual([e["text"] for e in events_hw if e["kind"] == "moan"], ["Hello, World!"])
@@ -60,12 +60,12 @@ class TestWebRuntime(unittest.TestCase):
         self.assertEqual(len(res_hw["inspector"]["workers"]), 2)
         self.assertTrue(all(w["status"] == "satisfied" for w in res_hw["inspector"]["workers"]))
 
-        demo_code = (REPO_ROOT / "demo.lx").read_text(encoding="utf-8-sig")
+        demo_code = (REPO_ROOT / "examples" / "demo.lx").read_text(encoding="utf-8-sig")
         res_demo, events_demo = self._run_code({"demo.lx": demo_code}, entry="demo.lx")
         self.assertTrue(res_demo["ok"], res_demo.get("fullError"))
         self.assertFalse(any(e["kind"] == "warning" for e in events_demo))
 
-        trial_code = (REPO_ROOT / "trial.lx").read_text(encoding="utf-8-sig")
+        trial_code = (REPO_ROOT / "examples" / "trial.lx").read_text(encoding="utf-8-sig")
         res_trial, events_trial = self._run_code(
             {"trial.lx": trial_code},
             entry="trial.lx",

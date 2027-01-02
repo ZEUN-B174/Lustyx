@@ -1,6 +1,6 @@
 // ============================================================
 // Lustyx v0.1.3 종합 기능 데모
-// 실행: python -m lustyx demo.lx
+// 실행: python -m lustyx examples/demo.lx
 // ============================================================
 
 invite "std/pleasure" as pleasure

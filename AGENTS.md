@@ -38,6 +38,7 @@ installer/linux/       # Linux 자가압축 .run 설치 마법사 (wizard.sh, un
 lustyx-vscode/         # VS Code 확장 (문법 강조, 스니펫, 테마, build_vsix.py, install.ps1/.sh)
 web/                   # 공식 문서 정적 사이트 빌더 및 Pyodide 웹 플레이그라운드
 tools/                 # 언어 스펙 동기화 유틸리티 (sync_spec.py)
+examples/              # 번들 예제 스크립트 (hello.lx, hello_world.lx, demo.lx, trial.lx)
 tests/                 # 회귀 테스트 스위트
 logo.png               # 공식 마스코트 에르헤 알릴리(Erxe Alili) 원본 이미지 (4096x4096)
 install.ps1 / .sh      # 전역 실행 파일(lustyx) 설치·제거 스크립트

@@ -220,7 +220,7 @@ assert.deepStrictEqual(
 
 // 4. Parser 1:1 validation on all repo .lx files (0 parser syntax errors)
 for (const lxFile of ['hello.lx', 'hello_world.lx', 'demo.lx', 'trial.lx']) {
-  const src = fs.readFileSync(path.join(REPO_ROOT, lxFile), 'utf8');
+  const src = fs.readFileSync(path.join(REPO_ROOT, 'examples', lxFile), 'utf8');
   const parsed = parser.parseLustyx(src);
   assert.strictEqual(
     parsed.diagnostics.length,
@@ -1525,7 +1525,7 @@ if (fs.existsSync(bundlePath)) {
 
   // 10. Bundled repo .lx files must produce 0 analyzer errors (including hello_world.lx explicit ChastityViolationError demo)
   for (const lxFile of ['hello.lx', 'hello_world.lx', 'demo.lx', 'trial.lx']) {
-    const src = fs.readFileSync(path.join(REPO_ROOT, lxFile), 'utf8');
+    const src = fs.readFileSync(path.join(REPO_ROOT, 'examples', lxFile), 'utf8');
     const errs = analyzer.analyzeDocument(src).diagnostics.filter((d) => d.severity === 'error');
     assert.strictEqual(errs.length, 0, `${lxFile} unexpected analyzer errors: ${JSON.stringify(errs)}`);
   }

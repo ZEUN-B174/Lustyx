@@ -8,10 +8,10 @@ from .config import LUSTYX_SHORT_VERSION, REPO_ROOT
 
 
 def get_playground_examples() -> Dict[str, dict]:
-    hello_code = (REPO_ROOT / "hello.lx").read_text(encoding="utf-8-sig")
-    hello_world_code = (REPO_ROOT / "hello_world.lx").read_text(encoding="utf-8-sig")
-    trial_code = (REPO_ROOT / "trial.lx").read_text(encoding="utf-8-sig")
-    demo_code = (REPO_ROOT / "demo.lx").read_text(encoding="utf-8-sig")
+    hello_code = (REPO_ROOT / "examples" / "hello.lx").read_text(encoding="utf-8-sig")
+    hello_world_code = (REPO_ROOT / "examples" / "hello_world.lx").read_text(encoding="utf-8-sig")
+    trial_code = (REPO_ROOT / "examples" / "trial.lx").read_text(encoding="utf-8-sig")
+    demo_code = (REPO_ROOT / "examples" / "demo.lx").read_text(encoding="utf-8-sig")
 
     multifile_main = """// 멀티파일 invite / from ... invite 데모
 // 상단의 'atelier.lx' 탭도 클릭해서 함께 수정해 보세요!

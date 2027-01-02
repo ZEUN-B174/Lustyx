@@ -70,10 +70,10 @@ jobs:
           node tests/test_js_analyzer.js
           node tests/test_js_fuzz.js
           python -m lustyx -V
-          python -m lustyx --check demo.lx
-          python -m lustyx demo.lx
-          python -m lustyx hello.lx
-          python -m lustyx -q hello_world.lx
+          python -m lustyx --check examples/demo.lx
+          python -m lustyx examples/demo.lx
+          python -m lustyx examples/hello.lx
+          python -m lustyx -q examples/hello_world.lx
           printf 'moan(40 + 2)\nexit\n' | python -m lustyx
 
   build:
@@ -208,16 +208,16 @@ jobs:
           if ($LASTEXITCODE -ne 0 -or ($stdinOut -join "`n").Trim() -ne '42') {
             throw "Unexpected stdin output: $stdinOut"
           }
-          & .\dist\lustyx.exe --check demo.lx
-          if ($LASTEXITCODE -ne 0) { throw "--check demo.lx failed with exit code $LASTEXITCODE" }
-          $out = & .\dist\lustyx.exe hello.lx
+          & .\dist\lustyx.exe --check examples/demo.lx
+          if ($LASTEXITCODE -ne 0) { throw "--check examples/demo.lx failed with exit code $LASTEXITCODE" }
+          $out = & .\dist\lustyx.exe examples/hello.lx
           if ($LASTEXITCODE -ne 0 -or ($out -join "`n").Trim() -ne 'Hello, World!') {
-            throw "Unexpected hello.lx output: $out"
+            throw "Unexpected examples/hello.lx output: $out"
           }
-          & .\dist\lustyx.exe --quiet hello_world.lx
-          if ($LASTEXITCODE -ne 0) { throw "hello_world.lx failed with exit code $LASTEXITCODE" }
-          & .\dist\lustyx.exe demo.lx | Out-Null
-          if ($LASTEXITCODE -ne 0) { throw "demo.lx failed with exit code $LASTEXITCODE" }
+          & .\dist\lustyx.exe --quiet examples/hello_world.lx
+          if ($LASTEXITCODE -ne 0) { throw "examples/hello_world.lx failed with exit code $LASTEXITCODE" }
+          & .\dist\lustyx.exe examples/demo.lx | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw "examples/demo.lx failed with exit code $LASTEXITCODE" }
           $replOut = "moan(40 + 2)`nexit`n" | & .\dist\lustyx.exe
           if ($LASTEXITCODE -ne 0 -or ($replOut -join "`n") -notmatch '42') {
             throw "Default REPL smoke test failed: $replOut"
@@ -313,11 +313,11 @@ jobs:
           if ($LASTEXITCODE -ne 0 -or ($stdinOut -join "`n").Trim() -ne '42') {
             throw "Unexpected standalone stdin output: $stdinOut"
           }
-          & $standaloneExe --check demo.lx
-          if ($LASTEXITCODE -ne 0) { throw "Standalone --check demo.lx failed with exit code $LASTEXITCODE" }
-          $out = & $standaloneExe hello.lx
+          & $standaloneExe --check examples/demo.lx
+          if ($LASTEXITCODE -ne 0) { throw "Standalone --check examples/demo.lx failed with exit code $LASTEXITCODE" }
+          $out = & $standaloneExe examples/hello.lx
           if ($LASTEXITCODE -ne 0 -or ($out -join "`n").Trim() -ne 'Hello, World!') {
-            throw "Unexpected standalone hello.lx output: $out"
+            throw "Unexpected standalone examples/hello.lx output: $out"
           }
           $enHelp = (& $standaloneExe --lang en --help) -join "`n"
           if ($LASTEXITCODE -ne 0 -or $enHelp -notmatch 'Tree-walking interpreter') {
@@ -367,14 +367,14 @@ jobs:
             echo "Unexpected stdin output: $stdin_out" >&2
             exit 1
           fi
-          "./dist/${{ matrix.binary_name }}" --check demo.lx
-          out="$("./dist/${{ matrix.binary_name }}" hello.lx)"
+          "./dist/${{ matrix.binary_name }}" --check examples/demo.lx
+          out="$("./dist/${{ matrix.binary_name }}" examples/hello.lx)"
           if [ "$out" != "Hello, World!" ]; then
-            echo "Unexpected hello.lx output: $out" >&2
+            echo "Unexpected examples/hello.lx output: $out" >&2
             exit 1
           fi
-          "./dist/${{ matrix.binary_name }}" --quiet hello_world.lx
-          "./dist/${{ matrix.binary_name }}" demo.lx >/dev/null
+          "./dist/${{ matrix.binary_name }}" --quiet examples/hello_world.lx
+          "./dist/${{ matrix.binary_name }}" examples/demo.lx >/dev/null
           repl_out="$(printf 'moan(40 + 2)\nexit\n' | "./dist/${{ matrix.binary_name }}")"
           case "$repl_out" in
             *42*) ;;
@@ -459,10 +459,10 @@ jobs:
             echo "Unexpected standalone stdin output: $stdin_out" >&2
             exit 1
           fi
-          "./${STANDALONE_DIR}/lustyx" --check demo.lx
-          out="$("./${STANDALONE_DIR}/lustyx" hello.lx)"
+          "./${STANDALONE_DIR}/lustyx" --check examples/demo.lx
+          out="$("./${STANDALONE_DIR}/lustyx" examples/hello.lx)"
           if [ "$out" != "Hello, World!" ]; then
-            echo "Unexpected standalone hello.lx output: $out" >&2
+            echo "Unexpected standalone examples/hello.lx output: $out" >&2
             exit 1
           fi
           en_help="$("./${STANDALONE_DIR}/lustyx" --lang en --help)"
@@ -502,9 +502,9 @@ jobs:
           HOME="$TMP_HOME" XDG_DATA_HOME="$TMP_HOME/.local/share" XDG_CACHE_HOME="$TMP_HOME/.cache" \
             "$SETUP_OUT" --yes --lang en --no-path
           HOME="$TMP_HOME" "$TMP_HOME/.local/bin/lustyx" --version
-          out="$(HOME="$TMP_HOME" "$TMP_HOME/.local/bin/lustyx" hello.lx)"
+          out="$(HOME="$TMP_HOME" "$TMP_HOME/.local/bin/lustyx" examples/hello.lx)"
           if [ "$out" != "Hello, World!" ]; then
-            echo "Unexpected installed hello.lx output: $out" >&2
+            echo "Unexpected installed examples/hello.lx output: $out" >&2
             exit 1
           fi
           HOME="$TMP_HOME" XDG_DATA_HOME="$TMP_HOME/.local/share" XDG_CACHE_HOME="$TMP_HOME/.cache" \

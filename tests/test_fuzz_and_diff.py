@@ -258,7 +258,7 @@ pose {fn_name}(a, b = 3) {{
 
 def _collect_syntax_seeds(seed: int) -> list[tuple[str, str]]:
     seeds: list[tuple[str, str]] = []
-    for p in sorted(REPO_ROOT.glob("*.lx")):
+    for p in sorted((REPO_ROOT / "examples").glob("*.lx")):
         seeds.append((p.name, p.read_text(encoding="utf-8")))
 
     fence = "`" * 3
@@ -418,7 +418,7 @@ process.stdout.write(JSON.stringify(diffs));
 
         # 1) Runnable programs false-positive check (exclude intentional exception tests & external I/O)
         candidates: list[tuple[str, str]] = []
-        for p in sorted(REPO_ROOT.glob("*.lx")):
+        for p in sorted((REPO_ROOT / "examples").glob("*.lx")):
             text = p.read_text(encoding="utf-8")
             if p.name == "trial.lx" or "swallow" not in text:
                 candidates.append((p.name, text))

@@ -37,12 +37,12 @@ jobs:
         run: |
           set -euo pipefail
           python -c "import subprocess, sys, lustyx as ls; r = subprocess.run([sys.executable, '-m', 'lustyx', '-V'], capture_output=True, text=True, encoding='utf-8'); assert r.returncode == 0 and ls.__version__ in r.stdout, (r.stdout, r.stderr)"
-          python -c "import subprocess, sys; r = subprocess.run([sys.executable, '-m', 'lustyx', '--check', 'demo.lx'], capture_output=True, text=True, encoding='utf-8'); assert r.returncode == 0, r.stderr"
+          python -c "import subprocess, sys; r = subprocess.run([sys.executable, '-m', 'lustyx', '--check', 'examples/demo.lx'], capture_output=True, text=True, encoding='utf-8'); assert r.returncode == 0, r.stderr"
           python -c "import subprocess, sys; r = subprocess.run([sys.executable, '-m', 'lustyx', '-'], input='foreplay { moan(40 + 2) } aftercare\n', capture_output=True, text=True, encoding='utf-8'); assert r.returncode == 0 and r.stdout.strip() == '42', r.stderr"
-          python -c "import subprocess, sys; r = subprocess.run([sys.executable, '-m', 'lustyx', 'demo.lx'], capture_output=True, text=True, encoding='utf-8'); assert r.returncode == 0, r.stderr"
-          python -c "import subprocess, sys; out = subprocess.check_output([sys.executable, '-m', 'lustyx', 'hello.lx'], text=True, encoding='utf-8').strip(); assert out == 'Hello, World!', repr(out)"
-          python -c "import subprocess, sys; r = subprocess.run([sys.executable, '-m', 'lustyx', '-q', 'hello_world.lx'], capture_output=True, text=True, encoding='utf-8'); assert r.returncode == 0 and r.stdout.strip() == 'Hello, World!', (r.stdout, r.stderr)"
-          python -c "import subprocess, sys; r = subprocess.run([sys.executable, '-m', 'lustyx', 'trial.lx'], input='아리하\n1\n2\n3\n4\nsafeword\n', capture_output=True, text=True, encoding='utf-8'); assert r.returncode == 0, r.stderr"
+          python -c "import subprocess, sys; r = subprocess.run([sys.executable, '-m', 'lustyx', 'examples/demo.lx'], capture_output=True, text=True, encoding='utf-8'); assert r.returncode == 0, r.stderr"
+          python -c "import subprocess, sys; out = subprocess.check_output([sys.executable, '-m', 'lustyx', 'examples/hello.lx'], text=True, encoding='utf-8').strip(); assert out == 'Hello, World!', repr(out)"
+          python -c "import subprocess, sys; r = subprocess.run([sys.executable, '-m', 'lustyx', '-q', 'examples/hello_world.lx'], capture_output=True, text=True, encoding='utf-8'); assert r.returncode == 0 and r.stdout.strip() == 'Hello, World!', (r.stdout, r.stderr)"
+          python -c "import subprocess, sys; r = subprocess.run([sys.executable, '-m', 'lustyx', 'examples/trial.lx'], input='아리하\n1\n2\n3\n4\nsafeword\n', capture_output=True, text=True, encoding='utf-8'); assert r.returncode == 0, r.stderr"
           python -c "import subprocess, sys; r = subprocess.run([sys.executable, '-m', 'lustyx'], input='moan(40 + 2)\nexit\n', capture_output=True, text=True, encoding='utf-8'); assert r.returncode == 0 and '42' in r.stdout, r.stderr"
 
   js-and-web-checks:

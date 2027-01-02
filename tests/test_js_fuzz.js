@@ -103,8 +103,8 @@ function fail(seed, suite, sampleName, details) {
 
 function collectSamples() {
   const samples = [];
-  for (const file of ['demo.lx', 'hello.lx', 'hello_world.lx', 'syntaxtest.lx', 'trial.lx']) {
-    const fullPath = path.join(REPO_ROOT, file);
+  for (const file of ['demo.lx', 'hello.lx', 'hello_world.lx', 'trial.lx']) {
+    const fullPath = path.join(REPO_ROOT, 'examples', file);
     if (fs.existsSync(fullPath)) {
       samples.push({
         name: file,
@@ -400,7 +400,7 @@ function runAllOffsetSweep(seed, samples) {
 
 function runTypingPrefixSweep(seed, samples) {
   const targets = samples.filter(
-    (s) => s.name === 'syntaxtest.lx' || s.name === 'hello_world.lx' || s.name === 'synthetic:oop_full_matrix'
+    (s) => s.name === 'hello_world.lx' || s.name === 'synthetic:oop_full_matrix'
   );
   let totalPrefixes = 0;
   for (const sample of targets) {
@@ -549,7 +549,6 @@ function runBundleParity(seed, samples) {
 
   const targets = samples.filter(
     (s) =>
-      s.name === 'syntaxtest.lx' ||
       s.name === 'demo.lx' ||
       s.name.startsWith('synthetic:')
   );
